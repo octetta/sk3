@@ -54,6 +54,7 @@ emcc -I"${ROOT_DIR}/src" \
     "${ROOT_DIR}/src/polyphony.c" \
     "${ROOT_DIR}/src/synth-alloc.c" \
     "${ROOT_DIR}/src/synth-ops.c" \
+    "${ROOT_DIR}/src/automation-def.c" \
     "${ROOT_DIR}/src/recorder.c" \
     "${ROOT_DIR}/src/vendor/ksynth/ksynth.c" \
     -o skred_api.js \
@@ -116,6 +117,7 @@ emcc -I"${ROOT_DIR}/src" \
     "${ROOT_DIR}/src/polyphony.c" \
     "${ROOT_DIR}/src/synth-alloc.c" \
     "${ROOT_DIR}/src/synth-ops.c" \
+    "${ROOT_DIR}/src/automation-def.c" \
     "${ROOT_DIR}/src/recorder.c" \
     "${ROOT_DIR}/src/vendor/ksynth/ksynth.c" \
     -o skred_worklet_engine.js \

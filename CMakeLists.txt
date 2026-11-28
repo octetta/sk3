@@ -83,6 +83,7 @@ set(API_SOURCES
     src/polyphony.c
     src/synth-alloc.c
     src/synth-ops.c
+    src/automation-def.c
     src/seq.c
     src/recorder.c
 )
@@ -352,6 +353,11 @@ add_executable(synth_ops_tests tests/synth_ops_tests.c)
 target_link_libraries(synth_ops_tests PRIVATE api)
 target_include_directories(synth_ops_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
 add_test(NAME synth.shared-operations COMMAND synth_ops_tests)
+
+add_executable(automation_def_tests tests/automation_def_tests.c)
+target_link_libraries(automation_def_tests PRIVATE api)
+target_include_directories(automation_def_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+add_test(NAME automation.definitions-and-registry COMMAND automation_def_tests)
 
 add_executable(host_command_tests tests/host_command_tests.c)
 target_link_libraries(host_command_tests PRIVATE api)
