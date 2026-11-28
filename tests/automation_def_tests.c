@@ -150,6 +150,37 @@ int main(void) {
     TEST_ASSERT(err_res == AUTO_ERR_INVALID_DEST, "rejects unknown destination");
     TEST_ASSERT(strlen(err_buf) > 0, "populates error diagnostic message");
 
+    /* -------------------------------------------------------------
+     * TEST 7: SECTION 9 SUSTAIN & ADSR GENERATOR TESTS
+     * ------------------------------------------------------------- */
+    printf("  [7] Testing Section 9 sustain opcode and ADSR generator...\n");
+    auto_def_t adsr_def;
+    int adsr_res = auto_def_init_adsr(&adsr_def, 401, "auto_adsr", SYNTH_OP_AMP,
+                                      -90.0f, 0.0f, 0.05f, -6.0f, 0.1f, -90.0f, 0.2f, AUTO_CURVE_EXPONENTIAL);
+    TEST_ASSERT(adsr_res == AUTO_OK, "auto_def_init_adsr succeeded");
+    TEST_ASSERT(adsr_def.is_sealed, "adsr_def is sealed");
+    TEST_ASSERT(adsr_def.sustain_instr == 3, "sustain_instr points to index 3");
+    TEST_ASSERT(adsr_def.instructions[3].opcode == AUTO_INSTR_SUSTAIN, "opcode is AUTO_INSTR_SUSTAIN");
+    TEST_ASSERT(adsr_def.dest_mask == SYNTH_DEST_MASK_AMP, "dest_mask is amp");
+
+    // DSL compilation with sustain and bend
+    auto_def_t dsl_adsr;
+    int dsl_res = auto_compile_dsl(&dsl_adsr, 402, "dsl_bend_env",
+                                   "[ ramp bend 1.0 0.02, ramp bend 0.2 0.08, sustain, ramp bend 0.0 0.15 ]",
+                                   err_buf, sizeof(err_buf));
+    TEST_ASSERT(dsl_res == AUTO_OK, "compile DSL with sustain and bend succeeded");
+    TEST_ASSERT(dsl_adsr.sustain_instr == 2, "dsl sustain_instr is at index 2");
+    TEST_ASSERT((dsl_adsr.dest_mask & SYNTH_DEST_MASK_PITCH_BEND) != 0, "dest_mask has pitch_bend");
+
+    // DSL compilation with adsr macro
+    auto_def_t dsl_macro;
+    int macro_res = auto_compile_dsl(&dsl_macro, 403, "dsl_macro_env",
+                                     "[ adsr filter 200 8000 0.03 1500 0.1 200 0.3 exp ]",
+                                     err_buf, sizeof(err_buf));
+    TEST_ASSERT(macro_res == AUTO_OK, "compile DSL with adsr macro succeeded");
+    TEST_ASSERT(dsl_macro.sustain_instr == 3, "macro sustain_instr is at index 3");
+    TEST_ASSERT((dsl_macro.dest_mask & SYNTH_DEST_MASK_FILTER_FREQ) != 0, "dest_mask has filter_freq");
+
     printf("\nAll %d automation definition tests passed successfully!\n", g_pass);
     return 0;
 }

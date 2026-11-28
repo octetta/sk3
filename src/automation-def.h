@@ -24,7 +24,8 @@ typedef enum {
     AUTO_INSTR_TRIGGER  = 4, /* Trigger voice gate / envelope */
     AUTO_INSTR_RELEASE  = 5, /* Release voice gate / envelope */
     AUTO_INSTR_LOOP     = 6, /* Loop to target instruction */
-    AUTO_INSTR_END      = 7  /* End lane execution */
+    AUTO_INSTR_END      = 7, /* End lane execution */
+    AUTO_INSTR_SUSTAIN  = 8  /* Hold at sustain level until voice release */
 } auto_instr_opcode_t;
 
 /* Operand Types */
@@ -97,6 +98,8 @@ typedef struct {
     char              name[32];    /* Symbolic definition name */
     uint8_t           instr_count; /* Number of instructions (1..32) */
     uint8_t           param_count; /* Number of parameters (0..8) */
+    int8_t            sustain_instr; /* Index of sustain instruction, or -1 */
+    uint8_t           reserved;    /* Alignment */
     uint32_t          dest_mask;   /* Union of SYNTH_DEST_MASK_* */
     bool              is_sealed;   /* True once validated and published */
     auto_instr_t      instructions[AUTO_MAX_INSTRUCTIONS];
@@ -113,8 +116,17 @@ int auto_def_add_ramp(auto_def_t *def, synth_op_id_t dest, auto_curve_type_t cur
 int auto_def_add_wait(auto_def_t *def, auto_operand_t duration_sec);
 int auto_def_add_trigger(auto_def_t *def, auto_operand_t velocity);
 int auto_def_add_release(auto_def_t *def);
+int auto_def_add_sustain(auto_def_t *def);
 int auto_def_add_loop(auto_def_t *def, uint8_t target_instr, auto_operand_t count);
 int auto_def_add_end(auto_def_t *def);
+
+/* Convenience ADSR generator for envelope unification */
+int auto_def_init_adsr(auto_def_t *def, uint16_t def_id, const char *name,
+                       synth_op_id_t dest,
+                       float start_val, float peak_val, float attack_sec,
+                       float sustain_val, float decay_sec,
+                       float end_val, float release_sec,
+                       auto_curve_type_t curve);
 
 /* Finalize and seal definition into an immutable resource */
 int auto_def_seal(auto_def_t *def);

@@ -22,7 +22,9 @@ typedef enum {
     SYNTH_OP_CZ_DISTORTION  = 6,  /* Casio CZ phase distortion (-1.0 .. +1.0) */
     SYNTH_OP_TRIGGER        = 7,  /* Trigger envelope (velocity 0.0 .. 1.0) */
     SYNTH_OP_RELEASE        = 8,  /* Release envelope */
-    SYNTH_OP_COUNT          = 9
+    SYNTH_OP_PITCH_BEND     = 9,  /* Relative frequency bend normalized (-1.0 .. +1.0) */
+    SYNTH_OP_AMP_BEND       = 10, /* Relative amplitude bend normalized (-1.0 .. +1.0) */
+    SYNTH_OP_COUNT          = 11
 } synth_op_id_t;
 
 /* Destination bitmasks for lane exclusivity validation */
@@ -35,6 +37,8 @@ typedef enum {
 #define SYNTH_DEST_MASK_CZ_DISTORTION (1U << SYNTH_OP_CZ_DISTORTION)
 #define SYNTH_DEST_MASK_TRIGGER       (1U << SYNTH_OP_TRIGGER)
 #define SYNTH_DEST_MASK_RELEASE       (1U << SYNTH_OP_RELEASE)
+#define SYNTH_DEST_MASK_PITCH_BEND    (1U << SYNTH_OP_PITCH_BEND)
+#define SYNTH_DEST_MASK_AMP_BEND      (1U << SYNTH_OP_AMP_BEND)
 
 /* Information descriptor for an operation */
 typedef struct {
@@ -62,6 +66,8 @@ int synth_op_pwm(int voice, float duty);
 int synth_op_cz_distortion(int voice, float dist);
 int synth_op_trigger(int voice, float velocity);
 int synth_op_release(int voice);
+int synth_op_pitch_bend(int voice, float val);
+int synth_op_amp_bend(int voice, float val);
 
 #ifdef __cplusplus
 }

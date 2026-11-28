@@ -186,6 +186,7 @@ int auto_lane_start(int voice, int lane_idx, uint64_t sample_epoch) {
 
     lane->pc = 0;
     lane->next_sample = sample_epoch;
+    lane->sustaining = false;
     lane->state = AUTO_LANE_STATE_RUNNING;
     memset(&lane->active_ramp, 0, sizeof(lane->active_ramp));
     memset(lane->loop_counters, 0, sizeof(lane->loop_counters));
@@ -270,6 +271,41 @@ void auto_voice_reset(int voice) {
     vl->active_lane_mask = 0;
 }
 
+void auto_voice_release(int voice) {
+    if (!voice_valid(voice)) return;
+    auto_voice_lanes_t *vl = &s_voice_lanes[voice];
+    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+        auto_lane_t *lane = &vl->lanes[l];
+        if (lane->state != AUTO_LANE_STATE_RUNNING) continue;
+        if (lane->sustaining) {
+            lane->sustaining = false;
+            lane->next_sample = 0;
+        } else if (lane->def && lane->def->sustain_instr >= 0 &&
+                   lane->pc <= (uint32_t)lane->def->sustain_instr) {
+            lane->active_ramp.active = false;
+            lane->sustaining = false;
+            lane->pc = (uint32_t)(lane->def->sustain_instr + 1);
+            lane->next_sample = 0;
+        }
+    }
+}
+
+void auto_voice_trigger(int voice) {
+    if (!voice_valid(voice)) return;
+    auto_voice_lanes_t *vl = &s_voice_lanes[voice];
+    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+        auto_lane_t *lane = &vl->lanes[l];
+        if (lane->state == AUTO_LANE_STATE_RUNNING || lane->state == AUTO_LANE_STATE_COMPLETED) {
+            lane->pc = 0;
+            lane->next_sample = 0;
+            lane->sustaining = false;
+            lane->active_ramp.active = false;
+            lane->state = AUTO_LANE_STATE_RUNNING;
+            vl->active_lane_mask |= (1U << l);
+        }
+    }
+}
+
 uint32_t auto_voice_generation(int voice) {
     if (!voice_valid(voice)) return 0;
     return s_voice_generation[voice];
@@ -291,13 +327,15 @@ static inline float resolve_operand(const auto_lane_t *lane, auto_operand_t op) 
 
 static float get_current_dest_val(int voice, synth_op_id_t dest) {
     switch (dest) {
-        case SYNTH_OP_PITCH:         return sv.freq[voice];
-        case SYNTH_OP_AMP:           return sv.user_amp[voice];
-        case SYNTH_OP_FILTER_FREQ:   return sv.filter_freq[voice];
-        case SYNTH_OP_FILTER_RES:    return sv.filter_res[voice];
-        case SYNTH_OP_PAN:           return sv.pan[voice];
-        case SYNTH_OP_PWM:           return sv.pulse_width[voice];
-        case SYNTH_OP_CZ_DISTORTION: return sv.cz_distortion[voice];
+        case SYNTH_OP_PITCH:         return sv.freq ? sv.freq[voice] : 440.0f;
+        case SYNTH_OP_AMP:           return sv.user_amp ? sv.user_amp[voice] : 0.0f;
+        case SYNTH_OP_FILTER_FREQ:   return sv.filter_freq ? sv.filter_freq[voice] : 8000.0f;
+        case SYNTH_OP_FILTER_RES:    return sv.filter_res ? sv.filter_res[voice] : 0.707f;
+        case SYNTH_OP_PAN:           return sv.pan ? sv.pan[voice] : 0.0f;
+        case SYNTH_OP_PWM:           return sv.pulse_width ? sv.pulse_width[voice] : 0.5f;
+        case SYNTH_OP_CZ_DISTORTION: return sv.cz_distortion ? sv.cz_distortion[voice] : 0.0f;
+        case SYNTH_OP_PITCH_BEND:    return sv.freq_bend ? sv.freq_bend[voice] : 0.0f;
+        case SYNTH_OP_AMP_BEND:      return sv.amp_bend ? sv.amp_bend[voice] : 0.0f;
         default:                     return 0.0f;
     }
 }
@@ -372,7 +410,7 @@ void auto_runtime_step_sample(uint64_t current_sample, int voice) {
         }
 
         // 2. Advance instructions due at current_sample
-        while (lane->state == AUTO_LANE_STATE_RUNNING && current_sample >= lane->next_sample && !lane->active_ramp.active) {
+        while (lane->state == AUTO_LANE_STATE_RUNNING && !lane->sustaining && current_sample >= lane->next_sample && !lane->active_ramp.active) {
             if (lane->pc >= lane->def->instr_count) {
                 lane->state = AUTO_LANE_STATE_COMPLETED;
                 vl->active_lane_mask &= ~(1U << l);
@@ -434,6 +472,11 @@ void auto_runtime_step_sample(uint64_t current_sample, int voice) {
                     lane->pc++;
                     break;
 
+                case AUTO_INSTR_SUSTAIN:
+                    lane->sustaining = true;
+                    lane->pc++;
+                    break;
+
                 case AUTO_INSTR_LOOP: {
                     int limit = (int)resolve_operand(lane, in->arg0);
                     if (limit <= 0) {
@@ -468,12 +511,16 @@ void auto_print_lanes(int voice, void (*print_fn)(void *user, const char *fmt, .
             continue;
         }
         const char *state_str = "UNKNOWN";
-        switch (lane->state) {
-            case AUTO_LANE_STATE_STOPPED:   state_str = "STOPPED"; break;
-            case AUTO_LANE_STATE_RUNNING:   state_str = "RUNNING"; break;
-            case AUTO_LANE_STATE_PAUSED:    state_str = "PAUSED"; break;
-            case AUTO_LANE_STATE_COMPLETED: state_str = "COMPLETED"; break;
-            default: break;
+        if (lane->sustaining) {
+            state_str = "SUSTAIN";
+        } else {
+            switch (lane->state) {
+                case AUTO_LANE_STATE_STOPPED:   state_str = "STOPPED"; break;
+                case AUTO_LANE_STATE_RUNNING:   state_str = "RUNNING"; break;
+                case AUTO_LANE_STATE_PAUSED:    state_str = "PAUSED"; break;
+                case AUTO_LANE_STATE_COMPLETED: state_str = "COMPLETED"; break;
+                default: break;
+            }
         }
         print_fn(user, "#   Lane %d: [%s] def:%u (\"%s\") pc:%u/%u dest:0x%x",
                  l, state_str,

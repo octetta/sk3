@@ -48,6 +48,7 @@ typedef struct {
     int                voice;
     int                lane_idx;        /* 0 .. AUTO_LANES_PER_VOICE-1 */
     auto_lane_state_t  state;
+    bool               sustaining;      /* True if holding at sustain stage waiting for release */
     auto_instance_t   *instance;
     const auto_def_t  *def;
     uint32_t           instance_gen;    /* Snapshot of instance generation */
@@ -99,6 +100,8 @@ uint32_t auto_voice_owned_dest_mask(int voice);
 
 /* Voice lifecycle hooks */
 void auto_voice_reset(int voice);
+void auto_voice_release(int voice);
+void auto_voice_trigger(int voice);
 uint32_t auto_voice_generation(int voice);
 void auto_voice_bump_generation(int voice);
 void auto_print_lanes(int voice, void (*print_fn)(void *user, const char *fmt, ...), void *user);

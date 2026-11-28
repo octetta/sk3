@@ -85,6 +85,24 @@ static const synth_op_desc_t s_op_descriptors[SYNTH_OP_COUNT] = {
         .max_val     = 1.0f,
         .default_val = 0.0f,
         .dest_mask   = SYNTH_DEST_MASK_RELEASE
+    },
+    {
+        .op_id       = SYNTH_OP_PITCH_BEND,
+        .name        = "pitch_bend",
+        .unit        = "norm",
+        .min_val     = -1.0f,
+        .max_val     = 1.0f,
+        .default_val = 0.0f,
+        .dest_mask   = SYNTH_DEST_MASK_PITCH_BEND
+    },
+    {
+        .op_id       = SYNTH_OP_AMP_BEND,
+        .name        = "amp_bend",
+        .unit        = "norm",
+        .min_val     = -1.0f,
+        .max_val     = 1.0f,
+        .default_val = 0.0f,
+        .dest_mask   = SYNTH_DEST_MASK_AMP_BEND
     }
 };
 
@@ -158,6 +176,18 @@ int synth_op_release(int voice) {
     return 0;
 }
 
+int synth_op_pitch_bend(int voice, float val) {
+    if (!voice_valid(voice) || !isfinite(val)) return -1;
+    float clamped = fmaxf(-1.0f, fminf(1.0f, val));
+    return freq_bend_set(voice, clamped);
+}
+
+int synth_op_amp_bend(int voice, float val) {
+    if (!voice_valid(voice) || !isfinite(val)) return -1;
+    float clamped = fmaxf(-1.0f, fminf(1.0f, val));
+    return amp_bend_set(voice, clamped);
+}
+
 int synth_op_execute(int voice, synth_op_id_t op_id, float val) {
     switch (op_id) {
         case SYNTH_OP_PITCH:         return synth_op_pitch(voice, val);
@@ -169,6 +199,8 @@ int synth_op_execute(int voice, synth_op_id_t op_id, float val) {
         case SYNTH_OP_CZ_DISTORTION: return synth_op_cz_distortion(voice, val);
         case SYNTH_OP_TRIGGER:       return synth_op_trigger(voice, val);
         case SYNTH_OP_RELEASE:       return synth_op_release(voice);
+        case SYNTH_OP_PITCH_BEND:    return synth_op_pitch_bend(voice, val);
+        case SYNTH_OP_AMP_BEND:      return synth_op_amp_bend(voice, val);
         default:                     return -1;
     }
 }

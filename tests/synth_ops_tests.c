@@ -100,6 +100,17 @@ int main(void) {
     TEST_ASSERT(synth_op_cz_distortion(0, 0.6f) == 0, "cz_distortion 0.6 valid");
     TEST_ASSERT(fabsf(sv.cz_distortion[0] - 0.6f) < 1e-3f, "sv.cz_distortion[0] updated");
 
+    // Pitch Bend & Amp Bend:
+    TEST_ASSERT(synth_op_pitch_bend(0, 0.5f) == 0, "pitch_bend 0.5 valid");
+    TEST_ASSERT(fabsf(sv.freq_bend[0] - 0.5f) < 1e-3f, "sv.freq_bend[0] updated");
+    TEST_ASSERT(synth_op_pitch_bend(0, -2.5f) == 0, "pitch_bend clamps <-1.0");
+    TEST_ASSERT(sv.freq_bend[0] == -1.0f, "sv.freq_bend[0] clamped to -1.0");
+
+    TEST_ASSERT(synth_op_amp_bend(0, -0.25f) == 0, "amp_bend -0.25 valid");
+    TEST_ASSERT(fabsf(sv.amp_bend[0] - (-0.25f)) < 1e-3f, "sv.amp_bend[0] updated");
+    TEST_ASSERT(synth_op_amp_bend(0, 3.0f) == 0, "amp_bend clamps >1.0");
+    TEST_ASSERT(sv.amp_bend[0] == 1.0f, "sv.amp_bend[0] clamped to 1.0");
+
     // Trigger & Release:
     TEST_ASSERT(synth_op_trigger(0, 0.9f) == 0, "trigger 0.9 valid");
     TEST_ASSERT(sv.amp_envelope[0].is_active == 1, "amp envelope is active");

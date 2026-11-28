@@ -278,6 +278,152 @@ static int test_scheduled_parameter_update(void) {
     return 0;
 }
 
+static int test_pitch_bend_relative_modulation(void) {
+    auto_runtime_init(4);
+
+    auto_def_t def;
+    auto_def_init(&def, 1, "vibrato_bend");
+    // Ramp pitch_bend from 0.0 to 1.0 over 1000 samples
+    auto_def_add_ramp(&def, SYNTH_OP_PITCH_BEND, AUTO_CURVE_LINEAR,
+                      (auto_operand_t){.type = AUTO_OPERAND_CONST, .value = 1000.0f / (float)MAIN_SAMPLE_RATE},
+                      (auto_operand_t){.type = AUTO_OPERAND_CONST, .value = 1.0f});
+    auto_def_add_end(&def);
+    TEST_ASSERT(auto_def_seal(&def) == AUTO_OK);
+
+    auto_instance_t *inst = auto_instance_create(&def);
+    int voice = 0;
+    sv.freq[voice] = 440.0f; // User's played note
+    sv.freq_bend[voice] = 0.0f;
+
+    TEST_ASSERT(auto_lane_attach(voice, 0, inst) == AUTO_OK);
+    TEST_ASSERT(auto_lane_start(voice, 0, 0) == AUTO_OK);
+
+    // Initial state
+    auto_runtime_step_sample(0, voice);
+    TEST_ASSERT(sv.freq[voice] == 440.0f); // Base pitch preserved!
+
+    // Midpoint at sample 500: bend should be ~0.5
+    auto_runtime_step_sample(500, voice);
+    TEST_ASSERT(sv.freq[voice] == 440.0f); // Base pitch NEVER clobbered!
+    TEST_ASSERT(fabsf(sv.freq_bend[voice] - 0.5f) < 0.05f);
+
+    // End at sample 1000: bend is 1.0
+    auto_runtime_step_sample(1000, voice);
+    TEST_ASSERT(sv.freq[voice] == 440.0f);
+    TEST_ASSERT(fabsf(sv.freq_bend[voice] - 1.0f) < 1e-4f);
+
+    auto_runtime_free();
+    printf("PASS: test_pitch_bend_relative_modulation\n");
+    return 0;
+}
+
+static int test_adsr_sustain_and_release(void) {
+    auto_runtime_init(4);
+
+    auto_def_t def;
+    // Attack 100 samples (from 0 to 1.0)
+    // Decay 100 samples (from 1.0 to 0.4)
+    // Sustain
+    // Release 100 samples (from 0.4 to 0.0)
+    float dt = 100.0f / (float)MAIN_SAMPLE_RATE;
+    TEST_ASSERT(auto_def_init_adsr(&def, 2, "adsr_test", SYNTH_OP_AMP_BEND,
+                                   0.0f, 1.0f, dt, 0.4f, dt, 0.0f, dt, AUTO_CURVE_LINEAR) == AUTO_OK);
+
+    auto_instance_t *inst = auto_instance_create(&def);
+    int voice = 0;
+    sv.amp_bend[voice] = 0.0f;
+
+    TEST_ASSERT(auto_lane_attach(voice, 0, inst) == AUTO_OK);
+    TEST_ASSERT(auto_lane_start(voice, 0, 0) == AUTO_OK);
+
+    // Sample 0: starts at 0.0
+    auto_runtime_step_sample(0, voice);
+    TEST_ASSERT(sv.amp_bend[voice] == 0.0f);
+
+    // Sample 100: peak at 1.0 (end of attack)
+    auto_runtime_step_sample(100, voice);
+    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 1.0f) < 1e-4f);
+
+    // Sample 200: reaches sustain level 0.4 and enters sustain
+    auto_runtime_step_sample(200, voice);
+    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.4f) < 1e-4f);
+    const auto_lane_t *lane = auto_lane_get(voice, 0);
+    TEST_ASSERT(lane->sustaining == true);
+
+    // Sample 300, 400, 500: holds steadily at sustain 0.4
+    auto_runtime_step_sample(300, voice);
+    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.4f) < 1e-4f);
+    auto_runtime_step_sample(500, voice);
+    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.4f) < 1e-4f);
+    TEST_ASSERT(lane->sustaining == true);
+
+    // Release key at sample 500
+    auto_voice_release(voice);
+    TEST_ASSERT(lane->sustaining == false);
+
+    // Step sample 550 (halfway through release ramp: 500 + 50)
+    auto_runtime_step_sample(500, voice); // Trigger release ramp start
+    auto_runtime_step_sample(550, voice);
+    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.2f) < 0.05f);
+
+    // Step sample 600 (end of release)
+    auto_runtime_step_sample(600, voice);
+    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.0f) < 1e-4f);
+    TEST_ASSERT(lane->state == AUTO_LANE_STATE_COMPLETED);
+
+    // Note retrigger on same voice
+    auto_voice_trigger(voice);
+    TEST_ASSERT(lane->state == AUTO_LANE_STATE_RUNNING);
+    TEST_ASSERT(lane->pc == 0);
+
+    auto_runtime_free();
+    printf("PASS: test_adsr_sustain_and_release\n");
+    return 0;
+}
+
+static int test_early_release_interrupt(void) {
+    auto_runtime_init(4);
+
+    auto_def_t def;
+    float dt = 100.0f / (float)MAIN_SAMPLE_RATE;
+    TEST_ASSERT(auto_def_init_adsr(&def, 3, "adsr_interrupt", SYNTH_OP_AMP_BEND,
+                                   0.0f, 1.0f, dt, 0.5f, dt, 0.0f, dt, AUTO_CURVE_LINEAR) == AUTO_OK);
+
+    auto_instance_t *inst = auto_instance_create(&def);
+    int voice = 0;
+    sv.amp_bend[voice] = 0.0f;
+
+    TEST_ASSERT(auto_lane_attach(voice, 0, inst) == AUTO_OK);
+    TEST_ASSERT(auto_lane_start(voice, 0, 0) == AUTO_OK);
+
+    // Run to sample 50 (halfway through attack, amp_bend is ~0.5)
+    auto_runtime_step_sample(0, voice);
+    auto_runtime_step_sample(50, voice);
+    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.5f) < 0.05f);
+
+    // Early release while attack is still underway
+    auto_voice_release(voice);
+    const auto_lane_t *lane = auto_lane_get(voice, 0);
+    TEST_ASSERT(!lane->sustaining);
+    // pc is now moved past sustain to release ramp
+    TEST_ASSERT(lane->pc == 4);
+
+    // Start release ramp at sample 50
+    auto_runtime_step_sample(50, voice);
+    // Halfway through release ramp (50 + 50 = 100 samples): halfway from 0.5 to 0.0 is 0.25
+    auto_runtime_step_sample(100, voice);
+    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.25f) < 0.05f);
+
+    // End of release ramp (50 + 100 = 150 samples): reaches 0.0
+    auto_runtime_step_sample(150, voice);
+    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.0f) < 1e-4f);
+    TEST_ASSERT(lane->state == AUTO_LANE_STATE_COMPLETED);
+
+    auto_runtime_free();
+    printf("PASS: test_early_release_interrupt\n");
+    return 0;
+}
+
 int main(void) {
     printf("Running automation runtime tests...\n");
     synth_config_defaults();
@@ -289,6 +435,9 @@ int main(void) {
     if (test_ramp_interpolation() != 0) return 1;
     if (test_voice_reset_and_generation() != 0) return 1;
     if (test_scheduled_parameter_update() != 0) return 1;
+    if (test_pitch_bend_relative_modulation() != 0) return 1;
+    if (test_adsr_sustain_and_release() != 0) return 1;
+    if (test_early_release_interrupt() != 0) return 1;
 
     synth_free();
     printf("ALL AUTOMATION RUNTIME TESTS PASSED!\n");

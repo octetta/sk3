@@ -1237,6 +1237,7 @@ int envelope_velocity(int voice, float f) {
       skred_control_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER,
         SAMPLE_COUNT_GET(), voice);
       amp_envelope_trigger(voice, f);
+      auto_voice_trigger(voice);
       amp_envelope_schedule_one_shot_release(voice);
       if (sv.use_filter_envelope[voice])
           envelope_trigger_e(&sv.filter_envelope[voice], f);

@@ -15,6 +15,7 @@ int auto_def_init(auto_def_t *def, uint16_t def_id, const char *name) {
     def->magic = AUTO_DEF_MAGIC;
     def->def_id = def_id;
     def->version = 1;
+    def->sustain_instr = -1;
     if (name) {
         strncpy(def->name, name, sizeof(def->name) - 1);
         def->name[sizeof(def->name) - 1] = '\0';
@@ -102,6 +103,36 @@ int auto_def_add_release(auto_def_t *def) {
     return append_instr(def, &instr);
 }
 
+int auto_def_add_sustain(auto_def_t *def) {
+    if (!def) return AUTO_ERR_NULL;
+    if (def->is_sealed) return AUTO_ERR_ALREADY_SEALED;
+    if (def->instr_count >= AUTO_MAX_INSTRUCTIONS) return AUTO_ERR_OVERFLOW;
+    if (def->sustain_instr >= 0) return AUTO_ERR_MALFORMED;
+    def->sustain_instr = (int8_t)def->instr_count;
+    auto_instr_t instr;
+    memset(&instr, 0, sizeof(instr));
+    instr.opcode = AUTO_INSTR_SUSTAIN;
+    return append_instr(def, &instr);
+}
+
+int auto_def_init_adsr(auto_def_t *def, uint16_t def_id, const char *name,
+                       synth_op_id_t dest,
+                       float start_val, float peak_val, float attack_sec,
+                       float sustain_val, float decay_sec,
+                       float end_val, float release_sec,
+                       auto_curve_type_t curve) {
+    if (!def) return AUTO_ERR_NULL;
+    int r = auto_def_init(def, def_id, name);
+    if (r != AUTO_OK) return r;
+    auto_def_add_set(def, dest, auto_operand_const(start_val));
+    auto_def_add_ramp(def, dest, curve, auto_operand_const(attack_sec), auto_operand_const(peak_val));
+    auto_def_add_ramp(def, dest, curve, auto_operand_const(decay_sec), auto_operand_const(sustain_val));
+    auto_def_add_sustain(def);
+    auto_def_add_ramp(def, dest, curve, auto_operand_const(release_sec), auto_operand_const(end_val));
+    auto_def_add_end(def);
+    return auto_def_seal(def);
+}
+
 int auto_def_add_loop(auto_def_t *def, uint8_t target_instr, auto_operand_t count) {
     auto_instr_t instr;
     memset(&instr, 0, sizeof(instr));
@@ -176,6 +207,9 @@ int auto_def_seal(auto_def_t *def) {
 
             case AUTO_INSTR_RELEASE:
                 dest_mask |= SYNTH_DEST_MASK_RELEASE;
+                break;
+
+            case AUTO_INSTR_SUSTAIN:
                 break;
 
             case AUTO_INSTR_LOOP:
@@ -276,6 +310,12 @@ static int parse_dest(const char *tok, synth_op_id_t *out_dest) {
     }
     if (strcasecmp(tok, "cz") == 0 || strcasecmp(tok, "distortion") == 0) {
         *out_dest = SYNTH_OP_CZ_DISTORTION; return 0;
+    }
+    if (strcasecmp(tok, "bend") == 0 || strcasecmp(tok, "pitch_bend") == 0 || strcasecmp(tok, "pb") == 0) {
+        *out_dest = SYNTH_OP_PITCH_BEND; return 0;
+    }
+    if (strcasecmp(tok, "amp_bend") == 0 || strcasecmp(tok, "ab") == 0) {
+        *out_dest = SYNTH_OP_AMP_BEND; return 0;
     }
     return -1;
 }
@@ -445,6 +485,78 @@ int auto_compile_dsl(auto_def_t *def, uint16_t def_id, const char *name,
             auto_def_add_trigger(def, vel_op);
         } else if (strcasecmp(tok, "release") == 0 || strcasecmp(tok, "rel") == 0) {
             auto_def_add_release(def);
+        } else if (strcasecmp(tok, "sustain") == 0 || strcasecmp(tok, "sus") == 0) {
+            auto_def_add_sustain(def);
+        } else if (strcasecmp(tok, "adsr") == 0) {
+            char *tdest = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            synth_op_id_t dest;
+            if (parse_dest(tdest, &dest) != 0) {
+                if (err_buf && err_len > 0) snprintf(err_buf, err_len, "unknown adsr destination '%s'", tdest ? tdest : "");
+                return AUTO_ERR_INVALID_DEST;
+            }
+            char *args[8] = {0};
+            int arg_count = 0;
+            while (arg_count < 8) {
+                char *nxt = strtok_r(NULL, " \t\r\n,;", &saveptr);
+                if (!nxt) break;
+                // Check if it's a curve name or another command
+                auto_curve_type_t test_curve;
+                if (parse_curve(nxt, &test_curve) == 0) {
+                    args[arg_count++] = nxt;
+                    break;
+                }
+                // Check if it looks like a number or parameter
+                if (isdigit((unsigned char)nxt[0]) || ((nxt[0] == '-' || nxt[0] == '+') && isdigit((unsigned char)nxt[1])) ||
+                    (nxt[0] == 'p' || nxt[0] == 'P')) {
+                    args[arg_count++] = nxt;
+                } else {
+                    tok = nxt; // Put back for outer loop
+                    break;
+                }
+            }
+            auto_curve_type_t curve = AUTO_CURVE_LINEAR;
+            float start_v = 0.0f, peak_v = 1.0f, a_sec = 0.01f, sus_v = 0.5f, d_sec = 0.1f, end_v = 0.0f, r_sec = 0.2f;
+
+            if (arg_count >= 7) {
+                // start peak att sus dec end rel [curve]
+                start_v = strtof(args[0], NULL);
+                peak_v  = strtof(args[1], NULL);
+                a_sec   = strtof(args[2], NULL);
+                sus_v   = strtof(args[3], NULL);
+                d_sec   = strtof(args[4], NULL);
+                end_v   = strtof(args[5], NULL);
+                r_sec   = strtof(args[6], NULL);
+                if (arg_count >= 8) parse_curve(args[7], &curve);
+            } else if (arg_count >= 4) {
+                // att dec sus rel [curve]
+                a_sec = strtof(args[0], NULL);
+                d_sec = strtof(args[1], NULL);
+                sus_v = strtof(args[2], NULL);
+                r_sec = strtof(args[3], NULL);
+                if (arg_count >= 5) parse_curve(args[4], &curve);
+                if (dest == SYNTH_OP_AMP) {
+                    start_v = -90.0f;
+                    peak_v = 0.0f;
+                    end_v = -90.0f;
+                } else if (dest == SYNTH_OP_FILTER_FREQ) {
+                    start_v = 200.0f;
+                    peak_v = 8000.0f;
+                    end_v = 200.0f;
+                } else {
+                    start_v = 0.0f;
+                    peak_v = 1.0f;
+                    end_v = 0.0f;
+                }
+            } else {
+                if (err_buf && err_len > 0) snprintf(err_buf, err_len, "adsr requires at least 4 arguments: att dec sus rel");
+                return AUTO_ERR_MALFORMED;
+            }
+
+            auto_def_add_set(def, dest, auto_operand_const(start_v));
+            auto_def_add_ramp(def, dest, curve, auto_operand_const(a_sec), auto_operand_const(peak_v));
+            auto_def_add_ramp(def, dest, curve, auto_operand_const(d_sec), auto_operand_const(sus_v));
+            auto_def_add_sustain(def);
+            auto_def_add_ramp(def, dest, curve, auto_operand_const(r_sec), auto_operand_const(end_v));
         } else if (strcasecmp(tok, "loop") == 0) {
             char *tstep = strtok_r(NULL, " \t\r\n,;", &saveptr);
             char *tcnt  = strtok_r(NULL, " \t\r\n,;", &saveptr);

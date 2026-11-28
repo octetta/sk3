@@ -1,6 +1,7 @@
 #include "synth.h"
 #include "synth-internal.h"
 #include "util.h"
+#include "automation-runtime.h"
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
@@ -121,6 +122,7 @@ void envelope_release_e(envelope_t *e) {
 
 void amp_envelope_release(int v) {
     envelope_release_e(&sv.amp_envelope[v]);
+    auto_voice_release(v);
 }
 
 float envelope_step_e(envelope_t *e, uint64_t current_sample) {
