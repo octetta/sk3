@@ -244,6 +244,16 @@ void auto_registry_clear(void) {
     s_auto_registry_count = 0;
 }
 
+void auto_print_registry(void (*print_fn)(void *user, const char *fmt, ...), void *user) {
+    if (!print_fn) return;
+    print_fn(user, "# Registered Automation Definitions (%d):\n", s_auto_registry_count);
+    for (int i = 0; i < s_auto_registry_count; i++) {
+        const auto_def_t *d = &s_auto_registry[i];
+        print_fn(user, "#   [%u] \"%s\" instrs:%u params:%u dest:0x%x\n",
+                 d->def_id, d->name, d->instr_count, d->param_count, d->dest_mask);
+    }
+}
+
 static int parse_dest(const char *tok, synth_op_id_t *out_dest) {
     if (!tok) return -1;
     if (strcasecmp(tok, "pitch") == 0 || strcasecmp(tok, "freq") == 0) {

@@ -141,6 +141,7 @@ const auto_def_t *auto_registry_find(uint16_t def_id);
 const auto_def_t *auto_registry_find_by_name(const char *name);
 int auto_registry_count(void);
 void auto_registry_clear(void);
+void auto_print_registry(void (*print_fn)(void *user, const char *fmt, ...), void *user);
 
 #ifdef __cplusplus
 }

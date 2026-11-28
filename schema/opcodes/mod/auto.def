@@ -152,3 +152,99 @@ Usage: <lane> <param_idx> <val> av
     if (!l || !l->instance) return -1;
     return auto_instance_set_param(l->instance, param, val);
 @end
+
+@name     auto_pause
+@alias    au
+@group    mod
+@c_name   skode_clause_auto_pause
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  pause automation lane execution on active voice
+@doc
+Pauses execution of an automation lane on the active voice.
+Usage: <lane> au
+@code
+    int voice = ctx ? ctx->voice : 0;
+    int lane = (int)args[0];
+    return auto_lane_pause(voice, lane);
+@end
+
+@name     auto_resume
+@alias    ar
+@group    mod
+@c_name   skode_clause_auto_resume
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  resume paused automation lane on active voice
+@doc
+Resumes a paused automation lane on the active voice.
+Usage: <lane> ar
+@code
+    int voice = ctx ? ctx->voice : 0;
+    int lane = (int)args[0];
+    return auto_lane_resume(voice, lane);
+@end
+
+@name     auto_lanes
+@alias    al
+@group    mod
+@c_name   skode_clause_auto_lanes_0
+@type     immediate
+@arity    0
+@match    ()
+@summary  list all automation lanes on active voice
+@doc
+Prints the status, attached definition, PC, destination mask, and parameters of all 4 lanes on the active voice.
+Usage: al (or auto_lanes)
+@code
+    int voice = ctx ? ctx->voice : 0;
+    if (ctx && ctx->printf) {
+        auto_print_lanes(voice, (void (*)(void*, const char*, ...))ctx->printf, ctx);
+    } else {
+        auto_print_lanes(voice, (void (*)(void*, const char*, ...))printf, NULL);
+    }
+    return 0;
+@end
+
+@name     auto_lanes
+@alias    al
+@group    mod
+@c_name   skode_clause_auto_lanes_1
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  list all automation lanes on specified voice
+@doc
+Prints the status of all 4 automation lanes on the specified voice.
+Usage: <voice> al
+@code
+    int voice = (int)args[0];
+    if (ctx && ctx->printf) {
+        auto_print_lanes(voice, (void (*)(void*, const char*, ...))ctx->printf, ctx);
+    } else {
+        auto_print_lanes(voice, (void (*)(void*, const char*, ...))printf, NULL);
+    }
+    return 0;
+@end
+
+@name     auto_defs
+@alias    defs?
+@group    mod
+@c_name   skode_clause_auto_defs
+@type     immediate
+@arity    0
+@match    ()
+@summary  list all registered automation definitions
+@doc
+Prints all registered automation definitions in the registry.
+Usage: defs? (or auto_defs)
+@code
+    if (ctx && ctx->printf) {
+        auto_print_registry((void (*)(void*, const char*, ...))ctx->printf, ctx);
+    } else {
+        auto_print_registry((void (*)(void*, const char*, ...))printf, NULL);
+    }
+    return 0;
+@end

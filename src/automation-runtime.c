@@ -457,3 +457,40 @@ void auto_runtime_step_sample(uint64_t current_sample, int voice) {
         }
     }
 }
+
+void auto_print_lanes(int voice, void (*print_fn)(void *user, const char *fmt, ...), void *user) {
+    if (!print_fn) return;
+    print_fn(user, "# Voice %d Automation Lanes:\n", voice);
+    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+        const auto_lane_t *lane = auto_lane_get(voice, l);
+        if (!lane || lane->state == AUTO_LANE_STATE_FREE) {
+            print_fn(user, "#   Lane %d: [FREE]\n", l);
+            continue;
+        }
+        const char *state_str = "UNKNOWN";
+        switch (lane->state) {
+            case AUTO_LANE_STATE_STOPPED:   state_str = "STOPPED"; break;
+            case AUTO_LANE_STATE_RUNNING:   state_str = "RUNNING"; break;
+            case AUTO_LANE_STATE_PAUSED:    state_str = "PAUSED"; break;
+            case AUTO_LANE_STATE_COMPLETED: state_str = "COMPLETED"; break;
+            default: break;
+        }
+        print_fn(user, "#   Lane %d: [%s] def:%u (\"%s\") pc:%u/%u dest:0x%x",
+                 l, state_str,
+                 lane->def ? lane->def->def_id : 0,
+                 lane->def ? lane->def->name : "",
+                 lane->pc,
+                 lane->def ? lane->def->instr_count : 0,
+                 lane->dest_mask);
+        if (lane->instance && lane->def && lane->def->param_count > 0) {
+            print_fn(user, " params:[");
+            for (int p = 0; p < lane->def->param_count; p++) {
+                print_fn(user, "%s%s=%.2f", p > 0 ? " " : "",
+                         lane->def->params[p].name,
+                         atomic_load_float(&lane->instance->params[p]));
+            }
+            print_fn(user, "]");
+        }
+        print_fn(user, "\n");
+    }
+}

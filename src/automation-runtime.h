@@ -101,6 +101,7 @@ uint32_t auto_voice_owned_dest_mask(int voice);
 void auto_voice_reset(int voice);
 uint32_t auto_voice_generation(int voice);
 void auto_voice_bump_generation(int voice);
+void auto_print_lanes(int voice, void (*print_fn)(void *user, const char *fmt, ...), void *user);
 
 /* Realtime sample execution hook (Audio thread) */
 void auto_runtime_process_updates(uint64_t current_sample);
