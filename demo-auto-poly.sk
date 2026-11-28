@@ -25,6 +25,7 @@ auto! 3 [ adsr filter 200 4800 0.08 1200 0.22 200 0.4 exp ]
 # --- Voice 0: C3 (Root) ---
 v 0
 w 1
+j 1
 q 0.8
 p -0.7
 f 130.81
@@ -40,6 +41,7 @@ a 0
 # --- Voice 1: Eb3 (Minor Third) ---
 v 1
 w 1
+j 1
 q 0.8
 p -0.25
 f 155.56
@@ -55,6 +57,7 @@ a 0
 # --- Voice 2: G3 (Fifth) ---
 v 2
 w 1
+j 1
 q 0.8
 p 0.25
 f 196.00
@@ -70,6 +73,7 @@ a 0
 # --- Voice 3: Bb3 (Minor Seventh) ---
 v 3
 w 1
+j 1
 q 0.8
 p 0.7
 f 233.08

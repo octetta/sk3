@@ -135,12 +135,18 @@ int synth_op_amp(int voice, float amp_db) {
 int synth_op_filter_freq(int voice, float freq_hz) {
     if (!voice_valid(voice) || !isfinite(freq_hz)) return -1;
     float clamped = fmaxf(10.0f, fminf(22050.0f, freq_hz));
+    if (sv.filter_mode && sv.filter_mode[voice] == 0) {
+        sv.filter_mode[voice] = 1; // Auto-enable lowpass mode if currently off
+    }
     return mmf_set_freq(&skred_global_engine, voice, clamped);
 }
 
 int synth_op_filter_res(int voice, float res) {
     if (!voice_valid(voice) || !isfinite(res)) return -1;
     float clamped = fmaxf(0.0f, fminf(0.999f, res));
+    if (sv.filter_mode && sv.filter_mode[voice] == 0) {
+        sv.filter_mode[voice] = 1; // Auto-enable lowpass mode if currently off
+    }
     return mmf_set_res(&skred_global_engine, voice, clamped);
 }
 
