@@ -1,0 +1,52 @@
+# ==============================================================================
+# SK3 4.0.0 - 4 Concurrent Independent Automation Lanes Audition Demo
+# Voice 0 runs 4 simultaneous sample-accurate lanes:
+#   Lane 0: Pitch (melodic arpeggio & exponential sweep)
+#   Lane 1: Filter Cutoff (resonant quadratic filter rise and fall)
+#   Lane 2: PWM (pulse width modulation sweep)
+#   Lane 3: Amplitude (rhythmic gating tremolo)
+# ==============================================================================
+
+# Select voice 0 with pulse/square waveform
+v 0
+w 1
+q 0.75
+
+# ------------------------------------------------------------------------------
+# 1. Define Automation Definition 1: Pitch Lane
+# ------------------------------------------------------------------------------
+auto! 1 [ param base 110, set pitch base, wait 0.15, set pitch 165, wait 0.15, set pitch 220, wait 0.15, ramp pitch 330 in 0.35 exp, wait 0.35, loop 0 0 ]
+
+# ------------------------------------------------------------------------------
+# 2. Define Automation Definition 2: Filter Cutoff Lane
+# ------------------------------------------------------------------------------
+auto! 2 [ set filter 350, ramp filter 3200 in 0.45 quad, ramp filter 450 in 0.65 linear, loop 0 0 ]
+
+# ------------------------------------------------------------------------------
+# 3. Define Automation Definition 3: PWM Lane
+# ------------------------------------------------------------------------------
+auto! 3 [ set pwm 0.15, ramp pwm 0.85 in 0.5 linear, ramp pwm 0.15 in 0.5 linear, loop 0 0 ]
+
+# ------------------------------------------------------------------------------
+# 4. Define Automation Definition 4: Amplitude Gating Lane
+# ------------------------------------------------------------------------------
+auto! 4 [ set amp 0, wait 0.12, set amp -9, wait 0.08, set amp 0, wait 0.12, ramp amp -18 in 0.25 linear, loop 0 0 ]
+
+# ------------------------------------------------------------------------------
+# Attach 4 Concurrent Lanes to Voice 0
+# ------------------------------------------------------------------------------
+aa 0 1
+aa 1 2
+aa 2 3
+aa 3 4
+
+# ------------------------------------------------------------------------------
+# Start All 4 Lanes & Trigger Sound
+# ------------------------------------------------------------------------------
+as 0
+as 1
+as 2
+as 3
+
+a 0
+l 1

@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include "synth-ops.h"
 
 #ifdef __cplusplus
@@ -117,6 +118,10 @@ int auto_def_add_end(auto_def_t *def);
 
 /* Finalize and seal definition into an immutable resource */
 int auto_def_seal(auto_def_t *def);
+
+/* Text compiler frontend (Stage 6) */
+int auto_compile_dsl(auto_def_t *def, uint16_t def_id, const char *name,
+                     const char *text, char *err_buf, size_t err_len);
 
 /* Helper for constructing operands */
 static inline auto_operand_t auto_operand_const(float val) {

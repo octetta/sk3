@@ -1,0 +1,154 @@
+@name     auto_def
+@alias    auto!
+@group    mod
+@c_name   skode_clause_auto_def_1
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  compile and register automation definition from bracketed DSL string
+@doc
+Compiles an automation definition DSL string into an immutable sealed resource registered under the specified def_id.
+Usage: [set pitch 440, ramp filter 1500 0.5] 1 auto!
+@code
+    if (!ctx || !ctx->parse) return -1;
+    const char *dsl = ands_string(ctx->parse);
+    if (!dsl || !dsl[0]) {
+        if (ctx->printf) ctx->printf(ctx, "# auto!: requires bracketed DSL string, e.g. [set pitch 440] 1 auto!\n");
+        return -1;
+    }
+    uint16_t def_id = (uint16_t)args[0];
+    auto_def_t def;
+    char err[256];
+    int res = auto_compile_dsl(&def, def_id, NULL, dsl, err, sizeof(err));
+    if (res != AUTO_OK) {
+        if (ctx->printf) ctx->printf(ctx, "# auto!: compilation error: %s (code %d)\n", err, res);
+        return res;
+    }
+    return auto_registry_register(&def);
+@end
+
+@name     auto_def
+@alias    auto!
+@group    mod
+@c_name   skode_clause_auto_def_0
+@type     immediate
+@arity    0
+@match    ()
+@summary  compile and register automation definition with auto ID 1
+@doc
+Compiles an automation definition DSL string with default def_id 1.
+Usage: [set pitch 440] auto!
+@code
+    if (!ctx || !ctx->parse) return -1;
+    const char *dsl = ands_string(ctx->parse);
+    if (!dsl || !dsl[0]) return -1;
+    auto_def_t def;
+    char err[256];
+    int res = auto_compile_dsl(&def, 1, NULL, dsl, err, sizeof(err));
+    if (res != AUTO_OK) {
+        if (ctx->printf) ctx->printf(ctx, "# auto!: compilation error: %s (code %d)\n", err, res);
+        return res;
+    }
+    return auto_registry_register(&def);
+@end
+
+@name     auto_attach
+@alias    aa
+@group    mod
+@c_name   skode_clause_auto_attach
+@type     immediate
+@arity    2
+@match    (finite, finite)
+@summary  attach automation definition to voice lane
+@doc
+Attaches an automation definition to a lane on the active voice.
+Usage: <lane> <def_id> aa
+@code
+    int voice = ctx ? ctx->voice : 0;
+    int lane = (int)args[0];
+    uint16_t def_id = (uint16_t)args[1];
+    const auto_def_t *def = auto_registry_find(def_id);
+    if (!def) {
+        if (ctx && ctx->printf) ctx->printf(ctx, "# aa: definition %u not found\n", def_id);
+        return -1;
+    }
+    auto_instance_t *inst = auto_instance_create(def);
+    if (!inst) return -1;
+    int r = auto_lane_attach(voice, lane, inst);
+    if (r != AUTO_OK && ctx && ctx->printf) {
+        ctx->printf(ctx, "# aa: attach failed: error %d\n", r);
+    }
+    return r;
+@end
+
+@name     auto_start
+@alias    as
+@group    mod
+@c_name   skode_clause_auto_start_1
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  start automation lane execution on active voice
+@doc
+Starts execution of an attached automation lane on the active voice immediately.
+Usage: <lane> as
+@code
+    int voice = ctx ? ctx->voice : 0;
+    int lane = (int)args[0];
+    return auto_lane_start(voice, lane, SAMPLE_COUNT_GET());
+@end
+
+@name     auto_stop
+@alias    ap
+@group    mod
+@c_name   skode_clause_auto_stop
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  stop automation lane execution on active voice
+@doc
+Stops execution of an automation lane on the active voice.
+Usage: <lane> ap
+@code
+    int voice = ctx ? ctx->voice : 0;
+    int lane = (int)args[0];
+    return auto_lane_stop(voice, lane);
+@end
+
+@name     auto_detach
+@alias    ad
+@group    mod
+@c_name   skode_clause_auto_detach
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  detach automation lane on active voice
+@doc
+Detaches and frees an automation lane on the active voice, releasing its destinations.
+Usage: <lane> ad
+@code
+    int voice = ctx ? ctx->voice : 0;
+    int lane = (int)args[0];
+    return auto_lane_detach(voice, lane);
+@end
+
+@name     auto_param
+@alias    av
+@group    mod
+@c_name   skode_clause_auto_param
+@type     immediate
+@arity    3
+@match    (finite, finite, finite)
+@summary  set parameter on active voice lane
+@doc
+Sets a parameter value on an attached lane instance.
+Usage: <lane> <param_idx> <val> av
+@code
+    int voice = ctx ? ctx->voice : 0;
+    int lane = (int)args[0];
+    uint8_t param = (uint8_t)args[1];
+    float val = (float)args[2];
+    const auto_lane_t *l = auto_lane_get(voice, lane);
+    if (!l || !l->instance) return -1;
+    return auto_instance_set_param(l->instance, param, val);
+@end

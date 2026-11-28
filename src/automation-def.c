@@ -1,5 +1,9 @@
 #include "automation-def.h"
 #include <string.h>
+#include <strings.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <ctype.h>
 #include <math.h>
 
 static auto_def_t s_auto_registry[AUTO_MAX_DEFINITIONS];
@@ -238,4 +242,220 @@ int auto_registry_count(void) {
 void auto_registry_clear(void) {
     memset(s_auto_registry, 0, sizeof(s_auto_registry));
     s_auto_registry_count = 0;
+}
+
+static int parse_dest(const char *tok, synth_op_id_t *out_dest) {
+    if (!tok) return -1;
+    if (strcasecmp(tok, "pitch") == 0 || strcasecmp(tok, "freq") == 0) {
+        *out_dest = SYNTH_OP_PITCH; return 0;
+    }
+    if (strcasecmp(tok, "amp") == 0 || strcasecmp(tok, "gain") == 0 || strcasecmp(tok, "vol") == 0) {
+        *out_dest = SYNTH_OP_AMP; return 0;
+    }
+    if (strcasecmp(tok, "filter") == 0 || strcasecmp(tok, "cutoff") == 0 || strcasecmp(tok, "fc") == 0) {
+        *out_dest = SYNTH_OP_FILTER_FREQ; return 0;
+    }
+    if (strcasecmp(tok, "res") == 0 || strcasecmp(tok, "resonance") == 0 || strcasecmp(tok, "q") == 0) {
+        *out_dest = SYNTH_OP_FILTER_RES; return 0;
+    }
+    if (strcasecmp(tok, "pan") == 0) {
+        *out_dest = SYNTH_OP_PAN; return 0;
+    }
+    if (strcasecmp(tok, "pwm") == 0 || strcasecmp(tok, "pulse_width") == 0) {
+        *out_dest = SYNTH_OP_PWM; return 0;
+    }
+    if (strcasecmp(tok, "cz") == 0 || strcasecmp(tok, "distortion") == 0) {
+        *out_dest = SYNTH_OP_CZ_DISTORTION; return 0;
+    }
+    return -1;
+}
+
+static int parse_curve(const char *tok, auto_curve_type_t *out_curve) {
+    if (!tok) return 0;
+    if (strcasecmp(tok, "linear") == 0) { *out_curve = AUTO_CURVE_LINEAR; return 0; }
+    if (strcasecmp(tok, "quad") == 0 || strcasecmp(tok, "quadratic") == 0) { *out_curve = AUTO_CURVE_QUADRATIC; return 0; }
+    if (strcasecmp(tok, "exp") == 0 || strcasecmp(tok, "exponential") == 0) { *out_curve = AUTO_CURVE_EXPONENTIAL; return 0; }
+    return -1;
+}
+
+static int parse_operand(const auto_def_t *def, const char *tok, auto_operand_t *out_op) {
+    if (!tok || !tok[0]) return -1;
+    // Check p0..p7
+    if ((tok[0] == 'p' || tok[0] == 'P') && tok[1] >= '0' && tok[1] <= '7' && tok[2] == '\0') {
+        out_op->type = AUTO_OPERAND_PARAM;
+        out_op->param_idx = (uint8_t)(tok[1] - '0');
+        out_op->value = 0.0f;
+        return 0;
+    }
+    // Check named params in def
+    for (int p = 0; p < def->param_count; p++) {
+        if (strcasecmp(def->params[p].name, tok) == 0) {
+            out_op->type = AUTO_OPERAND_PARAM;
+            out_op->param_idx = (uint8_t)p;
+            out_op->value = 0.0f;
+            return 0;
+        }
+    }
+    // Parse as float constant
+    char *endptr = NULL;
+    float val = strtof(tok, &endptr);
+    if (endptr == tok || !isfinite(val)) return -1;
+    out_op->type = AUTO_OPERAND_CONST;
+    out_op->param_idx = 0;
+    out_op->value = val;
+    return 0;
+}
+
+int auto_compile_dsl(auto_def_t *def, uint16_t def_id, const char *name,
+                     const char *text, char *err_buf, size_t err_len) {
+    if (!def) return AUTO_ERR_NULL;
+    if (err_buf && err_len > 0) err_buf[0] = '\0';
+    if (!text || !text[0]) {
+        if (err_buf && err_len > 0) snprintf(err_buf, err_len, "empty DSL input");
+        return AUTO_ERR_MALFORMED;
+    }
+
+    auto_def_init(def, def_id, name ? name : "unnamed_auto");
+
+    // Copy text to writable buffer for tokenization
+    char buf[2048];
+    size_t len = strlen(text);
+    if (len >= sizeof(buf)) len = sizeof(buf) - 1;
+    memcpy(buf, text, len);
+    buf[len] = '\0';
+
+    // Strip bracket formatting if present [ ... ]
+    char *p = buf;
+    while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') p++;
+    if (*p == '[') p++;
+    char *end = p + strlen(p) - 1;
+    while (end > p && (*end == ']' || *end == ' ' || *end == '\t' || *end == '\n' || *end == '\r')) {
+        *end = '\0';
+        end--;
+    }
+
+    char *saveptr = NULL;
+    char *tok = strtok_r(p, " \t\r\n,;", &saveptr);
+    bool has_end = false;
+
+    while (tok) {
+        if (strcasecmp(tok, "param") == 0) {
+            char *pname = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            char *pdef = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            if (!pname || !pdef) {
+                if (err_buf && err_len > 0) snprintf(err_buf, err_len, "param requires <name> <default>");
+                return AUTO_ERR_MALFORMED;
+            }
+            float dval = strtof(pdef, NULL);
+            float min_v = -100000.0f;
+            float max_v =  100000.0f;
+            // Optional min/max only if next tokens look like numbers
+            char *pmin = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            if (pmin && (isdigit((unsigned char)pmin[0]) || ((pmin[0] == '-' || pmin[0] == '+') && isdigit((unsigned char)pmin[1])))) {
+                min_v = strtof(pmin, NULL);
+                char *pmax = strtok_r(NULL, " \t\r\n,;", &saveptr);
+                if (pmax && (isdigit((unsigned char)pmax[0]) || ((pmax[0] == '-' || pmax[0] == '+') && isdigit((unsigned char)pmax[1])))) {
+                    max_v = strtof(pmax, NULL);
+                } else {
+                    auto_def_add_param(def, pname, AUTO_PARAM_LIVE, dval, min_v, max_v);
+                    tok = pmax;
+                    continue;
+                }
+            } else {
+                auto_def_add_param(def, pname, AUTO_PARAM_LIVE, dval, min_v, max_v);
+                tok = pmin;
+                continue;
+            }
+            int pr = auto_def_add_param(def, pname, AUTO_PARAM_LIVE, dval, min_v, max_v);
+            if (pr < 0) {
+                if (err_buf && err_len > 0) snprintf(err_buf, err_len, "failed to add param '%s': error %d", pname, pr);
+                return pr;
+            }
+        } else if (strcasecmp(tok, "set") == 0) {
+            char *tdest = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            char *tval  = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            synth_op_id_t dest;
+            if (parse_dest(tdest, &dest) != 0) {
+                if (err_buf && err_len > 0) snprintf(err_buf, err_len, "unknown destination '%s'", tdest ? tdest : "");
+                return AUTO_ERR_INVALID_DEST;
+            }
+            auto_operand_t op;
+            if (parse_operand(def, tval, &op) != 0) {
+                if (err_buf && err_len > 0) snprintf(err_buf, err_len, "invalid value operand '%s'", tval ? tval : "");
+                return AUTO_ERR_MALFORMED;
+            }
+            auto_def_add_set(def, dest, op);
+        } else if (strcasecmp(tok, "ramp") == 0) {
+            char *tdest = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            char *ttgt  = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            char *tdur  = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            synth_op_id_t dest;
+            if (parse_dest(tdest, &dest) != 0) {
+                if (err_buf && err_len > 0) snprintf(err_buf, err_len, "unknown ramp destination '%s'", tdest ? tdest : "");
+                return AUTO_ERR_INVALID_DEST;
+            }
+            // Skip optional 'in' word (e.g. ramp pitch 880 in 0.5)
+            if (tdur && strcasecmp(tdur, "in") == 0) {
+                tdur = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            }
+            auto_operand_t target_op, dur_op;
+            if (parse_operand(def, ttgt, &target_op) != 0 || parse_operand(def, tdur, &dur_op) != 0) {
+                if (err_buf && err_len > 0) snprintf(err_buf, err_len, "invalid ramp operands for '%s'", tdest ? tdest : "");
+                return AUTO_ERR_MALFORMED;
+            }
+            auto_curve_type_t curve = AUTO_CURVE_LINEAR;
+            // Peek next token for curve
+            char *tcur = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            if (tcur && parse_curve(tcur, &curve) == 0) {
+                // matched curve
+            } else {
+                tok = tcur; // not a curve, process as next command
+                auto_def_add_ramp(def, dest, curve, dur_op, target_op);
+                continue;
+            }
+            auto_def_add_ramp(def, dest, curve, dur_op, target_op);
+        } else if (strcasecmp(tok, "wait") == 0) {
+            char *tdur = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            auto_operand_t dur_op;
+            if (parse_operand(def, tdur, &dur_op) != 0) {
+                if (err_buf && err_len > 0) snprintf(err_buf, err_len, "invalid wait duration '%s'", tdur ? tdur : "");
+                return AUTO_ERR_MALFORMED;
+            }
+            auto_def_add_wait(def, dur_op);
+        } else if (strcasecmp(tok, "trig") == 0 || strcasecmp(tok, "trigger") == 0) {
+            char *tvel = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            auto_operand_t vel_op = auto_operand_const(1.0f);
+            if (tvel && parse_operand(def, tvel, &vel_op) == 0) {
+                // has explicit velocity
+            } else {
+                tok = tvel; // next token
+                auto_def_add_trigger(def, vel_op);
+                continue;
+            }
+            auto_def_add_trigger(def, vel_op);
+        } else if (strcasecmp(tok, "release") == 0 || strcasecmp(tok, "rel") == 0) {
+            auto_def_add_release(def);
+        } else if (strcasecmp(tok, "loop") == 0) {
+            char *tstep = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            char *tcnt  = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            int step = tstep ? atoi(tstep) : 0;
+            auto_operand_t cnt_op = auto_operand_const(0.0f); // 0 = infinite
+            if (tcnt) parse_operand(def, tcnt, &cnt_op);
+            auto_def_add_loop(def, (uint8_t)step, cnt_op);
+        } else if (strcasecmp(tok, "end") == 0) {
+            auto_def_add_end(def);
+            has_end = true;
+        } else {
+            if (err_buf && err_len > 0) snprintf(err_buf, err_len, "unknown automation command '%s'", tok);
+            return AUTO_ERR_MALFORMED;
+        }
+
+        tok = strtok_r(NULL, " \t\r\n,;", &saveptr);
+    }
+
+    if (!has_end) {
+        auto_def_add_end(def);
+    }
+
+    return auto_def_seal(def);
 }

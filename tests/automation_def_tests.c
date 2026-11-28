@@ -130,6 +130,26 @@ int main(void) {
     auto_registry_clear();
     TEST_ASSERT(auto_registry_count() == 0, "registry cleared");
 
+    /* -------------------------------------------------------------
+     * TEST 6: TEXT COMPILER FRONTEND (auto_compile_dsl)
+     * ------------------------------------------------------------- */
+    printf("  [6] Testing text compiler frontend (auto_compile_dsl)...\n");
+    auto_def_t dsl_def;
+    char err_buf[256];
+    const char *dsl_valid = "[ param freq 440 20 20000, set pitch freq, ramp filter 2000 in 0.25 quad, wait 0.1, trig 0.8, release, loop 0 2 ]";
+    int compile_res = auto_compile_dsl(&dsl_def, 301, "dsl_test", dsl_valid, err_buf, sizeof(err_buf));
+    TEST_ASSERT(compile_res == AUTO_OK, "compile valid DSL succeeded");
+    TEST_ASSERT(dsl_def.is_sealed, "compiled def is sealed");
+    TEST_ASSERT(dsl_def.param_count == 1, "1 param declared");
+    TEST_ASSERT((dsl_def.dest_mask & SYNTH_DEST_MASK_PITCH) != 0, "pitch in dest_mask");
+    TEST_ASSERT((dsl_def.dest_mask & SYNTH_DEST_MASK_FILTER_FREQ) != 0, "filter in dest_mask");
+
+    // Diagnostic on unknown destination
+    auto_def_t dsl_bad;
+    int err_res = auto_compile_dsl(&dsl_bad, 302, "bad_dest", "[ set fluxcapacitor 9000 ]", err_buf, sizeof(err_buf));
+    TEST_ASSERT(err_res == AUTO_ERR_INVALID_DEST, "rejects unknown destination");
+    TEST_ASSERT(strlen(err_buf) > 0, "populates error diagnostic message");
+
     printf("\nAll %d automation definition tests passed successfully!\n", g_pass);
     return 0;
 }
