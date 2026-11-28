@@ -1,6 +1,8 @@
 #include "skode-internal.h"
 #include "skode_dict_gen.h"
 #include "synth-ops.h"
+#include "automation-def.h"
+#include "automation-runtime.h"
 
 void skode_envelope_velocity(int voice, float x, uint64_t now) {
   if (voice < 0 || voice >= synth_config.voice_max) return;
@@ -154,6 +156,13 @@ int skode_opcode_supported(skode_opcode_t opcode) {
     case SKODE_OP_WAVE_LOOP_SET:
     case SKODE_OP_VOICE_CUE_SET:
     case SKODE_OP_JUMP_TO_CUE:
+    case SKODE_OP_AUTO_ATTACH:
+    case SKODE_OP_AUTO_DETACH:
+    case SKODE_OP_AUTO_START:
+    case SKODE_OP_AUTO_STOP:
+    case SKODE_OP_AUTO_PAUSE:
+    case SKODE_OP_AUTO_RESUME:
+    case SKODE_OP_AUTO_PARAM:
     case SKODE_OP_POLY_NOTE:
     case SKODE_OP_POLY_RELEASE:
     case SKODE_OP_POLY_BEND:
@@ -699,6 +708,50 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
         tempo_set_subdivision_locked(bpm, sub, 1);
       }
       return 0;
+    case SKODE_OP_AUTO_ATTACH: {
+      if (opcode->argc < 2) return -1;
+      int lane = (int)opcode->arg[0];
+      uint16_t def_id = (uint16_t)opcode->arg[1];
+      const auto_def_t *def = auto_registry_find(def_id);
+      if (!def) return -1;
+      auto_instance_t *inst = auto_instance_create(def);
+      if (!inst) return -1;
+      return auto_lane_attach(voice, lane, inst);
+    }
+    case SKODE_OP_AUTO_DETACH: {
+      int lane = opcode->argc >= 1 ? (int)opcode->arg[0] : 0;
+      return auto_lane_detach(voice, lane);
+    }
+    case SKODE_OP_AUTO_START: {
+      int lane = opcode->argc >= 1 ? (int)opcode->arg[0] : 0;
+      uint64_t epoch = (opcode->argc >= 2 && opcode->arg[1] > 0.0f) ? (uint64_t)opcode->arg[1] : SAMPLE_COUNT_GET();
+      return auto_lane_start(voice, lane, epoch);
+    }
+    case SKODE_OP_AUTO_STOP: {
+      int lane = opcode->argc >= 1 ? (int)opcode->arg[0] : 0;
+      return auto_lane_stop(voice, lane);
+    }
+    case SKODE_OP_AUTO_PAUSE: {
+      int lane = opcode->argc >= 1 ? (int)opcode->arg[0] : 0;
+      return auto_lane_pause(voice, lane);
+    }
+    case SKODE_OP_AUTO_RESUME: {
+      int lane = opcode->argc >= 1 ? (int)opcode->arg[0] : 0;
+      return auto_lane_resume(voice, lane);
+    }
+    case SKODE_OP_AUTO_PARAM: {
+      if (opcode->argc < 3) return -1;
+      int lane = (int)opcode->arg[0];
+      uint8_t param = (uint8_t)opcode->arg[1];
+      float val = opcode->arg[2];
+      const auto_lane_t *l = auto_lane_get(voice, lane);
+      if (!l || !l->instance) return -1;
+      if (opcode->argc >= 4 && opcode->arg[3] > 0.0f) {
+        return auto_instance_schedule_param(l->instance, param, val, (uint64_t)opcode->arg[3]);
+      } else {
+        return auto_instance_set_param(l->instance, param, val);
+      }
+    }
     case SKODE_OP_NONE:
     case SKODE_OP_DELAY:
     case SKODE_OP_VOICE:

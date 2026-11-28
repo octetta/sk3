@@ -1,5 +1,8 @@
 #include "api.h"
 #include "skode.h"
+#include "automation-def.h"
+#include "automation-runtime.h"
+#include "synth-state.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -227,6 +230,47 @@ int main(void) {
     }
     assert(energy > 0.0);
     printf("       Generated audio energy = %g (non-silent rendered audio verified!)\n", energy);
+
+    /* -------------------------------------------------------------
+     * TEST 11: BOP AUTOMATION INTEGRATION
+     * ------------------------------------------------------------- */
+    printf("  [11] Testing BOP automation lifecycle & parameter dispatch...\n");
+    auto_def_t auto_bop_def;
+    auto_def_init(&auto_bop_def, 42, "bop_auto");
+    assert(auto_def_add_param(&auto_bop_def, "freq", AUTO_PARAM_LIVE, 550.0f, 20.0f, 20000.0f) == AUTO_OK);
+    auto_def_add_set(&auto_bop_def, SYNTH_OP_PITCH, (auto_operand_t){.type = AUTO_OPERAND_PARAM, .param_idx = 0});
+    auto_def_add_end(&auto_bop_def);
+    assert(auto_def_seal(&auto_bop_def) == AUTO_OK);
+    assert(auto_registry_register(&auto_bop_def) == AUTO_OK);
+
+    // 11.a: Attach via BOP opcode
+    float attach_args[2] = {0.0f, 42.0f}; // lane 0, def_id 42
+    r = skred_dispatch_opcode(0, SKODE_OP_AUTO_ATTACH, attach_args, 2);
+    assert(r == 0);
+    assert(auto_lane_get(0, 0)->state == AUTO_LANE_STATE_STOPPED);
+
+    // 11.b: Start via BOP opcode
+    float start_args[1] = {0.0f}; // lane 0
+    r = skred_dispatch_opcode(0, SKODE_OP_AUTO_START, start_args, 1);
+    assert(r == 0);
+    assert(auto_lane_get(0, 0)->state == AUTO_LANE_STATE_RUNNING);
+
+    // Render audio to advance sample clock and trigger instruction
+    skred_process_stereo(out_left, out_right, 64);
+    assert(sv.freq[0] == 550.0f);
+
+    // 11.c: Update parameter via BOP opcode
+    float param_args[3] = {0.0f, 0.0f, 770.0f}; // lane 0, param 0, 770 Hz
+    r = skred_dispatch_opcode(0, SKODE_OP_AUTO_PARAM, param_args, 3);
+    assert(r == 0);
+    assert(auto_instance_get_param(auto_lane_get(0, 0)->instance, 0) == 770.0f);
+
+    // 11.d: Detach via BOP opcode
+    float detach_args[1] = {0.0f}; // lane 0
+    r = skred_dispatch_opcode(0, SKODE_OP_AUTO_DETACH, detach_args, 1);
+    assert(r == 0);
+    assert(auto_lane_get(0, 0)->state == AUTO_LANE_STATE_FREE);
+    printf("       BOP automation attach, start, param update, and detach verified!\n");
 
     /* -------------------------------------------------------------
      * CLEANUP
