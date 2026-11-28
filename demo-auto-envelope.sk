@@ -6,9 +6,10 @@
 #   3. Lane 2: Resonant Filter ADSR Envelope
 #
 # Interactive controls:
-#   't' / 'trig 1' -> Note-on (triggers attack -> decay -> holds at sustain)
-#   'l' / 'rel'    -> Note-off (releases into release ramp -> silence)
-#   'f <hz>'       -> Change played note pitch (pitch bend tracks note without clobbering)
+#   l 1      -> Note-On (triggers attack -> decay -> holds at sustain)
+#   l 0      -> Note-Off (releases into release ramp -> silence)
+#   f <hz>   -> Change played pitch (e.g. 'f 330' then 'l 1' to hear relative bend)
+#   al       -> Print live lane states
 # ==============================================================================
 
 v 0
@@ -36,6 +37,15 @@ aa 0 1
 aa 1 2
 aa 2 3
 
-# Trigger note-on (attack -> decay -> holding at sustain)
+# Start lanes
+as 0
+as 1
+as 2
+
+# Flatten legacy envelope and trigger sound with velocity 1
 t
+a 0
+l 1
+
+# Display initial lane states
 al

@@ -295,7 +295,7 @@ void auto_voice_trigger(int voice) {
     auto_voice_lanes_t *vl = &s_voice_lanes[voice];
     for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
         auto_lane_t *lane = &vl->lanes[l];
-        if (lane->state == AUTO_LANE_STATE_RUNNING || lane->state == AUTO_LANE_STATE_COMPLETED) {
+        if (lane->state != AUTO_LANE_STATE_FREE && lane->state != AUTO_LANE_STATE_PAUSED) {
             lane->pc = 0;
             lane->next_sample = 0;
             lane->sustaining = false;
