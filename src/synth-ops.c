@@ -103,6 +103,15 @@ static const synth_op_desc_t s_op_descriptors[SYNTH_OP_COUNT] = {
         .max_val     = 1.0f,
         .default_val = 0.0f,
         .dest_mask   = SYNTH_DEST_MASK_AMP_BEND
+    },
+    {
+        .op_id       = SYNTH_OP_DELAY_SEND,
+        .name        = "delay_send",
+        .unit        = "gain",
+        .min_val     = 0.0f,
+        .max_val     = 1.0f,
+        .default_val = 0.0f,
+        .dest_mask   = SYNTH_DEST_MASK_DELAY_SEND
     }
 };
 
@@ -194,6 +203,12 @@ int synth_op_amp_bend(int voice, float val) {
     return amp_bend_set(voice, clamped);
 }
 
+int synth_op_delay_send(int voice, float amount) {
+    if (!voice_valid(voice) || !isfinite(amount)) return -1;
+    float clamped = fmaxf(0.0f, fminf(1.0f, amount));
+    return delay_send_set(&skred_global_engine, voice, clamped);
+}
+
 int synth_op_execute(int voice, synth_op_id_t op_id, float val) {
     switch (op_id) {
         case SYNTH_OP_PITCH:         return synth_op_pitch(voice, val);
@@ -207,6 +222,7 @@ int synth_op_execute(int voice, synth_op_id_t op_id, float val) {
         case SYNTH_OP_RELEASE:       return synth_op_release(voice);
         case SYNTH_OP_PITCH_BEND:    return synth_op_pitch_bend(voice, val);
         case SYNTH_OP_AMP_BEND:      return synth_op_amp_bend(voice, val);
+        case SYNTH_OP_DELAY_SEND:    return synth_op_delay_send(voice, val);
         default:                     return -1;
     }
 }

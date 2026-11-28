@@ -464,6 +464,71 @@ static int test_lfo_continuous_cycling(void) {
     return 0;
 }
 
+static int test_legacy_envelope_adaptation_and_delay_send(void) {
+    auto_runtime_init(4);
+    int voice = 0;
+
+    // 1. Configure legacy amp envelope (A: 0.02s, D: 0.04s, S: 0.6, R: 0.05s)
+    TEST_ASSERT(auto_legacy_envelope_set(voice, 0, SYNTH_OP_AMP_BEND, 0.02f, 0.04f, 0.6f, 0.05f) == AUTO_OK);
+    TEST_ASSERT(auto_lane_get(voice, 0)->state == AUTO_LANE_STATE_STOPPED);
+    TEST_ASSERT(auto_voice_owned_dest_mask(voice) == SYNTH_DEST_MASK_AMP_BEND);
+
+    // Note-on trigger
+    auto_voice_trigger(voice);
+    TEST_ASSERT(auto_voice_has_active_lanes(voice));
+    uint64_t att_samples = (uint64_t)(0.02 * MAIN_SAMPLE_RATE);
+    uint64_t dec_samples = (uint64_t)(0.04 * MAIN_SAMPLE_RATE);
+    uint64_t rel_samples = (uint64_t)(0.05 * MAIN_SAMPLE_RATE);
+
+    // Step through attack to peak (0.0 dB)
+    for (uint64_t s = 0; s <= att_samples; s += 10) auto_runtime_step_sample(s, voice);
+    auto_runtime_step_sample(att_samples, voice);
+    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.0f) < 0.05f);
+
+    // Step through decay to sustain (-0.4)
+    for (uint64_t s = att_samples + 10; s <= att_samples + dec_samples; s += 10) auto_runtime_step_sample(s, voice);
+    auto_runtime_step_sample(att_samples + dec_samples, voice);
+    TEST_ASSERT(fabsf(sv.amp_bend[voice] - (-0.4f)) < 0.05f);
+    TEST_ASSERT(auto_lane_get(voice, 0)->sustaining == true);
+
+    // Note-off release
+    uint64_t rel_start = att_samples + dec_samples + 500;
+    auto_voice_release(voice);
+    auto_runtime_step_sample(rel_start, voice);
+    for (uint64_t s = rel_start + 10; s <= rel_start + rel_samples; s += 10) auto_runtime_step_sample(s, voice);
+    auto_runtime_step_sample(rel_start + rel_samples, voice);
+    TEST_ASSERT(fabsf(sv.amp_bend[voice] - (-1.0f)) < 0.05f);
+
+    // 2. Reset envelope to flat (bypass) -> should detach lane
+    TEST_ASSERT(auto_legacy_envelope_set(voice, 0, SYNTH_OP_AMP_BEND, 0.0f, 0.0f, 1.0f, 0.0f) == AUTO_OK);
+    TEST_ASSERT(!auto_voice_has_active_lanes(voice));
+    TEST_ASSERT(auto_voice_owned_dest_mask(voice) == 0);
+
+    // 3. Delay send direct operation and clamping
+    TEST_ASSERT(synth_op_delay_send(voice, 0.85f) == 0);
+    TEST_ASSERT(fabsf(sv.delay_send[voice] - 0.85f) < 0.001f);
+    TEST_ASSERT(synth_op_delay_send(voice, 1.5f) == 0);
+    TEST_ASSERT(fabsf(sv.delay_send[voice] - 1.0f) < 0.001f);
+    TEST_ASSERT(synth_op_delay_send(voice, -0.2f) == 0);
+    TEST_ASSERT(fabsf(sv.delay_send[voice] - 0.0f) < 0.001f);
+    TEST_ASSERT(synth_op_delay_send(-1, 0.5f) == -1);
+    TEST_ASSERT(synth_op_delay_send(voice, NAN) == -1);
+
+    // 4. Delay send envelope via legacy adapter on Lane 1
+    TEST_ASSERT(auto_legacy_envelope_set(voice, 1, SYNTH_OP_DELAY_SEND, 0.01f, 0.02f, 0.3f, 0.03f) == AUTO_OK);
+    TEST_ASSERT(auto_lane_get(voice, 1)->state == AUTO_LANE_STATE_STOPPED);
+    TEST_ASSERT(auto_voice_owned_dest_mask(voice) == SYNTH_DEST_MASK_DELAY_SEND);
+    auto_voice_trigger(voice);
+    TEST_ASSERT(auto_voice_has_active_lanes(voice));
+    uint64_t ds_att = (uint64_t)(0.01 * MAIN_SAMPLE_RATE);
+    for (uint64_t s = 0; s <= ds_att; s += 10) auto_runtime_step_sample(s, voice);
+    TEST_ASSERT(fabsf(sv.delay_send[voice] - 1.0f) < 0.05f);
+
+    auto_runtime_free();
+    printf("PASS: test_legacy_envelope_adaptation_and_delay_send\n");
+    return 0;
+}
+
 int main(void) {
     printf("Running automation runtime tests...\n");
     synth_config_defaults();
@@ -479,6 +544,7 @@ int main(void) {
     if (test_adsr_sustain_and_release() != 0) return 1;
     if (test_early_release_interrupt() != 0) return 1;
     if (test_lfo_continuous_cycling() != 0) return 1;
+    if (test_legacy_envelope_adaptation_and_delay_send() != 0) return 1;
 
     synth_free();
     printf("ALL AUTOMATION RUNTIME TESTS PASSED!\n");

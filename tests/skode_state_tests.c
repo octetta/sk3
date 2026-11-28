@@ -2987,6 +2987,14 @@ static void test_dictionary_core_words(void) {
              SKODE_COMPILE_IMMEDIATE_ONLY, "defs? is immediate-only");
   expect_int(test, skode_compile_program("al", &program),
              SKODE_COMPILE_IMMEDIATE_ONLY, "al is immediate-only");
+  expect_int(test, skode_compile_program("e0.01 0.2", &program),
+             SKODE_COMPILE_OK, "e (amp env) compiles to realtime event program");
+  expect_int(test, skode_compile_program("fe0.02 0.3", &program),
+             SKODE_COMPILE_OK, "fe (filter env) compiles to realtime event program");
+  expect_int(test, skode_compile_program("pe0.01 0.05", &program),
+             SKODE_COMPILE_OK, "pe (pitch env) compiles to realtime event program");
+  expect_int(test, skode_compile_program("we0.05 0.1", &program),
+             SKODE_COMPILE_OK, "we (pwm env) compiles to realtime event program");
 
   skode_free(&ctx);
 }

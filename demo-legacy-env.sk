@@ -1,0 +1,61 @@
+# ==============================================================================
+# DEMO: Transparent Legacy Envelope Migration
+# ==============================================================================
+# Demonstrates that classic SK3 envelope opcodes:
+#   - e <a d s r>  (or t): Amplitude Envelope -> Auto Lane 0
+#   - fe <a d s r> (or kt): Filter Envelope   -> Auto Lane 1
+#   - pe <a d s r> (or pt): Pitch Envelope    -> Auto Lane 2
+#   - we <a d s r> (or pwt): Pulse Width Env  -> Auto Lane 3
+#
+# seamlessly compile into sample-accurate, lock-free automation lanes
+# with zero dynamic allocation on the audio thread.
+#
+# Run in terminal:
+#   ./build/skred demo-legacy-env.sk
+# Or interactive REPL:
+#   cat demo-legacy-env.sk - | ./build/skred
+# ==============================================================================
+
+# Master setup
+M 120 16
+V -3.0
+
+# Voice 0: PolyBLEP Pulse Wave
+v 0
+w 1
+j 1          # Lowpass filter
+k 400        # Base cutoff 400 Hz
+q 0.8        # Resonance
+
+# ------------------------------------------------------------------------------
+# Classic Envelope Commands (Now driving Automation Lanes!)
+# ------------------------------------------------------------------------------
+# 1. Amplitude Envelope: Attack 10ms, Decay 180ms, Sustain 0.5 (-6dB), Release 250ms
+e 0.01 0.18 0.5 0.25
+
+# 2. Filter Envelope: Attack 20ms, Decay 150ms, Sustain 0.2, Release 200ms
+fe 0.02 0.15 0.2 0.20
+
+# 3. Pitch Envelope: Subtle attack blip
+pe 0.005 0.04 0.0 0.02
+
+# Inspect active lanes on Voice 0
+0 al
+
+# ------------------------------------------------------------------------------
+# Rhythmic 16-Step Pattern
+# ------------------------------------------------------------------------------
+y0 %1
+[Legacy Envelopes on Automation Lanes] yt
+yl 16
+
+# Note-on triggers (l <gate>, n <note>) automatically start and release the envelopes
+[ l 0.25, n 36 ] x0,8
+[ l 0.25, n 38 ] x4
+[ l 0.15, n 48 ] x6
+[ l 0.40, n 43 ] x10
+[ l 0.20, n 36 ] x12
+[ l 0.50, n 50 ] x14
+
+# Start pattern playback
+p 0

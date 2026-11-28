@@ -24,7 +24,8 @@ typedef enum {
     SYNTH_OP_RELEASE        = 8,  /* Release envelope */
     SYNTH_OP_PITCH_BEND     = 9,  /* Relative frequency bend normalized (-1.0 .. +1.0) */
     SYNTH_OP_AMP_BEND       = 10, /* Relative amplitude bend normalized (-1.0 .. +1.0) */
-    SYNTH_OP_COUNT          = 11
+    SYNTH_OP_DELAY_SEND     = 11, /* Per-voice send to delay bus (0.0 .. 1.0) */
+    SYNTH_OP_COUNT          = 12
 } synth_op_id_t;
 
 /* Destination bitmasks for lane exclusivity validation */
@@ -39,6 +40,7 @@ typedef enum {
 #define SYNTH_DEST_MASK_RELEASE       (1U << SYNTH_OP_RELEASE)
 #define SYNTH_DEST_MASK_PITCH_BEND    (1U << SYNTH_OP_PITCH_BEND)
 #define SYNTH_DEST_MASK_AMP_BEND      (1U << SYNTH_OP_AMP_BEND)
+#define SYNTH_DEST_MASK_DELAY_SEND    (1U << SYNTH_OP_DELAY_SEND)
 
 /* Information descriptor for an operation */
 typedef struct {
@@ -68,6 +70,7 @@ int synth_op_trigger(int voice, float velocity);
 int synth_op_release(int voice);
 int synth_op_pitch_bend(int voice, float val);
 int synth_op_amp_bend(int voice, float val);
+int synth_op_delay_send(int voice, float amount);
 
 #ifdef __cplusplus
 }

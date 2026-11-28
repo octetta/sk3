@@ -681,6 +681,7 @@ int wave_loop_count(int voice, int count) {
 
 int envelope_set(int voice, float a, float d, float s, float r) {
   envelope_configure_e(&sv.amp_envelope[voice], a, d, s, r);
+  auto_legacy_envelope_set(voice, 0, SYNTH_OP_AMP_BEND, a, d, s, r);
   return 0;
 }
 

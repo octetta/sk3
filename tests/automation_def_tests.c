@@ -213,6 +213,23 @@ int main(void) {
     TEST_ASSERT((dsl_sqr.dest_mask & SYNTH_DEST_MASK_PWM) != 0, "dest_mask has pwm");
     TEST_ASSERT(dsl_sqr.instructions[4].opcode == AUTO_INSTR_LOOP, "loop instruction present for square LFO");
 
+    // DSL Delay Send ADSR & LFO
+    auto_def_t dsl_delay;
+    int del_res = auto_compile_dsl(&dsl_delay, 504, "echo_throw",
+                                   "[ adsr delay_send 0.01 0.05 0.3 0.1 ]",
+                                   err_buf, sizeof(err_buf));
+    TEST_ASSERT(del_res == AUTO_OK, "compile delay_send adsr succeeded");
+    TEST_ASSERT(dsl_delay.is_sealed, "dsl_delay is sealed");
+    TEST_ASSERT((dsl_delay.dest_mask & SYNTH_DEST_MASK_DELAY_SEND) != 0, "dest_mask has delay_send");
+
+    auto_def_t dsl_delay_lfo;
+    int del_lfo_res = auto_compile_dsl(&dsl_delay_lfo, 505, "echo_lfo",
+                                       "[ lfo dsend 0.5 0.5 0.4 sine ]",
+                                       err_buf, sizeof(err_buf));
+    TEST_ASSERT(del_lfo_res == AUTO_OK, "compile dsend lfo succeeded");
+    TEST_ASSERT(dsl_delay_lfo.is_sealed, "dsl_delay_lfo is sealed");
+    TEST_ASSERT((dsl_delay_lfo.dest_mask & SYNTH_DEST_MASK_DELAY_SEND) != 0, "dest_mask has dsend");
+
     printf("\nAll %d automation definition tests passed successfully!\n", g_pass);
     return 0;
 }

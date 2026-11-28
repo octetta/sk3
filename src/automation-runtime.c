@@ -8,6 +8,9 @@ static auto_voice_lanes_t s_voice_lanes[VOICE_MAX_HARD_LIMIT];
 static uint32_t           s_voice_generation[VOICE_MAX_HARD_LIMIT];
 static int                s_runtime_voice_count = 0;
 
+static auto_def_t         s_legacy_envelope_defs[VOICE_MAX_HARD_LIMIT][AUTO_LANES_PER_VOICE];
+static auto_instance_t   *s_legacy_envelope_insts[VOICE_MAX_HARD_LIMIT][AUTO_LANES_PER_VOICE];
+
 /* Lock-free SPSC queue for parameter updates */
 static auto_param_update_t s_update_queue[AUTO_UPDATE_QUEUE_CAPACITY];
 static atomic_int_t        s_queue_head = 0; // Consumer (audio thread)
@@ -28,6 +31,8 @@ void auto_runtime_free(void) {
     memset(s_instances, 0, sizeof(s_instances));
     memset(s_voice_lanes, 0, sizeof(s_voice_lanes));
     memset(s_voice_generation, 0, sizeof(s_voice_generation));
+    memset(s_legacy_envelope_defs, 0, sizeof(s_legacy_envelope_defs));
+    memset(s_legacy_envelope_insts, 0, sizeof(s_legacy_envelope_insts));
     atomic_store_int(&s_queue_head, 0);
     atomic_store_int(&s_queue_tail, 0);
     s_runtime_voice_count = 0;
@@ -258,6 +263,84 @@ uint32_t auto_voice_owned_dest_mask(int voice) {
     return s_voice_lanes[voice].owned_dest_mask;
 }
 
+int auto_legacy_envelope_set(int voice, int lane_idx, synth_op_id_t dest,
+                             float a, float d, float s, float r) {
+    if (!voice_valid(voice) || lane_idx < 0 || lane_idx >= AUTO_LANES_PER_VOICE) {
+        return AUTO_ERR_MALFORMED;
+    }
+
+    // Flat / bypass check: a=0, d=0, s=1, r=0
+    if (a <= 0.0f && d <= 0.0f && s >= 0.999f && r <= 0.0f) {
+        if (s_legacy_envelope_insts[voice][lane_idx]) {
+            auto_instance_destroy(s_legacy_envelope_insts[voice][lane_idx]);
+            s_legacy_envelope_insts[voice][lane_idx] = NULL;
+        }
+        return auto_lane_detach(voice, lane_idx);
+    }
+
+    float start_val = 0.0f, peak_val = 1.0f, sustain_val = s, end_val = 0.0f;
+    auto_curve_type_t curve = AUTO_CURVE_LINEAR;
+
+    if (dest == SYNTH_OP_AMP_BEND) {
+        start_val = -1.0f;
+        peak_val = 0.0f;
+        sustain_val = (s <= 0.001f) ? -1.0f : (s >= 1.0f ? 0.0f : (s - 1.0f));
+        end_val = -1.0f;
+        curve = AUTO_CURVE_EXPONENTIAL;
+    } else if (dest == SYNTH_OP_PITCH_BEND) {
+        start_val = 0.0f;
+        float depth = (sv.freq_env_depth && sv.freq_env_depth[voice] != 0.0f) ? sv.freq_env_depth[voice] : 1.0f;
+        peak_val = depth;
+        sustain_val = depth * s;
+        end_val = 0.0f;
+        curve = AUTO_CURVE_EXPONENTIAL;
+    } else if (dest == SYNTH_OP_FILTER_FREQ) {
+        float base_cutoff = (sv.filter_freq && sv.filter_freq[voice] > 0.0f) ? sv.filter_freq[voice] : 400.0f;
+        float depth = (sv.filter_env_depth && sv.filter_env_depth[voice] != 0.0f) ? sv.filter_env_depth[voice] : 3600.0f;
+        start_val = base_cutoff;
+        peak_val = fminf(20000.0f, base_cutoff + depth);
+        sustain_val = fminf(20000.0f, base_cutoff + depth * s);
+        end_val = base_cutoff;
+        curve = AUTO_CURVE_EXPONENTIAL;
+        if (sv.filter_mode && sv.filter_mode[voice] == 0) sv.filter_mode[voice] = 1;
+    } else if (dest == SYNTH_OP_PWM) {
+        start_val = 0.5f;
+        peak_val = 0.85f;
+        sustain_val = 0.5f + (0.35f * s);
+        end_val = 0.5f;
+    } else if (dest == SYNTH_OP_CZ_DISTORTION) {
+        start_val = 0.0f;
+        peak_val = 0.8f;
+        sustain_val = 0.8f * s;
+        end_val = 0.0f;
+    } else if (dest == SYNTH_OP_DELAY_SEND) {
+        start_val = 0.0f;
+        peak_val = 1.0f;
+        sustain_val = s;
+        end_val = 0.0f;
+    } else {
+        return AUTO_ERR_INVALID_DEST;
+    }
+
+    auto_lane_detach(voice, lane_idx);
+    if (s_legacy_envelope_insts[voice][lane_idx]) {
+        auto_instance_destroy(s_legacy_envelope_insts[voice][lane_idx]);
+        s_legacy_envelope_insts[voice][lane_idx] = NULL;
+    }
+
+    auto_def_t *def = &s_legacy_envelope_defs[voice][lane_idx];
+    uint16_t def_id = (uint16_t)(0x8000 | (voice << 4) | lane_idx);
+    int res = auto_def_init_adsr(def, def_id, "legacy_adsr", dest,
+                                 start_val, peak_val, a, sustain_val, d, end_val, r, curve);
+    if (res != AUTO_OK) return res;
+
+    auto_instance_t *inst = auto_instance_create(def);
+    if (!inst) return AUTO_ERR_CAPACITY;
+
+    s_legacy_envelope_insts[voice][lane_idx] = inst;
+    return auto_lane_attach(voice, lane_idx, inst);
+}
+
 void auto_voice_reset(int voice) {
     if (!voice_valid(voice)) return;
     s_voice_generation[voice]++;
@@ -336,6 +419,7 @@ static float get_current_dest_val(int voice, synth_op_id_t dest) {
         case SYNTH_OP_CZ_DISTORTION: return sv.cz_distortion ? sv.cz_distortion[voice] : 0.0f;
         case SYNTH_OP_PITCH_BEND:    return sv.freq_bend ? sv.freq_bend[voice] : 0.0f;
         case SYNTH_OP_AMP_BEND:      return sv.amp_bend ? sv.amp_bend[voice] : 0.0f;
+        case SYNTH_OP_DELAY_SEND:    return sv.delay_send ? sv.delay_send[voice] : 0.0f;
         default:                     return 0.0f;
     }
 }

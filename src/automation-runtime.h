@@ -12,7 +12,7 @@ extern "C" {
 #endif
 
 #define AUTO_LANES_PER_VOICE       4
-#define AUTO_MAX_INSTANCES         128
+#define AUTO_MAX_INSTANCES         1024
 #define AUTO_UPDATE_QUEUE_CAPACITY 128
 
 typedef enum {
@@ -97,6 +97,10 @@ int auto_lane_resume(int voice, int lane_idx);
 const auto_lane_t *auto_lane_get(int voice, int lane_idx);
 bool auto_voice_has_active_lanes(int voice);
 uint32_t auto_voice_owned_dest_mask(int voice);
+
+/* Legacy envelope adapter hook */
+int auto_legacy_envelope_set(int voice, int lane_idx, synth_op_id_t dest,
+                             float a, float d, float s, float r);
 
 /* Voice lifecycle hooks */
 void auto_voice_reset(int voice);

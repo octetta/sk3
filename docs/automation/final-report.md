@@ -91,6 +91,12 @@ Furthermore, following the user directive to explore Section 9 (Architectural Un
 - Audio thread drains updates at the start of each render block (`auto_runtime_process_updates(current_sample)`).
 - **Float Punning Atomic Safety**: Implemented in `src/portable_atomic.h` via `uint32_t` bit-casting to avoid GCC atomic float incompatibilities while guaranteeing lock-free, tear-free reads/writes.
 
+### 3.5 Transparent Legacy Envelope & Delay Migration (Section 9 Phase 1 & 2)
+- **Automatic Lane Compilation**: Legacy commands (`t`/`e` amp env, `kt`/`fe` filter env, `pt`/`pe` pitch env, `pwt`/`we` pwm env, `ct` cz env) automatically compile into sample-accurate, lock-free automation lanes (Lanes 0..3) with zero user syntax changes.
+- **Delay Send Modulation**: Added `SYNTH_OP_DELAY_SEND` (`delay_send`, `dsend`, `echo`), enabling per-voice dynamic echo throws where only specific note transients or phrase endings are sent to delay buses.
+- **Stereo Spatial Automation**: `SYNTH_OP_PAN` (`pan`) supports continuous multi-stage fly-by trajectories and sine/triangle auto-pan LFOs without sacrificing synthesizer voices.
+- **Realtime Pattern Scheduling**: Lane controls (`as`, `ap`, `au`, `ar`, `ad`, `aa`, `av`) and envelope opcodes (`e`, `fe`, `pe`, `we`) are `@type realtime`, allowing full live sequencing inside pattern steps (`x0..15`, `xa`).
+
 ---
 
 ## 4. Benchmark & Performance Profile

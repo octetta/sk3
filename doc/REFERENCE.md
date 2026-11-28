@@ -9,10 +9,10 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 
 ## Architecture & System Overview
 
-- **Total Command Words**: 367
-- **Total Dispatch Clauses**: 749
-- **Real-Time Audio Opcode Handlers**: 179 (audio-thread safe, zero allocation, zero string lookup)
-- **Immediate / Control Plane Clauses**: 570 (REPL / parser / file system / diagnostics)
+- **Total Command Words**: 371
+- **Total Dispatch Clauses**: 757
+- **Real-Time Audio Opcode Handlers**: 191 (audio-thread safe, zero allocation, zero string lookup)
+- **Immediate / Control Plane Clauses**: 566 (REPL / parser / file system / diagnostics)
 
 ### Functional Command Groups
 
@@ -22,7 +22,7 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 | osc | `osc` | 21 | Oscillators, waveforms, frequency, tuning, detune, loops |
 | wave | `wave` | 30 | Wavetable slots, visualizers, WAV import and export |
 | filter | `filter` | 8 | Filter cutoff frequency, resonance, modes, wavefolding |
-| env | `env` | 17 | Envelopes, ADSR parameters, curve shaping, segment times |
+| env | `env` | 21 | Envelopes, ADSR parameters, curve shaping, segment times |
 | mod | `mod` | 25 | Cross-modulation, FM, AM, ring mod, sample & hold, glissando |
 | delay | `delay` | 9 | Stereo delay engine, feedback, pingpong, damping, grit |
 | poly | `poly` | 13 | Polyphonic voice pools, voice allocation, prototype groups |
@@ -116,7 +116,7 @@ Turns gate off for all voices.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `285` (`skode_clause_amp_set`)
+- **Discrete Opcode ID**: `297` (`skode_clause_amp_set`)
 - **Summary**: set voice output amplitude / gain
 
 **Description & Details**:
@@ -130,7 +130,7 @@ Usage: a level (or amp level)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `286` (`skode_clause_amp_reset`)
+- **Discrete Opcode ID**: `298` (`skode_clause_amp_reset`)
 - **Summary**: reset voice output amplitude to default 0.5
 
 **Description & Details**:
@@ -152,7 +152,7 @@ Usage: a - (or amp -)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `291` (`skode_clause_amp_bend`)
+- **Discrete Opcode ID**: `303` (`skode_clause_amp_bend`)
 - **Summary**: amplitude bend (-1..1)
 
 **Description & Details**:
@@ -174,7 +174,7 @@ Usage: ab amount (or amp_bend amount)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `292` (`skode_clause_amp_bend_param_1`)
+- **Discrete Opcode ID**: `304` (`skode_clause_amp_bend_param_1`)
 - **Summary**: amplitude bend range in dB
 
 **Description & Details**:
@@ -188,7 +188,7 @@ Usage: abp range (or amp_bend_param range)
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `293` (`skode_clause_amp_bend_param_2`)
+- **Discrete Opcode ID**: `305` (`skode_clause_amp_bend_param_2`)
 - **Summary**: amplitude bend range and offset
 
 **Description & Details**:
@@ -210,7 +210,7 @@ Usage: abp range offset (or amp_bend_param range offset)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `300` (`skode_clause_channel_pair`)
+- **Discrete Opcode ID**: `312` (`skode_clause_channel_pair`)
 - **Summary**: select stereo channel pair from multi-channel wave
 
 **Description & Details**:
@@ -298,7 +298,7 @@ Triggers voice gate on.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `297` (`skode_clause_inst_note_c653`)
+- **Discrete Opcode ID**: `309` (`skode_clause_inst_note_c661`)
 - **Summary**: trigger instrument note
 
 **Description & Details**:
@@ -312,7 +312,7 @@ Usage: i note
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `298` (`skode_clause_inst_note_c654`)
+- **Discrete Opcode ID**: `310` (`skode_clause_inst_note_c662`)
 - **Summary**: trigger instrument note with velocity
 
 **Description & Details**:
@@ -326,7 +326,7 @@ Usage: i note velocity
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `299` (`skode_clause_inst_note_c655`)
+- **Discrete Opcode ID**: `311` (`skode_clause_inst_note_c663`)
 - **Summary**: trigger instrument note with velocity and cents
 
 **Description & Details**:
@@ -348,7 +348,7 @@ Usage: i note velocity cents
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `301` (`skode_clause_jump_to_cue_2`)
+- **Discrete Opcode ID**: `313` (`skode_clause_jump_to_cue_2`)
 - **Summary**: jump specific voice playback phase to cue point by index
 
 **Description & Details**:
@@ -362,7 +362,7 @@ Usage: jc voice index (or voice index jc)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `302` (`skode_clause_jump_to_cue_1`)
+- **Discrete Opcode ID**: `314` (`skode_clause_jump_to_cue_1`)
 - **Summary**: jump voice playback phase to cue point by index
 
 **Description & Details**:
@@ -431,7 +431,7 @@ Master volume no-op.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `289` (`skode_clause_mute_set`)
+- **Discrete Opcode ID**: `301` (`skode_clause_mute_set`)
 - **Summary**: mute or unmute voice audio output (0 = unmute, 1 = mute)
 
 **Description & Details**:
@@ -445,7 +445,7 @@ Usage: m 1 (mute) or m 0 (unmute)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `290` (`skode_clause_mute_toggle`)
+- **Discrete Opcode ID**: `302` (`skode_clause_mute_toggle`)
 - **Summary**: toggle voice mute state
 
 **Description & Details**:
@@ -467,7 +467,7 @@ Usage: m (or mute)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `287` (`skode_clause_pan_set`)
+- **Discrete Opcode ID**: `299` (`skode_clause_pan_set`)
 - **Summary**: set voice stereo pan position (-1.0 left to +1.0 right)
 
 **Description & Details**:
@@ -481,7 +481,7 @@ Usage: p pan (or pan pan)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `288` (`skode_clause_pan_center`)
+- **Discrete Opcode ID**: `300` (`skode_clause_pan_center`)
 - **Summary**: center voice stereo pan (0.0)
 
 **Description & Details**:
@@ -602,7 +602,7 @@ Queries voice information with argument.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `294` (`skode_clause_velocity`)
+- **Discrete Opcode ID**: `306` (`skode_clause_velocity`)
 - **Summary**: set voice note velocity
 
 **Description & Details**:
@@ -747,7 +747,7 @@ Voice control events no-op.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `296` (`skode_clause_voice_copy`)
+- **Discrete Opcode ID**: `308` (`skode_clause_voice_copy`)
 - **Summary**: copy voice state to target voice
 
 **Description & Details**:
@@ -803,7 +803,7 @@ Usage: v* param var
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `295` (`skode_clause_voice_reset`)
+- **Discrete Opcode ID**: `307` (`skode_clause_voice_reset`)
 - **Summary**: reset voice state to defaults
 
 **Description & Details**:
@@ -1016,7 +1016,7 @@ Sets label text for active voice.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `224` (`skode_clause_freq_set`)
+- **Discrete Opcode ID**: `236` (`skode_clause_freq_set`)
 - **Summary**: set voice oscillator frequency in Hz
 
 **Description & Details**:
@@ -1030,7 +1030,7 @@ Usage: f hz (or freq hz)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `225` (`skode_clause_freq_reset`)
+- **Discrete Opcode ID**: `237` (`skode_clause_freq_reset`)
 - **Summary**: reset voice oscillator frequency to 440 Hz
 
 **Description & Details**:
@@ -1052,7 +1052,7 @@ Usage: f - (or freq -)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `229` (`skode_clause_freq_bend`)
+- **Discrete Opcode ID**: `241` (`skode_clause_freq_bend`)
 - **Summary**: frequency bend (-1..1)
 
 **Description & Details**:
@@ -1074,7 +1074,7 @@ Usage: fb amount (or freq_bend amount)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `230` (`skode_clause_freq_bend_param_1`)
+- **Discrete Opcode ID**: `242` (`skode_clause_freq_bend_param_1`)
 - **Summary**: frequency bend range in semitones
 
 **Description & Details**:
@@ -1088,7 +1088,7 @@ Usage: fbp range (or freq_bend_param range)
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `231` (`skode_clause_freq_bend_param_2`)
+- **Discrete Opcode ID**: `243` (`skode_clause_freq_bend_param_2`)
 - **Summary**: frequency bend range and offset
 
 **Description & Details**:
@@ -1110,7 +1110,7 @@ Usage: fbp range offset (or freq_bend_param range offset)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `232` (`skode_clause_hard_sync_0`)
+- **Discrete Opcode ID**: `244` (`skode_clause_hard_sync_0`)
 - **Summary**: clear all hard-sync targets
 
 **Description & Details**:
@@ -1124,7 +1124,7 @@ Usage: HS (or hard_sync)
 
 - **Arity**: `1..6`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `233` (`skode_clause_hard_sync_1`)
+- **Discrete Opcode ID**: `245` (`skode_clause_hard_sync_1`)
 - **Summary**: hard-sync voice links
 
 **Description & Details**:
@@ -1146,7 +1146,7 @@ Usage: HS target [target2 [target3 [target4 [target5 [target6]]]]]
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `244` (`skode_clause_midi_detune_1`)
+- **Discrete Opcode ID**: `256` (`skode_clause_midi_detune_1`)
 - **Summary**: voice MIDI transposition in semitones
 
 **Description & Details**:
@@ -1160,7 +1160,7 @@ Usage: N semitones (or midi_detune semitones)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `245` (`skode_clause_midi_detune_nan`)
+- **Discrete Opcode ID**: `257` (`skode_clause_midi_detune_nan`)
 - **Summary**: reset voice MIDI transposition
 
 **Description & Details**:
@@ -1174,7 +1174,7 @@ Usage: N -
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `246` (`skode_clause_midi_detune_2`)
+- **Discrete Opcode ID**: `258` (`skode_clause_midi_detune_2`)
 - **Summary**: voice MIDI transposition and fine detune in cents
 
 **Description & Details**:
@@ -1188,7 +1188,7 @@ Usage: N semitones cents
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `247` (`skode_clause_midi_detune_nan_cents`)
+- **Discrete Opcode ID**: `259` (`skode_clause_midi_detune_nan_cents`)
 - **Summary**: voice MIDI default transposition and fine detune in cents
 
 **Description & Details**:
@@ -1210,7 +1210,7 @@ Usage: N - cents
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `226` (`skode_clause_midi_note_1`)
+- **Discrete Opcode ID**: `238` (`skode_clause_midi_note_1`)
 - **Summary**: set voice frequency from MIDI note number
 
 **Description & Details**:
@@ -1224,7 +1224,7 @@ Usage: n note (or midi_note note)
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `227` (`skode_clause_midi_note_2`)
+- **Discrete Opcode ID**: `239` (`skode_clause_midi_note_2`)
 - **Summary**: set voice frequency from MIDI note number with microtonal detune in cents
 
 **Description & Details**:
@@ -1238,7 +1238,7 @@ Usage: n note cents (or midi_note note cents)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `228` (`skode_clause_midi_note_nan`)
+- **Discrete Opcode ID**: `240` (`skode_clause_midi_note_nan`)
 - **Summary**: retrigger or hold default MIDI note
 
 **Description & Details**:
@@ -1260,7 +1260,7 @@ Usage: n - (or midi_note -)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `248` (`skode_clause_noise_type_0`)
+- **Discrete Opcode ID**: `260` (`skode_clause_noise_type_0`)
 - **Summary**: reset voice noise type to default (SID)
 
 **Description & Details**:
@@ -1274,7 +1274,7 @@ Usage: NT (or noise_type)
 
 - **Arity**: `1..4`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `249` (`skode_clause_noise_type_1`)
+- **Discrete Opcode ID**: `261` (`skode_clause_noise_type_1`)
 - **Summary**: select or configure voice hardware LFSR noise generator
 
 **Description & Details**:
@@ -1309,7 +1309,7 @@ Usage: NT preset | NT 7 bits [tap [dac]]
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `234` (`skode_clause_phase_dist_0`)
+- **Discrete Opcode ID**: `246` (`skode_clause_phase_dist_0`)
 - **Summary**: reset phase distortion
 
 **Description & Details**:
@@ -1323,7 +1323,7 @@ Usage: c (or phase_dist)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `235` (`skode_clause_phase_dist_1`)
+- **Discrete Opcode ID**: `247` (`skode_clause_phase_dist_1`)
 - **Summary**: phase distortion waveform
 
 **Description & Details**:
@@ -1337,7 +1337,7 @@ Usage: c line
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `236` (`skode_clause_phase_dist_2`)
+- **Discrete Opcode ID**: `248` (`skode_clause_phase_dist_2`)
 - **Summary**: phase distortion waveform and depth
 
 **Description & Details**:
@@ -1359,7 +1359,7 @@ Usage: c line depth
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `237` (`skode_clause_phase_mod_1`)
+- **Discrete Opcode ID**: `249` (`skode_clause_phase_mod_1`)
 - **Summary**: phase modulation source or disable
 
 **Description & Details**:
@@ -1373,7 +1373,7 @@ Usage: C source (or phase_mod source)
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `238` (`skode_clause_phase_mod_2`)
+- **Discrete Opcode ID**: `250` (`skode_clause_phase_mod_2`)
 - **Summary**: phase modulation source and depth
 
 **Description & Details**:
@@ -1395,7 +1395,7 @@ Usage: C source depth
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `250` (`skode_clause_pulse_width_0`)
+- **Discrete Opcode ID**: `262` (`skode_clause_pulse_width_0`)
 - **Summary**: reset pulse width to 50% square
 
 **Description & Details**:
@@ -1409,7 +1409,7 @@ Usage: pw (or pulse_width)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `251` (`skode_clause_pulse_width_1`)
+- **Discrete Opcode ID**: `263` (`skode_clause_pulse_width_1`)
 - **Summary**: set pulse width
 
 **Description & Details**:
@@ -1486,7 +1486,7 @@ Usage: cue_idx VC (or voice_cue cue_idx)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `221` (`skode_clause_wave_1`)
+- **Discrete Opcode ID**: `233` (`skode_clause_wave_1`)
 - **Summary**: set voice oscillator wavetable index
 
 **Description & Details**:
@@ -1501,7 +1501,7 @@ Usage: w index
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `222` (`skode_clause_wave_2`)
+- **Discrete Opcode ID**: `234` (`skode_clause_wave_2`)
 - **Summary**: set voice wavetable index and interpolation
 
 **Description & Details**:
@@ -1515,7 +1515,7 @@ Usage: w index, interpolate
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `223` (`skode_clause_wave_3`)
+- **Discrete Opcode ID**: `235` (`skode_clause_wave_3`)
 - **Summary**: set voice wavetable index, interpolation, and one-shot override
 
 **Description & Details**:
@@ -1538,7 +1538,7 @@ Usage: w index, interpolate, one_shot
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `239` (`skode_clause_wave_dir_0`)
+- **Discrete Opcode ID**: `251` (`skode_clause_wave_dir_0`)
 - **Summary**: toggle waveform playback direction
 
 **Description & Details**:
@@ -1552,7 +1552,7 @@ Usage: b (or wave_dir)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `240` (`skode_clause_wave_dir_1`)
+- **Discrete Opcode ID**: `252` (`skode_clause_wave_dir_1`)
 - **Summary**: set waveform playback direction
 
 **Description & Details**:
@@ -1574,7 +1574,7 @@ Usage: b dir (or wave_dir dir)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `241` (`skode_clause_wave_loop_0`)
+- **Discrete Opcode ID**: `253` (`skode_clause_wave_loop_0`)
 - **Summary**: toggle waveform loop mode
 
 **Description & Details**:
@@ -1588,7 +1588,7 @@ Usage: B (or wave_loop)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `242` (`skode_clause_wave_loop_1`)
+- **Discrete Opcode ID**: `254` (`skode_clause_wave_loop_1`)
 - **Summary**: set waveform loop mode
 
 **Description & Details**:
@@ -1610,7 +1610,7 @@ Usage: B mode (or wave_loop mode)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `243` (`skode_clause_wave_loop_count`)
+- **Discrete Opcode ID**: `255` (`skode_clause_wave_loop_count`)
 - **Summary**: set waveform loop repeat count
 
 **Description & Details**:
@@ -2462,7 +2462,7 @@ Usage: [phonemes] slot /vox
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `305` (`skode_clause_wave_bandlimit_0`)
+- **Discrete Opcode ID**: `317` (`skode_clause_wave_bandlimit_0`)
 - **Summary**: bandlimit active voice wavetable
 
 **Description & Details**:
@@ -2476,7 +2476,7 @@ Usage: WB (or wave_bandlimit)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `306` (`skode_clause_wave_bandlimit_1`)
+- **Discrete Opcode ID**: `318` (`skode_clause_wave_bandlimit_1`)
 - **Summary**: bandlimit specified wavetable slot
 
 **Description & Details**:
@@ -2498,7 +2498,7 @@ Usage: WB <slot> (or wave_bandlimit <slot>)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `303` (`skode_clause_wave_default_0`)
+- **Discrete Opcode ID**: `315` (`skode_clause_wave_default_0`)
 - **Summary**: reset voice waveform to default sine
 
 **Description & Details**:
@@ -2512,7 +2512,7 @@ Usage: /
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `304` (`skode_clause_wave_default_1`)
+- **Discrete Opcode ID**: `316` (`skode_clause_wave_default_1`)
 - **Summary**: reset voice waveform to default sine with argument
 
 **Description & Details**:
@@ -3165,7 +3165,7 @@ Wave to recording buffer no-op.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `174` (`skode_clause_filter_drive_set`)
+- **Discrete Opcode ID**: `186` (`skode_clause_filter_drive_set`)
 - **Summary**: set multimode filter drive / saturation (0.0=clean bypass to 5.0+)
 
 **Description & Details**:
@@ -3180,7 +3180,7 @@ Usage: jd amount (or filter_drive amount)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `175` (`skode_clause_filter_drive_reset`)
+- **Discrete Opcode ID**: `187` (`skode_clause_filter_drive_reset`)
 - **Summary**: reset filter drive to 0.0 (clean bypass)
 
 **Description & Details**:
@@ -3194,7 +3194,7 @@ Usage: jd - (or filter_drive -)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `176` (`skode_clause_filter_drive_default`)
+- **Discrete Opcode ID**: `188` (`skode_clause_filter_drive_default`)
 - **Summary**: reset filter drive to 0.0 default
 
 **Description & Details**:
@@ -3216,7 +3216,7 @@ Usage: jd (or filter_drive)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `168` (`skode_clause_filter_freq_set`)
+- **Discrete Opcode ID**: `180` (`skode_clause_filter_freq_set`)
 - **Summary**: set voice filter cutoff frequency in Hz
 
 **Description & Details**:
@@ -3230,7 +3230,7 @@ Usage: k hz
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `169` (`skode_clause_filter_freq_reset`)
+- **Discrete Opcode ID**: `181` (`skode_clause_filter_freq_reset`)
 - **Summary**: reset voice filter cutoff frequency to open (default)
 
 **Description & Details**:
@@ -3285,7 +3285,7 @@ Filter cutoff frequency no-op.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `172` (`skode_clause_filter_mode_1`)
+- **Discrete Opcode ID**: `184` (`skode_clause_filter_mode_1`)
 - **Summary**: set multimode filter type (0:off, 1:lp, 2:bp, 3:hp, 4:notch)
 
 **Description & Details**:
@@ -3299,7 +3299,7 @@ Usage: j mode (or filter_mode mode)
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `173` (`skode_clause_filter_mode_2`)
+- **Discrete Opcode ID**: `185` (`skode_clause_filter_mode_2`)
 - **Summary**: set multimode filter type and character
 
 **Description & Details**:
@@ -3367,7 +3367,7 @@ Usage: J 1 2
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `170` (`skode_clause_filter_res_set`)
+- **Discrete Opcode ID**: `182` (`skode_clause_filter_res_set`)
 - **Summary**: set multimode filter resonance (0.0 to 1.0+)
 
 **Description & Details**:
@@ -3381,7 +3381,7 @@ Usage: q res (or filter_res res)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `171` (`skode_clause_filter_res_reset`)
+- **Discrete Opcode ID**: `183` (`skode_clause_filter_res_reset`)
 - **Summary**: reset filter resonance to zero (flat)
 
 **Description & Details**:
@@ -3436,7 +3436,7 @@ Filter resonance no-op.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `164` (`skode_clause_wavefold_drive`)
+- **Discrete Opcode ID**: `176` (`skode_clause_wavefold_drive`)
 - **Summary**: set voice wavefold / filter drive amount
 
 **Description & Details**:
@@ -3450,7 +3450,7 @@ Usage: wf amount
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `165` (`skode_clause_wavefold_drive_bias`)
+- **Discrete Opcode ID**: `177` (`skode_clause_wavefold_drive_bias`)
 - **Summary**: set voice wavefold drive and bias
 
 **Description & Details**:
@@ -3464,7 +3464,7 @@ Usage: wf amount, bias
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `166` (`skode_clause_wavefold_reset_nan`)
+- **Discrete Opcode ID**: `178` (`skode_clause_wavefold_reset_nan`)
 - **Summary**: reset voice wavefold drive to default using sentinel NaN
 
 **Description & Details**:
@@ -3478,7 +3478,7 @@ Usage: wf -
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `167` (`skode_clause_wavefold_max_inf`)
+- **Discrete Opcode ID**: `179` (`skode_clause_wavefold_max_inf`)
 - **Summary**: set voice wavefold drive to maximum limit using +Inf
 
 **Description & Details**:
@@ -3494,23 +3494,64 @@ Usage: wf inf
 
 | Command | Alias | Clauses | Arity | Execution | Summary |
 |:---|:---|:---:|:---:|:---:|:---|
+| [`amp_env`](#amp_env) | `e` | 2 | 0..4 | Real-Time | reset ADSR amplitude envelope to flat (bypass) |
 | [`amp_env_mode`](#amp_env_mode) | `tm` | 1 | 1 | Real-Time | set amplitude envelope mode |
 | [`amp_envelope_multi`](#amp_envelope_multi) | `te` | 2 | 0..1 | Immediate | configure multistage amp envelope from data buffer |
 | [`envelope`](#envelope) | `t` | 2 | 0..4 | Real-Time | reset ADSR envelope to flat (bypass) |
 | [`filter_env`](#filter_env) | `kt` | 2 | 0..4 | Real-Time | reset filter cutoff envelope to flat (bypass) |
 | [`filter_env_depth`](#filter_env_depth) | `kd` | 1 | 1 | Real-Time | filter cutoff envelope depth |
 | [`filter_env_depth_alt`](#filter_env_depth_alt) | `fd` | 2 | 0..1 | Immediate | set filter envelope modulation depth |
+| [`filter_env_fe`](#filter_env_fe) | `fe` | 2 | 0..4 | Real-Time | reset filter cutoff envelope to flat (bypass) |
 | [`filter_env_multi`](#filter_env_multi) | `fte` | 2 | 0..1 | Immediate | configure multistage filter envelope from data |
 | [`filter_env_multi_alt`](#filter_env_multi_alt) | `kte` | 2 | 0..1 | Immediate | configure multistage filter envelope from data (alt) |
 | [`filter_env_time`](#filter_env_time) | `ft` | 3 | 0..4 | Immediate | set filter envelope adzr times |
 | [`phase_env`](#phase_env) | `ct` | 2 | 0..4 | Real-Time | reset phase distortion envelope to flat (bypass) |
 | [`phase_env_depth`](#phase_env_depth) | `cd` | 1 | 1 | Real-Time | phase distortion envelope depth |
-| [`pitch_env`](#pitch_env) | `pt` | 2 | 0..4 | Immediate | reset pitch envelope to flat (bypass) |
+| [`pitch_env`](#pitch_env) | `pt` | 2 | 0..4 | Real-Time | reset pitch envelope to flat (bypass) |
 | [`pitch_env_depth`](#pitch_env_depth) | `pd` | 1 | 1 | Immediate | set pitch envelope depth |
 | [`pitch_env_multi`](#pitch_env_multi) | `pte` | 1 | 0 | Immediate | configure multistage pitch envelope |
-| [`pwm_env`](#pwm_env) | `pwt` | 2 | 0..4 | Immediate | reset pulse width envelope to flat (bypass) |
+| [`pitch_env_pe`](#pitch_env_pe) | `pe` | 2 | 0..4 | Real-Time | reset pitch envelope to flat (bypass) |
+| [`pwm_env`](#pwm_env) | `pwt` | 2 | 0..4 | Real-Time | reset pulse width envelope to flat (bypass) |
 | [`pwm_env_depth`](#pwm_env_depth) | `pwd` | 1 | 1 | Immediate | set pulse width envelope depth |
+| [`pwm_env_we`](#pwm_env_we) | `we` | 2 | 0..4 | Real-Time | reset pulse width envelope to flat (bypass) |
 | [`trigger`](#trigger) | `T` | 1 | 0 | Real-Time | trigger voice envelope at full velocity (1.0) |
+
+### `amp_env`
+
+- **Alias**: `e`
+- **Group**: `env`
+- **Clause Count**: 2
+
+#### Clause 1: `amp_env()`
+
+- **Arity**: `0`
+- **Execution Model**: `realtime (audio thread safe)`
+- **Discrete Opcode ID**: `168` (`skode_clause_env_set_e_0`)
+- **Summary**: reset ADSR amplitude envelope to flat (bypass)
+
+**Description & Details**:
+
+```text
+Resets active voice amplitude envelope to flat (a=0, d=0, s=1, r=0).
+Usage: e
+```
+
+#### Clause 2: `amp_env(finite, finite, finite, finite)`
+
+- **Arity**: `2..4`
+- **Execution Model**: `realtime (audio thread safe)`
+- **Discrete Opcode ID**: `169` (`skode_clause_env_set_e`)
+- **Summary**: configure ADSR amplitude envelope parameters (attack, decay, sustain, release)
+
+**Description & Details**:
+
+```text
+Sets the attack time, decay time, sustain level, and release time for the active voice envelope.
+If only two elements are specified, sustain and release are assumed to be 0.
+Usage: e a d [s r]
+```
+
+---
 
 ### `amp_env_mode`
 
@@ -3522,7 +3563,7 @@ Usage: wf inf
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `163` (`skode_clause_amp_env_mode`)
+- **Discrete Opcode ID**: `165` (`skode_clause_amp_env_mode`)
 - **Summary**: set amplitude envelope mode
 
 **Description & Details**:
@@ -3692,6 +3733,43 @@ Usage: fd 2000
 
 ```text
 Filter envelope depth no-op.
+```
+
+---
+
+### `filter_env_fe`
+
+- **Alias**: `fe`
+- **Group**: `env`
+- **Clause Count**: 2
+
+#### Clause 1: `filter_env_fe()`
+
+- **Arity**: `0`
+- **Execution Model**: `realtime (audio thread safe)`
+- **Discrete Opcode ID**: `170` (`skode_clause_filter_env_fe_0`)
+- **Summary**: reset filter cutoff envelope to flat (bypass)
+
+**Description & Details**:
+
+```text
+Resets filter cutoff envelope to flat (a=0, d=0, s=1, r=0), disabling it.
+Usage: fe
+```
+
+#### Clause 2: `filter_env_fe(finite, finite, finite, finite)`
+
+- **Arity**: `2..4`
+- **Execution Model**: `realtime (audio thread safe)`
+- **Discrete Opcode ID**: `171` (`skode_clause_filter_env_fe`)
+- **Summary**: filter cutoff envelope parameters (ADSR)
+
+**Description & Details**:
+
+```text
+Configures filter cutoff envelope (attack, decay, sustain, release).
+If only two elements are specified, sustain and release are assumed to be 0.
+Usage: fe a d [s r]
 ```
 
 ---
@@ -3875,7 +3953,8 @@ Usage: cd depth (or phase_env_depth depth)
 #### Clause 1: `pitch_env()`
 
 - **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
+- **Execution Model**: `realtime (audio thread safe)`
+- **Discrete Opcode ID**: `163` (`skode_clause_pitch_env_0`)
 - **Summary**: reset pitch envelope to flat (bypass)
 
 **Description & Details**:
@@ -3888,7 +3967,8 @@ Usage: pt (or pitch_env)
 #### Clause 2: `pitch_env(finite, finite, finite, finite)`
 
 - **Arity**: `2..4`
-- **Execution Model**: `immediate (control plane)`
+- **Execution Model**: `realtime (audio thread safe)`
+- **Discrete Opcode ID**: `164` (`skode_clause_pitch_env`)
 - **Summary**: configure pitch/frequency envelope
 
 **Description & Details**:
@@ -3944,6 +4024,43 @@ Usage: pte
 
 ---
 
+### `pitch_env_pe`
+
+- **Alias**: `pe`
+- **Group**: `env`
+- **Clause Count**: 2
+
+#### Clause 1: `pitch_env_pe()`
+
+- **Arity**: `0`
+- **Execution Model**: `realtime (audio thread safe)`
+- **Discrete Opcode ID**: `172` (`skode_clause_pitch_env_pe_0`)
+- **Summary**: reset pitch envelope to flat (bypass)
+
+**Description & Details**:
+
+```text
+Resets pitch/frequency envelope to flat (a=0, d=0, s=1, r=0), disabling it.
+Usage: pe
+```
+
+#### Clause 2: `pitch_env_pe(finite, finite, finite, finite)`
+
+- **Arity**: `2..4`
+- **Execution Model**: `realtime (audio thread safe)`
+- **Discrete Opcode ID**: `173` (`skode_clause_pitch_env_pe`)
+- **Summary**: configure pitch/frequency envelope
+
+**Description & Details**:
+
+```text
+Configures the ADSR pitch envelope for the selected voice.
+If only two elements are specified, sustain and release are assumed to be 0.
+Usage: pe a,d[,s,r]
+```
+
+---
+
 ### `pwm_env`
 
 - **Alias**: `pwt`
@@ -3953,7 +4070,8 @@ Usage: pte
 #### Clause 1: `pwm_env()`
 
 - **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
+- **Execution Model**: `realtime (audio thread safe)`
+- **Discrete Opcode ID**: `166` (`skode_clause_pwm_env_0`)
 - **Summary**: reset pulse width envelope to flat (bypass)
 
 **Description & Details**:
@@ -3966,7 +4084,8 @@ Usage: pwt (or pwm_env)
 #### Clause 2: `pwm_env(finite, finite, finite, finite)`
 
 - **Arity**: `2..4`
-- **Execution Model**: `immediate (control plane)`
+- **Execution Model**: `realtime (audio thread safe)`
+- **Discrete Opcode ID**: `167` (`skode_clause_pwm_env`)
 - **Summary**: configure pulse width ADSR envelope
 
 **Description & Details**:
@@ -3996,6 +4115,43 @@ Usage: pwt a,d[,s,r]
 ```text
 Sets modulation depth for voice pulse width envelope (-1.0 .. 1.0).
 Usage: pwd depth
+```
+
+---
+
+### `pwm_env_we`
+
+- **Alias**: `we`
+- **Group**: `env`
+- **Clause Count**: 2
+
+#### Clause 1: `pwm_env_we()`
+
+- **Arity**: `0`
+- **Execution Model**: `realtime (audio thread safe)`
+- **Discrete Opcode ID**: `174` (`skode_clause_pwm_env_we_0`)
+- **Summary**: reset pulse width envelope to flat (bypass)
+
+**Description & Details**:
+
+```text
+Resets PWM envelope to flat (a=0, d=0, s=1, r=0), disabling it.
+Usage: we
+```
+
+#### Clause 2: `pwm_env_we(finite, finite, finite, finite)`
+
+- **Arity**: `2..4`
+- **Execution Model**: `realtime (audio thread safe)`
+- **Discrete Opcode ID**: `175` (`skode_clause_pwm_env_we`)
+- **Summary**: configure pulse width ADSR envelope
+
+**Description & Details**:
+
+```text
+Configures the ADSR pulse width envelope for the selected voice.
+If only two elements are specified, sustain and release are assumed to be 0.
+Usage: we a,d[,s,r]
 ```
 
 ---
@@ -4062,7 +4218,7 @@ Usage: T (or trigger)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `187` (`skode_clause_amp_mod_0`)
+- **Discrete Opcode ID**: `199` (`skode_clause_amp_mod_0`)
 - **Summary**: disable amplitude modulation
 
 **Description & Details**:
@@ -4076,7 +4232,7 @@ Usage: A (or amp_mod)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `188` (`skode_clause_amp_mod_1`)
+- **Discrete Opcode ID**: `200` (`skode_clause_amp_mod_1`)
 - **Summary**: amplitude modulation source or disable
 
 **Description & Details**:
@@ -4090,7 +4246,7 @@ Usage: A source
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `189` (`skode_clause_amp_mod_2`)
+- **Discrete Opcode ID**: `201` (`skode_clause_amp_mod_2`)
 - **Summary**: amplitude modulation source and depth
 
 **Description & Details**:
@@ -4104,7 +4260,7 @@ Usage: A source depth
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `190` (`skode_clause_amp_mod_3`)
+- **Discrete Opcode ID**: `202` (`skode_clause_amp_mod_3`)
 - **Summary**: amplitude modulation source, depth and scale
 
 **Description & Details**:
@@ -4126,7 +4282,7 @@ Usage: A source depth scale
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `214` (`skode_clause_auto_attach`)
+- **Discrete Opcode ID**: `226` (`skode_clause_auto_attach`)
 - **Summary**: attach automation definition to voice lane
 
 **Description & Details**:
@@ -4205,7 +4361,7 @@ Usage: defs? (or auto_defs)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `217` (`skode_clause_auto_detach`)
+- **Discrete Opcode ID**: `229` (`skode_clause_auto_detach`)
 - **Summary**: detach automation lane on active voice
 
 **Description & Details**:
@@ -4261,7 +4417,7 @@ Usage: <voice> al
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `218` (`skode_clause_auto_param`)
+- **Discrete Opcode ID**: `230` (`skode_clause_auto_param`)
 - **Summary**: set parameter on active voice lane
 
 **Description & Details**:
@@ -4283,7 +4439,7 @@ Usage: <lane> <param_idx> <val> av
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `219` (`skode_clause_auto_pause`)
+- **Discrete Opcode ID**: `231` (`skode_clause_auto_pause`)
 - **Summary**: pause automation lane execution on active voice
 
 **Description & Details**:
@@ -4305,7 +4461,7 @@ Usage: <lane> au
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `220` (`skode_clause_auto_resume`)
+- **Discrete Opcode ID**: `232` (`skode_clause_auto_resume`)
 - **Summary**: resume paused automation lane on active voice
 
 **Description & Details**:
@@ -4327,7 +4483,7 @@ Usage: <lane> ar
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `215` (`skode_clause_auto_start_1`)
+- **Discrete Opcode ID**: `227` (`skode_clause_auto_start_1`)
 - **Summary**: start automation lane execution on active voice
 
 **Description & Details**:
@@ -4349,7 +4505,7 @@ Usage: <lane> as
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `216` (`skode_clause_auto_stop`)
+- **Discrete Opcode ID**: `228` (`skode_clause_auto_stop`)
 - **Summary**: stop automation lane execution on active voice
 
 **Description & Details**:
@@ -4371,7 +4527,7 @@ Usage: <lane> ap
 
 - **Arity**: `0..2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `210` (`skode_clause_crush`)
+- **Discrete Opcode ID**: `222` (`skode_clause_crush`)
 - **Summary**: voice waveform bit-crush and quantization
 
 **Description & Details**:
@@ -4427,7 +4583,7 @@ Configures CZ envelope with argument.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `182` (`skode_clause_freq_feedback`)
+- **Discrete Opcode ID**: `194` (`skode_clause_freq_feedback`)
 - **Summary**: oscillator frequency feedback amount
 
 **Description & Details**:
@@ -4449,7 +4605,7 @@ Usage: FB amount (or freq_feedback amount)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `177` (`skode_clause_freq_mod_0`)
+- **Discrete Opcode ID**: `189` (`skode_clause_freq_mod_0`)
 - **Summary**: disable frequency modulation
 
 **Description & Details**:
@@ -4463,7 +4619,7 @@ Usage: F (or freq_mod)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `178` (`skode_clause_freq_mod_1`)
+- **Discrete Opcode ID**: `190` (`skode_clause_freq_mod_1`)
 - **Summary**: frequency modulation disable or source
 
 **Description & Details**:
@@ -4477,7 +4633,7 @@ Usage: F source
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `179` (`skode_clause_freq_mod_2`)
+- **Discrete Opcode ID**: `191` (`skode_clause_freq_mod_2`)
 - **Summary**: frequency modulation source and depth
 
 **Description & Details**:
@@ -4491,7 +4647,7 @@ Usage: F source depth
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `180` (`skode_clause_freq_mod_3`)
+- **Discrete Opcode ID**: `192` (`skode_clause_freq_mod_3`)
 - **Summary**: frequency modulation source, depth and scale
 
 **Description & Details**:
@@ -4513,7 +4669,7 @@ Usage: F source depth scale
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `181` (`skode_clause_freq_mod_mode`)
+- **Discrete Opcode ID**: `193` (`skode_clause_freq_mod_mode`)
 - **Summary**: frequency modulation routing mode
 
 **Description & Details**:
@@ -4535,7 +4691,7 @@ Usage: FF mode (or freq_mod_mode mode)
 
 - **Arity**: `0..2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `183` (`skode_clause_glissando`)
+- **Discrete Opcode ID**: `195` (`skode_clause_glissando`)
 - **Summary**: voice glissando portamento rate and optional mode
 
 **Description & Details**:
@@ -4558,7 +4714,7 @@ Usage: g [time[, mode]] (or glissando [time[, mode]])
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `191` (`skode_clause_pan_mod_0`)
+- **Discrete Opcode ID**: `203` (`skode_clause_pan_mod_0`)
 - **Summary**: disable pan modulation
 
 **Description & Details**:
@@ -4572,7 +4728,7 @@ Usage: P (or pan_mod)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `192` (`skode_clause_pan_mod_1`)
+- **Discrete Opcode ID**: `204` (`skode_clause_pan_mod_1`)
 - **Summary**: pan modulation source or disable
 
 **Description & Details**:
@@ -4586,7 +4742,7 @@ Usage: P source
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `193` (`skode_clause_pan_mod_2`)
+- **Discrete Opcode ID**: `205` (`skode_clause_pan_mod_2`)
 - **Summary**: pan modulation source and depth
 
 **Description & Details**:
@@ -4600,7 +4756,7 @@ Usage: P source depth
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `194` (`skode_clause_pan_mod_3`)
+- **Discrete Opcode ID**: `206` (`skode_clause_pan_mod_3`)
 - **Summary**: pan modulation source, depth and scale
 
 **Description & Details**:
@@ -4622,7 +4778,7 @@ Usage: P source depth scale
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `211` (`skode_clause_pwm_mod_0`)
+- **Discrete Opcode ID**: `223` (`skode_clause_pwm_mod_0`)
 - **Summary**: disable pulse width modulation
 
 **Description & Details**:
@@ -4636,7 +4792,7 @@ Usage: PW (or pwm_mod)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `212` (`skode_clause_pwm_mod_1`)
+- **Discrete Opcode ID**: `224` (`skode_clause_pwm_mod_1`)
 - **Summary**: set pulse width modulation source or disable
 
 **Description & Details**:
@@ -4650,7 +4806,7 @@ Usage: PW source (e.g. PW 1 or PW -1)
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `213` (`skode_clause_pwm_mod_2`)
+- **Discrete Opcode ID**: `225` (`skode_clause_pwm_mod_2`)
 - **Summary**: set pulse width modulation source and depth
 
 **Description & Details**:
@@ -4672,7 +4828,7 @@ Usage: PW source depth (e.g. PW 1 0.3)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `185` (`skode_clause_ring_mod_1`)
+- **Discrete Opcode ID**: `197` (`skode_clause_ring_mod_1`)
 - **Summary**: ring modulation source
 
 **Description & Details**:
@@ -4686,7 +4842,7 @@ Usage: XM source (or ring_mod source)
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `186` (`skode_clause_ring_mod_2`)
+- **Discrete Opcode ID**: `198` (`skode_clause_ring_mod_2`)
 - **Summary**: ring modulation source and amount
 
 **Description & Details**:
@@ -4708,7 +4864,7 @@ Usage: XM source amount (or ring_mod source amount)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `200` (`skode_clause_sample_hold_1`)
+- **Discrete Opcode ID**: `212` (`skode_clause_sample_hold_1`)
 - **Summary**: set sample and hold ratio
 
 **Description & Details**:
@@ -4722,7 +4878,7 @@ Usage: h 4
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `201` (`skode_clause_sample_hold_0`)
+- **Discrete Opcode ID**: `213` (`skode_clause_sample_hold_0`)
 - **Summary**: sample and hold no-op
 
 **Description & Details**:
@@ -4735,7 +4891,7 @@ Sample and hold no-op.
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `202` (`skode_clause_sample_hold_2`)
+- **Discrete Opcode ID**: `214` (`skode_clause_sample_hold_2`)
 - **Summary**: set sample and hold ratio and mode
 
 **Description & Details**:
@@ -4757,7 +4913,7 @@ Usage: h 4 1
 
 - **Arity**: `1..2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `184` (`skode_clause_smoother`)
+- **Discrete Opcode ID**: `196` (`skode_clause_smoother`)
 - **Summary**: parameter smoothing time and optional mode
 
 **Description & Details**:
@@ -4780,7 +4936,7 @@ Usage: s time[, mode] (or smoother time[, mode])
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `195` (`skode_clause_voice_link_gate_1`)
+- **Discrete Opcode ID**: `207` (`skode_clause_voice_link_gate_1`)
 - **Summary**: link gate to target voice
 
 **Description & Details**:
@@ -4794,7 +4950,7 @@ Usage: G 0
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `196` (`skode_clause_voice_link_gate_0`)
+- **Discrete Opcode ID**: `208` (`skode_clause_voice_link_gate_0`)
 - **Summary**: voice link gate clear
 
 **Description & Details**:
@@ -4807,7 +4963,7 @@ Clears gate links for active voice.
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `197` (`skode_clause_voice_link_gate_2`)
+- **Discrete Opcode ID**: `209` (`skode_clause_voice_link_gate_2`)
 - **Summary**: link gate to 2 target voices
 
 **Description & Details**:
@@ -4821,7 +4977,7 @@ Usage: G v1 v2
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `198` (`skode_clause_voice_link_gate_3`)
+- **Discrete Opcode ID**: `210` (`skode_clause_voice_link_gate_3`)
 - **Summary**: link gate to 3 target voices
 
 **Description & Details**:
@@ -4834,7 +4990,7 @@ Links gate to 3 target voices.
 
 - **Arity**: `4`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `199` (`skode_clause_voice_link_gate_4`)
+- **Discrete Opcode ID**: `211` (`skode_clause_voice_link_gate_4`)
 - **Summary**: link gate to 4 target voices
 
 **Description & Details**:
@@ -4855,7 +5011,7 @@ Links gate to 4 target voices.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `203` (`skode_clause_voice_link_sync_1`)
+- **Discrete Opcode ID**: `215` (`skode_clause_voice_link_sync_1`)
 - **Summary**: link velocity to target voice
 
 **Description & Details**:
@@ -4869,7 +5025,7 @@ Usage: H 0
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `204` (`skode_clause_voice_link_sync_0`)
+- **Discrete Opcode ID**: `216` (`skode_clause_voice_link_sync_0`)
 - **Summary**: voice link velocity clear
 
 **Description & Details**:
@@ -4882,7 +5038,7 @@ Clears velocity links for active voice.
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `205` (`skode_clause_voice_link_sync_2`)
+- **Discrete Opcode ID**: `217` (`skode_clause_voice_link_sync_2`)
 - **Summary**: link velocity to 2 target voices
 
 **Description & Details**:
@@ -4896,7 +5052,7 @@ Usage: H v1 v2
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `206` (`skode_clause_voice_link_sync_3`)
+- **Discrete Opcode ID**: `218` (`skode_clause_voice_link_sync_3`)
 - **Summary**: link velocity to 3 target voices
 
 **Description & Details**:
@@ -4909,7 +5065,7 @@ Links velocity to 3 target voices.
 
 - **Arity**: `4`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `207` (`skode_clause_voice_link_sync_4`)
+- **Discrete Opcode ID**: `219` (`skode_clause_voice_link_sync_4`)
 - **Summary**: link velocity to 4 target voices
 
 **Description & Details**:
@@ -4930,7 +5086,7 @@ Links velocity to 4 target voices.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `208` (`skode_clause_voice_link_trig_1`)
+- **Discrete Opcode ID**: `220` (`skode_clause_voice_link_trig_1`)
 - **Summary**: set voice link trigger duration
 
 **Description & Details**:
@@ -4944,7 +5100,7 @@ Usage: L 0.25
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `209` (`skode_clause_voice_link_trig_0`)
+- **Discrete Opcode ID**: `221` (`skode_clause_voice_link_trig_0`)
 - **Summary**: voice link trigger duration reset
 
 **Description & Details**:
@@ -5510,7 +5666,7 @@ Usage: DS bus beats
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `260` (`skode_clause_poly_bend_3`)
+- **Discrete Opcode ID**: `272` (`skode_clause_poly_bend_3`)
 - **Summary**: apply polyphonic pitch bend
 
 **Description & Details**:
@@ -5524,7 +5680,7 @@ Usage: pb pool key semitones
 
 - **Arity**: `4`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `261` (`skode_clause_poly_bend_4`)
+- **Discrete Opcode ID**: `273` (`skode_clause_poly_bend_4`)
 - **Summary**: apply polyphonic pitch bend with cents
 
 **Description & Details**:
@@ -5546,7 +5702,7 @@ Usage: pb pool key semitones cents
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `262` (`skode_clause_poly_bend_gb_3`)
+- **Discrete Opcode ID**: `274` (`skode_clause_poly_bend_gb_3`)
 - **Summary**: apply polyphonic pitch bend (gb alias)
 
 **Description & Details**:
@@ -5560,7 +5716,7 @@ Usage: gb pool key semitones
 
 - **Arity**: `4`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `263` (`skode_clause_poly_bend_gb_4`)
+- **Discrete Opcode ID**: `275` (`skode_clause_poly_bend_gb_4`)
 - **Summary**: apply polyphonic pitch bend with cents (gb alias)
 
 **Description & Details**:
@@ -5718,7 +5874,7 @@ Usage: /pm pool mode priority articulation
 
 - **Arity**: `4`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `252` (`skode_clause_poly_note_4`)
+- **Discrete Opcode ID**: `264` (`skode_clause_poly_note_4`)
 - **Summary**: trigger polyphonic note
 
 **Description & Details**:
@@ -5732,7 +5888,7 @@ Usage: pn pool,key,note,velocity
 
 - **Arity**: `5`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `253` (`skode_clause_poly_note_5`)
+- **Discrete Opcode ID**: `265` (`skode_clause_poly_note_5`)
 - **Summary**: trigger polyphonic note with cents
 
 **Description & Details**:
@@ -5754,7 +5910,7 @@ Usage: pn pool,key,note,velocity,cents
 
 - **Arity**: `4`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `254` (`skode_clause_poly_note_gn_4`)
+- **Discrete Opcode ID**: `266` (`skode_clause_poly_note_gn_4`)
 - **Summary**: trigger polyphonic note (gn alias)
 
 **Description & Details**:
@@ -5768,7 +5924,7 @@ Usage: gn pool,key,note,velocity
 
 - **Arity**: `5`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `255` (`skode_clause_poly_note_gn_5`)
+- **Discrete Opcode ID**: `267` (`skode_clause_poly_note_gn_5`)
 - **Summary**: trigger polyphonic note with cents (gn alias)
 
 **Description & Details**:
@@ -5879,7 +6035,7 @@ Usage: /pp! pool
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `256` (`skode_clause_poly_release_2`)
+- **Discrete Opcode ID**: `268` (`skode_clause_poly_release_2`)
 - **Summary**: release polyphonic note
 
 **Description & Details**:
@@ -5893,7 +6049,7 @@ Usage: pr pool key
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `257` (`skode_clause_poly_release_3`)
+- **Discrete Opcode ID**: `269` (`skode_clause_poly_release_3`)
 - **Summary**: release polyphonic note with release velocity
 
 **Description & Details**:
@@ -5915,7 +6071,7 @@ Usage: pr pool key velocity
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `258` (`skode_clause_poly_release_gr_2`)
+- **Discrete Opcode ID**: `270` (`skode_clause_poly_release_gr_2`)
 - **Summary**: release polyphonic note (gr alias)
 
 **Description & Details**:
@@ -5929,7 +6085,7 @@ Usage: gr pool key
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `259` (`skode_clause_poly_release_gr_3`)
+- **Discrete Opcode ID**: `271` (`skode_clause_poly_release_gr_3`)
 - **Summary**: release polyphonic note with velocity (gr alias)
 
 **Description & Details**:
@@ -5999,7 +6155,7 @@ Usage: gr pool key velocity
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `267` (`skode_clause_tempo_bpm`)
+- **Discrete Opcode ID**: `279` (`skode_clause_tempo_bpm`)
 - **Summary**: set sequencer tempo in beats per minute
 
 **Description & Details**:
@@ -6013,7 +6169,7 @@ Usage: M bpm (or bpm bpm)
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `268` (`skode_clause_tempo_bpm_sub`)
+- **Discrete Opcode ID**: `280` (`skode_clause_tempo_bpm_sub`)
 - **Summary**: set sequencer tempo in BPM with step subdivision
 
 **Description & Details**:
@@ -6168,7 +6324,7 @@ Usage: zg step (or pattern_goto step)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `269` (`skode_clause_pattern_goto_alt`)
+- **Discrete Opcode ID**: `281` (`skode_clause_pattern_goto_alt`)
 - **Summary**: jump active pattern playback step (-j alias)
 
 **Description & Details**:
@@ -6258,7 +6414,7 @@ Usage: pattern_length pattern steps
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `272` (`skode_clause_pattern_loop_c476`)
+- **Discrete Opcode ID**: `284` (`skode_clause_pattern_loop_c484`)
 - **Summary**: pattern step loop counter and branch
 
 **Description & Details**:
@@ -6335,7 +6491,7 @@ Usage: % count (or pattern_modulo count)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `270` (`skode_clause_pattern_modulo_alt`)
+- **Discrete Opcode ID**: `282` (`skode_clause_pattern_modulo_alt`)
 - **Summary**: set active pattern step loop modulo (z% alias)
 
 **Description & Details**:
@@ -6399,7 +6555,7 @@ Usage: zq mode (or pattern_queue mode)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `273` (`skode_clause_pattern_ratchet_c477`)
+- **Discrete Opcode ID**: `285` (`skode_clause_pattern_ratchet_c485`)
 - **Summary**: set step ratchet multiplier
 
 **Description & Details**:
@@ -6640,7 +6796,7 @@ Usage: z??
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `271` (`skode_clause_pattern_state_set_c475`)
+- **Discrete Opcode ID**: `283` (`skode_clause_pattern_state_set_c483`)
 - **Summary**: set pattern state by explicit index
 
 **Description & Details**:
@@ -6794,7 +6950,7 @@ Usage: src dst scene_copy
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `275` (`skode_clause_scene_cue_c497`)
+- **Discrete Opcode ID**: `287` (`skode_clause_scene_cue_c505`)
 - **Summary**: queue scene change at next downbeat
 
 **Description & Details**:
@@ -6838,7 +6994,7 @@ Usage: (p0 p1 p2 ...) scene_define scene_id
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `274` (`skode_clause_scene_now_c496`)
+- **Discrete Opcode ID**: `286` (`skode_clause_scene_now_c504`)
 - **Summary**: switch scene immediately across all lanes
 
 **Description & Details**:
@@ -6860,7 +7016,7 @@ Usage: scene_now scene_id (or scene_id scene_now)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `276` (`skode_clause_scene_pause_c498`)
+- **Discrete Opcode ID**: `288` (`skode_clause_scene_pause_c506`)
 - **Summary**: pause playback of active scene in place
 
 **Description & Details**:
@@ -6882,7 +7038,7 @@ Usage: scene_pause (or pause)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `277` (`skode_clause_scene_resume_c499`)
+- **Discrete Opcode ID**: `289` (`skode_clause_scene_resume_c507`)
 - **Summary**: resume playback of paused scene
 
 **Description & Details**:
@@ -6904,7 +7060,7 @@ Usage: scene_resume (or resume)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `278` (`skode_clause_scene_stop_c500`)
+- **Discrete Opcode ID**: `290` (`skode_clause_scene_stop_c508`)
 - **Summary**: queue clean musical stop at end of current scene
 
 **Description & Details**:
@@ -7804,7 +7960,7 @@ Usage: DO?
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `279` (`skode_clause_stream_copy_c504`)
+- **Discrete Opcode ID**: `291` (`skode_clause_stream_copy_c512`)
 - **Summary**: copy stream contents
 
 **Description & Details**:
@@ -7826,7 +7982,7 @@ Usage: /SC dst src
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `282` (`skode_clause_stream_gen_c507`)
+- **Discrete Opcode ID**: `294` (`skode_clause_stream_gen_c515`)
 - **Summary**: configure virtual stream generator with default step 1.0
 
 **Description & Details**:
@@ -7840,7 +7996,7 @@ Usage: /SG stream_idx min max
 
 - **Arity**: `4`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `283` (`skode_clause_stream_gen_c508`)
+- **Discrete Opcode ID**: `295` (`skode_clause_stream_gen_c516`)
 - **Summary**: configure virtual stream generator with step
 
 **Description & Details**:
@@ -7854,7 +8010,7 @@ Usage: /SG stream_idx min max step
 
 - **Arity**: `5`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `284` (`skode_clause_stream_gen_c509`)
+- **Discrete Opcode ID**: `296` (`skode_clause_stream_gen_c517`)
 - **Summary**: configure virtual stream generator with step and mode
 
 **Description & Details**:
@@ -7876,7 +8032,7 @@ Usage: /SG stream_idx min max step mode
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `280` (`skode_clause_stream_mode_c505`)
+- **Discrete Opcode ID**: `292` (`skode_clause_stream_mode_c513`)
 - **Summary**: set stream playback mode
 
 **Description & Details**:
@@ -7898,7 +8054,7 @@ Usage: /SM stream_idx mode
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `281` (`skode_clause_stream_pos_c506`)
+- **Discrete Opcode ID**: `293` (`skode_clause_stream_pos_c514`)
 - **Summary**: set stream read position
 
 **Description & Details**:
@@ -8771,7 +8927,7 @@ Usage: /rw duration
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `264` (`skode_clause_track_route_1`)
+- **Discrete Opcode ID**: `276` (`skode_clause_track_route_1`)
 - **Summary**: route voice to track
 
 **Description & Details**:
@@ -8785,7 +8941,7 @@ Usage: r 2
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `265` (`skode_clause_track_route_0`)
+- **Discrete Opcode ID**: `277` (`skode_clause_track_route_0`)
 - **Summary**: track route no-op
 
 **Description & Details**:
@@ -8798,7 +8954,7 @@ Track route no-op.
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `266` (`skode_clause_track_route_2`)
+- **Discrete Opcode ID**: `278` (`skode_clause_track_route_2`)
 - **Summary**: route specific voice to track
 
 **Description & Details**:

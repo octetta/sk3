@@ -368,6 +368,10 @@ static int parse_dest(const char *tok, synth_op_id_t *out_dest) {
     if (strcasecmp(tok, "amp_bend") == 0 || strcasecmp(tok, "ab") == 0) {
         *out_dest = SYNTH_OP_AMP_BEND; return 0;
     }
+    if (strcasecmp(tok, "delay_send") == 0 || strcasecmp(tok, "dsend") == 0 ||
+        strcasecmp(tok, "delay") == 0 || strcasecmp(tok, "echo") == 0) {
+        *out_dest = SYNTH_OP_DELAY_SEND; return 0;
+    }
     return -1;
 }
 
