@@ -2969,6 +2969,24 @@ static void test_dictionary_core_words(void) {
   expect_int(test, skode_compile_program("@0 a", &program),
              SKODE_COMPILE_IMMEDIATE_ONLY,
              "return reference is immediate-only");
+  expect_int(test, skode_compile_program("as0", &program),
+             SKODE_COMPILE_OK, "auto_start compiles to realtime event program");
+  expect_int(test, skode_compile_program("ap0", &program),
+             SKODE_COMPILE_OK, "auto_stop compiles to realtime event program");
+  expect_int(test, skode_compile_program("au0", &program),
+             SKODE_COMPILE_OK, "auto_pause compiles to realtime event program");
+  expect_int(test, skode_compile_program("ar0", &program),
+             SKODE_COMPILE_OK, "auto_resume compiles to realtime event program");
+  expect_int(test, skode_compile_program("ad0", &program),
+             SKODE_COMPILE_OK, "auto_detach compiles to realtime event program");
+  expect_int(test, skode_compile_program("aa0 10", &program),
+             SKODE_COMPILE_OK, "auto_attach compiles to realtime event program");
+  expect_int(test, skode_compile_program("av0 0 1.5", &program),
+             SKODE_COMPILE_OK, "auto_param compiles to realtime event program");
+  expect_int(test, skode_compile_program("defs?", &program),
+             SKODE_COMPILE_IMMEDIATE_ONLY, "defs? is immediate-only");
+  expect_int(test, skode_compile_program("al", &program),
+             SKODE_COMPILE_IMMEDIATE_ONLY, "al is immediate-only");
 
   skode_free(&ctx);
 }

@@ -1,0 +1,103 @@
+# ==============================================================================
+# DEMO: Realtime Automation Lanes Inside Sequence Patterns
+# ==============================================================================
+# Demonstrates triggering, modulating, and controlling automation lanes as
+# first-class realtime events directly inside pattern steps (xa / x0..15).
+#
+# Realtime lane opcodes featured:
+#   - as <lane>: Start automation lane execution on step trigger
+#   - ap <lane>: Stop automation lane execution
+#   - au <lane>: Pause automation lane execution
+#   - ar <lane>: Resume automation lane execution
+#   - av <lane> <param> <val>: Dynamically update lane parameter
+#   - aa <lane> <def_id>: Swap automation definition on a lane in realtime
+#
+# Run in terminal:
+#   ./build/skred demo-auto-seq.sk
+# Or interactive REPL:
+#   cat demo-auto-seq.sk - | ./build/skred
+# ==============================================================================
+
+# Master setup: 120 BPM, 16 steps per bar
+M 120 16
+V -3.0
+
+# Voice 0: Resonant PolyBLEP Saw Synth
+v 0
+w 0
+j 1          # Enable 24dB lowpass resonant ladder filter
+q 0.85       # High resonance for juicy filter sweeps
+a 0.7
+
+# ------------------------------------------------------------------------------
+# STEP 1: Define Automation Routines
+# ------------------------------------------------------------------------------
+
+# Def 1: Snappy Resonant Filter Envelope (Pluck)
+# Fast attack to 2800 Hz, exponential decay to 220 Hz
+[
+  set cutoff 200
+  ramp cutoff 2800 0.02
+  ramp cutoff 220 0.22 exp
+  end
+] 1 auto!
+
+# Def 2: Long Dramatic Filter Sweep (Swell)
+# 4-step slow rise from 150 Hz to 3500 Hz
+[
+  set cutoff 150
+  ramp cutoff 3500 0.60
+  ramp cutoff 300 0.20
+  end
+] 2 auto!
+
+# Def 3: Pitch Scoop / Laser Drop
+# Starts 7 semitones high (+7.0 relative bend) and decays to 0.0 in 80ms
+[
+  set pitch_bend 7.0
+  ramp pitch_bend 0.0 0.08
+  end
+] 3 auto!
+
+# Def 4: Periodic Sine LFO Vibrato (6 Hz rate, 0.4 semitone depth)
+[ lfo pitch_bend 6.0 0.4 sine ] 4 auto!
+
+# ------------------------------------------------------------------------------
+# STEP 2: Pre-attach Lanes on Voice 0
+# ------------------------------------------------------------------------------
+# Lane 0: Filter envelope (starts with Def 1 pluck)
+# Lane 1: Pitch scoop (Def 3)
+# Lane 2: Continuous vibrato LFO (Def 4)
+0 1 aa
+1 3 aa
+2 4 aa
+
+# ------------------------------------------------------------------------------
+# STEP 3: Compose 16-Step Pattern with Realtime Lane Events
+# ------------------------------------------------------------------------------
+y0 %1
+[Auto Seq Demo] yt
+yl 16
+
+# Steps 0, 4, 8: Standard 16th pluck bass notes
+# Realtime step program triggers note-on (l 0.2) AND restarts filter lane (as 0)
+[ as 0, l 0.2, n 36 ] x0,8
+[ as 0, l 0.2, n 38 ] x4
+
+# Step 6: Off-beat laser pitch scoop + filter pluck
+[ as 0, as 1, l 0.15, n 48 ] x6
+
+# Step 10: Dynamically swap Lane 0 to Long Filter Swell (aa 0 2) and trigger
+[ aa 0 2, as 0, l 0.7, n 43 ] x10
+
+# Step 12: Swap Lane 0 back to Snappy Pluck (aa 0 1) for rhythm turnaround
+[ aa 0 1, as 0, l 0.2, n 36 ] x12
+
+# Step 14: Enable vibrato LFO on turnaround accent note
+[ as 0, as 2, l 0.3, n 50 ] x14
+
+# Step 15: Stop vibrato LFO (ap 2) right before loop wraps
+[ ap 2 ] x15
+
+# Start pattern playback on Track 0
+p 0

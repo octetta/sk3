@@ -56,44 +56,35 @@ Usage: [set pitch 440] auto!
 @alias    aa
 @group    mod
 @c_name   skode_clause_auto_attach
-@type     immediate
+@type     realtime
 @arity    2
 @match    (finite, finite)
 @summary  attach automation definition to voice lane
 @doc
-Attaches an automation definition to a lane on the active voice.
+Attaches an automation definition to a lane on the active voice. Can be scheduled inside sequence patterns.
 Usage: <lane> <def_id> aa
 @code
-    int voice = ctx ? ctx->voice : 0;
     int lane = (int)args[0];
     uint16_t def_id = (uint16_t)args[1];
     const auto_def_t *def = auto_registry_find(def_id);
-    if (!def) {
-        if (ctx && ctx->printf) ctx->printf(ctx, "# aa: definition %u not found\n", def_id);
-        return -1;
-    }
+    if (!def) return -1;
     auto_instance_t *inst = auto_instance_create(def);
     if (!inst) return -1;
-    int r = auto_lane_attach(voice, lane, inst);
-    if (r != AUTO_OK && ctx && ctx->printf) {
-        ctx->printf(ctx, "# aa: attach failed: error %d\n", r);
-    }
-    return r;
+    return auto_lane_attach(voice, lane, inst);
 @end
 
 @name     auto_start
 @alias    as
 @group    mod
 @c_name   skode_clause_auto_start_1
-@type     immediate
+@type     realtime
 @arity    1
 @match    (finite)
 @summary  start automation lane execution on active voice
 @doc
-Starts execution of an attached automation lane on the active voice immediately.
+Starts execution of an attached automation lane on the active voice immediately. Can be scheduled inside sequence patterns.
 Usage: <lane> as
 @code
-    int voice = ctx ? ctx->voice : 0;
     int lane = (int)args[0];
     return auto_lane_start(voice, lane, SAMPLE_COUNT_GET());
 @end
@@ -102,15 +93,14 @@ Usage: <lane> as
 @alias    ap
 @group    mod
 @c_name   skode_clause_auto_stop
-@type     immediate
+@type     realtime
 @arity    1
 @match    (finite)
 @summary  stop automation lane execution on active voice
 @doc
-Stops execution of an automation lane on the active voice.
+Stops execution of an automation lane on the active voice. Can be scheduled inside sequence patterns.
 Usage: <lane> ap
 @code
-    int voice = ctx ? ctx->voice : 0;
     int lane = (int)args[0];
     return auto_lane_stop(voice, lane);
 @end
@@ -119,15 +109,14 @@ Usage: <lane> ap
 @alias    ad
 @group    mod
 @c_name   skode_clause_auto_detach
-@type     immediate
+@type     realtime
 @arity    1
 @match    (finite)
 @summary  detach automation lane on active voice
 @doc
-Detaches and frees an automation lane on the active voice, releasing its destinations.
+Detaches and frees an automation lane on the active voice, releasing its destinations. Can be scheduled inside sequence patterns.
 Usage: <lane> ad
 @code
-    int voice = ctx ? ctx->voice : 0;
     int lane = (int)args[0];
     return auto_lane_detach(voice, lane);
 @end
@@ -136,15 +125,14 @@ Usage: <lane> ad
 @alias    av
 @group    mod
 @c_name   skode_clause_auto_param
-@type     immediate
+@type     realtime
 @arity    3
 @match    (finite, finite, finite)
 @summary  set parameter on active voice lane
 @doc
-Sets a parameter value on an attached lane instance.
+Sets a parameter value on an attached lane instance. Can be scheduled inside sequence patterns.
 Usage: <lane> <param_idx> <val> av
 @code
-    int voice = ctx ? ctx->voice : 0;
     int lane = (int)args[0];
     uint8_t param = (uint8_t)args[1];
     float val = (float)args[2];
@@ -157,15 +145,14 @@ Usage: <lane> <param_idx> <val> av
 @alias    au
 @group    mod
 @c_name   skode_clause_auto_pause
-@type     immediate
+@type     realtime
 @arity    1
 @match    (finite)
 @summary  pause automation lane execution on active voice
 @doc
-Pauses execution of an automation lane on the active voice.
+Pauses execution of an automation lane on the active voice. Can be scheduled inside sequence patterns.
 Usage: <lane> au
 @code
-    int voice = ctx ? ctx->voice : 0;
     int lane = (int)args[0];
     return auto_lane_pause(voice, lane);
 @end
@@ -174,15 +161,14 @@ Usage: <lane> au
 @alias    ar
 @group    mod
 @c_name   skode_clause_auto_resume
-@type     immediate
+@type     realtime
 @arity    1
 @match    (finite)
 @summary  resume paused automation lane on active voice
 @doc
-Resumes a paused automation lane on the active voice.
+Resumes a paused automation lane on the active voice. Can be scheduled inside sequence patterns.
 Usage: <lane> ar
 @code
-    int voice = ctx ? ctx->voice : 0;
     int lane = (int)args[0];
     return auto_lane_resume(voice, lane);
 @end

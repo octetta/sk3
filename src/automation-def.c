@@ -347,10 +347,10 @@ static int parse_dest(const char *tok, synth_op_id_t *out_dest) {
     if (strcasecmp(tok, "amp") == 0 || strcasecmp(tok, "gain") == 0 || strcasecmp(tok, "vol") == 0) {
         *out_dest = SYNTH_OP_AMP; return 0;
     }
-    if (strcasecmp(tok, "filter") == 0 || strcasecmp(tok, "cutoff") == 0 || strcasecmp(tok, "fc") == 0) {
+    if (strcasecmp(tok, "filter") == 0 || strcasecmp(tok, "cutoff") == 0 || strcasecmp(tok, "fc") == 0 || strcasecmp(tok, "filter_freq") == 0) {
         *out_dest = SYNTH_OP_FILTER_FREQ; return 0;
     }
-    if (strcasecmp(tok, "res") == 0 || strcasecmp(tok, "resonance") == 0 || strcasecmp(tok, "q") == 0) {
+    if (strcasecmp(tok, "res") == 0 || strcasecmp(tok, "resonance") == 0 || strcasecmp(tok, "q") == 0 || strcasecmp(tok, "filter_res") == 0) {
         *out_dest = SYNTH_OP_FILTER_RES; return 0;
     }
     if (strcasecmp(tok, "pan") == 0) {
