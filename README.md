@@ -34,6 +34,7 @@ Version: `2.0.0`
 - **Dual Runtime Targets**:
   - **Native C**: High-performance multi-threaded CLI (`sk3`, with compatibility aliases `skred` / `mini-skred`) and static/shared libraries (`libapi.a`, `libapi.so`) with ALSA, CoreAudio, and MIDI support.
   - **WebAssembly**: Asynchronous, zero-dependency browser and headless Node.js engine via Emscripten, featuring dedicated multi-threaded POSIX pthreads and stable WebAudio integration for glitch-free cross-browser real-time synthesis.
+- **Dedicated Automation Engine (v4.0.0)**: Sample-accurate, lock-free, zero-allocation timeline executor supporting at least 4 concurrent independent lanes per voice (pitch, filter, PWM, amp), strict destination collision rejection, lock-free parameter handoff, and bracketed DSL compiler (`auto!`, `aa`, `as`, `ap`, `ad`, `av`). See [Automation Runtime Design](docs/automation/design.md), [Syntax Guide](docs/automation/syntax.md), [Testing Report](docs/automation/testing.md), and [Architecture Audit](docs/automation/architecture-audit.md).
 - **Code-Generated Contract Architecture**: Synthesizer voice states and opcode dispatch tables are declaratively compiled from `.def` schema specifications via `mksynth` and `mkopcodes`, ensuring 100% boundary invariance and seamless Gleam interop.
 
 ## Client & Ecosystem Integration Matrix
