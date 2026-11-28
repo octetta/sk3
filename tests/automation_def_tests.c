@@ -181,6 +181,38 @@ int main(void) {
     TEST_ASSERT(dsl_macro.sustain_instr == 3, "macro sustain_instr is at index 3");
     TEST_ASSERT((dsl_macro.dest_mask & SYNTH_DEST_MASK_FILTER_FREQ) != 0, "dest_mask has filter_freq");
 
+    /* -------------------------------------------------------------
+     * TEST 8: SECTION 9 PHASE 2 LFO PERIODIC MODULATOR TESTS
+     * ------------------------------------------------------------- */
+    printf("  [8] Testing Section 9 Phase 2 LFO generator and DSL...\n");
+    auto_def_t lfo_def;
+    int lfo_res = auto_def_init_lfo(&lfo_def, 501, "vibrato_lfo", SYNTH_OP_PITCH_BEND,
+                                    5.0f, 0.0f, 0.25f, AUTO_LFO_SINE);
+    TEST_ASSERT(lfo_res == AUTO_OK, "auto_def_init_lfo succeeded");
+    TEST_ASSERT(lfo_def.is_sealed, "lfo_def is sealed");
+    TEST_ASSERT(lfo_def.dest_mask == SYNTH_DEST_MASK_PITCH_BEND, "dest_mask is pitch_bend");
+    TEST_ASSERT(lfo_def.instructions[3].opcode == AUTO_INSTR_LOOP, "loop opcode at end of LFO cycle");
+
+    // DSL compilation of LFO
+    auto_def_t dsl_lfo;
+    int dsl_lfo_res = auto_compile_dsl(&dsl_lfo, 502, "filter_wah_lfo",
+                                       "[ lfo filter 2.0 2500 1200 quad ]",
+                                       err_buf, sizeof(err_buf));
+    TEST_ASSERT(dsl_lfo_res == AUTO_OK, "compile DSL lfo succeeded");
+    TEST_ASSERT(dsl_lfo.is_sealed, "dsl_lfo is sealed");
+    TEST_ASSERT((dsl_lfo.dest_mask & SYNTH_DEST_MASK_FILTER_FREQ) != 0, "dest_mask has filter_freq");
+    TEST_ASSERT(dsl_lfo.instructions[3].opcode == AUTO_INSTR_LOOP, "loop instruction present");
+
+    // DSL square LFO
+    auto_def_t dsl_sqr;
+    int sqr_res = auto_compile_dsl(&dsl_sqr, 503, "sqr_lfo",
+                                   "[ lfo pwm 1.0 0.5 0.3 square ]",
+                                   err_buf, sizeof(err_buf));
+    TEST_ASSERT(sqr_res == AUTO_OK, "compile square lfo succeeded");
+    TEST_ASSERT(dsl_sqr.is_sealed, "dsl_sqr is sealed");
+    TEST_ASSERT((dsl_sqr.dest_mask & SYNTH_DEST_MASK_PWM) != 0, "dest_mask has pwm");
+    TEST_ASSERT(dsl_sqr.instructions[4].opcode == AUTO_INSTR_LOOP, "loop instruction present for square LFO");
+
     printf("\nAll %d automation definition tests passed successfully!\n", g_pass);
     return 0;
 }

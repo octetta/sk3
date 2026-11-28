@@ -128,6 +128,18 @@ int auto_def_init_adsr(auto_def_t *def, uint16_t def_id, const char *name,
                        float end_val, float release_sec,
                        auto_curve_type_t curve);
 
+/* Periodic LFO Modulator Types & Generator */
+typedef enum {
+    AUTO_LFO_TRIANGLE = 0,
+    AUTO_LFO_SINE     = 1,
+    AUTO_LFO_SAW      = 2,
+    AUTO_LFO_SQUARE   = 3
+} auto_lfo_shape_t;
+
+int auto_def_init_lfo(auto_def_t *def, uint16_t def_id, const char *name,
+                      synth_op_id_t dest, float rate_hz, float center, float depth,
+                      auto_lfo_shape_t shape);
+
 /* Finalize and seal definition into an immutable resource */
 int auto_def_seal(auto_def_t *def);
 

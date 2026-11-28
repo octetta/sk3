@@ -424,6 +424,46 @@ static int test_early_release_interrupt(void) {
     return 0;
 }
 
+static int test_lfo_continuous_cycling(void) {
+    auto_runtime_init(4);
+
+    auto_def_t def;
+    float rate = 100.0f;
+    uint64_t T_samples = (uint64_t)((double)MAIN_SAMPLE_RATE / rate);
+    uint64_t q1 = T_samples / 4;
+    uint64_t q3 = (T_samples * 3) / 4;
+
+    TEST_ASSERT(auto_def_init_lfo(&def, 10, "test_lfo", SYNTH_OP_PITCH_BEND,
+                                  rate, 0.0f, 0.5f, AUTO_LFO_TRIANGLE) == AUTO_OK);
+
+    auto_instance_t *inst = auto_instance_create(&def);
+    int voice = 0;
+    sv.freq_bend[voice] = 0.0f;
+
+    TEST_ASSERT(auto_lane_attach(voice, 0, inst) == AUTO_OK);
+    TEST_ASSERT(auto_lane_start(voice, 0, 0) == AUTO_OK);
+
+    // Quarter period: peak at +0.5
+    for (uint64_t s = 0; s <= q1; s += 10) auto_runtime_step_sample(s, voice);
+    TEST_ASSERT(fabsf(sv.freq_bend[voice] - 0.5f) < 0.05f);
+
+    // Three-quarter period: trough at -0.5
+    for (uint64_t s = q1 + 10; s <= q3; s += 10) auto_runtime_step_sample(s, voice);
+    TEST_ASSERT(fabsf(sv.freq_bend[voice] - (-0.5f)) < 0.05f);
+
+    // Full period: returns to 0.0
+    for (uint64_t s = q3 + 10; s <= T_samples; s += 10) auto_runtime_step_sample(s, voice);
+    TEST_ASSERT(fabsf(sv.freq_bend[voice] - 0.0f) < 0.05f);
+
+    // Second period quarter: peak at +0.5 again (proves loop succeeded)
+    for (uint64_t s = T_samples + 10; s <= T_samples + q1; s += 10) auto_runtime_step_sample(s, voice);
+    TEST_ASSERT(fabsf(sv.freq_bend[voice] - 0.5f) < 0.05f);
+
+    auto_runtime_free();
+    printf("PASS: test_lfo_continuous_cycling\n");
+    return 0;
+}
+
 int main(void) {
     printf("Running automation runtime tests...\n");
     synth_config_defaults();
@@ -438,6 +478,7 @@ int main(void) {
     if (test_pitch_bend_relative_modulation() != 0) return 1;
     if (test_adsr_sustain_and_release() != 0) return 1;
     if (test_early_release_interrupt() != 0) return 1;
+    if (test_lfo_continuous_cycling() != 0) return 1;
 
     synth_free();
     printf("ALL AUTOMATION RUNTIME TESTS PASSED!\n");

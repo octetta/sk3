@@ -1,0 +1,65 @@
+# ==============================================================================
+# SK3 4.0.0 - Section 9 Phase 2: Universal LFO & Periodic Modulator Demo
+# Voice 0 runs 4 concurrent automation lanes simultaneously:
+#   Lane 0: Amp ADSR Envelope with sustain hold
+#   Lane 1: Vibrato LFO on 'bend' (5.5 Hz, sine wave, +/-0.35 semitones)
+#   Lane 2: Resonant Filter Auto-Wah LFO on 'filter' (1.8 Hz, 1500..4500 Hz sweep)
+#   Lane 3: Auto-Pan LFO on 'pan' (0.6 Hz, stereo drift -0.8 left to +0.8 right)
+#
+# Zero synthesis voices consumed for modulation! All 4 modulators run in 1 voice.
+#
+# Interactive controls:
+#   l 1      -> Note-On (triggers envelope while LFOs oscillate continuously)
+#   l 0      -> Note-Off (envelope releases to silence)
+#   au 1     -> Pause vibrato LFO (Lane 1)
+#   ar 1     -> Resume vibrato LFO (Lane 1)
+#   au 2     -> Pause filter wah LFO (Lane 2)
+#   ar 2     -> Resume filter wah LFO (Lane 2)
+#   f <hz>   -> Change base note pitch (e.g. 'f 330' then 'l 1')
+#   al       -> Print live status of all 4 lanes
+# ==============================================================================
+
+v 0
+w 1
+q 0.85
+f 220
+
+# ------------------------------------------------------------------------------
+# 1. Amp ADSR Envelope
+# ------------------------------------------------------------------------------
+auto! 1 [ adsr amp 0.06 0.12 -6.0 0.45 exp ]
+
+# ------------------------------------------------------------------------------
+# 2. Vibrato LFO: 5.5 Hz Sine-wave Pitch Bend (+/-0.35 semitones)
+# ------------------------------------------------------------------------------
+auto! 2 [ lfo bend 5.5 0.35 sine ]
+
+# ------------------------------------------------------------------------------
+# 3. Filter Auto-Wah LFO: 1.8 Hz Quadratic Sweep (center 3000 Hz, depth 1500 Hz)
+# ------------------------------------------------------------------------------
+auto! 3 [ lfo filter 1.8 3000 1500 quad ]
+
+# ------------------------------------------------------------------------------
+# 4. Auto-Pan LFO: 0.6 Hz Triangle Wave Drift (-0.8 left to +0.8 right)
+# ------------------------------------------------------------------------------
+auto! 4 [ lfo pan 0.6 0.8 tri ]
+
+# Attach all 4 lanes to Voice 0
+aa 0 1
+aa 1 2
+aa 2 3
+aa 3 4
+
+# Start all 4 lanes
+as 0
+as 1
+as 2
+as 3
+
+# Flatten legacy envelope and trigger initial note
+t
+a 0
+l 1
+
+# Display live status of all 4 running lanes
+al

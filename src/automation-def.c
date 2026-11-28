@@ -133,6 +133,57 @@ int auto_def_init_adsr(auto_def_t *def, uint16_t def_id, const char *name,
     return auto_def_seal(def);
 }
 
+int auto_def_init_lfo(auto_def_t *def, uint16_t def_id, const char *name,
+                      synth_op_id_t dest, float rate_hz, float center, float depth,
+                      auto_lfo_shape_t shape) {
+    if (!def) return AUTO_ERR_NULL;
+    if (rate_hz < 0.01f) rate_hz = 0.01f;
+    if (rate_hz > 1000.0f) rate_hz = 1000.0f;
+    float T = 1.0f / rate_hz;
+
+    int r = auto_def_init(def, def_id, name);
+    if (r != AUTO_OK) return r;
+
+    float v_min = center - depth;
+    float v_max = center + depth;
+    float v_mid = center;
+
+    switch (shape) {
+        case AUTO_LFO_TRIANGLE:
+            auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR, auto_operand_const(T * 0.25f), auto_operand_const(v_max));
+            auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR, auto_operand_const(T * 0.5f),  auto_operand_const(v_min));
+            auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR, auto_operand_const(T * 0.25f), auto_operand_const(v_mid));
+            auto_def_add_loop(def, 0, auto_operand_const(0.0f));
+            break;
+
+        case AUTO_LFO_SINE:
+            auto_def_add_ramp(def, dest, AUTO_CURVE_QUADRATIC, auto_operand_const(T * 0.25f), auto_operand_const(v_max));
+            auto_def_add_ramp(def, dest, AUTO_CURVE_QUADRATIC, auto_operand_const(T * 0.5f),  auto_operand_const(v_min));
+            auto_def_add_ramp(def, dest, AUTO_CURVE_QUADRATIC, auto_operand_const(T * 0.25f), auto_operand_const(v_mid));
+            auto_def_add_loop(def, 0, auto_operand_const(0.0f));
+            break;
+
+        case AUTO_LFO_SAW:
+            auto_def_add_set(def, dest, auto_operand_const(v_max));
+            auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR, auto_operand_const(T), auto_operand_const(v_min));
+            auto_def_add_loop(def, 0, auto_operand_const(0.0f));
+            break;
+
+        case AUTO_LFO_SQUARE:
+            auto_def_add_set(def, dest, auto_operand_const(v_max));
+            auto_def_add_wait(def, auto_operand_const(T * 0.5f));
+            auto_def_add_set(def, dest, auto_operand_const(v_min));
+            auto_def_add_wait(def, auto_operand_const(T * 0.5f));
+            auto_def_add_loop(def, 0, auto_operand_const(0.0f));
+            break;
+
+        default:
+            return AUTO_ERR_MALFORMED;
+    }
+
+    return auto_def_seal(def);
+}
+
 int auto_def_add_loop(auto_def_t *def, uint8_t target_instr, auto_operand_t count) {
     auto_instr_t instr;
     memset(&instr, 0, sizeof(instr));
@@ -557,6 +608,91 @@ int auto_compile_dsl(auto_def_t *def, uint16_t def_id, const char *name,
             auto_def_add_ramp(def, dest, curve, auto_operand_const(d_sec), auto_operand_const(sus_v));
             auto_def_add_sustain(def);
             auto_def_add_ramp(def, dest, curve, auto_operand_const(r_sec), auto_operand_const(end_v));
+        } else if (strcasecmp(tok, "lfo") == 0) {
+            char *tdest = strtok_r(NULL, " \t\r\n,;", &saveptr);
+            synth_op_id_t dest;
+            if (parse_dest(tdest, &dest) != 0) {
+                if (err_buf && err_len > 0) snprintf(err_buf, err_len, "unknown lfo destination '%s'", tdest ? tdest : "");
+                return AUTO_ERR_INVALID_DEST;
+            }
+            char *args[5] = {0};
+            int arg_count = 0;
+            while (arg_count < 5) {
+                char *nxt = strtok_r(NULL, " \t\r\n,;", &saveptr);
+                if (!nxt) break;
+                if (strcasecmp(nxt, "tri") == 0 || strcasecmp(nxt, "triangle") == 0 ||
+                    strcasecmp(nxt, "sine") == 0 || strcasecmp(nxt, "sin") == 0 ||
+                    strcasecmp(nxt, "saw") == 0 || strcasecmp(nxt, "sawtooth") == 0 ||
+                    strcasecmp(nxt, "square") == 0 || strcasecmp(nxt, "sqr") == 0) {
+                    args[arg_count++] = nxt;
+                    break;
+                }
+                if (isdigit((unsigned char)nxt[0]) || ((nxt[0] == '-' || nxt[0] == '+') && isdigit((unsigned char)nxt[1]))) {
+                    args[arg_count++] = nxt;
+                } else {
+                    tok = nxt;
+                    break;
+                }
+            }
+            float rate_hz = 5.0f, center = 0.0f, depth = 1.0f;
+            auto_lfo_shape_t shape = AUTO_LFO_TRIANGLE;
+
+            if (arg_count >= 3 && (isdigit((unsigned char)args[1][0]) || args[1][0] == '-' || args[1][0] == '+') &&
+                                  (isdigit((unsigned char)args[2][0]) || args[2][0] == '-' || args[2][0] == '+')) {
+                // rate center depth [shape]
+                rate_hz = strtof(args[0], NULL);
+                center  = strtof(args[1], NULL);
+                depth   = strtof(args[2], NULL);
+                if (arg_count >= 4) {
+                    if (strcasecmp(args[3], "sine") == 0 || strcasecmp(args[3], "sin") == 0) shape = AUTO_LFO_SINE;
+                    else if (strcasecmp(args[3], "saw") == 0 || strcasecmp(args[3], "sawtooth") == 0) shape = AUTO_LFO_SAW;
+                    else if (strcasecmp(args[3], "square") == 0 || strcasecmp(args[3], "sqr") == 0) shape = AUTO_LFO_SQUARE;
+                }
+            } else if (arg_count >= 2) {
+                // rate depth [shape] (implicit center)
+                rate_hz = strtof(args[0], NULL);
+                depth   = strtof(args[1], NULL);
+                if (dest == SYNTH_OP_FILTER_FREQ) center = 2500.0f;
+                else if (dest == SYNTH_OP_PWM) center = 0.5f;
+                else center = 0.0f; // relative bend, amp_bend, pan
+                if (arg_count >= 3) {
+                    if (strcasecmp(args[2], "sine") == 0 || strcasecmp(args[2], "sin") == 0) shape = AUTO_LFO_SINE;
+                    else if (strcasecmp(args[2], "saw") == 0 || strcasecmp(args[2], "sawtooth") == 0) shape = AUTO_LFO_SAW;
+                    else if (strcasecmp(args[2], "square") == 0 || strcasecmp(args[2], "sqr") == 0) shape = AUTO_LFO_SQUARE;
+                }
+            } else {
+                if (err_buf && err_len > 0) snprintf(err_buf, err_len, "lfo requires <dest> <rate> <depth> [shape]");
+                return AUTO_ERR_MALFORMED;
+            }
+
+            if (rate_hz < 0.01f) rate_hz = 0.01f;
+            float T = 1.0f / rate_hz;
+            float v_min = center - depth;
+            float v_max = center + depth;
+            float v_mid = center;
+
+            if (shape == AUTO_LFO_TRIANGLE) {
+                auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR, auto_operand_const(T * 0.25f), auto_operand_const(v_max));
+                auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR, auto_operand_const(T * 0.5f),  auto_operand_const(v_min));
+                auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR, auto_operand_const(T * 0.25f), auto_operand_const(v_mid));
+                auto_def_add_loop(def, 0, auto_operand_const(0.0f));
+            } else if (shape == AUTO_LFO_SINE) {
+                auto_def_add_ramp(def, dest, AUTO_CURVE_QUADRATIC, auto_operand_const(T * 0.25f), auto_operand_const(v_max));
+                auto_def_add_ramp(def, dest, AUTO_CURVE_QUADRATIC, auto_operand_const(T * 0.5f),  auto_operand_const(v_min));
+                auto_def_add_ramp(def, dest, AUTO_CURVE_QUADRATIC, auto_operand_const(T * 0.25f), auto_operand_const(v_mid));
+                auto_def_add_loop(def, 0, auto_operand_const(0.0f));
+            } else if (shape == AUTO_LFO_SAW) {
+                auto_def_add_set(def, dest, auto_operand_const(v_max));
+                auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR, auto_operand_const(T), auto_operand_const(v_min));
+                auto_def_add_loop(def, 0, auto_operand_const(0.0f));
+            } else if (shape == AUTO_LFO_SQUARE) {
+                auto_def_add_set(def, dest, auto_operand_const(v_max));
+                auto_def_add_wait(def, auto_operand_const(T * 0.5f));
+                auto_def_add_set(def, dest, auto_operand_const(v_min));
+                auto_def_add_wait(def, auto_operand_const(T * 0.5f));
+                auto_def_add_loop(def, 0, auto_operand_const(0.0f));
+            }
+            has_end = true;
         } else if (strcasecmp(tok, "loop") == 0) {
             char *tstep = strtok_r(NULL, " \t\r\n,;", &saveptr);
             char *tcnt  = strtok_r(NULL, " \t\r\n,;", &saveptr);
