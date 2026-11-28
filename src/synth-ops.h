@@ -1,0 +1,70 @@
+#ifndef SKRED_SYNTH_OPS_H
+#define SKRED_SYNTH_OPS_H
+
+#include <stdint.h>
+#include <stdbool.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/*
+ * Stable Synthesizer Operation / Destination Identifiers
+ * Shared across the Automation Runtime and BOP.
+ */
+typedef enum {
+    SYNTH_OP_PITCH          = 0,  /* Frequency in Hz (scalar >= 0.0) */
+    SYNTH_OP_AMP            = 1,  /* Amplitude in decibels (-90.0 dB .. +24.0 dB) */
+    SYNTH_OP_FILTER_FREQ    = 2,  /* Filter cutoff in Hz (10.0 .. 22050.0) */
+    SYNTH_OP_FILTER_RES     = 3,  /* Filter resonance (0.0 .. 0.999) */
+    SYNTH_OP_PAN            = 4,  /* Bipolar pan (-1.0 left .. +1.0 right) */
+    SYNTH_OP_PWM            = 5,  /* Pulse width duty cycle (0.01 .. 0.99) */
+    SYNTH_OP_CZ_DISTORTION  = 6,  /* Casio CZ phase distortion (-1.0 .. +1.0) */
+    SYNTH_OP_TRIGGER        = 7,  /* Trigger envelope (velocity 0.0 .. 1.0) */
+    SYNTH_OP_RELEASE        = 8,  /* Release envelope */
+    SYNTH_OP_COUNT          = 9
+} synth_op_id_t;
+
+/* Destination bitmasks for lane exclusivity validation */
+#define SYNTH_DEST_MASK_PITCH         (1U << SYNTH_OP_PITCH)
+#define SYNTH_DEST_MASK_AMP           (1U << SYNTH_OP_AMP)
+#define SYNTH_DEST_MASK_FILTER_FREQ   (1U << SYNTH_OP_FILTER_FREQ)
+#define SYNTH_DEST_MASK_FILTER_RES    (1U << SYNTH_OP_FILTER_RES)
+#define SYNTH_DEST_MASK_PAN           (1U << SYNTH_OP_PAN)
+#define SYNTH_DEST_MASK_PWM           (1U << SYNTH_OP_PWM)
+#define SYNTH_DEST_MASK_CZ_DISTORTION (1U << SYNTH_OP_CZ_DISTORTION)
+#define SYNTH_DEST_MASK_TRIGGER       (1U << SYNTH_OP_TRIGGER)
+#define SYNTH_DEST_MASK_RELEASE       (1U << SYNTH_OP_RELEASE)
+
+/* Information descriptor for an operation */
+typedef struct {
+    uint8_t     op_id;
+    const char *name;
+    const char *unit;
+    float       min_val;
+    float       max_val;
+    float       default_val;
+    uint32_t    dest_mask;
+} synth_op_desc_t;
+
+const synth_op_desc_t *synth_op_descriptor(synth_op_id_t op_id);
+bool synth_op_id_valid(uint8_t op_id);
+
+/* Core real-time safe dispatchers */
+int synth_op_execute(int voice, synth_op_id_t op_id, float val);
+
+int synth_op_pitch(int voice, float freq_hz);
+int synth_op_amp(int voice, float amp);
+int synth_op_filter_freq(int voice, float freq_hz);
+int synth_op_filter_res(int voice, float res);
+int synth_op_pan(int voice, float pan);
+int synth_op_pwm(int voice, float duty);
+int synth_op_cz_distortion(int voice, float dist);
+int synth_op_trigger(int voice, float velocity);
+int synth_op_release(int voice);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* SKRED_SYNTH_OPS_H */

@@ -1,5 +1,6 @@
 #include "skode-internal.h"
 #include "skode_dict_gen.h"
+#include "synth-ops.h"
 
 void skode_envelope_velocity(int voice, float x, uint64_t now) {
   if (voice < 0 || voice >= synth_config.voice_max) return;
@@ -303,7 +304,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
       if (opcode->argc >= 2) skode_stream_pos(NULL, (int)opcode->arg[0], (int)opcode->arg[1]);
       return 0;
     case SKODE_OP_AMP:
-      return opcode->argc == 1 ? amp_set(voice, opcode->arg[0]) : -1;
+      return opcode->argc == 1 ? synth_op_amp(voice, opcode->arg[0]) : -1;
     case SKODE_OP_AMP_MOD:
       if (opcode->argc < 2) return amp_mod_set(voice, -1, 0, 0);
       return x_valid ? amp_mod_set(voice, x, opcode->arg[1],
@@ -345,7 +346,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
       sv.cz_env_depth[voice] = opcode->arg[0];
       return 0;
     case SKODE_OP_FREQ:
-      return opcode->argc == 1 ? freq_set(voice, opcode->arg[0]) : -1;
+      return opcode->argc == 1 ? synth_op_pitch(voice, opcode->arg[0]) : -1;
     case SKODE_OP_FILTER_ENVELOPE:
       if (opcode->argc == 0) {
         envelope_configure_e(&sv.filter_envelope[voice], 0.0f, 0.0f, 1.0f, 0.0f);
@@ -430,7 +431,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
       }
       return 0;
     case SKODE_OP_FILTER_FREQ:
-      return opcode->argc == 1 ? mmf_set_freq(&skred_global_engine, voice, opcode->arg[0]) : -1;
+      return opcode->argc == 1 ? synth_op_filter_freq(voice, opcode->arg[0]) : -1;
     case SKODE_OP_ENVELOPE_MODE:
       if (!x_valid) return -1;
       sv.amp_envelope_mode[voice] = x;
@@ -462,7 +463,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
       if (opcode->argc > 1) sv.midi_cents[voice] = opcode->arg[1];
       return 0;
     case SKODE_OP_PAN:
-      return opcode->argc == 1 ? pan_set(voice, opcode->arg[0]) : -1;
+      return opcode->argc == 1 ? synth_op_pan(voice, opcode->arg[0]) : -1;
     case SKODE_OP_PAN_MOD:
       if (opcode->argc < 2) return pan_mod_set(voice, -1, 0, 0);
       return x_valid ? pan_mod_set(voice, x, opcode->arg[1],
@@ -480,7 +481,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
       }
       return 0;
     case SKODE_OP_FILTER_RESONANCE:
-      return opcode->argc == 1 ? mmf_set_res(&skred_global_engine, voice, opcode->arg[0]) : -1;
+      return opcode->argc == 1 ? synth_op_filter_res(voice, opcode->arg[0]) : -1;
     case SKODE_OP_RECORD_TRACK:
       return x_valid ? synth_record_track_set(voice, x) : -1;
     case SKODE_OP_SMOOTHER:

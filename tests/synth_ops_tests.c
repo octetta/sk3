@@ -1,0 +1,129 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#include <assert.h>
+#include "api.h"
+#include "synth.h"
+#include "synth-state.h"
+#include "synth-ops.h"
+
+static int g_pass = 0;
+
+#define TEST_ASSERT(cond, msg) do { \
+    if (!(cond)) { \
+        fprintf(stderr, "FAIL: %s (line %d)\n", msg, __LINE__); \
+        exit(1); \
+    } else { \
+        g_pass++; \
+    } \
+} while (0)
+
+int main(void) {
+    printf("Starting Shared Synth Operations (synth_op_*) Test Suite...\n");
+
+    /* -------------------------------------------------------------
+     * TEST 1: DESCRIPTOR AND METADATA AUDIT
+     * ------------------------------------------------------------- */
+    printf("  [1] Verifying operation descriptors and IDs...\n");
+    for (int i = 0; i < SYNTH_OP_COUNT; i++) {
+        const synth_op_desc_t *desc = synth_op_descriptor((synth_op_id_t)i);
+        TEST_ASSERT(desc != NULL, "Descriptor exists");
+        TEST_ASSERT(desc->op_id == (uint8_t)i, "Descriptor op_id matches index");
+        TEST_ASSERT(desc->name != NULL && strlen(desc->name) > 0, "Descriptor name valid");
+        TEST_ASSERT(desc->min_val < desc->max_val, "min_val < max_val");
+        TEST_ASSERT(desc->default_val >= desc->min_val && desc->default_val <= desc->max_val, "default in range");
+        TEST_ASSERT(desc->dest_mask == (1U << i), "dest_mask is exact power of 2");
+        TEST_ASSERT(synth_op_id_valid((uint8_t)i), "synth_op_id_valid true for valid ID");
+    }
+    TEST_ASSERT(!synth_op_id_valid(SYNTH_OP_COUNT), "synth_op_id_valid false for out of bounds");
+    TEST_ASSERT(synth_op_descriptor((synth_op_id_t)-1) == NULL, "NULL for negative ID");
+    TEST_ASSERT(synth_op_descriptor((synth_op_id_t)SYNTH_OP_COUNT) == NULL, "NULL for overflow ID");
+
+    /* -------------------------------------------------------------
+     * TEST 2: ENGINE STARTUP
+     * ------------------------------------------------------------- */
+    printf("  [2] Starting headless audio engine (16 voices, 48kHz)...\n");
+    int r = skred_start_headless(16, 48000);
+    TEST_ASSERT(r == 0, "Headless engine started");
+
+    /* -------------------------------------------------------------
+     * TEST 3: BOUNDS, CLAMPING & NAN GUARDS FOR DIRECT OPERATIONS
+     * ------------------------------------------------------------- */
+    printf("  [3] Testing direct operations (pitch, amp, filter, pan, pwm, cz, trigger, release)...\n");
+
+    // Invalid voice checks:
+    TEST_ASSERT(synth_op_pitch(-1, 440.0f) == -1, "pitch rejects voice -1");
+    TEST_ASSERT(synth_op_pitch(16, 440.0f) == -1, "pitch rejects voice 16 (max 16)");
+    TEST_ASSERT(synth_op_pitch(0, NAN) == -1, "pitch rejects NaN");
+    TEST_ASSERT(synth_op_pitch(0, INFINITY) == -1, "pitch rejects Infinity");
+
+    // Pitch execution and clamping:
+    TEST_ASSERT(synth_op_pitch(0, 440.0f) == 0, "pitch 440Hz valid");
+    TEST_ASSERT(fabsf(sv.freq[0] - 440.0f) < 1e-2f, "sv.freq[0] updated to 440Hz");
+    TEST_ASSERT(synth_op_pitch(0, -10.0f) == 0, "pitch clamps negative to 0.0");
+    TEST_ASSERT(sv.freq[0] == 0.0f, "sv.freq[0] clamped to 0.0");
+    TEST_ASSERT(synth_op_pitch(0, 30000.0f) == 0, "pitch clamps >24kHz to 24kHz");
+    TEST_ASSERT(fabsf(sv.freq[0] - 24000.0f) < 1e-2f, "sv.freq[0] clamped to 24kHz");
+
+    // Amp execution (dB) and clamping:
+    TEST_ASSERT(synth_op_amp(0, -6.0f) == 0, "amp -6dB valid");
+    TEST_ASSERT(fabsf(sv.user_amp[0] - (-6.0f)) < 1e-4f, "sv.user_amp[0] updated");
+    TEST_ASSERT(synth_op_amp(0, -120.0f) == 0, "amp clamps <-90dB to -90dB");
+    TEST_ASSERT(sv.user_amp[0] == -90.0f, "sv.user_amp[0] clamped to -90dB");
+    TEST_ASSERT(synth_op_amp(0, 50.0f) == 0, "amp clamps >24dB to 24dB");
+    TEST_ASSERT(sv.user_amp[0] == 24.0f, "sv.user_amp[0] clamped to 24dB");
+
+    // Filter frequency & resonance:
+    TEST_ASSERT(synth_op_filter_freq(0, 1200.0f) == 0, "filter_freq 1200Hz valid");
+    TEST_ASSERT(fabsf(sv.filter_freq[0] - 1200.0f) < 1e-2f, "sv.filter_freq[0] updated");
+    TEST_ASSERT(synth_op_filter_freq(0, 2.0f) == 0, "filter_freq clamps <10Hz to 10Hz");
+    TEST_ASSERT(fabsf(sv.filter_freq[0] - 10.0f) < 1e-2f, "sv.filter_freq[0] clamped to 10Hz");
+
+    TEST_ASSERT(synth_op_filter_res(0, 0.5f) == 0, "filter_res 0.5 valid");
+    TEST_ASSERT(fabsf(sv.filter_res[0] - 0.5f) < 1e-3f, "sv.filter_res[0] updated");
+    TEST_ASSERT(synth_op_filter_res(0, 1.5f) == 0, "filter_res clamps >=1.0 to 0.999");
+    TEST_ASSERT(sv.filter_res[0] == 0.999f, "sv.filter_res[0] clamped to 0.999");
+
+    // Pan:
+    TEST_ASSERT(synth_op_pan(0, -0.5f) == 0, "pan -0.5 valid");
+    TEST_ASSERT(fabsf(sv.pan[0] - (-0.5f)) < 1e-3f, "sv.pan[0] updated");
+    TEST_ASSERT(synth_op_pan(0, -5.0f) == 0, "pan clamps <-1.0 to -1.0");
+    TEST_ASSERT(sv.pan[0] == -1.0f, "sv.pan[0] clamped to -1.0");
+
+    // PWM:
+    TEST_ASSERT(synth_op_pwm(0, 0.25f) == 0, "pwm 0.25 valid");
+    TEST_ASSERT(fabsf(sv.pulse_width[0] - 0.25f) < 1e-3f, "sv.pulse_width[0] updated");
+    TEST_ASSERT(synth_op_pwm(0, 0.001f) == 0, "pwm clamps <0.01 to 0.01");
+    TEST_ASSERT(sv.pulse_width[0] == 0.01f, "sv.pulse_width[0] clamped to 0.01");
+
+    // CZ Distortion:
+    TEST_ASSERT(synth_op_cz_distortion(0, 0.6f) == 0, "cz_distortion 0.6 valid");
+    TEST_ASSERT(fabsf(sv.cz_distortion[0] - 0.6f) < 1e-3f, "sv.cz_distortion[0] updated");
+
+    // Trigger & Release:
+    TEST_ASSERT(synth_op_trigger(0, 0.9f) == 0, "trigger 0.9 valid");
+    TEST_ASSERT(sv.amp_envelope[0].is_active == 1, "amp envelope is active");
+    TEST_ASSERT(synth_op_release(0) == 0, "release valid");
+
+    /* -------------------------------------------------------------
+     * TEST 4: GENERIC DISPATCH (synth_op_execute)
+     * ------------------------------------------------------------- */
+    printf("  [4] Testing generic dispatch (synth_op_execute)...\n");
+    TEST_ASSERT(synth_op_execute(1, SYNTH_OP_PITCH, 523.25f) == 0, "execute pitch");
+    TEST_ASSERT(fabsf(sv.freq[1] - 523.25f) < 1e-2f, "sv.freq[1] updated via execute");
+
+    TEST_ASSERT(synth_op_execute(1, SYNTH_OP_AMP, -12.0f) == 0, "execute amp");
+    TEST_ASSERT(fabsf(sv.user_amp[1] - (-12.0f)) < 1e-4f, "sv.user_amp[1] updated via execute");
+
+    TEST_ASSERT(synth_op_execute(1, (synth_op_id_t)99, 1.0f) == -1, "execute rejects invalid op_id");
+    TEST_ASSERT(synth_op_execute(-1, SYNTH_OP_PITCH, 440.0f) == -1, "execute rejects negative voice");
+
+    /* -------------------------------------------------------------
+     * TEST 5: CLEAN TEARDOWN
+     * ------------------------------------------------------------- */
+    printf("  [5] Tearing down engine...\n");
+    skred_stop();
+
+    printf("\nAll %d shared synth operations tests passed successfully!\n", g_pass);
+    return 0;
+}
