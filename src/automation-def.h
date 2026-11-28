@@ -57,7 +57,8 @@ typedef enum {
     AUTO_ERR_ALREADY_SEALED  = -6,
     AUTO_ERR_NOT_SEALED      = -7,
     AUTO_ERR_MALFORMED       = -8,
-    AUTO_ERR_DEST_CONFLICT   = -9
+    AUTO_ERR_DEST_CONFLICT   = -9,
+    AUTO_ERR_CAPACITY        = -10
 } auto_status_t;
 
 /* Operand Specification */

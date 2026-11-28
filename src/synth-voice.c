@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include "control-events.h"
+#include "automation-runtime.h"
 
 int envelope_is_flat(int v) {
   if (sv.amp_envelope[v].mode == 1) return 0;
@@ -983,6 +984,7 @@ int freq_midi(int voice, float note, float cents) {
 int envelope_velocity(int voice, float f);
 
 void voice_reset(int i) {
+  auto_voice_reset(i);
 #if defined(PULP_USE_MKSYNTH_GEN)
   wave_reset_gen(i);
 #endif

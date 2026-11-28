@@ -21,6 +21,7 @@
 #include "control-events.h"
 #include "sk_dsp.h"
 #include "seq.h"
+#include "automation-runtime.h"
 
 #define SAMPLE_COUNT_PUT(n) atomic_store_uint64(&synth_sample_count, n)
 #define SAMPLE_COUNT_GET() atomic_load_uint64(&synth_sample_count)
@@ -89,6 +90,7 @@ void synth_init(int vc) {
 
   synth_alloc_voices(synth_config.voice_max);
   synth_alloc_waves(synth_config.wave_table_max);
+  auto_runtime_init(synth_config.voice_max);
 
   if (verbose) printf("# synth_config.voice_max = %d\n", synth_config.voice_max);
   if (verbose) printf("# synth_config.wave_table_max = %d\n", synth_config.wave_table_max);
@@ -104,6 +106,7 @@ void synth_init(int vc) {
 
 
 void synth_free(void) {
+  auto_runtime_free();
   synth_free_voices();
   synth_free_waves();
 }
@@ -302,6 +305,12 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   }
 
   for (int n = 0; n < nvoices; n++) {
+    if (auto_voice_has_active_lanes(n)) {
+      voice_active[n] = 1;
+    }
+  }
+
+  for (int n = 0; n < nvoices; n++) {
     if (!voice_active[n]) continue;
     int m;
     if (sv.cz_mode[n] != 0 && sv.cz_mod_depth[n] != 0.0f) {
@@ -348,6 +357,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
      * @depends          [voice_active_prepass]
      */
     uint64_t current_sample = callback_sample + (uint64_t)i;
+    auto_runtime_process_updates(current_sample);
     float sample_left = 0.0f;
     float sample_right = 0.0f;
     float delay_input_left[DELAY_BUS_COUNT] = {0};
@@ -396,6 +406,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
         //clock_gettime(VOICE_CLOCK, &sv.mark_b[n]);
         sv.mark_go[n] = 0;
       }
+      auto_runtime_step_sample(current_sample, n);
       if (!voice_active[n]) {
         continue;
       }

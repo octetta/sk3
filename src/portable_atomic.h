@@ -2,6 +2,7 @@
 #define PORTABLE_ATOMIC_H
 
 #include <stdint.h>
+#include <string.h>
 
 /* Portable atomic operations for macOS, Linux, and Windows */
 
@@ -50,6 +51,19 @@
     static inline uint64_t atomic_load_uint64(atomic_uint64_t *ptr) {
         return (uint64_t)InterlockedOr64((LONGLONG*)ptr, 0);
     }
+
+    static inline void atomic_store_float(volatile float *ptr, float val) {
+        uint32_t u;
+        memcpy(&u, &val, sizeof(float));
+        InterlockedExchange((LONG*)ptr, (LONG)u);
+    }
+
+    static inline float atomic_load_float(const volatile float *ptr) {
+        LONG old = InterlockedOr((LONG*)ptr, 0);
+        float val;
+        memcpy(&val, &old, sizeof(float));
+        return val;
+    }
     
 #else
     /* GCC/Clang atomics (macOS, Linux) */
@@ -88,6 +102,19 @@
     
     static inline uint64_t atomic_load_uint64(atomic_uint64_t *ptr) {
         return __atomic_load_n(ptr, __ATOMIC_ACQUIRE);
+    }
+
+    static inline void atomic_store_float(volatile float *ptr, float val) {
+        uint32_t u;
+        memcpy(&u, &val, sizeof(float));
+        __atomic_store_n((volatile uint32_t *)ptr, u, __ATOMIC_RELEASE);
+    }
+
+    static inline float atomic_load_float(const volatile float *ptr) {
+        uint32_t u = __atomic_load_n((const volatile uint32_t *)ptr, __ATOMIC_ACQUIRE);
+        float val;
+        memcpy(&val, &u, sizeof(float));
+        return val;
     }
 #endif
 
