@@ -1,0 +1,91 @@
+# ==============================================================================
+# SK3 4.0.0 - Polyphonic Multi-Voice Automation Demo (Section 10 Seams)
+# 4 Voices (Cm7 Chord) each running 3 independent automation lanes:
+#   Voice 0: C3  (130.81 Hz), Pan -0.70 (Left)
+#   Voice 1: Eb3 (155.56 Hz), Pan -0.25 (Center-Left)
+#   Voice 2: G3  (196.00 Hz), Pan +0.25 (Center-Right)
+#   Voice 3: Bb3 (233.08 Hz), Pan +0.70 (Right)
+#
+# Each voice runs:
+#   Lane 0: Amp ADSR Envelope with sustain hold
+#   Lane 1: Relative Pitch Bend blip and release dive
+#   Lane 2: Resonant Cutoff Filter Sweep
+#
+# Controls:
+#   Chord Note-On:   v 0 ; l 1 ; v 1 ; l 1 ; v 2 ; l 1 ; v 3 ; l 1
+#   Chord Note-Off:  v 0 ; l 0 ; v 1 ; l 0 ; v 2 ; l 0 ; v 3 ; l 0
+#   Inspect Lanes:   v 0 ; al ; v 1 ; al ; v 2 ; al ; v 3 ; al
+# ==============================================================================
+
+# Reusable definitions shared across all 4 voices
+auto! 1 [ adsr amp 0.05 0.15 -6.0 0.5 exp ]
+auto! 2 [ ramp bend 0.35 0.06 quad, ramp bend 0.0 0.08 linear, sustain, ramp bend -0.6 0.4 quad ]
+auto! 3 [ adsr filter 200 4800 0.08 1200 0.22 200 0.4 exp ]
+
+# --- Voice 0: C3 (Root) ---
+v 0
+w 1
+q 0.8
+p -0.7
+f 130.81
+aa 0 1
+aa 1 2
+aa 2 3
+as 0
+as 1
+as 2
+t
+a 0
+
+# --- Voice 1: Eb3 (Minor Third) ---
+v 1
+w 1
+q 0.8
+p -0.25
+f 155.56
+aa 0 1
+aa 1 2
+aa 2 3
+as 0
+as 1
+as 2
+t
+a 0
+
+# --- Voice 2: G3 (Fifth) ---
+v 2
+w 1
+q 0.8
+p 0.25
+f 196.00
+aa 0 1
+aa 1 2
+aa 2 3
+as 0
+as 1
+as 2
+t
+a 0
+
+# --- Voice 3: Bb3 (Minor Seventh) ---
+v 3
+w 1
+q 0.8
+p 0.7
+f 233.08
+aa 0 1
+aa 1 2
+aa 2 3
+as 0
+as 1
+as 2
+t
+a 0
+
+# Trigger 4-note chord!
+v 0 ; l 1
+v 1 ; l 1
+v 2 ; l 1
+v 3 ; l 1
+
+al
