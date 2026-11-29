@@ -228,6 +228,9 @@ static inline double osc_cycle_phase_next(int voice, float phase_inc) {
         if (phase >= end) phase = fmod(phase, end);
         double d = (phase_inc > 0.0f) ? (phase / (double)phase_inc) : 0.0;
         osc_hard_sync_fire(voice, d);
+        if (sv.noise_mix && sv.noise_mix[voice] > 0.0f && sv.noise_source && sv.noise_source[voice] == 1) {
+            osc_noise_step(voice);
+        }
     } else if (phase < 0.0) {
         phase += end;
         if (phase < 0.0) {
@@ -236,6 +239,9 @@ static inline double osc_cycle_phase_next(int voice, float phase_inc) {
         }
         double d = (phase_inc < 0.0f) ? ((end - phase) / (double)(-phase_inc)) : 0.0;
         osc_hard_sync_fire(voice, d);
+        if (sv.noise_mix && sv.noise_mix[voice] > 0.0f && sv.noise_source && sv.noise_source[voice] == 1) {
+            osc_noise_step(voice);
+        }
     }
     return phase;
 }
@@ -613,7 +619,12 @@ float osc_next_at(skred_engine_t *engine, int voice, float phase_inc, float phas
     }
     
     double old_phase = sv.phase[voice];
-    if (sync_wrap) osc_hard_sync_fire(voice, wrap_fraction);
+    if (sync_wrap) {
+        osc_hard_sync_fire(voice, wrap_fraction);
+        if (sv.noise_mix && sv.noise_mix[voice] > 0.0f && sv.noise_source && sv.noise_source[voice] == 1) {
+            osc_noise_step(voice);
+        }
+    }
     sv.phase[voice] = phase;
 
     int wave = sv.wave_table_index[voice];

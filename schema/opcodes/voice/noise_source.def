@@ -1,0 +1,21 @@
+@name     noise_source
+@alias    ns
+@group    voice
+@c_name   skode_clause_noise_source_set
+@type     realtime
+@arity    1
+@match    (finite)
+@summary  set voice noise generator source (0 = white, 1 = LFSR)
+@doc
+Sets the noise generator source mode for the selected voice.
+0 = unpitched continuous white noise (w4 style).
+1 = pitch-tracking LFSR chiptune noise (w5 style, modulated by NT).
+Usage: ns 1 (or noise_source 1)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    int src = (int)args[0];
+    if (src < 0) src = 0;
+    if (src > 1) src = 1;
+    if (sv.noise_source) sv.noise_source[voice] = src;
+    return 0;
+@end

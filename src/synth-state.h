@@ -73,6 +73,8 @@ typedef struct {
     int    * restrict noise_dac;
     int    * restrict noise_lfsr;
     float  * restrict noise_sample;
+    float  * restrict noise_mix;
+    int    * restrict noise_source;
 
     int    * restrict one_shot;
     int    * restrict finished;

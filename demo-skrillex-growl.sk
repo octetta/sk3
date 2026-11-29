@@ -1,0 +1,32 @@
+# demo-skrillex-growl.sk
+# Skrillex-style "whaw-blap-whah" multi-lane talking bass in SK3 v4.0.0
+
+# 1. Voice Setup: Sawtooth with resonant lowpass filter
+v 0
+w 1          # Sawtooth
+f 1          # Lowpass filter mode
+c 220        # Base cutoff
+q 0.82       # High resonance for aggressive vocal formant peaks
+a -4         # Output level
+r 0          # Direct master output
+
+# 2. Def 1: The "Whaw-Blap-Whah" Cutoff Trajectory
+# Rapidly snaps between vowel throat frequencies and sub-bass growl
+auto! 1 [ set filter 180, ramp filter 3200 in 0.07 exp, ramp filter 250 in 0.05 quad, ramp filter 4800 in 0.04 exp, ramp filter 380 in 0.06 quad, ramp filter 2400 in 0.09 exp, ramp filter 180 in 0.08 quad, wait 0.05, loop 0 0 ]
+
+# 3. Def 2: Aggressive CZ Phase Distortion Morphing
+# Adds grit and metallic harmonics during the "BLAP" peaks
+auto! 2 [ set cz 0.1, ramp cz 0.6 in 0.07 linear, ramp cz 0.2 in 0.05 linear, ramp cz 0.95 in 0.04 linear, ramp cz 0.3 in 0.06 linear, ramp cz 0.75 in 0.09 linear, ramp cz 0.1 in 0.08 linear, wait 0.05, loop 0 0 ]
+
+# 4. Def 3: Pitch Wobble Dip / Sub Scoop
+auto! 3 [ set bend 0.0, ramp bend 0.25 in 0.07 linear, ramp bend -0.1 in 0.05 linear, ramp bend 0.5 in 0.04 linear, ramp bend 0.0 in 0.06 linear, ramp bend -0.2 in 0.09 linear, ramp bend 0.0 in 0.08 linear, wait 0.05, loop 0 0 ]
+
+# 5. Attach all three automation lanes to Voice 0
+aa 0 1       # Lane 0 -> Def 1 (filter_freq)
+aa 1 2       # Lane 1 -> Def 2 (cz_distortion)
+aa 2 3       # Lane 2 -> Def 3 (pitch_bend)
+
+# 6. Trigger sustaining growl note (F1 = 41.2 Hz / MIDI 29)
+n 29
+t 0.02 0.4 0.9 0.1
+l1

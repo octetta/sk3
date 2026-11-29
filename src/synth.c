@@ -764,6 +764,41 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
       }
       /* @end voice_sample_hold */
 
+      /* @stage voice_noise_mix
+       * @title            Intra-Voice Oscillator Noise Mixer
+       * @scope            voice
+       * @rate             sample
+       * @phase            voice_dsp
+       * @reads            [sv.noise_mix[n], sv.noise_source[n], sv.noise_sample[n], sv.sample[n], whiteish, whiteish_ready, noise_raw]
+       * @writes           [sv.sample[n], whiteish, whiteish_ready]
+       * @configures       [nm, ns]
+       * @consumes         [sv.sample[n], noise_raw, whiteish, whiteish_ready]
+       * @produces         [sv.sample[n]]
+       * @depends          [voice_sample_hold]
+       * @guard            sv.noise_mix && sv.noise_mix[n] > 0.0f
+       */
+      if (sv.noise_mix && sv.noise_mix[n] > 0.0f) {
+        float n_sample;
+        if (sv.noise_source && sv.noise_source[n] == 1) {
+          if (sv.noise_lfsr[n] == 0 || sv.noise_sample[n] == 0.0f) {
+            osc_noise_step(n);
+          }
+          n_sample = sv.noise_sample[n];
+        } else {
+          if (!whiteish_ready) {
+            whiteish = audio_rng_raw_float(noise_raw);
+            whiteish_ready = 1;
+          }
+          n_sample = whiteish;
+        }
+        float mix = sv.noise_mix[n];
+        sv.sample[n] = (1.0f - mix) * sv.sample[n] + mix * n_sample;
+        if (sv.sample_r && sv.channel_pair && sv.channel_pair[n] == 1) {
+          sv.sample_r[n] = (1.0f - mix) * sv.sample_r[n] + mix * n_sample;
+        }
+      }
+      /* @end voice_noise_mix */
+
       /* @stage voice_quantize
        * @title            Bit Crusher & Non-linear Curve Quantization
        * @scope            voice

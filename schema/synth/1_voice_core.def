@@ -143,6 +143,22 @@
 @reset      0.0
 @doc        Current output sample held by voice noise generator
 
+@field      noise_mix
+@type       float
+@default    0.0
+@range      0.0 .. 1.0
+@copy       true
+@reset      0.0
+@doc        Intra-voice noise mix level (0.0=oscillator only, 1.0=noise only)
+
+@field      noise_source
+@type       int
+@default    0
+@range      0 .. 1
+@copy       true
+@reset      0
+@doc        Intra-voice noise source mode (0=unpitched 64-bit white noise w4, 1=pitched LFSR chiptune w5)
+
 @field      mip_level
 @type       int
 @default    -1

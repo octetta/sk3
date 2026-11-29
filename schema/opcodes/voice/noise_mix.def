@@ -1,0 +1,41 @@
+@name     noise_mix
+@alias    nm
+@group    voice
+@c_name   skode_clause_noise_mix_set
+@type     realtime
+@arity    1
+@match    (finite)
+@summary  set voice intra-oscillator noise mix (0.0 to 1.0)
+@doc
+Sets the noise mix ratio for the selected voice (0.0 = oscillator only, 1.0 = noise only).
+Usage: nm 0.5 (or noise_mix 0.5)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    float mix = fmaxf(0.0f, fminf(1.0f, args[0]));
+    if (sv.noise_mix) sv.noise_mix[voice] = mix;
+    return 0;
+@end
+
+@name     noise_mix
+@alias    nm
+@group    voice
+@c_name   skode_clause_noise_mix_source_set
+@type     realtime
+@arity    2
+@match    (finite, finite)
+@summary  set voice noise mix and noise source (0 = white, 1 = LFSR)
+@doc
+Sets both the noise mix ratio and the noise generator source for the selected voice.
+Source 0: unpitched 64-bit continuous white noise.
+Source 1: pitch-tracking LFSR chiptune noise (configured by NT).
+Usage: nm 0.5 1
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    float mix = fmaxf(0.0f, fminf(1.0f, args[0]));
+    int src = (int)args[1];
+    if (src < 0) src = 0;
+    if (src > 1) src = 1;
+    if (sv.noise_mix) sv.noise_mix[voice] = mix;
+    if (sv.noise_source) sv.noise_source[voice] = src;
+    return 0;
+@end

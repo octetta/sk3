@@ -501,6 +501,9 @@ static int parse_dest(const char *tok, synth_op_id_t *out_dest) {
         strcasecmp(tok, "delay") == 0 || strcasecmp(tok, "echo") == 0) {
         *out_dest = SYNTH_OP_DELAY_SEND; return 0;
     }
+    if (strcasecmp(tok, "noise") == 0 || strcasecmp(tok, "noise_mix") == 0 || strcasecmp(tok, "nm") == 0) {
+        *out_dest = SYNTH_OP_NOISE_MIX; return 0;
+    }
     return -1;
 }
 

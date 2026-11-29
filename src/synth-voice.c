@@ -130,6 +130,12 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
             APPEND(" NT%d", sv.noise_type[v]);
         }
     }
+    if (sv.noise_mix && sv.noise_mix[v] > 0.0f) {
+        APPEND(" nm%g", sv.noise_mix[v]);
+        if (sv.noise_source && sv.noise_source[v] != 0) {
+            APPEND(" ns%d", sv.noise_source[v]);
+        }
+    }
 
     /* --- frequency bend (suppress if default) --- */
     if (verbose || sv.freq_bend[v] != 0.0f)

@@ -126,6 +126,13 @@ int main(void) {
     TEST_ASSERT(synth_op_execute(1, SYNTH_OP_AMP, -12.0f) == 0, "execute amp");
     TEST_ASSERT(fabsf(sv.user_amp[1] - (-12.0f)) < 1e-4f, "sv.user_amp[1] updated via execute");
 
+    TEST_ASSERT(synth_op_noise_mix(0, 0.45f) == 0, "noise_mix 0.45 valid");
+    TEST_ASSERT(fabsf(sv.noise_mix[0] - 0.45f) < 1e-4f, "sv.noise_mix[0] updated");
+    TEST_ASSERT(synth_op_execute(0, SYNTH_OP_NOISE_MIX, 0.85f) == 0, "execute noise_mix");
+    TEST_ASSERT(fabsf(sv.noise_mix[0] - 0.85f) < 1e-4f, "sv.noise_mix[0] updated via execute");
+    TEST_ASSERT(synth_op_noise_mix(0, 2.5f) == 0, "noise_mix clamps >1.0");
+    TEST_ASSERT(sv.noise_mix[0] == 1.0f, "sv.noise_mix[0] clamped to 1.0");
+
     TEST_ASSERT(synth_op_execute(1, (synth_op_id_t)99, 1.0f) == -1, "execute rejects invalid op_id");
     TEST_ASSERT(synth_op_execute(-1, SYNTH_OP_PITCH, 440.0f) == -1, "execute rejects negative voice");
 

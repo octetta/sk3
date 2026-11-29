@@ -112,6 +112,15 @@ static const synth_op_desc_t s_op_descriptors[SYNTH_OP_COUNT] = {
         .max_val     = 1.0f,
         .default_val = 0.0f,
         .dest_mask   = SYNTH_DEST_MASK_DELAY_SEND
+    },
+    {
+        .op_id       = SYNTH_OP_NOISE_MIX,
+        .name        = "noise_mix",
+        .unit        = "gain",
+        .min_val     = 0.0f,
+        .max_val     = 1.0f,
+        .default_val = 0.0f,
+        .dest_mask   = SYNTH_DEST_MASK_NOISE_MIX
     }
 };
 
@@ -209,6 +218,13 @@ int synth_op_delay_send(int voice, float amount) {
     return delay_send_set(&skred_global_engine, voice, clamped);
 }
 
+int synth_op_noise_mix(int voice, float amount) {
+    if (!voice_valid(voice) || !isfinite(amount)) return -1;
+    float clamped = fmaxf(0.0f, fminf(1.0f, amount));
+    if (sv.noise_mix) sv.noise_mix[voice] = clamped;
+    return 0;
+}
+
 int synth_op_execute(int voice, synth_op_id_t op_id, float val) {
     switch (op_id) {
         case SYNTH_OP_PITCH:         return synth_op_pitch(voice, val);
@@ -223,6 +239,7 @@ int synth_op_execute(int voice, synth_op_id_t op_id, float val) {
         case SYNTH_OP_PITCH_BEND:    return synth_op_pitch_bend(voice, val);
         case SYNTH_OP_AMP_BEND:      return synth_op_amp_bend(voice, val);
         case SYNTH_OP_DELAY_SEND:    return synth_op_delay_send(voice, val);
+        case SYNTH_OP_NOISE_MIX:     return synth_op_noise_mix(voice, val);
         default:                     return -1;
     }
 }
