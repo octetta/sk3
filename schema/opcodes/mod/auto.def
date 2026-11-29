@@ -302,6 +302,71 @@ Usage: <voice> <lane> lane?
     return 0;
 @end
 
+@name     auto_lane_query_al
+@alias    al?
+@group    mod
+@c_name   skode_clause_auto_lane_query_al_0
+@type     immediate
+@arity    0
+@match    ()
+@summary  display detailed automation lane state on active voice
+@doc
+Displays active execution state, runtime parameters, active ramp progress, and disassembled instructions for lane 0 on active voice.
+Usage: al?
+@code
+    int voice = ctx ? ctx->voice : 0;
+    if (ctx && ctx->printf) {
+        auto_print_lane_detail(voice, 0, (void (*)(void*, const char*, ...))ctx->printf, ctx);
+    } else {
+        auto_print_lane_detail(voice, 0, (void (*)(void*, const char*, ...))printf, NULL);
+    }
+    return 0;
+@end
+
+@name     auto_lane_query_al
+@alias    al?
+@group    mod
+@c_name   skode_clause_auto_lane_query_al_1
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  display detailed automation lane state
+@doc
+Displays active execution state, runtime parameters, active ramp progress, and disassembled instructions for specified lane on active voice.
+Usage: <lane> al?
+@code
+    int voice = ctx ? ctx->voice : 0;
+    int lane = (int)args[0];
+    if (ctx && ctx->printf) {
+        auto_print_lane_detail(voice, lane, (void (*)(void*, const char*, ...))ctx->printf, ctx);
+    } else {
+        auto_print_lane_detail(voice, lane, (void (*)(void*, const char*, ...))printf, NULL);
+    }
+    return 0;
+@end
+
+@name     auto_lane_query_al
+@alias    al?
+@group    mod
+@c_name   skode_clause_auto_lane_query_al_2
+@type     immediate
+@arity    2
+@match    (finite, finite)
+@summary  display detailed automation lane state for voice and lane
+@doc
+Displays active execution state, runtime parameters, active ramp progress, and disassembled instructions for specified voice and lane.
+Usage: <voice> <lane> al?
+@code
+    int voice = (int)args[0];
+    int lane = (int)args[1];
+    if (ctx && ctx->printf) {
+        auto_print_lane_detail(voice, lane, (void (*)(void*, const char*, ...))ctx->printf, ctx);
+    } else {
+        auto_print_lane_detail(voice, lane, (void (*)(void*, const char*, ...))printf, NULL);
+    }
+    return 0;
+@end
+
 @name     auto_defs
 @alias    defs?
 @group    mod

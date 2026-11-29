@@ -135,6 +135,21 @@ static void safe_strcpy(char *dst, const char *src, size_t dst_size) {
     dst[i] = '\0';
 }
 
+static void escape_c_string(const char *in, char *out, size_t out_size) {
+    if (!out || out_size == 0) return;
+    if (!in) { out[0] = '\0'; return; }
+    size_t o = 0;
+    while (*in && o + 2 < out_size) {
+        if (*in == '"' || *in == '\\') {
+            out[o++] = '\\';
+            out[o++] = *in++;
+        } else {
+            out[o++] = *in++;
+        }
+    }
+    out[o] = '\0';
+}
+
 static group_id_t parse_group(const char *s) {
     int i;
     for (i = 0; i < GRP_COUNT; i++) {
@@ -991,10 +1006,14 @@ static void emit_c_source(const char *out_path) {
     fprintf(f, "const skode_def_word_t g_skode_words[] = {\n");
     for (i = 0; i < g_word_count; i++) {
         def_word_t *w = &g_words[i];
+        char esc_name[STR_MAX * 2];
+        escape_c_string(w->name, esc_name, sizeof(esc_name));
         fprintf(f, "    {\n");
-        fprintf(f, "        .name = \"%s\",\n", w->name);
+        fprintf(f, "        .name = \"%s\",\n", esc_name);
         if (w->alias[0]) {
-            fprintf(f, "        .alias = \"%s\",\n", w->alias);
+            char esc_alias[STR_MAX * 2];
+            escape_c_string(w->alias, esc_alias, sizeof(esc_alias));
+            fprintf(f, "        .alias = \"%s\",\n", esc_alias);
         } else {
             fprintf(f, "        .alias = NULL,\n");
         }
@@ -1623,15 +1642,19 @@ static void emit_doc_inc(const char *filepath) {
             escape_doc_string(sum, sum_escaped, sizeof(sum_escaped));
 
             /* Primary entry (short form) */
+            char esc_short[STR_MAX * 2];
+            char esc_long[STR_MAX * 2];
+            escape_c_string(it->short_code, esc_short, sizeof(esc_short));
+            escape_c_string(it->long_code, esc_long, sizeof(esc_long));
             if (it->long_code[0]) {
                 fprintf(f, "  { \"command.%s\", \"%s.def\", 0, \"name: %s\\nlong_name: %s\\ncategory: %s\\nsummary: %s\\n\" },\n",
-                        it->short_code, w->name, it->short_code, it->long_code, grp, sum_escaped);
+                        esc_short, w->name, esc_short, esc_long, grp, sum_escaped);
                 /* Secondary lookup entry (long form) */
                 fprintf(f, "  { \"command.%s\", \"%s.def\", 0, \"name: %s\\nalias_of: %s\\ncategory: %s\\nsummary: %s\\n\" },\n",
-                        it->long_code, w->name, it->long_code, it->short_code, grp, sum_escaped);
+                        esc_long, w->name, esc_long, esc_short, grp, sum_escaped);
             } else {
                 fprintf(f, "  { \"command.%s\", \"%s.def\", 0, \"name: %s\\ncategory: %s\\nsummary: %s\\n\" },\n",
-                        it->short_code, w->name, it->short_code, grp, sum_escaped);
+                        esc_short, w->name, esc_short, grp, sum_escaped);
             }
         }
     }

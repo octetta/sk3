@@ -9,21 +9,21 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 
 ## Architecture & System Overview
 
-- **Total Command Words**: 373
-- **Total Dispatch Clauses**: 763
+- **Total Command Words**: 375
+- **Total Dispatch Clauses**: 768
 - **Real-Time Audio Opcode Handlers**: 191 (audio-thread safe, zero allocation, zero string lookup)
-- **Immediate / Control Plane Clauses**: 572 (REPL / parser / file system / diagnostics)
+- **Immediate / Control Plane Clauses**: 577 (REPL / parser / file system / diagnostics)
 
 ### Functional Command Groups
 
 | Group | Identifier | Words | Description |
 |:---|:---|:---:|:---|
-| voice | `voice` | 27 | Core voice selection, levels, panning, and voice diagnostics |
+| voice | `voice` | 28 | Core voice selection, levels, panning, and voice diagnostics |
 | osc | `osc` | 21 | Oscillators, waveforms, frequency, tuning, detune, loops |
 | wave | `wave` | 30 | Wavetable slots, visualizers, WAV import and export |
 | filter | `filter` | 8 | Filter cutoff frequency, resonance, modes, wavefolding |
 | env | `env` | 21 | Envelopes, ADSR parameters, curve shaping, segment times |
-| mod | `mod` | 27 | Cross-modulation, FM, AM, ring mod, sample & hold, glissando |
+| mod | `mod` | 28 | Cross-modulation, FM, AM, ring mod, sample & hold, glissando |
 | delay | `delay` | 9 | Stereo delay engine, feedback, pingpong, damping, grit |
 | poly | `poly` | 13 | Polyphonic voice pools, voice allocation, prototype groups |
 | seq | `seq` | 43 | Sequencer patterns, steps, tempo, ratchets, loop modulo |
@@ -70,7 +70,8 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 | [`voice_show`](#voice_show) | `?` | 2 | 0..1 | Immediate | display active voice summary |
 | [`voice_show_all`](#voice_show_all) | `??` | 2 | 0..1 | Immediate | display all voices summary |
 | [`voice_show_names`](#voice_show_names) | `???` | 2 | 0..1 | Immediate | display active voices with names |
-| [`voice_show_verbose`](#voice_show_verbose) | `\\` | 2 | 0..1 | Immediate | display verbose voice parameters |
+| [`voice_show_verbose`](#voice_show_verbose) | `\` | 2 | 0..1 | Immediate | display verbose voice parameters |
+| [`voice_show_verbose_escaped`](#voice_show_verbose_escaped) | `\\` | 2 | 0..1 | Immediate | display verbose voice parameters (escaped backslash alias) |
 | [`voice_text`](#voice_text) | `vt` | 2 | 0..1 | Immediate | set voice label text |
 
 ### `all_voices_gate_off`
@@ -298,7 +299,7 @@ Triggers voice gate on.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `309` (`skode_clause_inst_note_c667`)
+- **Discrete Opcode ID**: `309` (`skode_clause_inst_note_c672`)
 - **Summary**: trigger instrument note
 
 **Description & Details**:
@@ -312,7 +313,7 @@ Usage: i note
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `310` (`skode_clause_inst_note_c668`)
+- **Discrete Opcode ID**: `310` (`skode_clause_inst_note_c673`)
 - **Summary**: trigger instrument note with velocity
 
 **Description & Details**:
@@ -326,7 +327,7 @@ Usage: i note velocity
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `311` (`skode_clause_inst_note_c669`)
+- **Discrete Opcode ID**: `311` (`skode_clause_inst_note_c674`)
 - **Summary**: trigger instrument note with velocity and cents
 
 **Description & Details**:
@@ -916,7 +917,7 @@ Displays active voices and their names with argument.
 
 ### `voice_show_verbose`
 
-- **Alias**: `\\`
+- **Alias**: `\`
 - **Group**: `voice`
 - **Clause Count**: 2
 
@@ -938,6 +939,39 @@ Usage: \
 - **Arity**: `1`
 - **Execution Model**: `immediate (control plane)`
 - **Summary**: display verbose voice parameters with argument
+
+**Description & Details**:
+
+```text
+Displays active voice detailed parameters with argument.
+```
+
+---
+
+### `voice_show_verbose_escaped`
+
+- **Alias**: `\\`
+- **Group**: `voice`
+- **Clause Count**: 2
+
+#### Clause 1: `voice_show_verbose_escaped()`
+
+- **Arity**: `0`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: display verbose voice parameters (escaped backslash alias)
+
+**Description & Details**:
+
+```text
+Displays active voice detailed parameters and settings.
+Usage: \\
+```
+
+#### Clause 2: `voice_show_verbose_escaped(any)`
+
+- **Arity**: `1`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: display verbose voice parameters with argument (escaped backslash alias)
 
 **Description & Details**:
 
@@ -4189,6 +4223,7 @@ Usage: T (or trigger)
 | [`auto_defs`](#auto_defs) | `defs?` | 1 | 0 | Immediate | list all registered automation definitions |
 | [`auto_detach`](#auto_detach) | `ad` | 1 | 1 | Real-Time | detach automation lane on active voice |
 | [`auto_lane_query`](#auto_lane_query) | `lane?` | 3 | 0..2 | Immediate | display detailed automation lane state on active voice |
+| [`auto_lane_query_al`](#auto_lane_query_al) | `al?` | 3 | 0..2 | Immediate | display detailed automation lane state on active voice |
 | [`auto_lanes`](#auto_lanes) | `al` | 3 | 0..2 | Immediate | list all automation lanes on active voice |
 | [`auto_param`](#auto_param) | `av` | 1 | 3 | Real-Time | set parameter on active voice lane |
 | [`auto_pause`](#auto_pause) | `au` | 1 | 1 | Real-Time | pause automation lane execution on active voice |
@@ -4452,6 +4487,53 @@ Usage: <lane> lane?
 ```text
 Displays active execution state, runtime parameters, active ramp progress, and disassembled instructions for specified voice and lane.
 Usage: <voice> <lane> lane?
+```
+
+---
+
+### `auto_lane_query_al`
+
+- **Alias**: `al?`
+- **Group**: `mod`
+- **Clause Count**: 3
+
+#### Clause 1: `auto_lane_query_al()`
+
+- **Arity**: `0`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: display detailed automation lane state on active voice
+
+**Description & Details**:
+
+```text
+Displays active execution state, runtime parameters, active ramp progress, and disassembled instructions for lane 0 on active voice.
+Usage: al?
+```
+
+#### Clause 2: `auto_lane_query_al(finite)`
+
+- **Arity**: `1`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: display detailed automation lane state
+
+**Description & Details**:
+
+```text
+Displays active execution state, runtime parameters, active ramp progress, and disassembled instructions for specified lane on active voice.
+Usage: <lane> al?
+```
+
+#### Clause 3: `auto_lane_query_al(finite, finite)`
+
+- **Arity**: `2`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: display detailed automation lane state for voice and lane
+
+**Description & Details**:
+
+```text
+Displays active execution state, runtime parameters, active ramp progress, and disassembled instructions for specified voice and lane.
+Usage: <voice> <lane> al?
 ```
 
 ---
@@ -6510,7 +6592,7 @@ Usage: pattern_length pattern steps
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `284` (`skode_clause_pattern_loop_c490`)
+- **Discrete Opcode ID**: `284` (`skode_clause_pattern_loop_c493`)
 - **Summary**: pattern step loop counter and branch
 
 **Description & Details**:
@@ -6651,7 +6733,7 @@ Usage: zq mode (or pattern_queue mode)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `285` (`skode_clause_pattern_ratchet_c491`)
+- **Discrete Opcode ID**: `285` (`skode_clause_pattern_ratchet_c494`)
 - **Summary**: set step ratchet multiplier
 
 **Description & Details**:
@@ -6892,7 +6974,7 @@ Usage: z??
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `283` (`skode_clause_pattern_state_set_c489`)
+- **Discrete Opcode ID**: `283` (`skode_clause_pattern_state_set_c492`)
 - **Summary**: set pattern state by explicit index
 
 **Description & Details**:
@@ -7046,7 +7128,7 @@ Usage: src dst scene_copy
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `287` (`skode_clause_scene_cue_c511`)
+- **Discrete Opcode ID**: `287` (`skode_clause_scene_cue_c514`)
 - **Summary**: queue scene change at next downbeat
 
 **Description & Details**:
@@ -7090,7 +7172,7 @@ Usage: (p0 p1 p2 ...) scene_define scene_id
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `286` (`skode_clause_scene_now_c510`)
+- **Discrete Opcode ID**: `286` (`skode_clause_scene_now_c513`)
 - **Summary**: switch scene immediately across all lanes
 
 **Description & Details**:
@@ -7112,7 +7194,7 @@ Usage: scene_now scene_id (or scene_id scene_now)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `288` (`skode_clause_scene_pause_c512`)
+- **Discrete Opcode ID**: `288` (`skode_clause_scene_pause_c515`)
 - **Summary**: pause playback of active scene in place
 
 **Description & Details**:
@@ -7134,7 +7216,7 @@ Usage: scene_pause (or pause)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `289` (`skode_clause_scene_resume_c513`)
+- **Discrete Opcode ID**: `289` (`skode_clause_scene_resume_c516`)
 - **Summary**: resume playback of paused scene
 
 **Description & Details**:
@@ -7156,7 +7238,7 @@ Usage: scene_resume (or resume)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `290` (`skode_clause_scene_stop_c514`)
+- **Discrete Opcode ID**: `290` (`skode_clause_scene_stop_c517`)
 - **Summary**: queue clean musical stop at end of current scene
 
 **Description & Details**:
@@ -8056,7 +8138,7 @@ Usage: DO?
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `291` (`skode_clause_stream_copy_c518`)
+- **Discrete Opcode ID**: `291` (`skode_clause_stream_copy_c521`)
 - **Summary**: copy stream contents
 
 **Description & Details**:
@@ -8078,7 +8160,7 @@ Usage: /SC dst src
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `294` (`skode_clause_stream_gen_c521`)
+- **Discrete Opcode ID**: `294` (`skode_clause_stream_gen_c524`)
 - **Summary**: configure virtual stream generator with default step 1.0
 
 **Description & Details**:
@@ -8092,7 +8174,7 @@ Usage: /SG stream_idx min max
 
 - **Arity**: `4`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `295` (`skode_clause_stream_gen_c522`)
+- **Discrete Opcode ID**: `295` (`skode_clause_stream_gen_c525`)
 - **Summary**: configure virtual stream generator with step
 
 **Description & Details**:
@@ -8106,7 +8188,7 @@ Usage: /SG stream_idx min max step
 
 - **Arity**: `5`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `296` (`skode_clause_stream_gen_c523`)
+- **Discrete Opcode ID**: `296` (`skode_clause_stream_gen_c526`)
 - **Summary**: configure virtual stream generator with step and mode
 
 **Description & Details**:
@@ -8128,7 +8210,7 @@ Usage: /SG stream_idx min max step mode
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `292` (`skode_clause_stream_mode_c519`)
+- **Discrete Opcode ID**: `292` (`skode_clause_stream_mode_c522`)
 - **Summary**: set stream playback mode
 
 **Description & Details**:
@@ -8150,7 +8232,7 @@ Usage: /SM stream_idx mode
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `293` (`skode_clause_stream_pos_c520`)
+- **Discrete Opcode ID**: `293` (`skode_clause_stream_pos_c523`)
 - **Summary**: set stream read position
 
 **Description & Details**:
