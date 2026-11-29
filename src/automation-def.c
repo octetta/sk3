@@ -324,9 +324,138 @@ int auto_registry_count(void) {
     return s_auto_registry_count;
 }
 
+const auto_def_t *auto_registry_get(int index) {
+    if (index < 0 || index >= s_auto_registry_count) return NULL;
+    return &s_auto_registry[index];
+}
+
 void auto_registry_clear(void) {
     memset(s_auto_registry, 0, sizeof(s_auto_registry));
     s_auto_registry_count = 0;
+}
+
+static void auto_format_operand(const auto_def_t *d, const auto_operand_t *op, char *buf, size_t sz) {
+    if (!op || !buf || sz == 0) return;
+    if (op->type == AUTO_OPERAND_PARAM && d && op->param_idx < d->param_count) {
+        snprintf(buf, sz, "%s", d->params[op->param_idx].name);
+    } else {
+        snprintf(buf, sz, "%g", op->value);
+    }
+}
+
+void auto_format_instruction(const auto_def_t *d, const auto_instr_t *in, char *buf, size_t sz) {
+    if (!in || !buf || sz == 0) return;
+    char arg0_str[32] = "";
+    char arg1_str[32] = "";
+    auto_format_operand(d, &in->arg0, arg0_str, sizeof(arg0_str));
+    auto_format_operand(d, &in->arg1, arg1_str, sizeof(arg1_str));
+    const synth_op_desc_t *desc = synth_op_descriptor((synth_op_id_t)in->dest_op);
+    const char *dest_name = desc ? desc->name : "dest";
+    const char *curve_name = (in->curve_type == AUTO_CURVE_EXPONENTIAL) ? "exp" :
+                             ((in->curve_type == AUTO_CURVE_QUADRATIC) ? "quad" : "linear");
+
+    switch (in->opcode) {
+        case AUTO_INSTR_SET:
+            snprintf(buf, sz, "set %s %s", dest_name, arg0_str);
+            break;
+        case AUTO_INSTR_RAMP:
+            if (in->curve_type == AUTO_CURVE_LINEAR)
+                snprintf(buf, sz, "ramp %s %s %s", dest_name, arg0_str, arg1_str);
+            else
+                snprintf(buf, sz, "ramp %s %s %s %s", dest_name, arg0_str, arg1_str, curve_name);
+            break;
+        case AUTO_INSTR_WAIT:
+            snprintf(buf, sz, "wait %s", arg0_str);
+            break;
+        case AUTO_INSTR_SUSTAIN:
+            snprintf(buf, sz, "sustain");
+            break;
+        case AUTO_INSTR_TRIGGER:
+            snprintf(buf, sz, "trigger %s", arg0_str);
+            break;
+        case AUTO_INSTR_RELEASE:
+            snprintf(buf, sz, "release");
+            break;
+        case AUTO_INSTR_LOOP:
+            snprintf(buf, sz, "loop %u %s", in->flags, arg0_str);
+            break;
+        case AUTO_INSTR_END:
+            snprintf(buf, sz, "end");
+            break;
+        default:
+            snprintf(buf, sz, "nop");
+            break;
+    }
+}
+
+void auto_decompile_dsl(const auto_def_t *d, char *buf, size_t sz) {
+    if (!d || !buf || sz == 0) return;
+    char *ptr = buf;
+    size_t rem = sz;
+#define DAPPEND(...) do { \
+        int _n = snprintf(ptr, rem, __VA_ARGS__); \
+        if (_n > 0 && (size_t)_n < rem) { ptr += _n; rem -= (size_t)_n; } \
+        else { ptr += rem - 1; *ptr = '\0'; rem = 0; return; } \
+    } while(0)
+
+    DAPPEND("[ ");
+    for (int i = 0; i < d->instr_count; i++) {
+        char ibuf[128];
+        auto_format_instruction(d, &d->instructions[i], ibuf, sizeof(ibuf));
+        DAPPEND("%s%s", i > 0 ? ", " : "", ibuf);
+    }
+    DAPPEND(" ] %u auto!", d->def_id);
+#undef DAPPEND
+}
+
+void auto_print_def(const auto_def_t *d, void (*print_fn)(void *user, const char *fmt, ...), void *user) {
+    if (!d || !print_fn) return;
+    print_fn(user, "# Automation Definition [%u] \"%s\":\n", d->def_id, d->name);
+
+    // Destinations
+    print_fn(user, "#   Destinations: ");
+    if (d->dest_mask == 0) {
+        print_fn(user, "none\n");
+    } else {
+        int first = 1;
+        for (int op = 0; op < SYNTH_OP_COUNT; op++) {
+            if (d->dest_mask & (1U << op)) {
+                const synth_op_desc_t *desc = synth_op_descriptor((synth_op_id_t)op);
+                print_fn(user, "%s%s", first ? "" : ", ", desc ? desc->name : "unknown");
+                first = 0;
+            }
+        }
+        print_fn(user, " (mask: 0x%x)\n", d->dest_mask);
+    }
+
+    // Parameters
+    print_fn(user, "#   Parameters (%d):", d->param_count);
+    if (d->param_count == 0) {
+        print_fn(user, " none\n");
+    } else {
+        print_fn(user, "\n");
+        for (int p = 0; p < d->param_count; p++) {
+            const auto_param_decl_t *decl = &d->params[p];
+            print_fn(user, "#     [%d] \"%s\" default:%.2f range:[%.2f..%.2f] %s\n",
+                     p, decl->name, decl->default_val, decl->min_val, decl->max_val,
+                     decl->mutability == AUTO_PARAM_LIVE ? "live" :
+                     (decl->mutability == AUTO_PARAM_START_LATCHED ? "latched" : "structural"));
+        }
+    }
+
+    // Instructions (Disassembly)
+    print_fn(user, "#   Instructions (%d):\n", d->instr_count);
+    for (int i = 0; i < d->instr_count; i++) {
+        const auto_instr_t *in = &d->instructions[i];
+        char instr_str[128];
+        auto_format_instruction(d, in, instr_str, sizeof(instr_str));
+        print_fn(user, "#     [%2d] %s\n", i, instr_str);
+    }
+
+    // Reconstructed DSL Source
+    char dsl_buf[512];
+    auto_decompile_dsl(d, dsl_buf, sizeof(dsl_buf));
+    print_fn(user, "#   Source: %s\n", dsl_buf);
 }
 
 void auto_print_registry(void (*print_fn)(void *user, const char *fmt, ...), void *user) {

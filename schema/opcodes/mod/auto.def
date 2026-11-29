@@ -215,6 +215,93 @@ Usage: <voice> al
     return 0;
 @end
 
+@name     auto_lanes
+@alias    al
+@group    mod
+@c_name   skode_clause_auto_lanes_2
+@type     immediate
+@arity    2
+@match    (finite, finite)
+@summary  display detailed automation lane state for voice and lane
+@doc
+Prints the detailed status, active PC, ramp progress, and disassembled instructions for specified voice and lane.
+Usage: <voice> <lane> al
+@code
+    int voice = (int)args[0];
+    int lane = (int)args[1];
+    if (ctx && ctx->printf) {
+        auto_print_lane_detail(voice, lane, (void (*)(void*, const char*, ...))ctx->printf, ctx);
+    } else {
+        auto_print_lane_detail(voice, lane, (void (*)(void*, const char*, ...))printf, NULL);
+    }
+    return 0;
+@end
+
+@name     auto_lane_query
+@alias    lane?
+@group    mod
+@c_name   skode_clause_auto_lane_query_0
+@type     immediate
+@arity    0
+@match    ()
+@summary  display detailed automation lane state on active voice
+@doc
+Displays active execution state, runtime parameters, active ramp progress, and disassembled instructions for lane 0 on active voice.
+Usage: lane?
+@code
+    int voice = ctx ? ctx->voice : 0;
+    if (ctx && ctx->printf) {
+        auto_print_lane_detail(voice, 0, (void (*)(void*, const char*, ...))ctx->printf, ctx);
+    } else {
+        auto_print_lane_detail(voice, 0, (void (*)(void*, const char*, ...))printf, NULL);
+    }
+    return 0;
+@end
+
+@name     auto_lane_query
+@alias    lane?
+@group    mod
+@c_name   skode_clause_auto_lane_query_1
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  display detailed automation lane state
+@doc
+Displays active execution state, runtime parameters, active ramp progress, and disassembled instructions for specified lane on active voice.
+Usage: <lane> lane?
+@code
+    int voice = ctx ? ctx->voice : 0;
+    int lane = (int)args[0];
+    if (ctx && ctx->printf) {
+        auto_print_lane_detail(voice, lane, (void (*)(void*, const char*, ...))ctx->printf, ctx);
+    } else {
+        auto_print_lane_detail(voice, lane, (void (*)(void*, const char*, ...))printf, NULL);
+    }
+    return 0;
+@end
+
+@name     auto_lane_query
+@alias    lane?
+@group    mod
+@c_name   skode_clause_auto_lane_query_2
+@type     immediate
+@arity    2
+@match    (finite, finite)
+@summary  display detailed automation lane state for voice and lane
+@doc
+Displays active execution state, runtime parameters, active ramp progress, and disassembled instructions for specified voice and lane.
+Usage: <voice> <lane> lane?
+@code
+    int voice = (int)args[0];
+    int lane = (int)args[1];
+    if (ctx && ctx->printf) {
+        auto_print_lane_detail(voice, lane, (void (*)(void*, const char*, ...))ctx->printf, ctx);
+    } else {
+        auto_print_lane_detail(voice, lane, (void (*)(void*, const char*, ...))printf, NULL);
+    }
+    return 0;
+@end
+
 @name     auto_defs
 @alias    defs?
 @group    mod
@@ -231,6 +318,58 @@ Usage: defs? (or auto_defs)
         auto_print_registry((void (*)(void*, const char*, ...))ctx->printf, ctx);
     } else {
         auto_print_registry((void (*)(void*, const char*, ...))printf, NULL);
+    }
+    return 0;
+@end
+
+@name     auto_def_query
+@alias    def?
+@group    mod
+@c_name   skode_clause_auto_def_query_0
+@type     immediate
+@arity    0
+@match    ()
+@summary  display automation definition source and opcodes
+@doc
+Displays the disassembled instructions, parameter definitions, and reconstructed DSL source for definition 1 or last registered definition.
+Usage: def?
+@code
+    const auto_def_t *d = auto_registry_find(1);
+    if (!d && auto_registry_count() > 0) d = auto_registry_get(0);
+    if (!d) {
+        if (ctx && ctx->printf) ctx->printf(ctx, "# No automation definitions registered. Use '[...] N auto!' to define.\n");
+        return -1;
+    }
+    if (ctx && ctx->printf) {
+        auto_print_def(d, (void (*)(void*, const char*, ...))ctx->printf, ctx);
+    } else {
+        auto_print_def(d, (void (*)(void*, const char*, ...))printf, NULL);
+    }
+    return 0;
+@end
+
+@name     auto_def_query
+@alias    def?
+@group    mod
+@c_name   skode_clause_auto_def_query_1
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  display specified automation definition source and opcodes
+@doc
+Displays the disassembled instructions, parameter definitions, and reconstructed DSL source for the specified definition ID.
+Usage: <def_id> def?
+@code
+    uint16_t def_id = (uint16_t)args[0];
+    const auto_def_t *d = auto_registry_find(def_id);
+    if (!d) {
+        if (ctx && ctx->printf) ctx->printf(ctx, "# Automation definition %u not found in registry. Use 'defs?' to list.\n", def_id);
+        return -1;
+    }
+    if (ctx && ctx->printf) {
+        auto_print_def(d, (void (*)(void*, const char*, ...))ctx->printf, ctx);
+    } else {
+        auto_print_def(d, (void (*)(void*, const char*, ...))printf, NULL);
     }
     return 0;
 @end

@@ -163,9 +163,13 @@ void auto_registry_init(void);
 int auto_registry_register(const auto_def_t *def);
 const auto_def_t *auto_registry_find(uint16_t def_id);
 const auto_def_t *auto_registry_find_by_name(const char *name);
+const auto_def_t *auto_registry_get(int index);
 int auto_registry_count(void);
 void auto_registry_clear(void);
 void auto_print_registry(void (*print_fn)(void *user, const char *fmt, ...), void *user);
+void auto_format_instruction(const auto_def_t *d, const auto_instr_t *in, char *buf, size_t sz);
+void auto_decompile_dsl(const auto_def_t *d, char *buf, size_t sz);
+void auto_print_def(const auto_def_t *d, void (*print_fn)(void *user, const char *fmt, ...), void *user);
 
 #ifdef __cplusplus
 }

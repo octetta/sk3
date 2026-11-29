@@ -1,4 +1,5 @@
 #include "automation-runtime.h"
+#include "synth.h"
 #include "synth-state.h"
 #include <string.h>
 #include <math.h>
@@ -256,6 +257,14 @@ const auto_lane_t *auto_lane_get(int voice, int lane_idx) {
 bool auto_voice_has_active_lanes(int voice) {
     if (!voice_valid(voice)) return false;
     return s_voice_lanes[voice].active_lane_mask != 0;
+}
+
+bool auto_voice_has_attached_lanes(int voice) {
+    if (!voice_valid(voice)) return false;
+    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+        if (s_voice_lanes[voice].lanes[l].state != AUTO_LANE_STATE_FREE) return true;
+    }
+    return false;
 }
 
 uint32_t auto_voice_owned_dest_mask(int voice) {
@@ -623,5 +632,77 @@ void auto_print_lanes(int voice, void (*print_fn)(void *user, const char *fmt, .
             print_fn(user, "]");
         }
         print_fn(user, "\n");
+    }
+}
+
+void auto_print_lane_detail(int voice, int lane_idx, void (*print_fn)(void *user, const char *fmt, ...), void *user) {
+    if (!print_fn) return;
+    if (!voice_valid(voice) || lane_idx < 0 || lane_idx >= AUTO_LANES_PER_VOICE) {
+        print_fn(user, "# Invalid voice %d or lane %d\n", voice, lane_idx);
+        return;
+    }
+    const auto_lane_t *lane = auto_lane_get(voice, lane_idx);
+    if (!lane || lane->state == AUTO_LANE_STATE_FREE) {
+        print_fn(user, "# Voice %d Lane %d: [FREE] (no automation attached)\n", voice, lane_idx);
+        return;
+    }
+
+    const char *state_str = lane->sustaining ? "SUSTAIN" :
+        (lane->state == AUTO_LANE_STATE_RUNNING ? "RUNNING" :
+         (lane->state == AUTO_LANE_STATE_PAUSED ? "PAUSED" :
+          (lane->state == AUTO_LANE_STATE_STOPPED ? "STOPPED" : "COMPLETED")));
+
+    const auto_def_t *d = lane->def;
+    print_fn(user, "# Voice %d Lane %d Automation Details:\n", voice, lane_idx);
+    print_fn(user, "#   State: [%s] (PC: %u/%u)\n", state_str, lane->pc, d ? d->instr_count : 0);
+    if (d) {
+        print_fn(user, "#   Definition: [%u] \"%s\"\n", d->def_id, d->name);
+
+        print_fn(user, "#   Destinations: ");
+        int first = 1;
+        for (int op = 0; op < SYNTH_OP_COUNT; op++) {
+            if (lane->dest_mask & (1U << op)) {
+                const synth_op_desc_t *desc = synth_op_descriptor((synth_op_id_t)op);
+                print_fn(user, "%s%s", first ? "" : ", ", desc ? desc->name : "unknown");
+                first = 0;
+            }
+        }
+        print_fn(user, "\n");
+
+        if (lane->active_ramp.active) {
+            const synth_op_desc_t *rdesc = synth_op_descriptor((synth_op_id_t)lane->active_ramp.dest_op);
+            uint64_t now = SAMPLE_COUNT_GET();
+            float prog = 0.0f;
+            if (lane->active_ramp.end_sample > lane->active_ramp.start_sample) {
+                if (now >= lane->active_ramp.end_sample) prog = 100.0f;
+                else if (now > lane->active_ramp.start_sample) {
+                    prog = 100.0f * (float)(now - lane->active_ramp.start_sample) /
+                           (float)(lane->active_ramp.end_sample - lane->active_ramp.start_sample);
+                }
+            }
+            print_fn(user, "#   Active Ramp: %s %.4g -> %.4g (progress: %.1f%%)\n",
+                     rdesc ? rdesc->name : "dest",
+                     lane->active_ramp.start_val,
+                     lane->active_ramp.target_val,
+                     prog);
+        }
+
+        if (lane->instance && d->param_count > 0) {
+            print_fn(user, "#   Live Parameters (%d):\n", d->param_count);
+            for (int p = 0; p < d->param_count; p++) {
+                print_fn(user, "#     [%d] %-12s = %.4f (default: %.4f)\n",
+                         p, d->params[p].name,
+                         atomic_load_float(&lane->instance->params[p]),
+                         d->params[p].default_val);
+            }
+        }
+
+        print_fn(user, "#   Instructions (%d):\n", d->instr_count);
+        for (int i = 0; i < d->instr_count; i++) {
+            char ibuf[128];
+            auto_format_instruction(d, &d->instructions[i], ibuf, sizeof(ibuf));
+            const char *marker = ((lane->state == AUTO_LANE_STATE_RUNNING || lane->sustaining) && (lane->pc == (uint32_t)i)) ? "->" : "  ";
+            print_fn(user, "#    %s [%2d] %s\n", marker, i, ibuf);
+        }
     }
 }

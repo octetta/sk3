@@ -96,6 +96,7 @@ int auto_lane_pause(int voice, int lane_idx);
 int auto_lane_resume(int voice, int lane_idx);
 const auto_lane_t *auto_lane_get(int voice, int lane_idx);
 bool auto_voice_has_active_lanes(int voice);
+bool auto_voice_has_attached_lanes(int voice);
 uint32_t auto_voice_owned_dest_mask(int voice);
 
 /* Legacy envelope adapter hook */
@@ -109,6 +110,7 @@ void auto_voice_trigger(int voice);
 uint32_t auto_voice_generation(int voice);
 void auto_voice_bump_generation(int voice);
 void auto_print_lanes(int voice, void (*print_fn)(void *user, const char *fmt, ...), void *user);
+void auto_print_lane_detail(int voice, int lane_idx, void (*print_fn)(void *user, const char *fmt, ...), void *user);
 
 /* Realtime sample execution hook (Audio thread) */
 void auto_runtime_process_updates(uint64_t current_sample);

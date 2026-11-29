@@ -529,6 +529,51 @@ static int test_legacy_envelope_adaptation_and_delay_send(void) {
     return 0;
 }
 
+static void dummy_print(void *user, const char *fmt, ...) {
+    (void)user; (void)fmt;
+}
+
+static int test_lane_and_def_inspection(void) {
+    auto_registry_clear();
+    auto_runtime_init(4);
+    int voice = 0;
+
+    TEST_ASSERT(!auto_voice_has_attached_lanes(voice));
+
+    auto_def_t def;
+    auto_def_init(&def, 1, "test_insp");
+    auto_def_add_set(&def, SYNTH_OP_FILTER_FREQ, auto_operand_const(500.0f));
+    auto_def_add_ramp(&def, SYNTH_OP_FILTER_FREQ, AUTO_CURVE_EXPONENTIAL, auto_operand_const(0.2f), auto_operand_const(3000.0f));
+    auto_def_add_end(&def);
+    TEST_ASSERT(auto_def_seal(&def) == AUTO_OK);
+    TEST_ASSERT(auto_registry_register(&def) == AUTO_OK);
+    TEST_ASSERT(auto_registry_get(0) != NULL);
+    TEST_ASSERT(auto_registry_get(0)->def_id == 1);
+
+    char dsl[256];
+    auto_decompile_dsl(&def, dsl, sizeof(dsl));
+    TEST_ASSERT(strstr(dsl, "set filter_freq 500") != NULL);
+    TEST_ASSERT(strstr(dsl, "ramp filter_freq 3000 0.2 exp") != NULL);
+
+    auto_instance_t *inst = auto_instance_create(&def);
+    TEST_ASSERT(inst != NULL);
+    TEST_ASSERT(auto_lane_attach(voice, 0, inst) == AUTO_OK);
+    TEST_ASSERT(auto_voice_has_attached_lanes(voice));
+
+    // Verify voice_format produces lane attachment command
+    char vfmt[256];
+    voice_format(voice, vfmt, sizeof(vfmt), 0);
+    TEST_ASSERT(strstr(vfmt, "0 1 aa") != NULL);
+
+    // Verify diagnostics output without crash
+    auto_print_def(&def, dummy_print, NULL);
+    auto_print_lane_detail(voice, 0, dummy_print, NULL);
+
+    auto_runtime_free();
+    printf("PASS: test_lane_and_def_inspection\n");
+    return 0;
+}
+
 int main(void) {
     printf("Running automation runtime tests...\n");
     synth_config_defaults();
@@ -545,6 +590,7 @@ int main(void) {
     if (test_early_release_interrupt() != 0) return 1;
     if (test_lfo_continuous_cycling() != 0) return 1;
     if (test_legacy_envelope_adaptation_and_delay_send() != 0) return 1;
+    if (test_lane_and_def_inspection() != 0) return 1;
 
     synth_free();
     printf("ALL AUTOMATION RUNTIME TESTS PASSED!\n");

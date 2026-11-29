@@ -236,6 +236,14 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
     if (verbose || sv.delay_send[v] > 0.0f)
         APPEND(" ds%g", sv.delay_send[v]);
 
+    /* --- attached automation lanes --- */
+    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+        const auto_lane_t *lane = auto_lane_get(v, l);
+        if (lane && lane->state != AUTO_LANE_STATE_FREE && lane->def) {
+            APPEND(" %d %u aa", l, lane->def->def_id);
+        }
+    }
+
     if (verbose || sv.filter_mode[v])
         APPEND(" j%d %d k%g q%g", sv.filter_mode[v] % 10, sv.filter_mode[v] / 10, sv.filter_freq[v], sv.filter_res[v]);
 
@@ -457,6 +465,21 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
             sv.amp_envelope[v].release_time);
         APPEND(" amp_env_release:%llu",
             (unsigned long long)sv.amp_envelope[v].sample_release);
+
+        int lane_count = 0;
+        for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+            const auto_lane_t *lane = auto_lane_get(v, l);
+            if (lane && lane->state != AUTO_LANE_STATE_FREE && lane->def) {
+                if (lane_count == 0) APPEND(" auto:[");
+                else APPEND(" ");
+                const char *st = lane->sustaining ? "sustain" :
+                                 (lane->state == AUTO_LANE_STATE_RUNNING ? "run" :
+                                  (lane->state == AUTO_LANE_STATE_PAUSED ? "pause" : "stop"));
+                APPEND("L%d:%s(%u:%s)", l, st, lane->def->def_id, lane->def->name);
+                lane_count++;
+            }
+        }
+        if (lane_count > 0) APPEND("]");
         //APPEND(" latency:%.2fms",
             //(double)ts_diff_ns(&sv.mark_a[v], &sv.mark_b[v]) / 1000000.0);
     }

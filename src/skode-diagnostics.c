@@ -10,6 +10,7 @@
 #endif
 #include "http.h"
 #include "synth-alloc.h"
+#include "automation-runtime.h"
 
 void voice_show(skode_t *ctx, int v, char c, int verbose) {
   char s[1024];
@@ -72,7 +73,7 @@ void voice_show_connected(skode_t *ctx, int root_voice, int verbose) {
 int voice_show_all(skode_t *ctx, int voice, int verbose) {
   for (int i=0; i<synth_config.voice_max; i++) {
     int active = (sv.amp_envelope[i].is_active || sv.mark_go[i] || (!sv.finished[i] && sv.one_shot[i]));
-    int configured = voice_is_configured_gen(i) || sv.text[i][0] != '\0';
+    int configured = voice_is_configured_gen(i) || sv.text[i][0] != '\0' || auto_voice_has_attached_lanes(i);
         
     if (!active && !configured && i != voice) continue;
     
