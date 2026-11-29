@@ -85,5 +85,10 @@ yl 16
 # Step 15: Stop LFO swirl right before pattern wraps
 [ ap 1 ] x15
 
-# Start pattern playback
-p 0
+# Convenience macros for interactive REPL control
+[play] : z 1 Z! ;
+[stop] : z 0 ;
+
+# Start pattern playback immediately
+z 1
+Z!
