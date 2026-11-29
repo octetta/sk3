@@ -34,43 +34,41 @@ a 0.7
 # ------------------------------------------------------------------------------
 
 # Def 1: Snappy Resonant Filter Envelope (Pluck)
-# Fast attack to 2800 Hz, exponential decay to 220 Hz
+# 40ms attack to 3200 Hz, smooth exponential decay to 380 Hz
 [
-  set cutoff 200
-  ramp cutoff 2800 0.02
-  ramp cutoff 220 0.22 exp
+  set cutoff 300
+  ramp cutoff 3200 in 0.04
+  ramp cutoff 380 in 0.20 exp
   end
 ] 1 auto!
 
 # Def 2: Long Dramatic Filter Sweep (Swell)
-# 4-step slow rise from 150 Hz to 3500 Hz
+# 4-step slow rise from 250 Hz to 4200 Hz
 [
-  set cutoff 150
-  ramp cutoff 3500 0.60
-  ramp cutoff 300 0.20
+  set cutoff 250
+  ramp cutoff 4200 in 0.55
+  ramp cutoff 350 in 0.15
   end
 ] 2 auto!
 
 # Def 3: Pitch Scoop / Laser Drop
-# Starts 7 semitones high (+7.0 relative bend) and decays to 0.0 in 80ms
+# Relative bend attack blip (+0.5, ~6 semitones) decaying to 0.0 in 80ms
 [
-  set pitch_bend 7.0
-  ramp pitch_bend 0.0 0.08
+  set pitch_bend 0.5
+  ramp pitch_bend 0.0 in 0.08
   end
 ] 3 auto!
 
-# Def 4: Periodic Sine LFO Vibrato (6 Hz rate, 0.4 semitone depth)
-[ lfo pitch_bend 6.0 0.4 sine ] 4 auto!
+# Def 4: Periodic Sine LFO Vibrato (6 Hz rate, 0.3 depth)
+[ lfo pitch_bend 6.0 0.3 sine ] 4 auto!
 
 # ------------------------------------------------------------------------------
 # STEP 2: Pre-attach Lanes on Voice 0
 # ------------------------------------------------------------------------------
 # Lane 0: Filter envelope (starts with Def 1 pluck)
 # Lane 1: Pitch scoop (Def 3)
-# Lane 2: Continuous vibrato LFO (Def 4)
 0 1 aa
 1 3 aa
-2 4 aa
 
 # ------------------------------------------------------------------------------
 # STEP 3: Compose 16-Step Pattern with Realtime Lane Events
@@ -79,25 +77,25 @@ y0 %1
 [Auto Seq Demo] yt
 yl 16
 
-# Steps 0, 4, 8: Standard 16th pluck bass notes
-# Realtime step program triggers note-on (l 0.2) AND restarts filter lane (as 0)
-[ as 0, l 0.2, n 36 ] x0,8
-[ as 0, l 0.2, n 38 ] x4
+# Steps 0, 4, 8: Standard pluck bass groove (C3, Eb3, Bb2)
+# Realtime step program triggers note-on (l 0.25) AND restarts filter lane (as 0)
+[ as 0, l 0.25, n 48 ] x0,8
+[ as 0, l 0.25, n 51 ] x4
 
 # Step 6: Off-beat laser pitch scoop + filter pluck
-[ as 0, as 1, l 0.15, n 48 ] x6
+[ as 0, as 1, l 0.20, n 60 ] x6
 
 # Step 10: Dynamically swap Lane 0 to Long Filter Swell (aa 0 2) and trigger
-[ aa 0 2, as 0, l 0.7, n 43 ] x10
+[ aa 0 2, as 0, l 0.70, n 53 ] x10
 
 # Step 12: Swap Lane 0 back to Snappy Pluck (aa 0 1) for rhythm turnaround
-[ aa 0 1, as 0, l 0.2, n 36 ] x12
+[ aa 0 1, as 0, l 0.25, n 48 ] x12
 
-# Step 14: Enable vibrato LFO on turnaround accent note
-[ as 0, as 2, l 0.3, n 50 ] x14
+# Step 14: Hot-swap Lane 1 to vibrato LFO (aa 1 4) and enable on accent note
+[ aa 1 4, as 0, as 1, l 0.35, n 55 ] x14
 
-# Step 15: Stop vibrato LFO (ap 2) right before loop wraps
-[ ap 2 ] x15
+# Step 15: Swap Lane 1 back to Pitch Scoop (aa 1 3, ap 1) before loop wraps
+[ aa 1 3, ap 1 ] x15
 
 # Convenience macros for interactive REPL control
 [play] : z 1 Z! ;

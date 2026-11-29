@@ -34,6 +34,7 @@ w 0          # PolyBLEP Sawtooth
 j 1          # 24dB Resonant Lowpass Filter
 q 0.8
 a 0.7
+r 1          # Route voice 0 to track 1 (feeds delay bus 1)
 
 # ------------------------------------------------------------------------------
 # STEP 3: Define Automation Routines
@@ -41,27 +42,27 @@ a 0.7
 
 # Def 1: Snappy Resonant Filter Envelope (Pluck)
 [
-  set cutoff 250
-  ramp cutoff 3200 0.02
-  ramp cutoff 280 0.20 exp
+  set cutoff 350
+  ramp cutoff 3400 in 0.03
+  ramp cutoff 400 in 0.22 exp
   end
 ] 1 auto!
 
 # Def 2: "Echo Throw" Delay Send Envelope
-# Starts at 1.0 (full send into delay) on the strike, and quickly decays
-# to 0.0 in 60ms. Result: ONLY the strike transient enters the delay buffer!
+# Starts at 1.0 (full send into delay) on the strike, decaying to 0.0 in 150ms.
+# Result: Only the note's attack transient enters the ping-pong delay buffer!
 [
   set delay_send 1.0
-  ramp delay_send 0.0 0.06 exp
+  ramp delay_send 0.0 in 0.15 exp
   end
 ] 2 auto!
 
 # Def 3: Dub Echo Swell (Slow rising delay send over 0.5s)
 [
   set delay_send 0.0
-  ramp delay_send 0.9 0.45 exp
+  ramp delay_send 0.9 in 0.45 exp
   sustain
-  ramp delay_send 0.0 0.15
+  ramp delay_send 0.0 in 0.15
   end
 ] 3 auto!
 
@@ -79,18 +80,18 @@ y0 %1
 yl 16
 
 # Steps 0, 4, 8: Dry syncopated bass plucks (Lane 0 filter pluck, Lane 1 stopped)
-[ as 0, ap 1, l 0.2, n 36 ] x0,8
-[ as 0, ap 1, l 0.2, n 38 ] x4
+[ as 0, ap 1, l 0.25, n 48 ] x0,8
+[ as 0, ap 1, l 0.25, n 51 ] x4
 
 # Step 6: Offbeat staccato note with ECHO THROW (retrigger Lane 0 and Lane 1)
 # Only this note flies across the ping-pong space echo!
-[ as 0, as 1, l 0.1, n 50 ] x6
+[ as 0, as 1, l 0.15, n 60 ] x6
 
 # Step 12: High accent note with ECHO THROW
-[ as 0, as 1, l 0.1, n 53 ] x12
+[ as 0, as 1, l 0.15, n 63 ] x12
 
 # Step 14: Dub Swell turnaround (swap Lane 1 to Def 3 and trigger)
-[ aa 1 3, as 0, as 1, l 0.6, n 48 ] x14
+[ aa 1 3, as 0, as 1, l 0.60, n 55 ] x14
 
 # Step 15: Swap Lane 1 back to Def 2 before pattern loops
 [ aa 1 2, ap 1 ] x15

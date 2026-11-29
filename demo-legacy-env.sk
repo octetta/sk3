@@ -28,16 +28,20 @@ k 400        # Base cutoff 400 Hz
 q 0.8        # Resonance
 
 # ------------------------------------------------------------------------------
-# Classic Envelope Commands (Now driving Automation Lanes!)
+# Classic Envelope Commands (with Envelope Depths)
 # ------------------------------------------------------------------------------
 # 1. Amplitude Envelope: Attack 10ms, Decay 180ms, Sustain 0.5 (-6dB), Release 250ms
 e 0.01 0.18 0.5 0.25
 
-# 2. Filter Envelope: Attack 20ms, Decay 150ms, Sustain 0.2, Release 200ms
-fe 0.02 0.15 0.2 0.20
+# 2. Filter Envelope: Attack 25ms, Decay 180ms, Sustain 0.25, Release 200ms
+# kd: envelope modulation depth (+3500 Hz sweep)
+kd 3500
+fe 0.025 0.18 0.25 0.20
 
 # 3. Pitch Envelope: Subtle attack blip
-pe 0.005 0.04 0.0 0.02
+# pd: pitch envelope depth (+1.0 octave scoop on attack)
+pd 1.0
+pe 0.010 0.06 0.0 0.02
 
 # Inspect active lanes on Voice 0
 0 al
@@ -50,12 +54,12 @@ y0 %1
 yl 16
 
 # Note-on triggers (l <gate>, n <note>) automatically start and release the envelopes
-[ l 0.25, n 36 ] x0,8
-[ l 0.25, n 38 ] x4
-[ l 0.15, n 48 ] x6
-[ l 0.40, n 43 ] x10
-[ l 0.20, n 36 ] x12
-[ l 0.50, n 50 ] x14
+[ l 0.35, n 48 ] x0,8
+[ l 0.25, n 51 ] x4
+[ l 0.20, n 60 ] x6
+[ l 0.45, n 55 ] x10
+[ l 0.25, n 48 ] x12
+[ l 0.50, n 62 ] x14
 
 # Convenience macros for interactive REPL control
 [play] : z 1 Z! ;
