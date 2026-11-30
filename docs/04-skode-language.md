@@ -4,20 +4,25 @@
 
 ---
 
-## 1. Mental Model: English-Aligned Postfix Arguments & Voice Scoping
+## 1. Mental Model: Canonical Command Form & Voice Scoping
 
-The mental model of Skode directly mirrors how an English speaker thinks about sound design:
+Skode commands strictly follow the canonical form:
+```
+skode_atom arg0 arg1 ... argn (array) [string]
+```
+
+The mental model directly mirrors how an English speaker thinks about sound design:
 > **"Voice 0, Frequency 440 (Hz), Amplitude 0 (dB), Trigger Now"** $\rightarrow$ `v0 f440 a0 l1`
 
-Commands take **postfix arguments** placed directly after the command letter:
-- `v0`: Target voice 0
-- `f440`: Set frequency to 440 Hz
-- `a0`: Set amplitude to 0 dB (full scale / unity gain; e.g. `a-6` for -6 dB, `a-100` for silence)
-- `l1`: Trigger now / note gate (1 = trigger/on, 0 = release/off)
-- `w2`: Select waveform 2 (Sawtooth)
-- `n60`: Set pitch to MIDI note 60 (Middle C)
-- `k1200`: Set filter cutoff to 1200 Hz
-- `q2.0`: Set resonance to 2.0
+Commands begin with the atom (word), followed by its arguments:
+- `v 0` (or `v0`): Target voice 0
+- `f 440` (or `f440`): Set frequency to 440 Hz
+- `a 0` (or `a0`): Set amplitude to 0 dB (full scale / unity gain; e.g. `a -6` for -6 dB, `a -100` for silence)
+- `l 1` (or `l1`): Trigger now / note gate (1 = trigger/on, 0 = release/off)
+- `w 2` (or `w2`): Select waveform 2 (Sawtooth)
+- `n 60` (or `n60`): Set pitch to MIDI note 60 (Middle C)
+- `k 1200` (or `k1200`): Set filter cutoff to 1200 Hz
+- `q 2.0` (or `q2.0`): Set resonance to 2.0
 
 ```forth
 # Voice 0: Middle C, saw wave, 0 dB gain, filter cutoff 1200 Hz, resonance 2.0, trigger on:
@@ -89,10 +94,10 @@ Skode features built-in syntax for sample-accurate parameter ramps:
 
 ```forth
 # Define automation profile 100: linear ramp on 'bend' to +2.0 semitones over 120ms (0.12s)
-[ ramp bend 2.0 in 0.12 ] 100 auto!
+auto! 100 [ ramp bend 2.0 in 0.12 ]
 
 # Attach profile 100 to voice 0 lane 0 and start execution
-; 0 100 aa; 0 as
+v0 ; aa 0 100 ; as 0
 ```
 
 For complete automation syntax and collision rules, see [docs/07-automation.md](file:///home/stewartj/book/sk3/docs/07-automation.md).

@@ -49,68 +49,67 @@ The automation engine separates **absolute destination targets** (which overwrit
 > Directly automating `pitch` forces the voice to a fixed Hz frequency, which clobbers notes triggered via keyboard or external sequencers. Automating `bend` applies a smooth pitch envelope or vibrato relative to *any* note played on that voice:
 > ```forth
 > # Relative pitch dive envelope that preserves base note pitch:
-> [ ramp bend 0.5 in 0.05, ramp bend 0 in 0.05, sustain, ramp bend -0.5 in 0.2 ] 100 auto!
+> auto! 100 [ ramp bend 0.5 in 0.05, ramp bend 0 in 0.05, sustain, ramp bend -0.5 in 0.2 ]
 > ```
 
 ---
 
-## 3. Automation DSL Command Reference
+## 3. Automation Command Reference
 
-All automation commands operate in the context of the currently scoped voice (`v0`, `v1`, etc.):
+Automation commands follow the canonical Skode form: `skode_atom arg0 arg1 ... argn (array) [string]`
 
 ### `auto!` — Define an Automation Profile
 ```forth
-[ <dsl_statement>, ... ] <def_id> auto!
+auto! <def_id> [ <dsl_statement>, ... ]
 ```
-- `[ ... ]`: Bracketed DSL string containing sequential automation timeline instructions separated by spaces, commas, or semicolons.
 - `<def_id>`: Unique integer identifier (e.g. `100`, `101`).
+- `[ ... ]`: Bracketed DSL string containing sequential timeline instructions.
 
 *Example*:
 ```forth
 # Define profile 100 as a linear pitch bend to +2.0 semitones over 150 ms (0.15s)
-[ ramp bend 2.0 in 0.15 ] 100 auto!
+auto! 100 [ ramp bend 2.0 in 0.15 ]
 
 # Define profile 101 as an exponential volume slide to -12 dB over 200 ms (0.2s)
-[ ramp amp -12 in 0.2 exp ] 101 auto!
+auto! 101 [ ramp amp -12 in 0.2 exp ]
 ```
 
 ---
 
 ### `aa` — Attach Definition to Lane
 ```forth
-; <lane_idx> <def_id> aa
+aa <lane_idx> <def_id>
 ```
 Attaches profile `<def_id>` to `<lane_idx>` (0–3) on the active voice.
 > [!IMPORTANT]
-> Always prefix with `;` to ensure the Forth operand stack is cleared of preceding voice or note tokens.
+> When sequencing or following voice selectors, use `;` to isolate expressions and clear the operand stack.
 
 *Example*:
 ```forth
-v0 ; 0 100 aa ; 1 101 aa
+v0 ; aa 0 100 ; aa 1 101
 ```
 
 ---
 
-### `as` — Start Lane Towards Target Value
+### `as` — Start Lane Execution
 ```forth
-; <lane_idx> <target_value> as
+as <lane_idx>
 ```
-Starts continuous interpolation from current parameter value to `<target_value>` over the defined profile duration.
+Starts timeline execution on `<lane_idx>`.
 
 *Example*:
 ```forth
-# Glide voice 0 pitch up 7 semitones
-v0 ; 0 7.0 as
+v0 ; as 0
 ```
 
 ---
 
 ### `ap`, `ad`, `av`, `al?` — Control & Diagnostics
 
-- **`ap` (Pause)**: `; <lane_idx> ap` pauses interpolation.
-- **`ad` (Detach)**: `; <lane_idx> ad` detaches the profile and frees the lane.
-- **`av` (Query Value)**: `; <lane_idx> av` prints current interpolated value.
-- **`al?` (Query Lane Status)**: `; <lane_idx> al?` prints detailed lane status (active definition, destination mask, progress, running state).
+- **`ap` (Stop / Pause)**: `ap <lane_idx>` stops lane execution.
+- **`ad` (Detach)**: `ad <lane_idx>` detaches the profile and frees the lane.
+- **`av` (Set Parameter)**: `av <lane_idx> <param_idx> <val>` sets a live definition parameter.
+- **`al?` (Query Lane Status)**: `al? <lane_idx>` prints detailed lane diagnostics (active definition, destination mask, progress, running state).
 
 ---
 
