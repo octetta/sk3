@@ -394,7 +394,7 @@ All supported opcodes, their discrete opcode IDs (128+), clause arities, paramet
 ```
  schema/opcodes/*.def  ──> tools/mkopcodes ──> src/gen/skode_dict_gen.h (Enums & Clauses)
                                            ──> src/gen/skred_opcodes_gen.c (RT Dispatch Table)
-                                           ──> doc/REFERENCE.md (Full Opcode Manual)
+                                           ──> reference/REFERENCE.md (Full Opcode Manual)
                                            ──> src/gen/skode-doc.inc (In-Engine REPL Help)
 
  schema/synth/*.def    ──> tools/mksynth   ──> src/gen/synth_state_gen.h (Voice States)
@@ -406,7 +406,7 @@ All supported opcodes, their discrete opcode IDs (128+), clause arities, paramet
 1. **`tools/mkopcodes`**:
    - Parses `schema/opcodes/*.def` covering 304 words and 613 clauses.
    - Automatically assigns discrete realtime opcode IDs starting at `SKODE_OP_DISCRETE_BASE = 128` (up to `SKODE_REALTIME_OPS_CAPACITY = 1024`).
-   - Generates [doc/REFERENCE.md](REFERENCE.md), which documents every word, clause arity, execution model (Realtime vs Immediate), and discrete opcode ID.
+   - Generates [reference/REFERENCE.md](REFERENCE.md), which documents every word, clause arity, execution model (Realtime vs Immediate), and discrete opcode ID.
    - Runs on `make gen` in the repository root.
 
 2. **`tools/mksynth`**:
