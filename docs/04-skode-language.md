@@ -15,10 +15,10 @@ Skode executes tokens sequentially from left to right:
    - `v1..3`: Target voices 1, 2, and 3.
 
 ```forth
-\ Set voice 0 to MIDI note 60 (Middle C) with 0.8 amplitude
+# Set voice 0 to MIDI note 60 (Middle C) with 0.8 amplitude
 v0 60 n 0.8 a
 
-\ Shorthand parameter syntax:
+# Shorthand parameter syntax:
 v0 n60 a0.8
 ```
 
@@ -65,11 +65,11 @@ v0 n60 a0.8
 You can inspect the live parameter state of any voice from the REPL:
 
 ```forth
-\ Compact query of voice 0
+# Compact query of voice 0
 v0 ?
-\ Output: v0 f440.00 a0.80 w2 k1200.00 q4.00 m1 p0.00 nm0.00 ns0
+# Output: v0 f440.00 a0.80 w2 k1200.00 q4.00 m1 p0.00 nm0.00 ns0
 
-\ Verbose breakdown including envelope and automation state
+# Verbose breakdown including envelope and automation state
 v0 ??
 ```
 
@@ -80,10 +80,10 @@ v0 ??
 Skode features built-in syntax for sample-accurate parameter ramps:
 
 ```forth
-\ Define automation profile 100: linear ramp on 'bend' over 120ms
+# Define automation profile 100: linear ramp on 'bend' over 120ms
 100 auto! bend ramp 120
 
-\ Attach profile 100 to voice 0 lane 0 and start with target +2.0 semitones
+# Attach profile 100 to voice 0 lane 0 and start with target +2.0 semitones
 ; 0 100 aa; 0 2.0 as
 ```
 

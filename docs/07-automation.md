@@ -54,10 +54,10 @@ All automation commands operate in the context of the currently scoped voice (`v
 
 *Example*:
 ```forth
-\ Define profile 100 as a linear pitch bend over 150 ms
+# Define profile 100 as a linear pitch bend over 150 ms
 100 auto! bend ramp 150
 
-\ Define profile 101 as a volume slide over 200 ms
+# Define profile 101 as a volume slide over 200 ms
 101 auto! amp ramp 200
 ```
 
@@ -86,7 +86,7 @@ Starts continuous interpolation from current parameter value to `<target_value>`
 
 *Example*:
 ```forth
-\ Glide voice 0 pitch up 7 semitones
+# Glide voice 0 pitch up 7 semitones
 v0 ; 0 7.0 as
 ```
 

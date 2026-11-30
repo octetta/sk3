@@ -47,13 +47,13 @@ Start the engine with default audio settings (44.1 kHz, 16 voices):
 This launches the interactive Skode REPL. You can type commands directly:
 
 ```forth
-\ Play a 440 Hz sine wave on voice 0 at 0.5 amplitude
+# Play a 440 Hz sine wave on voice 0 at 0.5 amplitude
 v0 w0 f440 a0.5
 
-\ Change to saw wave, sweep filter cutoff down, add resonance
+# Change to saw wave, sweep filter cutoff down, add resonance
 v0 w2 k800 q4.0
 
-\ Silence voice 0
+# Silence voice 0
 v0 a0
 ```
 

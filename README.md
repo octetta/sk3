@@ -63,8 +63,8 @@ make native
 
 In the interactive REPL:
 ```forth
-v0 w2 n60 a0.8 k1200 q2.0   \ Voice 0: Saw wave, Middle C, resonant lowpass
-v0 a0                       \ Silence voice 0
+v0 w2 n60 a0.8 k1200 q2.0   # Voice 0: Saw wave, Middle C, resonant lowpass
+v0 a0                       # Silence voice 0
 ```
 
 ---
