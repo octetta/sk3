@@ -47,14 +47,14 @@ Start the engine with default audio settings (44.1 kHz, 16 voices):
 This launches the interactive Skode REPL. You can type commands directly:
 
 ```forth
-# Play a 440 Hz sine wave on voice 0 at 0.5 amplitude
-v0 w0 f440 a0.5
+# Play a 440 Hz sine wave on voice 0 at 0 dB, trigger now
+v0 w0 f440 a0 l1
 
 # Change to saw wave, sweep filter cutoff down, add resonance
 v0 w2 k800 q4.0
 
 # Silence voice 0
-v0 a0
+v0 a-100 l0
 ```
 
 ---
@@ -65,12 +65,12 @@ By default, `sk3` starts a polymorphic server on port `60440`. You can stream co
 
 ### Raw TCP (Netcat / Socat)
 ```bash
-echo "v0 w1 n60 a0.7 k1200 q2.0" | nc localhost 60440
+echo "v0 w1 n60 a0 k1200 q2.0 l1" | nc localhost 60440
 ```
 
 ### HTTP REST
 ```bash
-curl -X POST http://localhost:60440/command -d "v0 w2 n64 a0.5"
+curl -X POST http://localhost:60440/command -d "v0 w2 n64 a0 l1"
 ```
 
 ---

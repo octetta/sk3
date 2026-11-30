@@ -39,14 +39,14 @@ Operating on a single port, the server automatically inspects the first received
 Connect with netcat or telnet for an immediate zero-latency Forth REPL:
 ```bash
 nc localhost 60440
-v0 w2 n60 a0.8
+v0 w2 n60 a0 l1
 v0 ?
 ```
 
 ### HTTP/1.1 REST API
 - **Command Execution**:
   ```bash
-  curl -X POST http://localhost:60440/command -d "v0 w1 n64 a0.5"
+  curl -X POST http://localhost:60440/command -d "v0 w1 n64 a0 l1"
   ```
 - **Engine Diagnostics**:
   ```bash

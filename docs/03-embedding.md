@@ -21,7 +21,7 @@ if (err != 0) {
 }
 
 // Send Skode commands to the engine:
-skred_command("v0 w2 n60 a0.8 k1200 q2.0");
+skred_command("v0 w2 n60 a0 k1200 q2.0 l1");
 
 // Gracefully stop audio and release all resources:
 skred_stop();
@@ -40,7 +40,7 @@ For non-realtime rendering, game engines, or custom audio backends, you can rend
 skred_init(16);
 
 // Send commands
-skred_command("v0 w0 n69 a0.5");
+skred_command("v0 w0 n69 a0 l1");
 
 // Render 512 interleaved stereo float frames into buffer
 float output_buffer[512 * 2];

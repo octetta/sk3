@@ -30,7 +30,7 @@
 
 | Area | Status | Notes |
 | :--- | :---: | :--- |
-| **Core DSP Oscillators** | **Solid** | PolyBLEP saw/pulse/triangle, wavetable playback, and sine synthesis. |
+| **Core DSP Oscillators** | **Solid** | PolyBLEP saw/pulse/triangle, wavetable playback (`w0`–`w4`), and sine synthesis. |
 | **Noise Generators** | **Solid** | Intra-voice noise (`nm`/`ns`) and vintage Game Boy/NES/SID LFSR models (`NT`). |
 | **State-Variable Filters** | **Solid** | Multi-mode resonant filter (`k`, `q`, `m`) with hyperbolic saturation drive (`jd`). |
 | **Universal Automation** | **Solid** | Lock-free, sample-accurate continuous timeline parameter ramps (`auto!`, `aa`, `as`). |
@@ -63,8 +63,8 @@ make native
 
 In the interactive REPL:
 ```forth
-v0 w2 n60 a0.8 k1200 q2.0   # Voice 0: Saw wave, Middle C, resonant lowpass
-v0 a0                       # Silence voice 0
+v0 w2 n60 a0 k1200 q2.0 l1   # Voice 0: Saw wave, Middle C, 0 dB (unity), resonant lowpass, trigger on
+v0 a-100 l0                  # Silence / release voice 0
 ```
 
 ---

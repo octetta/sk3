@@ -1,26 +1,33 @@
 # Skode Language Guide
 
-**Skode** is a terse, Forth-inspired concatenative domain-specific language designed for realtime sound design, livecoding, and machine-generated sequencing.
+**Skode** is a terse, Forth-inspired domain-specific language designed for realtime sound design, livecoding, and machine-generated sequencing.
 
 ---
 
-## 1. Mental Model: Stack & Voice Scoping
+## 1. Mental Model: English-Aligned Postfix Arguments & Voice Scoping
 
-Skode executes tokens sequentially from left to right:
-1. **Numbers** push onto an internal operand stack.
-2. **Commands** consume arguments from the stack and apply them to the currently scoped voice(s).
-3. **Voice Scoping Prefix**: `v<index>` sets the active target voice until another voice prefix is encountered:
-   - `v0`: Target voice 0.
-   - `v*`: Target all voices simultaneously (broadcast).
-   - `v1..3`: Target voices 1, 2, and 3.
+The mental model of Skode directly mirrors how an English speaker thinks about sound design:
+> **"Voice 0, Frequency 440 (Hz), Amplitude 0 (dB), Trigger Now"** $\rightarrow$ `v0 f440 a0 l1`
+
+Commands take **postfix arguments** placed directly after the command letter:
+- `v0`: Target voice 0
+- `f440`: Set frequency to 440 Hz
+- `a0`: Set amplitude to 0 dB (full scale / unity gain; e.g. `a-6` for -6 dB, `a-100` for silence)
+- `l1`: Trigger now / note gate (1 = trigger/on, 0 = release/off)
+- `w2`: Select waveform 2 (Sawtooth)
+- `n60`: Set pitch to MIDI note 60 (Middle C)
+- `k1200`: Set filter cutoff to 1200 Hz
+- `q2.0`: Set resonance to 2.0
 
 ```forth
-# Set voice 0 to MIDI note 60 (Middle C) with 0.8 amplitude
-v0 60 n 0.8 a
+# Voice 0: Middle C, saw wave, 0 dB gain, filter cutoff 1200 Hz, resonance 2.0, trigger on:
+v0 w2 n60 a0 k1200 q2.0 l1
 
-# Shorthand parameter syntax:
-v0 n60 a0.8
+# Silence / release voice 0:
+v0 a-100 l0
 ```
+
+Whitespace between command letters and their arguments is optional (e.g. `v0 w2 f440 a0 l1` or `v0w2f440a0l1`).
 
 > [!NOTE]
 > When piping multiple compound operations or attaching automation lanes, use `;` to explicitly clear the operand stack between expressions.
@@ -29,26 +36,27 @@ v0 n60 a0.8
 
 ## 2. Core Voice Parameters
 
-| Command | Parameter | Arguments / Units | Example |
+| Command | Parameter | Arguments / Units | Idiomatic Example |
 | :--- | :--- | :--- | :--- |
-| `f` | Frequency | Frequency in Hertz ($>0.0$) | `440.0 f` or `f440` |
-| `n` | Note | MIDI note number ($0$–$127$) | `60 n` or `n60` |
-| `a` | Amplitude | Gain ($0.0$ = silent, $1.0$ = unity) | `0.5 a` or `a0.5` |
-| `w` | Waveform | Waveform selector index ($0$–$8$) | `2 w` (Sawtooth) |
-| `k` | Filter Cutoff | Cutoff frequency in Hertz | `1200 k` or `k1200` |
-| `q` | Resonance | Resonance ($Q \ge 0.5$) | `4.0 q` or `q4.0` |
-| `m` | Filter Mode | Mode index ($0$=Off, $1$=LP, $2$=HP, $3$=BP, $4$=Notch, $6$=LP+BP) | `1 m` (Lowpass) |
-| `jd` | Filter Drive | Hyperbolic tangent saturation drive | `2.5 jd` |
-| `p` | Pan | Stereo pan ($-1.0$ = Left, $0.0$ = Center, $+1.0$ = Right) | `-0.5 p` |
-| `nm` | Noise Mix | Intra-voice noise blend ratio ($0.0$ to $1.0$) | `0.3 nm` |
-| `ns` | Noise Source | Noise mode ($0$=GB 15-bit LFSR, $1$=GB 7-bit, $2$=White, $3$=Pink) | `1 ns` |
-| `nt` | Noise Type | Vintage chip preset ($0$=MOS6581, $1$=NES, $2$=POKEY) | `0 nt` |
+| `f` | Frequency | Frequency in Hertz ($>0.0$) | `f440` (or `f440.0`) |
+| `n` | Note | MIDI note number ($0$–$127$) | `n60` |
+| `a` | Amplitude | Gain in dB ($0\text{ dB}$ = full scale / unity, $-6\text{ dB}$, $-100\text{ dB}$ = silence) | `a0` (or `a-6`) |
+| `l` | Gate / Level | Note gate ($1$ = trigger/on, $0$ = release/off) | `l1` |
+| `w` | Waveform | Waveform selector index ($0$–$8$) | `w2` (Sawtooth) |
+| `k` | Filter Cutoff | Cutoff frequency in Hertz | `k1200` |
+| `q` | Resonance | Resonance ($Q \ge 0.5$) | `q2.0` |
+| `m` | Filter Mode | Mode index ($0$=Off, $1$=LP, $2$=HP, $3$=BP, $4$=Notch, $6$=LP+BP) | `m1` (Lowpass) |
+| `jd` | Filter Drive | Hyperbolic tangent saturation drive | `jd2.5` |
+| `p` | Pan | Stereo pan ($-1.0$ = Left, $0.0$ = Center, $+1.0$ = Right) | `p-0.5` |
+| `nm` | Noise Mix | Intra-voice noise blend ratio ($0.0$ to $1.0$) | `nm0.3` |
+| `ns` | Noise Source | Noise mode ($0$=GB 15-bit LFSR, $1$=GB 7-bit, $2$=White, $3$=Pink) | `ns1` |
+| `nt` | Noise Type | Vintage chip preset ($0$=MOS6581, $1$=NES, $2$=POKEY) | `nt0` |
 
 ---
 
 ## 3. Waveform Selectors (`w`)
 
-| Index | Waveform Name | Synthesis Algorithm |
+| Syntax | Waveform Name | Synthesis Algorithm |
 | :---: | :--- | :--- |
 | `w0` | Sine | Polynomial lookup with Taylor approximation |
 | `w1` | Pulse / Square | PolyBLEP anti-aliased analytic oscillator (PWM modulated) |
