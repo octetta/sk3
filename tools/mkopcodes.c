@@ -1671,7 +1671,7 @@ int main(int argc, char **argv) {
     const char *def_dir = (argc > 1) ? argv[1] : "schema/opcodes";
     const char *out_h   = (argc > 2) ? argv[2] : "src/gen/skode_dict_gen.h";
     const char *out_c   = (argc > 3) ? argv[3] : "src/gen/skred_opcodes_gen.c";
-    const char *out_md  = (argc > 4) ? argv[4] : "doc/REFERENCE.md";
+    const char *out_md  = (argc > 4) ? argv[4] : "reference/REFERENCE.md";
     const char *out_inc = (argc > 5) ? argv[5] : "src/gen/skode-doc.inc";
     int i, total_rt = 0;
 

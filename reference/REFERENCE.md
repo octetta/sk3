@@ -2116,7 +2116,7 @@ Usage: slot rate one_shot d>w
 **Description & Details**:
 
 ```text
-Renders physical modeling instrument DSL string into active data array with metadata. See doc/SAMPLE_SYNTH_DSL.md for full catalog, parameters, and examples.
+Renders physical modeling instrument DSL string into active data array with metadata. See reference/dsp-toolkit.md for full catalog, parameters, and examples.
 Usage: [instrument:preset ...] phz!
 ```
 
@@ -2210,7 +2210,7 @@ Usage: [instrument:preset ...] slot one_shot /phz
 **Description & Details**:
 
 ```text
-Generates sample from physical modeling instrument DSL string into active data array with metadata. See doc/SAMPLE_SYNTH_DSL.md for full catalog, parameters, and examples.
+Generates sample from physical modeling instrument DSL string into active data array with metadata. See reference/dsp-toolkit.md for full catalog, parameters, and examples.
 Usage: [instrument:preset ...] gen!
 ```
 
@@ -2351,7 +2351,7 @@ Usage: [instrument:preset ...] slot one_shot /render
 **Description & Details**:
 
 ```text
-Renders bracketed phonetic DSL string into active data array. See doc/PHONEMES.md for full catalog and syntax.
+Renders bracketed phonetic DSL string into active data array. See reference/phonemes.md for full catalog and syntax.
 Usage: [phonemes] tts!
 ```
 
@@ -2471,7 +2471,7 @@ Usage: VW voice width height
 **Description & Details**:
 
 ```text
-Renders bracketed phonetic DSL string into active data array. See doc/PHONEMES.md for full catalog and syntax.
+Renders bracketed phonetic DSL string into active data array. See reference/phonemes.md for full catalog and syntax.
 Usage: [phonemes] vox!
 ```
 
@@ -12653,7 +12653,7 @@ Usage: [v0 w301 f440] 1234 /share
 **Description & Details**:
 
 ```text
-Displays all dictionary words and categories. See doc/VOCABULARIES.md for architecture.
+Displays all dictionary words and categories. See docs/05-opcodes-and-schemas.md for architecture.
 Usage: ?M [mode]
 ```
 

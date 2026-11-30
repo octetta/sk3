@@ -7,7 +7,7 @@
 @match    ()
 @summary  generate sample from physical modeling instrument DSL to data array
 @doc
-Generates sample from physical modeling instrument DSL string into active data array with metadata. See doc/SAMPLE_SYNTH_DSL.md for full catalog, parameters, and examples.
+Generates sample from physical modeling instrument DSL string into active data array with metadata. See reference/dsp-toolkit.md for full catalog, parameters, and examples.
 Usage: [instrument:preset ...] gen!
 @code
     return skode_exec_sample_render(ctx, s, args, argc);
@@ -97,7 +97,7 @@ Usage: [instrument:preset ...] slot one_shot /gen
 @match    ()
 @summary  render physical modeling instrument DSL to data array
 @doc
-Renders physical modeling instrument DSL string into active data array with metadata. See doc/SAMPLE_SYNTH_DSL.md for full catalog, parameters, and examples.
+Renders physical modeling instrument DSL string into active data array with metadata. See reference/dsp-toolkit.md for full catalog, parameters, and examples.
 Usage: [instrument:preset ...] phz!
 @code
     return skode_exec_sample_render(ctx, s, args, argc);

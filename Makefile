@@ -9,7 +9,7 @@ NODE ?= $(if $(EMSDK_NODE),$(EMSDK_NODE),$(shell which node 2>/dev/null || echo 
 VERSION ?= $(shell cat VERSION 2>/dev/null || echo 1.0.0)
 
 DEF_FILES := $(shell find schema/opcodes -type f -name '*.def' 2>/dev/null)
-GEN_OUTPUTS := src/gen/skode_dict_gen.h src/gen/skred_opcodes_gen.c doc/REFERENCE.md src/gen/skode-doc.inc src/gen/skred-version.h
+GEN_OUTPUTS := src/gen/skode_dict_gen.h src/gen/skred_opcodes_gen.c reference/REFERENCE.md src/gen/skode-doc.inc src/gen/skred-version.h
 
 SYNTH_DEF_FILES := $(shell find schema/synth -type f -name '*.def' 2>/dev/null)
 SYNTH_GEN_OUTPUTS := src/gen/synth_state_gen.h src/gen/synth_alloc_gen.c src/gen/synth_voice_ops_gen.c src/gen/test_schema_bounds_gen.c src/gen/test_synth_equivalence_gen.c
@@ -68,8 +68,8 @@ tools/mkopcodes: tools/mkopcodes.c
 	$(HOSTCC) -O2 -Wall -Wextra tools/mkopcodes.c -o tools/mkopcodes
 
 $(GEN_OUTPUTS): tools/mkopcodes $(DEF_FILES) VERSION
-	mkdir -p src/gen doc
-	./tools/mkopcodes schema/opcodes src/gen/skode_dict_gen.h src/gen/skred_opcodes_gen.c doc/REFERENCE.md src/gen/skode-doc.inc
+	mkdir -p src/gen reference
+	./tools/mkopcodes schema/opcodes src/gen/skode_dict_gen.h src/gen/skred_opcodes_gen.c reference/REFERENCE.md src/gen/skode-doc.inc
 	@v=$$(cat VERSION 2>/dev/null || echo 1.0.0); \
 	maj=$$(echo $$v | cut -d. -f1); \
 	min=$$(echo $$v | cut -d. -f2); \
