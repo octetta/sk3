@@ -88,11 +88,11 @@ v0 ??
 Skode features built-in syntax for sample-accurate parameter ramps:
 
 ```forth
-# Define automation profile 100: linear ramp on 'bend' over 120ms
-100 auto! bend ramp 120
+# Define automation profile 100: linear ramp on 'bend' to +2.0 semitones over 120ms (0.12s)
+[ ramp bend 2.0 in 0.12 ] 100 auto!
 
-# Attach profile 100 to voice 0 lane 0 and start with target +2.0 semitones
-; 0 100 aa; 0 2.0 as
+# Attach profile 100 to voice 0 lane 0 and start execution
+; 0 100 aa; 0 as
 ```
 
 For complete automation syntax and collision rules, see [docs/07-automation.md](file:///home/stewartj/book/sk3/docs/07-automation.md).

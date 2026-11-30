@@ -45,20 +45,18 @@ All automation commands operate in the context of the currently scoped voice (`v
 
 ### `auto!` — Define an Automation Profile
 ```forth
-<id> auto! <dest> <curve> <duration_ms>
+[ <dsl_statement>, ... ] <def_id> auto!
 ```
-- `<id>`: Integer profile identifier (e.g. `100`).
-- `<dest>`: Target destination symbol (`bend`, `amp`, `cutoff`, `nm`).
-- `<curve>`: Transition curve (`ramp`, `exp`, `log`, `smooth`).
-- `<duration_ms>`: Duration of the sweep in milliseconds.
+- `[ ... ]`: Bracketed DSL string containing sequential automation timeline instructions separated by spaces, commas, or semicolons.
+- `<def_id>`: Unique integer identifier (e.g. `100`, `101`).
 
 *Example*:
 ```forth
-# Define profile 100 as a linear pitch bend over 150 ms
-100 auto! bend ramp 150
+# Define profile 100 as a linear pitch bend to +2.0 semitones over 150 ms (0.15s)
+[ ramp bend 2.0 in 0.15 ] 100 auto!
 
-# Define profile 101 as a volume slide over 200 ms
-101 auto! amp ramp 200
+# Define profile 101 as an exponential volume slide to -12 dB over 200 ms (0.2s)
+[ ramp amp -12 in 0.2 exp ] 101 auto!
 ```
 
 ---
