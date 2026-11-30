@@ -25,17 +25,32 @@ Voice N State
 
 ---
 
-## 2. Destination Targets
+## 2. Destination Targets: Absolute vs. Relative
 
-| Target Name | Destination Mask | Modulated Parameter | Range / Units |
-| :--- | :--- | :--- | :--- |
-| `bend` | `DEST_MASK_PITCH` | Pitch offset | Semitones (e.g. `+2.0`, `-12.0`) |
-| `amp` / `a` | `DEST_MASK_AMP` | Voice amplitude | Linear gain ($0.0$ to $1.0$) |
-| `cutoff` / `k` | `DEST_MASK_CUTOFF` | Filter cutoff | Frequency in Hertz ($20.0$ to $20000.0$) |
-| `q` | `DEST_MASK_RESONANCE` | Filter resonance | $Q \ge 0.5$ |
-| `pwm` | `DEST_MASK_PWM` | Pulse width duty | Ratio ($0.01$ to $0.99$) |
-| `pan` / `p` | `DEST_MASK_PAN` | Stereo balance | Panning ($-1.0$ to $+1.0$) |
-| `noise_mix` / `nm` | `DEST_MASK_NOISE_MIX` | Intra-voice noise blend | Ratio ($0.0$ to $1.0$) |
+The automation engine separates **absolute destination targets** (which overwrite base voice parameters) from **relative modulation destinations** (which apply additive/scaling offsets on top of whatever note or volume is currently playing):
+
+### Destination Reference Table
+
+| Target Symbol | Mode | Destination Mask | Target State Field | Behavior & Scale |
+| :--- | :---: | :--- | :--- | :--- |
+| `pitch` / `freq` | **Absolute** | `SYNTH_DEST_MASK_PITCH` | `sv.freq[v]` | Overwrites oscillator frequency directly in Hz ($>0.0$). |
+| `bend` / `pb` | **Relative** | `SYNTH_DEST_MASK_PITCH_BEND` | `sv.freq_bend[v]` | Bipolar relative pitch bend ($-1.0$ to $+1.0$). Tracks played notes without clobbering base pitch. |
+| `amp` / `volume` | **Absolute** | `SYNTH_DEST_MASK_AMP` | `sv.user_amp[v]` | Overwrites base voice level in dB ($0\text{ dB}$ full scale, $-90\text{ dB}$ silence). |
+| `amp_bend` / `ab` | **Relative** | `SYNTH_DEST_MASK_AMP_BEND` | `sv.amp_bend[v]` | Relative volume offset in dB added to base amplitude. |
+| `cutoff` / `filter` | **Absolute** | `SYNTH_DEST_MASK_FILTER_FREQ` | `sv.filter_freq[v]` | Sets filter cutoff frequency in Hz ($10.0$ to $22050.0$). |
+| `res` / `q` | **Absolute** | `SYNTH_DEST_MASK_FILTER_RES` | `sv.filter_res[v]` | Sets filter resonance ($0.0$ to $0.999$, $Q \ge 0.5$). |
+| `pan` | **Relative** | `SYNTH_DEST_MASK_PAN` | `sv.pan[v]` | Bipolar stereo balance ($-1.0$ Left, $0.0$ Center, $+1.0$ Right). |
+| `pwm` | **Absolute** | `SYNTH_DEST_MASK_PWM` | `sv.pulse_width[v]` | Pulse width duty cycle ($0.01$ to $0.99$). |
+| `noise_mix` / `nm` | **Absolute** | `SYNTH_DEST_MASK_NOISE_MIX` | `sv.noise_mix[v]` | Intra-voice noise blend ratio ($0.0$ to $1.0$). |
+| `delay_send` | **Absolute** | `SYNTH_DEST_MASK_DELAY_SEND` | `sv.delay_send[v]` | Send level to delay bus ($0.0$ to $1.0$). |
+
+> [!TIP]
+> **Why Relative Modulation Matters**:
+> Directly automating `pitch` forces the voice to a fixed Hz frequency, which clobbers notes triggered via keyboard or external sequencers. Automating `bend` applies a smooth pitch envelope or vibrato relative to *any* note played on that voice:
+> ```forth
+> # Relative pitch dive envelope that preserves base note pitch:
+> [ ramp bend 0.5 in 0.05, ramp bend 0 in 0.05, sustain, ramp bend -0.5 in 0.2 ] 100 auto!
+> ```
 
 ---
 
