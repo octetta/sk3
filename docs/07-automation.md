@@ -96,3 +96,88 @@ v0 ; 0 7.0 as
 - **`ad` (Detach)**: `; <lane_idx> ad` detaches the profile and frees the lane.
 - **`av` (Query Value)**: `; <lane_idx> av` prints current interpolated value.
 - **`al?` (Query Lane Status)**: `; <lane_idx> al?` prints detailed lane status (active definition, destination mask, progress, running state).
+
+---
+
+## 4. Formal Timeline DSL Grammar
+
+The bracketed text passed to `auto!` is parsed by the C timeline compiler in [`src/automation-def.c`](file:///home/stewartj/book/sk3/src/automation-def.c). Statements are separated by spaces, commas, or semicolons.
+
+### EBNF Grammar
+
+```ebnf
+AutoDefinition   ::= "["? StatementList "]"?
+StatementList    ::= Statement ( ( " " | "\t" | "\r" | "\n" | "," | ";" )+ Statement )*
+
+Statement        ::= ParamStmt
+                   | SetStmt
+                   | RampStmt
+                   | WaitStmt
+                   | TrigStmt
+                   | ReleaseStmt
+                   | SustainStmt
+                   | AdsrStmt
+                   | LfoStmt
+                   | LoopStmt
+                   | EndStmt
+
+(* Declarations & Direct State *)
+ParamStmt        ::= "param" ParamName DefaultValue ( MinValue MaxValue )?
+SetStmt          ::= "set" Destination Operand
+
+(* Transitions & Interpolation *)
+RampStmt         ::= "ramp" Destination TargetValue ( "in" )? DurationSec ( CurveType )?
+WaitStmt         ::= "wait" DurationSec
+
+(* Voice Envelope & Gate Integration *)
+TrigStmt         ::= ( "trig" | "trigger" ) ( Velocity )?
+ReleaseStmt      ::= "release" | "rel"
+SustainStmt      ::= "sustain" | "sus"
+
+(* High-Level Envelope & Modulation Generators *)
+AdsrStmt         ::= "adsr" Destination ( StandardADSR | ExtendedADSR ) ( CurveType )?
+StandardADSR     ::= AttackSec DecaySec SustainVal ReleaseSec
+ExtendedADSR     ::= StartVal PeakVal AttackSec SustainVal DecaySec EndVal ReleaseSec
+
+LfoStmt          ::= "lfo" Destination RateHz ( CenterVal )? DepthVal ( LfoShape )?
+
+(* Timeline Control *)
+LoopStmt         ::= "loop" ( StepIndex )? ( LoopCount )?
+EndStmt          ::= "end"
+
+(* Destinations, Curves, and Operands *)
+Destination      ::= "pitch" | "freq" | "f"
+                   | "bend" | "pitch_bend" | "pb"
+                   | "filter" | "cutoff" | "k" | "filter_freq"
+                   | "res" | "resonance" | "q" | "filter_res"
+                   | "amp" | "volume" | "a" | "level"
+                   | "amp_bend" | "ab"
+                   | "pan"
+                   | "pwm" | "pulse_width"
+                   | "cz" | "distortion"
+                   | "noise" | "noise_mix" | "nm"
+                   | "delay" | "delay_send" | "dsend" | "echo"
+
+CurveType        ::= "linear" | "quad" | "quadratic" | "exp" | "exponential"
+LfoShape         ::= "tri" | "triangle" | "sine" | "sin" | "saw" | "sawtooth" | "square" | "sqr"
+
+Operand          ::= FloatLiteral
+                   | "p" [0-7]        (* Positional lane parameter *)
+                   | Identifier       (* Named parameter declared via param *)
+```
+
+### Complete Instruction Catalog
+
+| Instruction | Syntax | Description |
+| :--- | :--- | :--- |
+| `param` | `param <name> <default> [min max]` | Declares an adjustable live parameter variable (e.g. `param cutoff 1200 50 15000`). |
+| `set` | `set <dest> <val>` | Sets destination immediately at the current sample. |
+| `ramp` | `ramp <dest> <target> [in] <sec> [curve]` | Interpolates destination to target over duration in seconds (`linear`, `quad`, `exp`). |
+| `wait` | `wait <duration_sec>` | Pauses timeline execution on this lane before advancing. |
+| `trig` | `trig [velocity]` | Triggers host voice envelope (default velocity = 1.0). |
+| `release` | `release` or `rel` | Fires note release on the voice envelope. |
+| `sustain` | `sustain` or `sus` | Sets envelope hold point until voice release. |
+| `adsr` | `adsr <dest> <att> <dec> <sus> <rel> [curve]` | Generates full envelope generator on target destination. |
+| `lfo` | `lfo <dest> <rate_hz> [center] <depth> [shape]` | Generates continuous LFO modulation loop (`tri`, `sine`, `saw`, `square`). |
+| `loop` | `loop <step_idx> <count>` | Loops back to step index (`count = 0` is infinite). |
+| `end` | `end` | Halts execution and detaches lane. |
