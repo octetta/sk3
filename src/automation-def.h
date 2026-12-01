@@ -13,7 +13,7 @@ extern "C" {
 #define AUTO_DEF_MAGIC          0x41555431  /* "AUT1" */
 #define AUTO_MAX_INSTRUCTIONS   32
 #define AUTO_MAX_PARAMS         8
-#define AUTO_MAX_DEFINITIONS    64
+#define AUTO_MAX_DEFINITIONS    256
 
 /* Automation Instruction Opcodes */
 typedef enum {

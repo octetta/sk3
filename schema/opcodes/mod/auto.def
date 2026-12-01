@@ -68,9 +68,19 @@ Usage: <lane> <def_id> aa
     uint16_t def_id = (uint16_t)args[1];
     const auto_def_t *def = auto_registry_find(def_id);
     if (!def) return -1;
+    const auto_lane_t *prev = auto_lane_get(voice, lane);
+    auto_instance_t *prev_inst = (prev && prev->state != AUTO_LANE_STATE_FREE) ? prev->instance : NULL;
     auto_instance_t *inst = auto_instance_create(def);
     if (!inst) return -1;
-    return auto_lane_attach(voice, lane, inst);
+    int rc = auto_lane_attach(voice, lane, inst);
+    if (rc != AUTO_OK) {
+        auto_instance_destroy(inst);
+        return rc;
+    }
+    if (prev_inst && prev_inst != inst) {
+        auto_instance_destroy(prev_inst);
+    }
+    return AUTO_OK;
 @end
 
 @name     auto_start
@@ -86,6 +96,45 @@ Starts execution of an attached automation lane on the active voice immediately.
 Usage: <lane> as
 @code
     int lane = (int)args[0];
+    return auto_lane_start(voice, lane, SAMPLE_COUNT_GET());
+@end
+
+@name     auto_start
+@alias    as
+@group    mod
+@c_name   skode_clause_auto_start_2
+@type     realtime
+@arity    2
+@match    (finite, finite)
+@summary  set param 0 and start automation lane on active voice
+@doc
+Sets parameter 0 on the attached lane instance and starts execution on the active voice.
+Usage: <lane> <p0> as
+@code
+    int lane = (int)args[0];
+    const auto_lane_t *l = auto_lane_get(voice, lane);
+    if (!l || !l->instance) return -1;
+    auto_instance_set_param(l->instance, 0, (float)args[1]);
+    return auto_lane_start(voice, lane, SAMPLE_COUNT_GET());
+@end
+
+@name     auto_start
+@alias    as
+@group    mod
+@c_name   skode_clause_auto_start_3
+@type     realtime
+@arity    3
+@match    (finite, finite, finite)
+@summary  set params 0..1 and start automation lane on active voice
+@doc
+Sets parameters 0 and 1 on the attached lane instance and starts execution on the active voice.
+Usage: <lane> <p0> <p1> as
+@code
+    int lane = (int)args[0];
+    const auto_lane_t *l = auto_lane_get(voice, lane);
+    if (!l || !l->instance) return -1;
+    auto_instance_set_param(l->instance, 0, (float)args[1]);
+    auto_instance_set_param(l->instance, 1, (float)args[2]);
     return auto_lane_start(voice, lane, SAMPLE_COUNT_GET());
 @end
 
@@ -118,7 +167,13 @@ Detaches and frees an automation lane on the active voice, releasing its destina
 Usage: <lane> ad
 @code
     int lane = (int)args[0];
-    return auto_lane_detach(voice, lane);
+    const auto_lane_t *prev = auto_lane_get(voice, lane);
+    auto_instance_t *prev_inst = (prev && prev->state != AUTO_LANE_STATE_FREE) ? prev->instance : NULL;
+    int rc = auto_lane_detach(voice, lane);
+    if (rc == AUTO_OK && prev_inst) {
+        auto_instance_destroy(prev_inst);
+    }
+    return rc;
 @end
 
 @name     auto_param

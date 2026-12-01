@@ -7,6 +7,8 @@
 
 #include "ands.h"
 #include "api.h"
+#include "automation-def.h"
+#include "automation-runtime.h"
 #include "control-events.h"
 #include "midi.h"
 #include "skode.h"
@@ -4645,6 +4647,109 @@ static void test_pattern_length_rate_hz_and_scenes(void) {
   seq_state_all(0);
 }
 
+static void test_scene_chain_timing_and_high_ids(void) {
+  extern void do_pattern(uint64_t now,
+      void (*program_fn)(int pattern, int step, const event_program_t *program));
+  const char *test = "scene_chain timing and high pattern/scene IDs";
+  skode_t ctx = new_ctx();
+  seq_init();
+
+  /* Define patterns > 255 with lengths 32 and 64, and scenes > 127 */
+  consume(test, &ctx, "M 120 16");
+  consume(test, &ctx, "y300 %1 yl 32 [#] x 31");
+  consume(test, &ctx, "y301 %1 yl 64 [#] x 63");
+  consume(test, &ctx, "y302 %1 yl 16 [#] x 15");
+
+  consume(test, &ctx, "(300 -1 -1 -1 -1 -1 -1 -1) scene_define 200");
+  consume(test, &ctx, "(301 -1 -1 -1 -1 -1 -1 -1) scene_define 201");
+  consume(test, &ctx, "(302 -1 -1 -1 -1 -1 -1 -1) scene_define 202");
+
+  expect_int(test, seq_scene_pattern_get(200, 0), 300, "scene 200 lane 0 holds pattern 300");
+  expect_int(test, seq_scene_pattern_get(201, 0), 301, "scene 201 lane 0 holds pattern 301");
+
+  consume(test, &ctx, "200 1 201 scene_chain");
+  consume(test, &ctx, "201 1 202 scene_chain");
+
+  consume(test, &ctx, "Z0; Z!; 200 scene_now;");
+  expect_int(test, seq_scene_active_get(), 200, "scene 200 active initially");
+
+  uint64_t sps = (uint64_t)(tempo_step_seconds_get() * (double)MAIN_SAMPLE_RATE + 0.5);
+  for (int step = 0; step <= 16; step++) {
+    do_pattern((uint64_t)step * sps, NULL);
+  }
+  expect_int(test, seq_scene_active_get(), 200, "scene 200 still active at step 16 (yl 32)");
+
+  for (int step = 17; step <= 31; step++) {
+    do_pattern((uint64_t)step * sps, NULL);
+  }
+  expect_int(test, seq_scene_active_get(), 200, "scene 200 still active at step 31");
+
+  do_pattern(32ULL * sps, NULL);
+  expect_int(test, seq_scene_active_get(), 201, "scene 201 active at step 32");
+
+  for (int step = 33; step <= 95; step++) {
+    do_pattern((uint64_t)step * sps, NULL);
+  }
+  expect_int(test, seq_scene_active_get(), 201, "scene 201 still active at step 95 (yl 64)");
+
+  do_pattern(96ULL * sps, NULL);
+  expect_int(test, seq_scene_active_get(), 202, "scene 202 active at step 96");
+
+  /* Verify scene_pause / scene_resume advances seq_pointer */
+  consume(test, &ctx, "scene_pause");
+  expect_int(test, seq_state[302], SEQ_PAUSED, "pattern 302 paused");
+  int paused_ptr = seq_pointer[302];
+  do_pattern(97ULL * sps, NULL);
+  expect_int(test, seq_pointer[302], paused_ptr, "pattern 302 pointer frozen while paused");
+
+  consume(test, &ctx, "scene_resume");
+  expect_int(test, seq_state[302], SEQ_RUNNING, "pattern 302 running after scene_resume");
+  do_pattern(98ULL * sps, NULL);
+  expect_int(test, seq_pointer[302] != paused_ptr ? 1 : 0, 1, "pattern 302 advances after scene_resume");
+
+  seq_state_all(0);
+  pattern_reset(-1);
+}
+
+static void test_parameterized_auto_and_leak_free_reattach(void) {
+  const char *test = "parameterized auto_start and leak-free reattach";
+  skode_t ctx = new_ctx();
+  auto_registry_clear();
+  auto_runtime_init(8);
+
+  /* Parameterized cutoff, c1 (PWM), and pitch definitions */
+  consume(test, &ctx, "[ param target 1000.0; param dur 0.050; ramp cutoff target in dur exp ] 100 auto!");
+  consume(test, &ctx, "[ param target 0.5; param dur 0.050; ramp c1 target in dur linear ] 101 auto!");
+  consume(test, &ctx, "[ param target 440.0; param dur 0.050; ramp pitch target in dur linear ] 102 auto!");
+
+  expect_int(test, auto_registry_find(100) != NULL ? 1 : 0, 1, "def 100 registered");
+  expect_int(test, auto_registry_find(101) != NULL ? 1 : 0, 1, "def 101 (c1) registered");
+  expect_int(test, auto_registry_find(102) != NULL ? 1 : 0, 1, "def 102 (pitch) registered");
+
+  /* Repeated re-attach > AUTO_MAX_INSTANCES (1024) must not leak/exhaust pool */
+  for (int i = 0; i < 1200; i++) {
+    consume(test, &ctx, "v0; 0 100 aa;");
+  }
+  const auto_lane_t *l0 = auto_lane_get(0, 0);
+  expect_int(test, (l0 && l0->instance && l0->def && l0->def->def_id == 100) ? 1 : 0, 1,
+             "lane 0 still attached after 1200 re-attaches");
+
+  /* 3-arg parameterized auto_start: <lane> <p0> <p1> as */
+  consume(test, &ctx, "v0; 0 4200.0 0.025 as;");
+  l0 = auto_lane_get(0, 0);
+  expect_int(test, (l0 && l0->state == AUTO_LANE_STATE_RUNNING) ? 1 : 0, 1, "lane 0 running after 3-arg as");
+  expect_float(test, auto_instance_get_param(l0->instance, 0), 4200.0f, 1e-3f, "param 0 set to 4200");
+  expect_float(test, auto_instance_get_param(l0->instance, 1), 0.025f, 1e-4f, "param 1 set to 0.025");
+
+  /* Step compilation of 3-arg as inside a pattern */
+  consume(test, &ctx, "y0 %1 yl 2 [v0 0 6500.0 0.040 as] x0 [#] x1");
+  expect_int(test, seq_pattern_length_get(0), 2, "pattern with 3-arg as compiled");
+
+  auto_lane_detach(0, 0);
+  auto_registry_clear();
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -4733,6 +4838,8 @@ int main(int argc, char **argv) {
   test_drum_kit_gen_models();
   test_error_system();
   test_pattern_length_rate_hz_and_scenes();
+  test_scene_chain_timing_and_high_ids();
+  test_parameterized_auto_and_leak_free_reattach();
   test_binary_rejection_and_text_validation();
 
   synth_free();

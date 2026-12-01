@@ -488,7 +488,7 @@ static int parse_dest(const char *tok, synth_op_id_t *out_dest) {
     if (strcasecmp(tok, "pwm") == 0 || strcasecmp(tok, "pulse_width") == 0) {
         *out_dest = SYNTH_OP_PWM; return 0;
     }
-    if (strcasecmp(tok, "cz") == 0 || strcasecmp(tok, "distortion") == 0) {
+    if (strcasecmp(tok, "cz") == 0 || strcasecmp(tok, "distortion") == 0 || strcasecmp(tok, "c1") == 0) {
         *out_dest = SYNTH_OP_CZ_DISTORTION; return 0;
     }
     if (strcasecmp(tok, "bend") == 0 || strcasecmp(tok, "pitch_bend") == 0 || strcasecmp(tok, "pb") == 0) {
