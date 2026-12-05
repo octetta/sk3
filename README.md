@@ -85,6 +85,7 @@ v0 a-100 l0                  # Silence / release voice 0
 - **[DSP Toolkit Reference](reference/dsp-toolkit.md)**: `sk_dsp.h` waveguide and filter math.
 - **[Live Jam Guide](demos/live-jam-guide.md)**: Terminal workflow and arrangement guide.
 - **[Tracker Playback Demo](demos/mod-to-skode.md)**: Mod-to-skode player and showcase.
+- **[Future-Facing: SRR & MIDI](docs/future-srr-and-midi.md)**: Speculative notes on pairing `sk3` (BOP/Skode) with `srr` / `srr_wire` and MIDI (`minimidio`).
 - **[Project History](design-notes/history.md)** & **[Inspirations](design-notes/inspirations.md)**: Historical evolution and architectural lineage.
 
 ---
