@@ -242,7 +242,7 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
     for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
         const auto_lane_t *lane = auto_lane_get(v, l);
         if (lane && lane->state != AUTO_LANE_STATE_FREE && lane->def) {
-            APPEND(" %d %u aa", l, lane->def->def_id);
+            APPEND(" aa%d,%u", l, lane->def->def_id);
         }
     }
 

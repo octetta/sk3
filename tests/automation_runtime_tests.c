@@ -563,7 +563,7 @@ static int test_lane_and_def_inspection(void) {
     // Verify voice_format produces lane attachment command
     char vfmt[256];
     voice_format(voice, vfmt, sizeof(vfmt), 0);
-    TEST_ASSERT(strstr(vfmt, "0 1 aa") != NULL);
+    TEST_ASSERT(strstr(vfmt, "aa0,1") != NULL);
 
     // Verify diagnostics output without crash
     auto_print_def(&def, dummy_print, NULL);

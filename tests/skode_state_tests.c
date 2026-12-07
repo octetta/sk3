@@ -4019,7 +4019,7 @@ static void test_voice_format_envelopes(void) {
   consume(test, &ctx, "v0 t0.01,0.25");
   expect_int(test, !envelope_is_flat(0), 1, "amp env attached");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "0 ", "amp envelope lane formatting");
+  expect_substr(test, out, "aa0,", "amp envelope lane formatting");
 
   /* 2. Amp envelope: 0 elements makes it flat (suppressed in non-verbose display) */
   consume(test, &ctx, "v0 t");
