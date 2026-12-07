@@ -342,6 +342,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   atomic_store_int(&skred_global_engine.active_voices_count, current_active_voices);
 
   uint64_t callback_sample = SAMPLE_COUNT_ADD(num_frames);
+  uint64_t auto_voice_mask = auto_runtime_active_voice_mask();
 
   for (int i = 0; i < num_frames; i++) {
     /* @stage frame_init
@@ -406,7 +407,9 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
         //clock_gettime(VOICE_CLOCK, &sv.mark_b[n]);
         sv.mark_go[n] = 0;
       }
-      auto_runtime_step_sample(current_sample, n);
+      if (n >= 64 || (auto_voice_mask & (1ULL << n))) {
+        auto_runtime_step_sample(current_sample, n);
+      }
       if (!voice_active[n]) {
         continue;
       }

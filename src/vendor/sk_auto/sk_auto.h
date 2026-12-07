@@ -1,6 +1,6 @@
 /*
  * sk_auto.h — Single-header sample-accurate automation/modulation VM & DSL
- * Version: 0.2.0
+ * Version: 0.3.0
  * Repository: https://github.com/octetta/sk_auto
  * MIT License — Copyright (c) 2026 Joseph Ellis Stewart / octetta
  *
@@ -12,7 +12,7 @@
 #ifndef SK_AUTO_H
 #define SK_AUTO_H
 
-#define SK_AUTO_VERSION "0.2.0"
+#define SK_AUTO_VERSION "0.3.0"
 
 #ifndef AUTO_MAX_VOICES
 #define AUTO_MAX_VOICES 64
@@ -271,6 +271,8 @@ typedef struct {
     float    inv_total;
     uint64_t start_sample;
     uint64_t end_sample;
+    double   start_exact;
+    double   end_exact;
 } auto_active_ramp_t;
 
 /* Runtime Lane */
@@ -284,6 +286,9 @@ typedef struct {
     uint32_t           instance_gen;    /* Snapshot of instance generation */
     uint32_t           pc;              /* Program counter */
     uint64_t           next_sample;     /* Sample epoch when next instruction fires */
+    double             exact_sample;    /* Sub-sample-accurate epoch for chained ramps/waits */
+    uint8_t            rate_div;        /* Control-rate divider (1 = audio rate, >1 = every N samples) */
+    uint8_t            rate_phase;      /* Sub-sample counter for rate_div */
     uint32_t           voice_gen;       /* Stored voice generation */
     uint32_t           dest_mask;       /* Controlled destinations */
     int                loop_counters[AUTO_MAX_INSTRUCTIONS]; /* Loop counters */
@@ -324,10 +329,12 @@ int auto_lane_start(int voice, int lane_idx, uint64_t sample_epoch);
 int auto_lane_stop(int voice, int lane_idx);
 int auto_lane_pause(int voice, int lane_idx);
 int auto_lane_resume(int voice, int lane_idx);
+int auto_lane_set_rate_div(int voice, int lane_idx, int div);
 const auto_lane_t *auto_lane_get(int voice, int lane_idx);
 bool auto_voice_has_active_lanes(int voice);
 bool auto_voice_has_attached_lanes(int voice);
 uint32_t auto_voice_owned_dest_mask(int voice);
+uint64_t auto_runtime_active_voice_mask(void);
 
 /* Legacy envelope adapter hook */
 int auto_legacy_envelope_set(int voice, int lane_idx, uint8_t dest,
@@ -1440,6 +1447,9 @@ int auto_lane_start(int voice, int lane_idx, uint64_t sample_epoch) {
 
     lane->pc = 0;
     lane->next_sample = sample_epoch;
+    lane->exact_sample = (double)sample_epoch;
+    if (lane->rate_div == 0) lane->rate_div = 1;
+    lane->rate_phase = 0;
     lane->sustaining = false;
     lane->state = AUTO_LANE_STATE_RUNNING;
     memset(&lane->active_ramp, 0, sizeof(lane->active_ramp));
@@ -1518,6 +1528,30 @@ bool auto_voice_has_attached_lanes(int voice) {
 uint32_t auto_voice_owned_dest_mask(int voice) {
     if (!voice_valid(voice)) return 0;
     return s_voice_lanes[voice].owned_dest_mask;
+}
+
+int auto_lane_set_rate_div(int voice, int lane_idx, int div) {
+    if (!voice_valid(voice) || lane_idx < 0 || lane_idx >= AUTO_LANES_PER_VOICE) {
+        return AUTO_ERR_MALFORMED;
+    }
+    if (div < 1) div = 1;
+    if (div > 64) div = 64;
+    auto_lane_t *lane = &s_voice_lanes[voice].lanes[lane_idx];
+    lane->rate_div = (uint8_t)div;
+    lane->rate_phase = 0;
+    return AUTO_OK;
+}
+
+uint64_t auto_runtime_active_voice_mask(void) {
+    uint64_t mask = 0;
+    int limit = s_runtime_voice_count < AUTO_MAX_VOICES ? s_runtime_voice_count : AUTO_MAX_VOICES;
+    if (limit > 64) limit = 64;
+    for (int v = 0; v < limit; v++) {
+        if (s_voice_lanes[v].active_lane_mask != 0) {
+            mask |= (1ULL << v);
+        }
+    }
+    return mask;
 }
 
 int auto_legacy_envelope_set(int voice, int lane_idx, uint8_t dest,
@@ -1663,8 +1697,19 @@ static inline void sk_auto__step_lane(uint64_t current_sample, int voice,
         if (current_sample >= ramp->end_sample) {
             sk_auto__apply(voice, (uint8_t)ramp->dest_op, ramp->target_val);
             ramp->active = false;
+            lane->rate_phase = 0;
         } else {
-            float progress = (float)(current_sample - ramp->start_sample) * ramp->inv_total;
+            if (lane->rate_div > 1) {
+                uint8_t phase = lane->rate_phase;
+                lane->rate_phase = (uint8_t)((phase + 1U >= lane->rate_div) ? 0U : (phase + 1U));
+                if (phase != 0U) {
+                    return;
+                }
+            }
+
+            float progress = (float)((double)current_sample - ramp->start_exact) * ramp->inv_total;
+            if (progress < 0.0f) progress = 0.0f;
+            else if (progress > 1.0f) progress = 1.0f;
 
             if (ramp->curve_type == AUTO_CURVE_QUADRATIC) {
                 progress = progress * progress;
@@ -1702,37 +1747,52 @@ static inline void sk_auto__step_lane(uint64_t current_sample, int voice,
             case AUTO_INSTR_RAMP: {
                 float target = resolve_operand(lane, in->arg0);
                 float dur_sec = resolve_operand(lane, in->arg1);
-                if (dur_sec <= 0.0f) {
+                double dur_exact = (double)dur_sec * (double)sk_auto__sample_rate();
+                if (dur_sec <= 0.0f || dur_exact < 1.0) {
                     sk_auto__apply(voice, (uint8_t)in->dest_op, target);
                     lane->pc++;
                 } else {
-                    uint64_t dur_samples = (uint64_t)((double)dur_sec * sk_auto__sample_rate());
-                    if (dur_samples == 0) {
-                        sk_auto__apply(voice, (uint8_t)in->dest_op, target);
-                        lane->pc++;
-                    } else {
-                        float start_val = get_current_dest_val(voice, (uint8_t)in->dest_op);
-                        lane->active_ramp.active = true;
-                        lane->active_ramp.dest_op = in->dest_op;
-                        lane->active_ramp.curve_type = in->curve_type;
-                        lane->active_ramp.start_val = start_val;
-                        lane->active_ramp.target_val = target;
-                        lane->active_ramp.span = target - start_val;
-                        lane->active_ramp.inv_total = 1.0f / (float)dur_samples;
-                        lane->active_ramp.start_sample = current_sample;
-                        lane->active_ramp.end_sample = current_sample + dur_samples;
-                        lane->next_sample = lane->active_ramp.end_sample;
-                        lane->pc++;
+                    double start_exact = lane->exact_sample;
+                    if (fabs((double)current_sample - start_exact) > 1.0) {
+                        start_exact = (double)current_sample;
                     }
+                    double end_exact = start_exact + dur_exact;
+                    uint64_t end_sample = (uint64_t)(end_exact + 0.5);
+                    float start_val = get_current_dest_val(voice, (uint8_t)in->dest_op);
+                    lane->active_ramp.active = true;
+                    lane->active_ramp.dest_op = in->dest_op;
+                    lane->active_ramp.curve_type = in->curve_type;
+                    lane->active_ramp.start_val = start_val;
+                    lane->active_ramp.target_val = target;
+                    lane->active_ramp.span = target - start_val;
+                    lane->active_ramp.inv_total = (float)(1.0 / dur_exact);
+                    lane->active_ramp.start_sample = current_sample;
+                    lane->active_ramp.end_sample = end_sample;
+                    lane->active_ramp.start_exact = start_exact;
+                    lane->active_ramp.end_exact = end_exact;
+                    lane->next_sample = end_sample;
+                    lane->exact_sample = end_exact;
+                    lane->rate_phase = 0;
+                    lane->pc++;
                 }
                 break;
             }
 
                 case AUTO_INSTR_WAIT: {
                     float dur_sec = resolve_operand(lane, in->arg1);
-                    uint64_t dur_samples = (uint64_t)((double)dur_sec * sk_auto__sample_rate());
-                    lane->next_sample = current_sample + dur_samples;
-                    lane->pc++;
+                    double dur_exact = (double)dur_sec * (double)sk_auto__sample_rate();
+                    if (dur_sec <= 0.0f || dur_exact <= 0.0) {
+                        lane->pc++;
+                    } else {
+                        double start_exact = lane->exact_sample;
+                        if (fabs((double)current_sample - start_exact) > 1.0) {
+                            start_exact = (double)current_sample;
+                        }
+                        double end_exact = start_exact + dur_exact;
+                        lane->next_sample = (uint64_t)(end_exact + 0.5);
+                        lane->exact_sample = end_exact;
+                        lane->pc++;
+                    }
                     break;
                 }
 
@@ -1826,12 +1886,13 @@ void auto_runtime_step_block(uint64_t start_sample, int frame_count, int voice) 
 
         if (lane->active_ramp.active) {
             const auto_active_ramp_t *ramp = &lane->active_ramp;
-            if (start_sample >= ramp->start_sample && end_block <= ramp->end_sample) {
+            if (start_sample >= ramp->start_sample && end_block <= ramp->end_sample && lane->rate_div <= 1) {
                 const uint8_t dest = (uint8_t)ramp->dest_op;
                 const float inv = ramp->inv_total;
                 const float start_val = ramp->start_val;
                 const float span = ramp->span;
-                float progress = (float)(start_sample - ramp->start_sample) * inv;
+                float progress = (float)((double)start_sample - ramp->start_exact) * inv;
+                if (progress < 0.0f) progress = 0.0f;
 
                 if (ramp->curve_type == AUTO_CURVE_LINEAR) {
                     float cur_val = start_val + progress * span;
