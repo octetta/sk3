@@ -13,7 +13,6 @@ Usage: we
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
     envelope_configure_e(&sv.pwm_envelope[voice], 0.0f, 0.0f, 1.0f, 0.0f);
     sv.use_pwm_envelope[voice] = 0;
-    auto_legacy_envelope_set(voice, 3, SYNTH_OP_PWM, 0.0f, 0.0f, 1.0f, 0.0f);
     return 0;
 @end
 
@@ -37,6 +36,5 @@ Usage: we a,d[,s,r]
     float r = (argc > 3) ? args[3] : 0.0f;
     envelope_configure_e(&sv.pwm_envelope[voice], a, d, s_val, r);
     sv.use_pwm_envelope[voice] = !(a == 0 && d == 0 && s_val == 1 && r == 0);
-    auto_legacy_envelope_set(voice, 3, SYNTH_OP_PWM, a, d, s_val, r);
     return 0;
 @end
