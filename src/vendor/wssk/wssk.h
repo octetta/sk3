@@ -16,6 +16,8 @@
 #ifndef WSSK_H
 #define WSSK_H
 
+#define WSSK_VERSION "0.1.1"
+
 #include <stddef.h>
 #include <stdint.h>
 
