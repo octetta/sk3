@@ -7,6 +7,8 @@
  *
  * Usage:
  *   ./tools/mkpipeline [pipeline_dir] [out_inc_path]
+ *   ./tools/mkpipeline --mermaid [pipeline_dir]
+ *   ./tools/mkpipeline --dot [pipeline_dir]
  */
 
 #include <ctype.h>
@@ -27,6 +29,9 @@ typedef struct {
     char phase[32];
     char parent[MAX_NAME];
     char fn[MAX_NAME];
+    char produces[256];
+    char configures[128];
+    char guard[128];
     char deps[MAX_DEPS][MAX_NAME];
     int  dep_count;
 } stage_t;
@@ -127,6 +132,9 @@ static int parse_def_file(const char *path) {
             else if (strcmp(tag, "phase") == 0) copy_str(cur->phase, sizeof(cur->phase), val);
             else if (strcmp(tag, "parent") == 0) copy_str(cur->parent, sizeof(cur->parent), val);
             else if (strcmp(tag, "fn") == 0) copy_str(cur->fn, sizeof(cur->fn), val);
+            else if (strcmp(tag, "produces") == 0) copy_str(cur->produces, sizeof(cur->produces), val);
+            else if (strcmp(tag, "configures") == 0) copy_str(cur->configures, sizeof(cur->configures), val);
+            else if (strcmp(tag, "guard") == 0 || strcmp(tag, "branch") == 0) copy_str(cur->guard, sizeof(cur->guard), val);
             else if (strcmp(tag, "depends") == 0) parse_deps_list(cur, val);
         }
     }
@@ -283,13 +291,86 @@ static int emit_header(const int order[MAX_STAGES], const char *out_path) {
     return 0;
 }
 
+static void emit_mermaid(const int order[MAX_STAGES]) {
+    printf("flowchart TD\n");
+    for (int p = 0; p < PHASE_COUNT; p++) {
+        const char *phase = PHASE_ORDER[p];
+        printf("    subgraph %s[\"%s\"]\n", phase, phase);
+        for (int i = 0; i < g_stage_count; i++) {
+            const stage_t *st = &g_stages[order[i]];
+            if (strcmp(st->phase, phase) != 0) continue;
+            if (st->configures[0] && strcmp(st->configures, "[]") != 0) {
+                printf("        %s[\"%s<br/>opcodes: %s\"]\n", st->id, st->id, st->configures);
+            } else {
+                printf("        %s[\"%s\"]\n", st->id, st->id);
+            }
+        }
+        printf("    end\n");
+    }
+    for (int i = 0; i < g_stage_count; i++) {
+        const stage_t *st = &g_stages[order[i]];
+        if (st->parent[0]) {
+            printf("    %s --> %s\n", st->parent, st->id);
+        }
+        for (int d = 0; d < st->dep_count; d++) {
+            const stage_t *src = &g_stages[find_stage(st->deps[d])];
+            if (src->produces[0] && strcmp(src->produces, "[]") != 0) {
+                printf("    %s -->|\"%s\"| %s\n", st->deps[d], src->produces, st->id);
+            } else {
+                printf("    %s --> %s\n", st->deps[d], st->id);
+            }
+        }
+    }
+}
+
+static void emit_dot(const int order[MAX_STAGES]) {
+    printf("digraph sk3_pipeline {\n");
+    printf("    rankdir=TB;\n    node [shape=box, fontname=\"monospace\"];\n");
+    for (int p = 0; p < PHASE_COUNT; p++) {
+        const char *phase = PHASE_ORDER[p];
+        printf("    subgraph cluster_%s {\n        label=\"%s\";\n", phase, phase);
+        for (int i = 0; i < g_stage_count; i++) {
+            const stage_t *st = &g_stages[order[i]];
+            if (strcmp(st->phase, phase) != 0) continue;
+            printf("        %s [label=\"%s\\n(%s/%s)\"];\n", st->id, st->id, st->scope, st->rate);
+        }
+        printf("    }\n");
+    }
+    for (int i = 0; i < g_stage_count; i++) {
+        const stage_t *st = &g_stages[order[i]];
+        if (st->parent[0]) printf("    %s -> %s [style=dashed];\n", st->parent, st->id);
+        for (int d = 0; d < st->dep_count; d++) {
+            printf("    %s -> %s;\n", st->deps[d], st->id);
+        }
+    }
+    printf("}\n");
+}
+
 int main(int argc, char **argv) {
-    const char *pipeline_dir = (argc > 1) ? argv[1] : "schema/pipeline";
-    const char *out_path = (argc > 2) ? argv[2] : "src/gen/synth_pipeline_gen.inc";
+    int mode = 0; /* 0: gen inc, 1: mermaid, 2: dot */
+    int argi = 1;
+    if (argc > 1 && strcmp(argv[1], "--mermaid") == 0) {
+        mode = 1; argi = 2;
+    } else if (argc > 1 && strcmp(argv[1], "--dot") == 0) {
+        mode = 2; argi = 2;
+    }
+
+    const char *pipeline_dir = (argc > argi) ? argv[argi] : "schema/pipeline";
+    const char *out_path = (argc > argi + 1) ? argv[argi + 1] : "src/gen/synth_pipeline_gen.inc";
 
     if (load_pipeline_dir(pipeline_dir) != 0) return 1;
     int order[MAX_STAGES];
     if (topo_sort(order) != 0) return 1;
+
+    if (mode == 1) {
+        emit_mermaid(order);
+        return 0;
+    }
+    if (mode == 2) {
+        emit_dot(order);
+        return 0;
+    }
+
     if (emit_header(order, out_path) != 0) return 1;
 
     printf("mkpipeline: validated %d stages -> %s\n", g_stage_count, out_path);

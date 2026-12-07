@@ -43,7 +43,7 @@ DIST_LINUX_PLATFORM_ROOT ?= $(DIST_DIR)/linux-x86_64
 DIST_LINUX_PREFIX ?= $(DIST_LINUX_PLATFORM_ROOT)/skred-$(VERSION)-maxed
 DIST_LINUX_ARCHIVE ?= $(DIST_LINUX_PLATFORM_ROOT)/skred-$(VERSION)-maxed-linux-x86_64.tar.gz
 
-.PHONY: default help all gen test test-schema native gui clean wasm wasm-test dist-api dist-api-wasm dist-api-linux-armhf dist-api-linux-aarch64 dist-api-windows windows-cross-libs sync-skode dsp-demos dsp-experiments
+.PHONY: default help all gen topology test test-schema native gui clean wasm wasm-test dist-api dist-api-wasm dist-api-linux-armhf dist-api-linux-aarch64 dist-api-windows windows-cross-libs sync-skode dsp-demos dsp-experiments
 
 default: help
 
@@ -97,6 +97,9 @@ $(PIPELINE_GEN_OUTPUT): tools/mkpipeline $(PIPELINE_DEF_FILES)
 	./tools/mkpipeline schema/pipeline $(PIPELINE_GEN_OUTPUT)
 
 gen: $(GEN_OUTPUTS) $(SYNTH_GEN_OUTPUTS) $(PIPELINE_GEN_OUTPUT)
+
+topology: tools/mkpipeline $(PIPELINE_DEF_FILES)
+	@./tools/mkpipeline --mermaid schema/pipeline
 
 test-schema: $(SYNTH_GEN_OUTPUTS)
 	$(HOSTCC) -O2 -Wall -Wextra -Werror src/gen/test_schema_bounds_gen.c -o src/gen/test_schema_bounds
