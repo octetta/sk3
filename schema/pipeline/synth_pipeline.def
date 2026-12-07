@@ -69,7 +69,7 @@
 @consumes   [n, current_sample, noise_raw]
 @produces   [f, is_capture, sv.sample_r[n]]
 @depends    [voice_glissando]
-@branch     [s, v, ., s, o, u, r, c, e, _, t, y, p, e, [, n, ]]
+@branch     sv.source_type[n]
 @fn         stage_osc_source_select
 @source     synth.c:441-655
 
@@ -165,7 +165,7 @@
 @consumes   [f]
 @produces   [sv.sample[n]]
 @depends    [voice_ring_mod]
-@branch     [s, v, ., s, a, m, p, l, e, _, h, o, l, d, _, r, a, t, i, o, [, n, ],  , >,  , 0, ., 0, f]
+@branch     sv.sample_hold_ratio[n] > 0.0f
 @fn         stage_voice_sample_hold
 @source     synth.c:703-755
 
@@ -221,7 +221,7 @@
 @configures [a, s]
 @consumes   [sv.amp[n]]
 @produces   [amp]
-@branch     [s, v, ., s, m, o, o, t, h, e, r, _, e, n, a, b, l, e, [, n, ]]
+@branch     sv.smoother_enable[n]
 @fn         stage_voice_smoother
 @source     synth.c:842-872
 
@@ -315,7 +315,7 @@
 @consumes   [left, right, sample_state]
 @produces   [record_voice_left, record_voice_right, record_dry_left, record_dry_right, record_left, record_right]
 @depends    [voice_pan]
-@branch     [s, a, m, p, l, e, _, s, t, a, t, e,  , =, =,  , S, A, M, P, L, E, _, S, T, A, T, E, _, R, E, C, O, R, D, I, N, G]
+@branch     sample_state == SAMPLE_STATE_RECORDING
 @fn         stage_voice_sample_tap
 @source     synth.c:1023-1054
 
@@ -343,7 +343,7 @@
 @consumes   [delay_input_left, delay_input_right, engine]
 @produces   [sample_left, sample_right, record_left, record_right]
 @depends    [voice_delay_send_and_sum]
-@branch     [d, e, l, a, y, _, b, u, s, [, b, u, s, ], ., a, c, t, i, v, e]
+@branch     delay_bus[bus].active
 @fn         stage_master_delay
 @source     synth.c:1092-1121
 
@@ -372,6 +372,6 @@
 @consumes   [sample_left, sample_right, record_left, record_right, record_frames, buffer, num_channels, i, this_capture, this_capture_channels]
 @produces   [buffer, record_frames]
 @depends    [master_volume_clip]
-@branch     [s, a, m, p, l, e, _, s, t, a, t, e,  , =, =,  , S, A, M, P, L, E, _, S, T, A, T, E, _, R, E, C, O, R, D, I, N, G,  , &, &,  , a, t, o, m, i, c, _, l, o, a, d, _, i, n, t, (, &, s, a, m, p, l, i, n, g, ., f, r, a, m, e, s, ),  , >,  , 0]
+@branch     sample_state == SAMPLE_STATE_RECORDING && atomic_load_int(&sampling.frames) > 0
 @fn         stage_master_record_bus
 @source     synth.c:1143-1209
