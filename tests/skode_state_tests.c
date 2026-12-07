@@ -4019,7 +4019,7 @@ static void test_voice_format_envelopes(void) {
   consume(test, &ctx, "v0 t0.01,0.25");
   expect_int(test, !envelope_is_flat(0), 1, "amp env attached");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "aa0,", "amp envelope lane formatting");
+  expect_substr(test, out, "t0.01,0.25,0,0", "amp envelope lane formatting");
 
   /* 2. Amp envelope: 0 elements makes it flat (suppressed in non-verbose display) */
   consume(test, &ctx, "v0 t");
@@ -4033,12 +4033,13 @@ static void test_voice_format_envelopes(void) {
   consume(test, &ctx, "v0 (0.01 1 0.2 0) te");
   expect_int(test, !envelope_is_flat(0), 1, "amp env multistage attached");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "aa", "te multistage lane formatting");
+  expect_substr(test, out, "(0.01 1 0.2 0) te", "te multistage lane formatting");
 
-  /* 4. Filter envelope: 2 elements attaches lane 1 and formats kd */
+  /* 4. Filter envelope: 2 elements attaches lane 1 and formats kt + kd */
   consume(test, &ctx, "v0 kt 0.02 0.3 kd 1");
   expect_int(test, sv.use_filter_envelope[0], 1, "filter env enabled");
   voice_format(0, out, sizeof(out), 0);
+  expect_substr(test, out, "kt 0.02,0.3,0,0", "filter envelope formatting");
   expect_substr(test, out, "kd 1", "filter envelope depth formatting");
 
   /* Filter envelope: 0 elements makes it flat */
@@ -4052,6 +4053,7 @@ static void test_voice_format_envelopes(void) {
   /* 5. Phase envelope: 2 elements and 0 elements */
   consume(test, &ctx, "v0 ct 0.03 0.4 cd 0.5");
   voice_format(0, out, sizeof(out), 0);
+  expect_substr(test, out, "ct 0.03,0.4,0,0", "phase envelope formatting");
   expect_substr(test, out, "cd 0.5", "phase envelope depth formatting");
   consume(test, &ctx, "v0 ct");
   expect_int(test, sv.use_cz_envelope[0], 0, "flat phase env disabled");
@@ -4059,6 +4061,7 @@ static void test_voice_format_envelopes(void) {
   /* 6. Pitch envelope: 2 elements and 0 elements */
   consume(test, &ctx, "v0 pt 0.04 0.5 pd 2");
   voice_format(0, out, sizeof(out), 0);
+  expect_substr(test, out, "pt 0.04,0.5,0,0", "pitch envelope formatting");
   expect_substr(test, out, "pd 2", "pitch envelope depth formatting");
   consume(test, &ctx, "v0 pt");
   expect_int(test, sv.use_freq_envelope[0], 0, "flat pitch env disabled");

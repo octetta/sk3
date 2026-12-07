@@ -77,6 +77,76 @@ static char *d_to_s_or_nan(int n) {
   return _d_to_s[r];
 }
 
+typedef struct {
+    uint8_t dest;
+    const char *adsr_fmt;
+    const char *ms_word;
+} env_fmt_entry_t;
+
+static const env_fmt_entry_t s_env_fmt_table[] = {
+    { SYNTH_OP_AMP_ENV,    " t%g,%g,%g,%g",    "te"  },
+    { SYNTH_OP_FILTER_ENV, " kt %g,%g,%g,%g",  "fte" },
+    { SYNTH_OP_FREQ_ENV,   " pt %g,%g,%g,%g",  NULL  },
+    { SYNTH_OP_CZ_ENV,     " ct %g,%g,%g,%g",  "cte" },
+    { SYNTH_OP_PWM_ENV,    " pwt %g,%g,%g,%g", NULL  },
+};
+
+static const env_fmt_entry_t *env_fmt_lookup(uint8_t dest) {
+    for (size_t i = 0; i < sizeof(s_env_fmt_table) / sizeof(s_env_fmt_table[0]); i++) {
+        if (s_env_fmt_table[i].dest == dest) return &s_env_fmt_table[i];
+    }
+    return NULL;
+}
+
+static int format_builtin_env_lane(const auto_def_t *def, char *buf, size_t sz) {
+    if (!def || def->instr_count < 2 || !buf || sz == 0) return 0;
+    const env_fmt_entry_t *entry = env_fmt_lookup(def->instructions[0].dest_op);
+    if (!entry) return 0;
+
+    if (strcmp(def->name, "sk3_adsr") == 0 && def->instr_count >= 4) {
+        const auto_instr_t *in = def->instructions;
+        float a = (in[0].opcode == AUTO_INSTR_RAMP) ? in[0].arg1.value : 0.0f;
+        float d = (in[1].opcode == AUTO_INSTR_RAMP) ? in[1].arg1.value : 0.0f;
+        float s = in[1].arg0.value;
+        int rel_idx = (in[2].opcode == AUTO_INSTR_SUSTAIN) ? 3 : 2;
+        float r = (rel_idx < def->instr_count && in[rel_idx].opcode == AUTO_INSTR_RAMP)
+                      ? in[rel_idx].arg1.value : 0.0f;
+        snprintf(buf, sz, entry->adsr_fmt, a, d, s, r);
+        return 1;
+    }
+
+    if (strcmp(def->name, "sk3_multistage") == 0 && entry->ms_word) {
+        char *p = buf;
+        size_t rem = sz;
+        int n = snprintf(p, rem, " (");
+        if (n <= 0 || (size_t)n >= rem) return 0;
+        p += n; rem -= (size_t)n;
+
+        int first = 1;
+        for (int i = 0; i < def->instr_count; i++) {
+            const auto_instr_t *in = &def->instructions[i];
+            if (in->opcode == AUTO_INSTR_END) break;
+            if (in->opcode != AUTO_INSTR_RAMP && in->opcode != AUTO_INSTR_SET) continue;
+
+            float dur = (in->opcode == AUTO_INSTR_RAMP) ? in->arg1.value : 0.0f;
+            float lvl = in->arg0.value;
+            if (i + 1 < def->instr_count && def->instructions[i + 1].opcode == AUTO_INSTR_SUSTAIN) {
+                dur = -dur;
+                i++;
+            }
+            n = snprintf(p, rem, "%s%g %g", first ? "" : " ", dur, lvl);
+            if (n <= 0 || (size_t)n >= rem) return 0;
+            p += n; rem -= (size_t)n;
+            first = 0;
+        }
+        n = snprintf(p, rem, ") %s", entry->ms_word);
+        if (n <= 0 || (size_t)n >= rem) return 0;
+        return 1;
+    }
+
+    return 0;
+}
+
 char *voice_format(int v, char *out, size_t out_size, int verbose) {
     if (out == NULL) return "(NULL)";
     if (out_size == 0) return out;
@@ -242,7 +312,12 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
     for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
         const auto_lane_t *lane = auto_lane_get(v, l);
         if (lane && lane->state != AUTO_LANE_STATE_FREE && lane->def) {
-            APPEND(" aa%d,%u", l, lane->def->def_id);
+            char env_buf[256];
+            if (format_builtin_env_lane(lane->def, env_buf, sizeof(env_buf))) {
+                APPEND("%s", env_buf);
+            } else {
+                APPEND(" aa%d,%u", l, lane->def->def_id);
+            }
         }
     }
 
@@ -351,6 +426,18 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
             }
         }
         if (lane_count > 0) APPEND("]");
+        for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+            const auto_lane_t *lane = auto_lane_get(v, l);
+            if (lane && lane->state != AUTO_LANE_STATE_FREE && lane->def &&
+                lane->def->def_id < 0x8100) {
+                char dsl[256];
+                dsl[0] = '\0';
+                auto_decompile_dsl(lane->def, dsl, sizeof(dsl));
+                if (dsl[0] != '\0') {
+                    APPEND("\n#   aa%d,%u: %s", l, lane->def->def_id, dsl);
+                }
+            }
+        }
         //APPEND(" latency:%.2fms",
             //(double)ts_diff_ns(&sv.mark_a[v], &sv.mark_b[v]) / 1000000.0);
     }
