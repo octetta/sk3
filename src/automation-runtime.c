@@ -187,7 +187,7 @@ static auto_def_t       s_sk3_env_defs[AUTO_MAX_VOICES][5];
 static auto_instance_t *s_sk3_env_insts[AUTO_MAX_VOICES][5];
 
 static int sk3_env_attach_def(int voice, int lane_idx, auto_def_t *def) {
-    if (auto_def_seal(def) != AUTO_OK) return AUTO_ERR_MALFORMED;
+    if (!def->is_sealed && auto_def_seal(def) != AUTO_OK) return AUTO_ERR_MALFORMED;
     auto_lane_detach(voice, lane_idx);
     if (s_sk3_env_insts[voice][lane_idx]) {
         auto_instance_destroy(s_sk3_env_insts[voice][lane_idx]);
@@ -218,6 +218,7 @@ int sk3_env_copy_lane(int dst_voice, int src_voice, int lane_idx) {
     int rc = sk3_env_attach_def(dst_voice, lane_idx, &s_sk3_env_defs[dst_voice][lane_idx]);
     if (rc == AUTO_OK) {
         auto_lane_set_one_shot(dst_voice, lane_idx, src_lane->one_shot);
+        if (lane_idx == 0 && sv.amp_env_val) sv.amp_env_val[dst_voice] = 0.0f;
     }
     return rc;
 }
