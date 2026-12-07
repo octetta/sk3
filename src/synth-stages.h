@@ -479,8 +479,11 @@ static inline void stage_voice_amp_env(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
         }
     } else if (sv.amp_envelope_mode[n] == 2) {
         env = 1.0f;
-    } else if (sv.env_velocity && sv.env_velocity[n] == 0.0f) {
-        sv.finished[n] = 1;
+    } else if (sv.env_velocity) {
+        env = sv.env_velocity[n];
+        if (env == 0.0f) {
+            sv.finished[n] = 1;
+        }
     }
     if (sv.amp_env_was_active) sv.amp_env_was_active[n] = (uint8_t)amp_env_now_active;
     if (amp_env_was_active && !amp_env_now_active) {
