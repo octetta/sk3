@@ -1,6 +1,6 @@
 # ==============================================================================
 # SK3 Render Pipeline Schema: synth_pipeline.def
-# Seeded from synth.c @stage annotations (v5.0.0 baseline)
+# Updated for v5 sk_auto unified envelopes
 # ==============================================================================
 
 @stage      voice_active_prepass
@@ -8,13 +8,13 @@
 @scope      engine
 @rate       block
 @phase      prepass
-@reads      [sv.amp_envelope, sv.finished, sv.one_shot, sv.use_amp_envelope, sv.cz_mod_osc, sv.freq_mod_osc, sv.pan_mod_osc, sv.amp_mod_osc, sv.ring_osc, sv.pwm_mod_osc, sv.link_sync, sv.mark_go]
+@reads      [sv.finished, sv.one_shot, sv.use_amp_envelope, sv.cz_mod_osc, sv.freq_mod_osc, sv.pan_mod_osc, sv.amp_mod_osc, sv.ring_osc, sv.pwm_mod_osc, sv.link_sync, sv.mark_go]
 @writes     [skred_global_engine.active_voices_count]
 @configures [v, gate, trig, c, C, F, P, A, XM, PW, sync]
 @consumes   [nvoices]
 @produces   [voice_active, block_active, current_active_voices]
 @fn         stage_voice_active_prepass
-@source     synth.c:283-341
+@source     synth.c:282-334
 
 @stage      frame_init
 @title      Per-Frame Accumulator Initialization & Sampling Arm Check
@@ -28,7 +28,7 @@
 @produces   [current_sample, sample_left, sample_right, delay_input_left, delay_input_right, record_left, record_right, noise_raw, whiteish, whiteish_ready]
 @depends    [voice_active_prepass]
 @fn         stage_frame_init
-@source     synth.c:348-387
+@source     synth.c:341-380
 
 @stage      voice_gate_check
 @title      Voice Active & Finished Early-Exit Gate
@@ -42,7 +42,7 @@
 @depends    [voice_active_prepass]
 @early_exit [!voice_active[n], sv.finished[n]]
 @fn         stage_voice_gate_check
-@source     synth.c:393-421
+@source     synth.c:386-415
 
 @stage      voice_glissando
 @title      Portamento / Glissando Pitch Glide
@@ -56,7 +56,7 @@
 @produces   [sv.phase_inc[n]]
 @depends    [voice_gate_check]
 @fn         stage_voice_glissando
-@source     synth.c:423-444
+@source     synth.c:417-438
 
 @stage      osc_source_select
 @title      Primary Oscillator Source Dispatch
@@ -71,7 +71,7 @@
 @depends    [voice_glissando]
 @branch     [s, v, ., s, o, u, r, c, e, _, t, y, p, e, [, n, ]]
 @fn         stage_osc_source_select
-@source     synth.c:447-661
+@source     synth.c:441-655
 
 @stage      osc_source_capture
 @title      Audio Input Capture Stream Source
@@ -85,7 +85,7 @@
 @consumes   [this_capture, this_capture_channels, i]
 @produces   [f, sv.sample_r[n], is_capture]
 @fn         stage_osc_source_capture
-@source     synth.c:462-493
+@source     synth.c:456-487
 
 @stage      osc_source_utility
 @title      Utility Signal Sources (DC, Impulse, Metronome, Delay Tap, Control)
@@ -99,7 +99,7 @@
 @consumes   [current_sample]
 @produces   [f, sv.sample_r[n], sv.phase[n]]
 @fn         stage_osc_source_utility
-@source     synth.c:496-559
+@source     synth.c:490-553
 
 @stage      osc_source_noise
 @title      Pitched LFSR or White Noise Generator
@@ -107,13 +107,13 @@
 @rate       sample
 @phase      voice_dsp
 @parent     osc_source_select
-@reads      [sv.source_type[n], sv.wave_table_index[n], sv.phase_inc[n], sv.use_freq_envelope[n], sv.freq_envelope[n], sv.freq_env_depth[n], sv.freq_mod_osc[n], sv.freq_mod_depth[n], sv.freq_mod_adder[n], sv.freq_mod_mode[n], sv.table_size_rate[n], sv.freq_scale[n], sv.table_size[n], sv.phase[n], sv.noise_sample[n], sv.sample]
+@reads      [sv.source_type[n], sv.wave_table_index[n], sv.phase_inc[n], sv.use_freq_envelope[n], sv.freq_env_val[n], sv.env_velocity[n], sv.freq_env_depth[n], sv.freq_mod_osc[n], sv.freq_mod_depth[n], sv.freq_mod_adder[n], sv.freq_mod_mode[n], sv.table_size_rate[n], sv.freq_scale[n], sv.table_size[n], sv.phase[n], sv.noise_sample[n], sv.sample]
 @writes     [sv.phase[n], sv.noise_sample[n]]
 @configures [w, f, pt, pd, F, noise]
 @consumes   [noise_raw, current_sample, whiteish, whiteish_ready]
 @produces   [f, sv.phase[n], sv.noise_sample[n]]
 @fn         stage_osc_source_noise
-@source     synth.c:562-608
+@source     synth.c:556-602
 
 @stage      osc_source_wavetable_fm
 @title      Wavetable / PolyBLEP Oscillator with Pitch Envelope & FM / Phase Modulation
@@ -121,25 +121,25 @@
 @rate       sample
 @phase      voice_dsp
 @parent     osc_source_select
-@reads      [sv.source_type[n], sv.phase_inc[n], sv.use_freq_envelope[n], sv.freq_envelope[n], sv.freq_env_depth[n], sv.freq_mod_mode[n], sv.freq_mod_osc[n], sv.sample, sv.freq_mod_depth[n], sv.freq_mod_adder[n], sv.freq_mod_feedback[n], sv.freq_mod_feedback_z1[n], sv.freq_mod_feedback_z2[n], sv.table_size_rate[n], sv.freq_scale[n]]
+@reads      [sv.source_type[n], sv.phase_inc[n], sv.use_freq_envelope[n], sv.freq_env_val[n], sv.env_velocity[n], sv.freq_env_depth[n], sv.freq_mod_mode[n], sv.freq_mod_osc[n], sv.sample, sv.freq_mod_depth[n], sv.freq_mod_adder[n], sv.freq_mod_feedback[n], sv.freq_mod_feedback_z1[n], sv.freq_mod_feedback_z2[n], sv.table_size_rate[n], sv.freq_scale[n]]
 @configures [w, f, pt, pd, F, FF, fb]
 @consumes   [current_sample, engine]
 @produces   [f]
 @fn         stage_osc_source_wavetable_fm
-@source     synth.c:611-658
+@source     synth.c:605-652
 
 @stage      voice_loop_check
 @title      Sample Loop Points & Envelope Release Trigger
 @scope      voice
 @rate       sample
 @phase      voice_dsp
-@reads      [sv.loop_ended[n], sv.one_shot[n], sv.loop_release_tail[n], sv.amp_envelope[n], sv.filter_envelope[n], sv.cz_envelope[n], sv.freq_envelope[n], sv.pwm_envelope[n], sv.finished[n]]
-@writes     [sv.loop_ended[n], sv.loop_release_tail[n], sv.amp_envelope[n], sv.filter_envelope[n], sv.cz_envelope[n], sv.freq_envelope[n], sv.pwm_envelope[n]]
+@reads      [sv.loop_ended[n], sv.one_shot[n], sv.loop_release_tail[n], sv.finished[n]]
+@writes     [sv.loop_ended[n], sv.loop_release_tail[n]]
 @configures [lp, rl]
 @consumes   [n, current_sample, was_finished]
 @depends    [osc_source_select]
 @fn         stage_voice_loop_check
-@source     synth.c:662-696
+@source     synth.c:656-683
 
 @stage      voice_ring_mod
 @title      Ring Modulation (Four-Quadrant Multiplier)
@@ -152,7 +152,7 @@
 @produces   [f]
 @depends    [osc_source_select]
 @fn         stage_voice_ring_mod
-@source     synth.c:698-714
+@source     synth.c:685-701
 
 @stage      voice_sample_hold
 @title      Sample & Hold / Clock Jitter / Linear Decimation
@@ -167,7 +167,7 @@
 @depends    [voice_ring_mod]
 @branch     [s, v, ., s, a, m, p, l, e, _, h, o, l, d, _, r, a, t, i, o, [, n, ],  , >,  , 0, ., 0, f]
 @fn         stage_voice_sample_hold
-@source     synth.c:716-768
+@source     synth.c:703-755
 
 @stage      voice_noise_mix
 @title      Intra-Voice Oscillator Noise Mixer
@@ -181,7 +181,7 @@
 @produces   [sv.sample[n]]
 @depends    [voice_sample_hold]
 @fn         stage_voice_noise_mix
-@source     synth.c:770-803
+@source     synth.c:757-790
 
 @stage      voice_quantize
 @title      Bit Crusher & Non-linear Curve Quantization
@@ -195,21 +195,21 @@
 @produces   [sv.sample[n]]
 @depends    [voice_sample_hold]
 @fn         stage_voice_quantize
-@source     synth.c:805-823
+@source     synth.c:792-810
 
 @stage      voice_filter
 @title      Biquad Multi-Mode Filter & Cutoff Envelope
 @scope      voice
 @rate       sample
 @phase      voice_dsp
-@reads      [sv.filter_mode[n], sv.filter_update_counter[n], sv.filter_freq[n], sv.filter_envelope[n], sv.filter_env_depth[n], sv.filter_res[n], sv.sample[n]]
+@reads      [sv.filter_mode[n], sv.filter_update_counter[n], sv.filter_freq[n], sv.filter_env_val[n], sv.env_velocity[n], sv.filter_env_depth[n], sv.filter_res[n], sv.sample[n]]
 @writes     [sv.sample[n], sv.filter_update_counter[n]]
 @configures [j, k, q, ft, fd]
 @consumes   [sv.sample[n], current_sample, engine]
 @produces   [sv.sample[n]]
 @depends    [voice_quantize]
 @fn         stage_voice_filter
-@source     synth.c:825-853
+@source     synth.c:812-840
 
 @stage      voice_smoother
 @title      One-Pole Gain Smoother & Exponential Decoupler
@@ -223,21 +223,21 @@
 @produces   [amp]
 @branch     [s, v, ., s, m, o, o, t, h, e, r, _, e, n, a, b, l, e, [, n, ]]
 @fn         stage_voice_smoother
-@source     synth.c:855-885
+@source     synth.c:842-872
 
 @stage      voice_amp_env
 @title      Amplitude Envelope (ADSR / Multistage) & Amplitude Modulation
 @scope      voice
 @rate       sample
 @phase      voice_dsp
-@reads      [sv.paused, sv.amp_envelope[n], sv.filter_envelope[n], sv.cz_envelope[n], sv.freq_envelope[n], sv.pwm_envelope[n], sv.use_amp_envelope[n], sv.amp_envelope_mode[n], sv.amp_mod_osc[n], sv.amp_mod_depth[n], sv.amp_mod_adder[n], sv.sample]
-@writes     [sv.amp_envelope[n], sv.filter_envelope[n], sv.cz_envelope[n], sv.freq_envelope[n], sv.pwm_envelope[n]]
+@reads      [sv.amp_env_val[n], sv.env_velocity[n], sv.amp_env_was_active[n], sv.use_amp_envelope[n], sv.amp_envelope_mode[n], sv.amp_mod_osc[n], sv.amp_mod_depth[n], sv.amp_mod_adder[n], sv.sample]
+@writes     [sv.amp_env_was_active[n], sv.finished[n]]
 @configures [t, te, A]
 @consumes   [current_sample, amp, sv.sample[n]]
 @produces   [final, env, mod]
 @depends    [voice_smoother, voice_filter]
 @fn         stage_voice_amp_env
-@source     synth.c:887-929
+@source     synth.c:874-914
 
 @stage      voice_pause_fade
 @title      Voice Pause Gain Ramp
@@ -251,7 +251,7 @@
 @produces   [final]
 @depends    [voice_amp_env]
 @fn         stage_voice_pause_fade
-@source     synth.c:930-954
+@source     synth.c:915-939
 
 @stage      voice_latency_probe
 @title      Command-to-Audio Latency Telemetry Probe
@@ -263,7 +263,7 @@
 @consumes   [env]
 @depends    [voice_amp_env]
 @fn         stage_voice_latency_probe
-@source     synth.c:956-976
+@source     synth.c:941-961
 
 @stage      voice_scale_output
 @title      Voice Output Scaling
@@ -276,7 +276,7 @@
 @produces   [sv.sample[n], sv.sample_r[n]]
 @depends    [voice_pause_fade]
 @fn         stage_voice_scale_output
-@source     synth.c:978-993
+@source     synth.c:963-978
 
 @stage      voice_fm_feedback
 @title      FM Feedback Shift Registers
@@ -289,7 +289,7 @@
 @consumes   [sv.sample[n]]
 @depends    [voice_scale_output]
 @fn         stage_voice_fm_feedback
-@source     synth.c:995-1012
+@source     synth.c:980-997
 
 @stage      voice_pan
 @title      Stereo Panning & Pan Modulation
@@ -303,7 +303,7 @@
 @produces   [left, right]
 @depends    [voice_scale_output]
 @fn         stage_voice_pan
-@source     synth.c:1014-1036
+@source     synth.c:999-1021
 
 @stage      voice_sample_tap
 @title      Internal Voice/Dry Sampling & Multitrack Tap Accumulation
@@ -317,7 +317,7 @@
 @depends    [voice_pan]
 @branch     [s, a, m, p, l, e, _, s, t, a, t, e,  , =, =,  , S, A, M, P, L, E, _, S, T, A, T, E, _, R, E, C, O, R, D, I, N, G]
 @fn         stage_voice_sample_tap
-@source     synth.c:1038-1069
+@source     synth.c:1023-1054
 
 @stage      voice_delay_send_and_sum
 @title      Delay Bus Send Accumulation & Master Mix Summation
@@ -330,7 +330,7 @@
 @produces   [delay_input_left, delay_input_right, sample_left, sample_right]
 @depends    [voice_pan]
 @fn         stage_voice_delay_send_and_sum
-@source     synth.c:1071-1103
+@source     synth.c:1056-1088
 
 @stage      master_delay
 @title      Master Delay Bus Process & Wet Return Summation
@@ -345,7 +345,7 @@
 @depends    [voice_delay_send_and_sum]
 @branch     [d, e, l, a, y, _, b, u, s, [, b, u, s, ], ., a, c, t, i, v, e]
 @fn         stage_master_delay
-@source     synth.c:1107-1136
+@source     synth.c:1092-1121
 
 @stage      master_volume_clip
 @title      Master Volume Smoothing & Soft Clipping
@@ -359,7 +359,7 @@
 @produces   [sample_left, sample_right]
 @depends    [master_delay]
 @fn         stage_master_volume_clip
-@source     synth.c:1138-1156
+@source     synth.c:1123-1141
 
 @stage      master_record_bus
 @title      Sample Buffer Recording Write & Multichannel Output Mirror
@@ -374,4 +374,4 @@
 @depends    [master_volume_clip]
 @branch     [s, a, m, p, l, e, _, s, t, a, t, e,  , =, =,  , S, A, M, P, L, E, _, S, T, A, T, E, _, R, E, C, O, R, D, I, N, G,  , &, &,  , a, t, o, m, i, c, _, l, o, a, d, _, i, n, t, (, &, s, a, m, p, l, i, n, g, ., f, r, a, m, e, s, ),  , >,  , 0]
 @fn         stage_master_record_bus
-@source     synth.c:1158-1224
+@source     synth.c:1143-1209

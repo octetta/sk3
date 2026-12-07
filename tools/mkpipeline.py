@@ -169,6 +169,16 @@ def emit_header(stages: List[Dict], out_path: str) -> None:
             )
         lines.append("    /* end phase */")
         lines.append("")
+        if phase == "voice_dsp":
+            lines.append("/* Top-level voice_dsp stages (sub-stages dispatched by parent) */")
+            lines.append("#define SK3_PIPELINE_PHASE_VOICE_DSP_TOP(X) \\")
+            for st in plist:
+                if not st.get("parent"):
+                    lines.append(
+                        f"    X({st['id']}, {st['fn']}, {st['scope']}, {st['rate']}, none) \\"
+                    )
+            lines.append("    /* end phase */")
+            lines.append("")
 
     lines.append("#endif /* SK3_SYNTH_PIPELINE_GEN_INC */")
     lines.append("")
