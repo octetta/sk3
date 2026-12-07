@@ -43,7 +43,7 @@ DIST_LINUX_PLATFORM_ROOT ?= $(DIST_DIR)/linux-x86_64
 DIST_LINUX_PREFIX ?= $(DIST_LINUX_PLATFORM_ROOT)/skred-$(VERSION)-maxed
 DIST_LINUX_ARCHIVE ?= $(DIST_LINUX_PLATFORM_ROOT)/skred-$(VERSION)-maxed-linux-x86_64.tar.gz
 
-.PHONY: default help all gen topology test test-schema native gui clean wasm wasm-test dist-api dist-api-wasm dist-api-linux-armhf dist-api-linux-aarch64 dist-api-windows windows-cross-libs sync-skode dsp-demos dsp-experiments
+.PHONY: default help all gen topology topology-dot test test-schema native gui clean wasm wasm-test dist-api dist-api-wasm dist-api-linux-armhf dist-api-linux-aarch64 dist-api-windows windows-cross-libs sync-skode dsp-demos dsp-experiments
 
 default: help
 
@@ -51,7 +51,9 @@ help:
 	@echo "sk3 Audio Engine & Skode Runtime Build Targets (v$(VERSION)):"
 	@echo "  make help          - Show this list of targets (default)"
 	@echo "  make all           - Build native C engine, libraries, and sk3 CLI"
-	@echo "  make gen           - Run declarative compilers (mksynth and mkopcodes)"
+	@echo "  make gen           - Run declarative compilers (mksynth, mkopcodes, mkpipeline)"
+	@echo "  make topology      - Generate Mermaid signal topology in reference/PIPELINE.md"
+	@echo "  make topology-dot  - Generate Graphviz DOT (and SVG if dot installed)"
 	@echo "  make native        - Build native library and executables in $(BUILD_DIR)/"
 	@echo "  make gui           - Build native sk3-gui executable in $(BUILD_DIR)/"
 	@echo "  make dsp-demos     - Build & render all standalone DSP audio demo WAV files"
@@ -99,7 +101,18 @@ $(PIPELINE_GEN_OUTPUT): tools/mkpipeline $(PIPELINE_DEF_FILES)
 gen: $(GEN_OUTPUTS) $(SYNTH_GEN_OUTPUTS) $(PIPELINE_GEN_OUTPUT)
 
 topology: tools/mkpipeline $(PIPELINE_DEF_FILES)
-	@./tools/mkpipeline --mermaid schema/pipeline
+	mkdir -p reference
+	@{ echo "# SK3 Render Pipeline Topology"; echo ""; echo "\`\`\`mermaid"; ./tools/mkpipeline --mermaid schema/pipeline; echo "\`\`\`"; } > reference/PIPELINE.md
+	@echo "Generated reference/PIPELINE.md"
+
+topology-dot: tools/mkpipeline $(PIPELINE_DEF_FILES)
+	mkdir -p reference
+	./tools/mkpipeline --dot schema/pipeline > reference/pipeline.dot
+	@if command -v dot >/dev/null 2>&1; then \
+		dot -Tsvg reference/pipeline.dot -o reference/pipeline.svg && echo "Generated reference/pipeline.svg"; \
+	else \
+		echo "Generated reference/pipeline.dot (install graphviz 'dot' for SVG)"; \
+	fi
 
 test-schema: $(SYNTH_GEN_OUTPUTS)
 	$(HOSTCC) -O2 -Wall -Wextra -Werror src/gen/test_schema_bounds_gen.c -o src/gen/test_schema_bounds
