@@ -14,6 +14,9 @@ GEN_OUTPUTS := src/gen/skode_dict_gen.h src/gen/skred_opcodes_gen.c reference/RE
 SYNTH_DEF_FILES := $(shell find schema/synth -type f -name '*.def' 2>/dev/null)
 SYNTH_GEN_OUTPUTS := src/gen/synth_state_gen.h src/gen/synth_alloc_gen.c src/gen/synth_voice_ops_gen.c src/gen/test_schema_bounds_gen.c src/gen/test_synth_equivalence_gen.c
 
+PIPELINE_DEF_FILES := $(shell find schema/pipeline -type f -name '*.def' 2>/dev/null)
+PIPELINE_GEN_OUTPUT := src/gen/synth_pipeline_gen.inc
+
 BUILD_DIR ?= build
 BUILD_TYPE ?= Release
 DIST_DIR ?= dist
@@ -86,7 +89,14 @@ $(SYNTH_GEN_OUTPUTS): tools/mksynth $(SYNTH_DEF_FILES)
 		(cd $(CURDIR)/../skode && gleam format >/dev/null 2>&1 || true); \
 	fi
 
-gen: $(GEN_OUTPUTS) $(SYNTH_GEN_OUTPUTS)
+tools/mkpipeline: tools/mkpipeline.c
+	$(HOSTCC) -O2 -Wall -Wextra tools/mkpipeline.c -o tools/mkpipeline
+
+$(PIPELINE_GEN_OUTPUT): tools/mkpipeline $(PIPELINE_DEF_FILES)
+	mkdir -p src/gen
+	./tools/mkpipeline schema/pipeline $(PIPELINE_GEN_OUTPUT)
+
+gen: $(GEN_OUTPUTS) $(SYNTH_GEN_OUTPUTS) $(PIPELINE_GEN_OUTPUT)
 
 test-schema: $(SYNTH_GEN_OUTPUTS)
 	$(HOSTCC) -O2 -Wall -Wextra -Werror src/gen/test_schema_bounds_gen.c -o src/gen/test_schema_bounds
@@ -205,4 +215,4 @@ sync-skode: $(SYNTH_GEN_OUTPUTS) wasm
 	@echo "==> skred and skode are synchronized!"
 
 clean:
-	rm -rf $(BUILD_DIR) build_wasm build_linux_armhf build_linux_aarch64 build_cross_windows_zig_maxed $(DIST_DIR) src/gen/test_schema_bounds tools/mksynth tools/mkopcodes *-history.txt .skred_history .sk3_history
+	rm -rf $(BUILD_DIR) build_wasm build_linux_armhf build_linux_aarch64 build_cross_windows_zig_maxed $(DIST_DIR) src/gen/test_schema_bounds tools/mksynth tools/mkopcodes tools/mkpipeline *-history.txt .skred_history .sk3_history
