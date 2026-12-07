@@ -1,6 +1,6 @@
 /*
  * sk_dsp.h - Header-Only Modern Audio DSP & Physical Modeling Synthesis Library
- * Version 1.6.0
+ * Version 1.7.0
  *
  * Repository: https://github.com/octetta/sk_dsp
  * Path: sk_dsp.h
@@ -30,9 +30,9 @@
 #define SK_DSP_H
 
 #define SK_DSP_VERSION_MAJOR 1
-#define SK_DSP_VERSION_MINOR 6
+#define SK_DSP_VERSION_MINOR 7
 #define SK_DSP_VERSION_PATCH 0
-#define SK_DSP_VERSION_STRING "1.6.0"
+#define SK_DSP_VERSION_STRING "1.7.0"
 
 #include <math.h>
 #include <stdint.h>
@@ -3118,6 +3118,158 @@ static inline void sk_signal_stats(const float *samples, int count, int stride,
             *f0_out = sample_rate / avg_period;
         }
     }
+}
+
+/* =========================================================================
+ * Modulated Stereo Retro / Quantized Feedback Delay
+ * ========================================================================= */
+
+typedef struct {
+    float *buf_l;
+    float *buf_r;
+    int    max_frames;
+    int    write_l;
+    int    write_r;
+    float  sample_rate;
+    float  base_frames;
+    float  base_frames_target;
+    float  smoothing;
+    float  feedback_gain;
+    float  wet;
+    float  lfo_phase;
+    float  lfo_phase_inc;
+    float  mod_depth_frames;
+    float  stereo_offset_frames;
+    float  damping_coeff;
+    float  hp_coeff;
+    float  lp_state[2];
+    float  hp_prev[2];
+    float  hp_state[2];
+    float  quant_levels;
+    int    native_precision;
+    int    pingpong;
+    int    freeze;
+} sk_retro_delay_t;
+
+static inline int sk_retro_delay_init(sk_retro_delay_t *d, float sample_rate, int max_frames) {
+    if (!d || max_frames < 64) return -1;
+    memset(d, 0, sizeof(*d));
+    d->sample_rate = sample_rate > 1000.0f ? sample_rate : 48000.0f;
+    d->max_frames  = max_frames;
+    d->buf_l = (float *)calloc((size_t)max_frames, sizeof(float));
+    d->buf_r = (float *)calloc((size_t)max_frames, sizeof(float));
+    if (!d->buf_l || !d->buf_r) {
+        free(d->buf_l);
+        free(d->buf_r);
+        d->buf_l = d->buf_r = NULL;
+        return -1;
+    }
+    d->smoothing = 0.002f;
+    d->native_precision = 1;
+    d->quant_levels = 2047.0f;
+    d->wet = 0.5f;
+    return 0;
+}
+
+static inline void sk_retro_delay_free(sk_retro_delay_t *d) {
+    if (!d) return;
+    free(d->buf_l);
+    free(d->buf_r);
+    memset(d, 0, sizeof(*d));
+}
+
+static inline void sk_retro_delay_reset(sk_retro_delay_t *d) {
+    if (!d) return;
+    if (d->buf_l) memset(d->buf_l, 0, (size_t)d->max_frames * sizeof(float));
+    if (d->buf_r) memset(d->buf_r, 0, (size_t)d->max_frames * sizeof(float));
+    d->write_l = d->write_r = 0;
+    d->lfo_phase = 0.0f;
+    d->lp_state[0] = d->lp_state[1] = 0.0f;
+    d->hp_prev[0]  = d->hp_prev[1]  = 0.0f;
+    d->hp_state[0] = d->hp_state[1] = 0.0f;
+}
+
+static inline void sk_retro_delay_set_params(sk_retro_delay_t *d, float delay_ms,
+                                             float feedback, float mod_hz, float mod_depth,
+                                             float damping, float hp, int bits,
+                                             float wet, int pingpong, int freeze) {
+    if (!d) return;
+    float target = delay_ms * d->sample_rate * 0.001f;
+    if (target < 1.0f) target = 1.0f;
+    if (target > (float)(d->max_frames - 4)) target = (float)(d->max_frames - 4);
+    d->base_frames_target = target;
+    if (d->base_frames < 1.0f) d->base_frames = target;
+    d->feedback_gain = sk_clampf(feedback, 0.0f, 0.98f);
+    d->lfo_phase_inc = 2.0f * (float)M_PI * sk_clampf(mod_hz, 0.0f, 20.0f) / d->sample_rate;
+    d->mod_depth_frames = target * sk_clampf(mod_depth, 0.0f, 1.0f) * 0.25f;
+    d->stereo_offset_frames = (2.0f + sk_clampf(mod_depth, 0.0f, 1.0f) * 8.0f) * d->sample_rate * 0.001f;
+    d->damping_coeff = sk_delay_damping_coeff(sk_clampf(damping, 0.0f, 1.0f), d->sample_rate);
+    d->hp_coeff = sk_delay_hp_coeff(sk_clampf(hp, 0.0f, 1.0f), d->sample_rate);
+    d->wet = sk_clampf(wet, 0.0f, 1.0f);
+    d->pingpong = pingpong ? 1 : 0;
+    d->freeze = freeze ? 1 : 0;
+    if (bits <= 0 || bits > 16) {
+        d->native_precision = 1;
+    } else {
+        d->native_precision = 0;
+        d->quant_levels = (float)((1 << (bits - 1)) - 1);
+        if (d->quant_levels < 1.0f) d->quant_levels = 1.0f;
+    }
+}
+
+static inline float sk_retro_delay__filter_fb(sk_retro_delay_t *d, int ch, float x) {
+    d->lp_state[ch] += d->damping_coeff * (x - d->lp_state[ch]);
+    float y = d->hp_coeff * (d->hp_state[ch] + d->lp_state[ch] - d->hp_prev[ch]);
+    d->hp_prev[ch] = d->lp_state[ch];
+    d->hp_state[ch] = y;
+    return y;
+}
+
+static inline float sk_retro_delay__quantize(const sk_retro_delay_t *d, float x) {
+    if (d->native_precision) return sk_clampf(x, -4.0f, 4.0f);
+    x = sk_clampf(x, -1.0f, 1.0f);
+    return roundf(x * d->quant_levels) * (1.0f / d->quant_levels);
+}
+
+static inline void sk_retro_delay_process(sk_retro_delay_t *d, float in_l, float in_r,
+                                          float *out_l, float *out_r) {
+    if (!d || !d->buf_l || !d->buf_r) {
+        if (out_l) *out_l = 0.0f;
+        if (out_r) *out_r = 0.0f;
+        return;
+    }
+    d->base_frames += d->smoothing * (d->base_frames_target - d->base_frames);
+    float lfo = 0.0f, stereo_off = 0.0f;
+    if (d->mod_depth_frames > 0.0f) {
+        lfo = sinf(d->lfo_phase);
+        d->lfo_phase += d->lfo_phase_inc;
+        if (d->lfo_phase >= 2.0f * (float)M_PI) d->lfo_phase -= 2.0f * (float)M_PI;
+        stereo_off = d->stereo_offset_frames;
+    }
+    float mod_frames = lfo * d->mod_depth_frames;
+    float del_l = sk_delay_read_linear(d->buf_l, d->max_frames, d->write_l, d->base_frames + mod_frames);
+    float del_r = d->pingpong
+        ? sk_delay_read_linear(d->buf_r, d->max_frames, d->write_r, d->base_frames - mod_frames + stereo_off)
+        : sk_delay_read_linear(d->buf_l, d->max_frames, d->write_l, d->base_frames - mod_frames + stereo_off);
+
+    float fb_l = d->pingpong ? del_r : (del_l + del_r) * 0.5f;
+    float fb_r = d->pingpong ? del_l : fb_l;
+    fb_l = sk_retro_delay__filter_fb(d, 0, fb_l);
+    if (d->pingpong) fb_r = sk_retro_delay__filter_fb(d, 1, fb_r);
+
+    float fb_gain = d->freeze ? 1.0f : d->feedback_gain;
+    float feed_l  = d->freeze ? 0.0f : in_l;
+    float feed_r  = d->freeze ? 0.0f : in_r;
+
+    d->buf_l[d->write_l] = sk_retro_delay__quantize(d, feed_l + fb_l * fb_gain);
+    d->write_l = (d->write_l + 1) % d->max_frames;
+    if (d->pingpong) {
+        d->buf_r[d->write_r] = sk_retro_delay__quantize(d, feed_r + fb_r * fb_gain);
+        d->write_r = (d->write_r + 1) % d->max_frames;
+    }
+
+    if (out_l) *out_l = del_l * d->wet;
+    if (out_r) *out_r = del_r * d->wet;
 }
 
 #ifdef __cplusplus
