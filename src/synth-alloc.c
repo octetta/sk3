@@ -348,11 +348,9 @@ void synth_alloc_voices(int voice_max) {
     VALLOC(cz_distortion,    float);
     VALLOC(cz_mod_osc,       int);
     VALLOC(cz_mod_depth,     float);
-    VALLOC(cz_envelope,      envelope_t);
     VALLOC(use_cz_envelope,  int);
     VALLOC(cz_env_depth,     float);
     
-    VALLOC(freq_envelope,    envelope_t);
     VALLOC(use_freq_envelope,int);
     VALLOC(freq_env_depth,   float);
 
@@ -361,14 +359,20 @@ void synth_alloc_voices(int voice_max) {
     VALLOC(filter_mode,      int);
     VALLOC(filter_drive,     float);
     VALLOC(filter,           mmf_t);
-    VALLOC(filter_envelope,       envelope_t);
     VALLOC(use_filter_envelope,   int);
     VALLOC(filter_env_depth,      float);
     VALLOC(filter_update_counter, int);
 
-    VALLOC(amp_envelope,      envelope_t);
     VALLOC(amp_envelope_mode, int);
     VALLOC(use_amp_envelope,  int);
+
+    VALLOC(amp_env_val,       float);
+    VALLOC(filter_env_val,    float);
+    VALLOC(freq_env_val,      float);
+    VALLOC(cz_env_val,        float);
+    VALLOC(pwm_env_val,       float);
+    VALLOC(env_velocity,      float);
+    VALLOC(amp_env_was_active,uint8_t);
 
     VALLOC(glissando_enable,  int);
     VALLOC(glissando_mode,    int);
@@ -414,7 +418,6 @@ void synth_alloc_voices(int voice_max) {
     VALLOC(pwm_mod_depth,   float);
     VALLOC(use_pwm_envelope,int);
     VALLOC(pwm_env_depth,   float);
-    VALLOC(pwm_envelope,    envelope_t);
 
     VALLOC(text,            text_t);
 }
@@ -473,16 +476,17 @@ void synth_free_voices(void) {
 
     VFREE(cz_mode);          VFREE(cz_distortion);
     VFREE(cz_mod_osc);       VFREE(cz_mod_depth);
-    VFREE(cz_envelope);
-    VFREE(use_freq_envelope); VFREE(freq_env_depth); VFREE(freq_envelope);      VFREE(use_cz_envelope);
+    VFREE(use_freq_envelope); VFREE(freq_env_depth); VFREE(use_cz_envelope);
     VFREE(cz_env_depth);
     VFREE(filter_freq);      VFREE(filter_res);
     VFREE(filter_mode);      VFREE(filter_drive); VFREE(filter);
-    VFREE(filter_envelope);
     VFREE(use_filter_envelope);
     VFREE(filter_env_depth);
     VFREE(filter_update_counter);
-    VFREE(amp_envelope);     VFREE(amp_envelope_mode); VFREE(use_amp_envelope);
+    VFREE(amp_envelope_mode); VFREE(use_amp_envelope);
+    VFREE(amp_env_val);      VFREE(filter_env_val);    VFREE(freq_env_val);
+    VFREE(cz_env_val);       VFREE(pwm_env_val);       VFREE(env_velocity);
+    VFREE(amp_env_was_active);
     VFREE(glissando_enable); VFREE(glissando_mode); VFREE(glissando_delta); VFREE(glissando_speed); VFREE(glissando_target); VFREE(glissando_time);
     VFREE(smoother_enable); VFREE(smoother_mode); VFREE(smoother_delta); VFREE(smoother_gain);   VFREE(smoother_smoothing);
     VFREE(sample_hold);      VFREE(sample_hold_count); VFREE(sample_hold_ratio); VFREE(sample_hold_mode);
@@ -493,7 +497,7 @@ void synth_free_voices(void) {
     VFREE(amp_mod_osc);      VFREE(amp_mod_depth);  VFREE(amp_mod_adder);
     VFREE(ring_osc); VFREE(ring_amount);
     VFREE(pulse_width); VFREE(pwm_mod_osc); VFREE(pwm_mod_depth);
-    VFREE(use_pwm_envelope); VFREE(pwm_env_depth); VFREE(pwm_envelope);
+    VFREE(use_pwm_envelope); VFREE(pwm_env_depth);
 
     VFREE(text);
 }

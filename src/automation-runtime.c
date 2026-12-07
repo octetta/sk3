@@ -75,6 +75,11 @@ static float sk3_auto_get_dest(int voice, uint8_t dest, void *user) {
         case SYNTH_OP_PITCH_BEND:    return sv.freq_bend ? sv.freq_bend[voice] : 0.0f;
         case SYNTH_OP_AMP_BEND:      return sv.amp_bend ? sv.amp_bend[voice] : 0.0f;
         case SYNTH_OP_DELAY_SEND:    return sv.delay_send ? sv.delay_send[voice] : 0.0f;
+        case SYNTH_OP_AMP_ENV:       return sv.amp_env_val ? sv.amp_env_val[voice] : 0.0f;
+        case SYNTH_OP_FILTER_ENV:    return sv.filter_env_val ? sv.filter_env_val[voice] : 0.0f;
+        case SYNTH_OP_FREQ_ENV:      return sv.freq_env_val ? sv.freq_env_val[voice] : 0.0f;
+        case SYNTH_OP_CZ_ENV:        return sv.cz_env_val ? sv.cz_env_val[voice] : 0.0f;
+        case SYNTH_OP_PWM_ENV:       return sv.pwm_env_val ? sv.pwm_env_val[voice] : 0.0f;
         default:                     return 0.0f;
     }
 }
@@ -126,6 +131,8 @@ static int sk3_auto_legacy_adsr(int voice, uint8_t dest, float s, float *start_v
         *start_val = 0.0f; *peak_val = 0.8f; *sustain_val = 0.8f * s; *end_val = 0.0f;
     } else if (dest == SYNTH_OP_DELAY_SEND) {
         *start_val = 0.0f; *peak_val = 1.0f; *sustain_val = s; *end_val = 0.0f;
+    } else if (dest >= SYNTH_OP_AMP_ENV && dest <= SYNTH_OP_PWM_ENV) {
+        *start_val = 0.0f; *peak_val = 1.0f; *sustain_val = s; *end_val = 0.0f;
     } else {
         return AUTO_ERR_INVALID_DEST;
     }
@@ -175,3 +182,139 @@ static void sk3_auto_register_host(void) {
     };
     auto_set_host(&h);
 }
+
+static auto_def_t       s_sk3_env_defs[AUTO_MAX_VOICES][5];
+static auto_instance_t *s_sk3_env_insts[AUTO_MAX_VOICES][5];
+
+static int sk3_env_attach_def(int voice, int lane_idx, auto_def_t *def) {
+    if (auto_def_seal(def) != AUTO_OK) return AUTO_ERR_MALFORMED;
+    auto_lane_detach(voice, lane_idx);
+    if (s_sk3_env_insts[voice][lane_idx]) {
+        auto_instance_destroy(s_sk3_env_insts[voice][lane_idx]);
+        s_sk3_env_insts[voice][lane_idx] = NULL;
+    }
+    auto_instance_t *inst = auto_instance_create(def);
+    if (!inst) return AUTO_ERR_CAPACITY;
+    s_sk3_env_insts[voice][lane_idx] = inst;
+    return auto_lane_attach(voice, lane_idx, inst);
+}
+
+int sk3_env_copy_lane(int dst_voice, int src_voice, int lane_idx) {
+    if (dst_voice < 0 || dst_voice >= AUTO_MAX_VOICES ||
+        src_voice < 0 || src_voice >= AUTO_MAX_VOICES ||
+        lane_idx < 0 || lane_idx >= 5) {
+        return AUTO_ERR_MALFORMED;
+    }
+    const auto_lane_t *src_lane = auto_lane_get(src_voice, lane_idx);
+    if (!src_lane || src_lane->state == AUTO_LANE_STATE_FREE || !src_lane->def) {
+        if (s_sk3_env_insts[dst_voice][lane_idx]) {
+            auto_instance_destroy(s_sk3_env_insts[dst_voice][lane_idx]);
+            s_sk3_env_insts[dst_voice][lane_idx] = NULL;
+        }
+        return auto_lane_detach(dst_voice, lane_idx);
+    }
+    s_sk3_env_defs[dst_voice][lane_idx] = *src_lane->def;
+    s_sk3_env_defs[dst_voice][lane_idx].def_id = (uint16_t)(0x8100 | (dst_voice << 3) | lane_idx);
+    int rc = sk3_env_attach_def(dst_voice, lane_idx, &s_sk3_env_defs[dst_voice][lane_idx]);
+    if (rc == AUTO_OK) {
+        auto_lane_set_one_shot(dst_voice, lane_idx, src_lane->one_shot);
+    }
+    return rc;
+}
+
+int sk3_env_adsr_set(int voice, int lane_idx, uint8_t dest,
+                     float a, float d, float s, float r, int one_shot) {
+    if (voice < 0 || voice >= AUTO_MAX_VOICES || lane_idx < 0 || lane_idx >= 5) {
+        return AUTO_ERR_MALFORMED;
+    }
+    if (a <= 0.0f && d <= 0.0f && s >= 0.999f && r <= 0.0f) {
+        if (s_sk3_env_insts[voice][lane_idx]) {
+            auto_instance_destroy(s_sk3_env_insts[voice][lane_idx]);
+            s_sk3_env_insts[voice][lane_idx] = NULL;
+        }
+        if (dest == SYNTH_OP_AMP_ENV && sv.amp_env_val) {
+            sv.amp_env_val[voice] = 1.0f;
+        }
+        return auto_lane_detach(voice, lane_idx);
+    }
+
+    if (dest == SYNTH_OP_AMP_ENV && sv.amp_env_val) {
+        const auto_lane_t *cur = auto_lane_get(voice, lane_idx);
+        if (!cur || cur->state != AUTO_LANE_STATE_RUNNING) {
+            sv.amp_env_val[voice] = 0.0f;
+        }
+    }
+    auto_def_t *def = &s_sk3_env_defs[voice][lane_idx];
+    uint16_t def_id = (uint16_t)(0x8100 | (voice << 3) | lane_idx);
+    auto_def_init(def, def_id, "sk3_adsr");
+    if (a > 0.0f) {
+        auto_def_add_ramp(def, dest, AUTO_CURVE_QUADRATIC,
+                          auto_operand_const(a), auto_operand_const(1.0f));
+    } else {
+        auto_def_add_set(def, dest, auto_operand_const(1.0f));
+    }
+    if (d > 0.0f) {
+        auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR,
+                          auto_operand_const(d), auto_operand_const(s));
+    } else {
+        auto_def_add_set(def, dest, auto_operand_const(s));
+    }
+    if (!one_shot && s > 0.0f) {
+        auto_def_add_sustain(def);
+    }
+    if (r > 0.0f) {
+        auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR,
+                          auto_operand_const(r), auto_operand_const(0.0f));
+    } else {
+        auto_def_add_set(def, dest, auto_operand_const(0.0f));
+    }
+    auto_def_add_end(def);
+    int rc = sk3_env_attach_def(voice, lane_idx, def);
+    if (rc == AUTO_OK) {
+        auto_lane_set_one_shot(voice, lane_idx, one_shot != 0);
+    }
+    return rc;
+}
+
+int sk3_env_multistage_set(int voice, int lane_idx, uint8_t dest,
+                           const double *args, int count) {
+    if (voice < 0 || voice >= AUTO_MAX_VOICES || lane_idx < 0 || lane_idx >= 5 || !args) {
+        return AUTO_ERR_MALFORMED;
+    }
+    int pairs = count / 2;
+    if (pairs > 16) pairs = 16;
+
+    if (dest == SYNTH_OP_AMP_ENV && sv.amp_env_val) {
+        const auto_lane_t *cur = auto_lane_get(voice, lane_idx);
+        if (!cur || cur->state != AUTO_LANE_STATE_RUNNING) {
+            sv.amp_env_val[voice] = 0.0f;
+        }
+    }
+    auto_def_t *def = &s_sk3_env_defs[voice][lane_idx];
+    uint16_t def_id = (uint16_t)(0x8100 | (voice << 3) | lane_idx);
+    auto_def_init(def, def_id, "sk3_multistage");
+
+    for (int i = 0; i < pairs; i++) {
+        float time_sec = (float)args[i * 2];
+        float level = (float)args[i * 2 + 1];
+        int is_sustain = 0;
+        if (time_sec < 0.0f) {
+            is_sustain = 1;
+            time_sec = -time_sec;
+            if (time_sec < 0.0001f) time_sec = 0.0001f;
+        }
+        if (time_sec > 0.0f) {
+            auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR,
+                              auto_operand_const(time_sec), auto_operand_const(level));
+        } else {
+            auto_def_add_set(def, dest, auto_operand_const(level));
+        }
+        if (is_sustain) {
+            auto_def_add_sustain(def);
+        }
+    }
+    auto_def_add_end(def);
+    return sk3_env_attach_def(voice, lane_idx, def);
+}
+
+/* end */

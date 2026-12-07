@@ -35,10 +35,6 @@ int cmod_set(int voice, int o, float f);
 int pulse_width_set(int voice, float pw);
 int pwm_mod_set(int voice, int o, float depth);
 
-void envelope_init(int v, float a, float d, float s, float r);
-void amp_envelope_trigger(int v, float f);
-void amp_envelope_release(int v);
-float amp_envelope_step(int v, uint64_t current_sample);
 int envelope_is_flat(int v);
 int envelope_set(int voice, float a, float d, float s, float r);
 int envelope_multistage_set(int voice, const double *args, int count);
@@ -147,16 +143,6 @@ char *synth_stats(void);
 void synth_voice_bench(int voice);
 void normalize_preserve_zero(float *data, int length);
 
-void envelope_init_e(envelope_t *e, float a, float d, float s, float r);
-void envelope_configure_e(envelope_t *e, float a, float d, float s, float r);
-void envelope_configure_multistage_e(envelope_t *e, const double *args, int count);
-void envelope_copy_e(envelope_t *dst, const envelope_t *src);
-void envelope_trigger_e(envelope_t *e, float f);
-void envelope_release_e_at(envelope_t *e, uint64_t current_sample);
-void envelope_schedule_release_e_at(envelope_t *e, uint64_t release_sample);
-void envelope_release_e(envelope_t *e);
-float envelope_step_e(envelope_t *e, uint64_t current_sample);
-
 /* Canonical synth_voice_* function aliases for consistency */
 #define synth_voice_set_freq freq_set
 #define synth_voice_set_amp amp_set
@@ -178,10 +164,6 @@ float envelope_step_e(envelope_t *e, uint64_t current_sample);
 #define synth_filter_process mmf_process
 
 /* Canonical synth_envelope_* function aliases */
-#define synth_envelope_init envelope_init
 #define synth_envelope_set envelope_set
-#define synth_envelope_trigger amp_envelope_trigger
-#define synth_envelope_release amp_envelope_release
-#define synth_envelope_step amp_envelope_step
 
 #endif /* SKRED_SYNTH_H */

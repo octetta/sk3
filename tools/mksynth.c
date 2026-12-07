@@ -479,12 +479,7 @@ static void emit_c_voice_ops(const char *filepath) {
             fprintf(f, "    if (fabs((double)sv.%s[v] - (%s)) > 1e-4) return 1;\n", fld->name, val);
         }
     }
-    fprintf(f, "    if (sv.amp_envelope && (\n");
-    fprintf(f, "        sv.amp_envelope[v].mode != 0 ||\n");
-    fprintf(f, "        sv.amp_envelope[v].attack_time != 0.0f ||\n");
-    fprintf(f, "        sv.amp_envelope[v].decay_time != 0.0f ||\n");
-    fprintf(f, "        fabs((double)sv.amp_envelope[v].sustain_level - 1.0) > 1e-4 ||\n");
-    fprintf(f, "        sv.amp_envelope[v].release_time != 0.0f)) return 1;\n");
+    fprintf(f, "    if (!envelope_is_flat(v)) return 1;\n");
     fprintf(f, "    if (sv.text && sv.text[v][0] != '\\0') return 1;\n");
     fprintf(f, "    return 0;\n");
     fprintf(f, "}\n\n");

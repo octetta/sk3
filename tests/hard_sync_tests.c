@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#include "automation-runtime.h"
 
 #include "api.h"
 #include "skode.h"
@@ -102,10 +103,10 @@ static void test_configuration(void) {
 static void test_bare_T_still_retriggers(void) {
   setup();
   cmd("v1 f440 a0 t0.001,0.1,1,0.5");
-  expect(!sv.amp_envelope[1].is_active, "voice idle before T");
+  expect(!auto_voice_has_active_lanes(1), "voice idle before T");
   cmd("v1 T");
   render1();
-  expect(sv.amp_envelope[1].is_active, "bare T still retriggers (backward compatible)");
+  expect(auto_voice_has_active_lanes(1), "bare T still retriggers (backward compatible)");
   for (int i = 0; i < 6; i++)
     expect(sync_slot(1, i) == -1, "bare T does not touch sync targets");
 

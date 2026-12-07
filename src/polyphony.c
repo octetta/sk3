@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "skode.h"
+#include "automation-runtime.h"
 #include "synth.h"
 #include "synth-config.h"
 #include "synth-state.h"
@@ -112,24 +113,24 @@ static int clone_voice(const poly_group_t *group, int source, int dest,
   sv.interpolate[dest] = sv.interpolate[source];
   sv.disconnect[dest] = sv.disconnect[source];
   sv.phase_reset[dest] = sv.phase_reset[source];
-  envelope_copy_e(&sv.amp_envelope[dest], &sv.amp_envelope[source]);
+  sk3_env_copy_lane(dest, source, 0);
   sv.amp_envelope_mode[dest] = sv.amp_envelope_mode[source];
   memcpy(sv.text[dest], sv.text[source], sizeof(sv.text[dest]));
   sv.use_filter_envelope[dest] = sv.use_filter_envelope[source];
   sv.filter_env_depth[dest] = sv.filter_env_depth[source];
-  envelope_copy_e(&sv.filter_envelope[dest], &sv.filter_envelope[source]);
+  sk3_env_copy_lane(dest, source, 1);
   sv.use_cz_envelope[dest] = sv.use_cz_envelope[source];
   sv.cz_env_depth[dest] = sv.cz_env_depth[source];
-  envelope_copy_e(&sv.cz_envelope[dest], &sv.cz_envelope[source]);
+  sk3_env_copy_lane(dest, source, 3);
   sv.use_freq_envelope[dest] = sv.use_freq_envelope[source];
   sv.freq_env_depth[dest] = sv.freq_env_depth[source];
-  envelope_copy_e(&sv.freq_envelope[dest], &sv.freq_envelope[source]);
+  sk3_env_copy_lane(dest, source, 2);
   sv.pulse_width[dest] = sv.pulse_width[source];
   sv.pwm_mod_osc[dest] = sv.pwm_mod_osc[source];
   sv.pwm_mod_depth[dest] = sv.pwm_mod_depth[source];
   sv.use_pwm_envelope[dest] = sv.use_pwm_envelope[source];
   sv.pwm_env_depth[dest] = sv.pwm_env_depth[source];
-  envelope_copy_e(&sv.pwm_envelope[dest], &sv.pwm_envelope[source]);
+  sk3_env_copy_lane(dest, source, 4);
   sv.freq_mod_mode[dest] = sv.freq_mod_mode[source];
   sv.smoother_enable[dest] = sv.smoother_enable[source];
   sv.smoother_smoothing[dest] = sv.smoother_smoothing[source];
@@ -249,7 +250,7 @@ static int group_instance_inactive(const poly_group_t *group, int base) {
   if (!group || !group->valid) return 1;
   for (int i = 0; i < group->width; i++) {
     int voice = base + i;
-    if (poly_voice_valid(voice) && sv.amp_envelope[voice].is_active) return 0;
+    if (poly_voice_valid(voice) && (auto_voice_has_active_lanes(voice) || !sv.finished[voice])) return 0;
   }
   return 1;
 }
@@ -330,7 +331,7 @@ static float instance_level(poly_pool_t *pool, int index) {
   poly_group_t *group = &poly_group[pool->group];
   float level = 0;
   for (int i = 0; i < group->width; i++) {
-    float value = fabsf(sv.amp_envelope[pool->base + index * group->width + i].current_amplitude);
+    float value = sv.amp_env_val ? fabsf(sv.amp_env_val[pool->base + index * group->width + i]) : 0.0f;
     if (value > level) level = value;
   }
   return level;

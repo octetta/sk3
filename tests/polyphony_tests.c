@@ -166,10 +166,10 @@ int main(void) {
          skred_poly_note(4, 5101, 48, .5f, 0) == 0 &&
          skred_poly_note(4, 5102, 50, .5f, 0) == 0,
          "quietest pool setup failed");
-  sv.amp_envelope[28].current_amplitude = .8f;
-  sv.amp_envelope[29].current_amplitude = .8f;
-  sv.amp_envelope[30].current_amplitude = .1f;
-  sv.amp_envelope[31].current_amplitude = .1f;
+  sv.amp_env_val[28] = .8f;
+  sv.amp_env_val[29] = .8f;
+  sv.amp_env_val[30] = .1f;
+  sv.amp_env_val[31] = .1f;
   expect(skred_poly_note(4, 5103, 52, .5f, 0) == 0 &&
          strstr(skred_poly_pool_status(4), "instance 1 root v30 state held key 5103"),
          "quietest stealing failed");

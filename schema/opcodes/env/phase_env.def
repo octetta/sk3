@@ -11,7 +11,7 @@ Resets phase distortion envelope to flat (a=0, d=0, s=1, r=0), disabling it.
 Usage: ct (or phase_env)
 @code
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
-    envelope_configure_e(&sv.cz_envelope[voice], 0.0f, 0.0f, 1.0f, 0.0f);
+    sk3_env_adsr_set(voice, 3, SYNTH_OP_CZ_ENV, 0.0f, 0.0f, 1.0f, 0.0f, 0);
     sv.use_cz_envelope[voice] = 0;
     return 0;
 @end
@@ -34,7 +34,7 @@ Usage: ct a d [s r] (or phase_env a d [s r])
     float d = (argc > 1) ? args[1] : 0.0f;
     float s = (argc > 2) ? args[2] : 0.0f;
     float r = (argc > 3) ? args[3] : 0.0f;
-    envelope_configure_e(&sv.cz_envelope[voice], a, d, s, r);
+    sk3_env_adsr_set(voice, 3, SYNTH_OP_CZ_ENV, a, d, s, r, 0);
     sv.use_cz_envelope[voice] = !(a == 0 && d == 0 && s == 1 && r == 0);
     return 0;
 @end

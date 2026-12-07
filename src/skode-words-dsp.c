@@ -1,6 +1,7 @@
 #include "skode-internal.h"
 #include "scope-ipc.h"
 #include "sk_dsp.h"
+#include "automation-runtime.h"
 
 static int word_exec_ab(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
   uint32_t atom = ands_atom_num(s);
@@ -176,14 +177,14 @@ neutral `ct 0 0 1 0` disables it.
 
 @enddoc */
       if (argc == 0) {
-        envelope_configure_e(&sv.cz_envelope[voice], 0.0f, 0.0f, 1.0f, 0.0f);
+        sk3_env_adsr_set(voice, 3, SYNTH_OP_CZ_ENV, 0.0f, 0.0f, 1.0f, 0.0f, 0);
         sv.use_cz_envelope[voice] = 0;
       } else if (argc >= 2) {
         float a = (float)arg[0];
         float d = (float)arg[1];
         float s = (argc > 2) ? (float)arg[2] : 0.0f;
         float r = (argc > 3) ? (float)arg[3] : 0.0f;
-        envelope_configure_e(&sv.cz_envelope[voice], a, d, s, r);
+        sk3_env_adsr_set(voice, 3, SYNTH_OP_CZ_ENV, a, d, s, r, 0);
         sv.use_cz_envelope[voice] = !(a == 0 && d == 0 && s == 1 && r == 0);
       }
       return 0;
@@ -196,7 +197,7 @@ static int word_exec_cte(const skode_word_t *self, skode_t *ctx, ands_t *s, doub
   double *data = s ? ands_data(s) : NULL;
   int len = s ? ands_data_len(s) : 0;
   if (len > 0) {
-      envelope_configure_multistage_e(&sv.cz_envelope[voice], data, len);
+      sk3_env_multistage_set(voice, 3, SYNTH_OP_CZ_ENV, data, len);
       sv.use_cz_envelope[voice] = 1;
   }
   return 0;
@@ -266,14 +267,14 @@ static int word_exec_ft(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (argc == 0) {
-        envelope_configure_e(&sv.filter_envelope[voice], 0.0f, 0.0f, 1.0f, 0.0f);
+        sk3_env_adsr_set(voice, 1, SYNTH_OP_FILTER_ENV, 0.0f, 0.0f, 1.0f, 0.0f, 0);
         sv.use_filter_envelope[voice] = 0;
       } else if (argc >= 2) {
         float a = (float)arg[0];
         float d = (float)arg[1];
         float s = (argc > 2) ? (float)arg[2] : 0.0f;
         float r = (argc > 3) ? (float)arg[3] : 0.0f;
-        envelope_configure_e(&sv.filter_envelope[voice], a, d, s, r);
+        sk3_env_adsr_set(voice, 1, SYNTH_OP_FILTER_ENV, a, d, s, r, 0);
         sv.use_filter_envelope[voice] = !(a==0 && d==0 && s==1 && r==0);
       }
       return 0;
@@ -286,7 +287,7 @@ static int word_exec_fte(const skode_word_t *self, skode_t *ctx, ands_t *s, doub
   double *data = s ? ands_data(s) : NULL;
   int len = s ? ands_data_len(s) : 0;
   if (len > 0) {
-      envelope_configure_multistage_e(&sv.filter_envelope[voice], data, len);
+      sk3_env_multistage_set(voice, 1, SYNTH_OP_FILTER_ENV, data, len);
       sv.use_filter_envelope[voice] = 1;
   }
   return 0;
@@ -899,9 +900,10 @@ static int word_exec_te(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   double *data = s ? ands_data(s) : NULL;
   int len = s ? ands_data_len(s) : 0;
   if (len > 0) {
-      envelope_configure_multistage_e(&sv.amp_envelope[voice], data, len);
-      sv.use_amp_envelope[voice] = 1;
       sv.amp_envelope_mode[voice] = 0;
+      sk3_env_multistage_set(voice, 0, SYNTH_OP_AMP_ENV, data, len);
+      auto_lane_set_one_shot(voice, 0, false);
+      sv.use_amp_envelope[voice] = 1;
   }
   return 0;
 }

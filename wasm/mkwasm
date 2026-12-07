@@ -36,7 +36,6 @@ emcc -I"${ROOT_DIR}/src" \
     "${ROOT_DIR}/src/synth-delay.c" \
     "${ROOT_DIR}/src/synth-osc.c" \
     "${ROOT_DIR}/src/synth-filter.c" \
-    "${ROOT_DIR}/src/synth-env.c" \
     "${ROOT_DIR}/src/synth-voice.c" \
     "${ROOT_DIR}/src/synth-wave.c" \
     "${ROOT_DIR}/src/skode.c" \
@@ -100,7 +99,6 @@ emcc -I"${ROOT_DIR}/src" \
     "${ROOT_DIR}/src/synth-delay.c" \
     "${ROOT_DIR}/src/synth-osc.c" \
     "${ROOT_DIR}/src/synth-filter.c" \
-    "${ROOT_DIR}/src/synth-env.c" \
     "${ROOT_DIR}/src/synth-voice.c" \
     "${ROOT_DIR}/src/synth-wave.c" \
     "${ROOT_DIR}/src/skode.c" \

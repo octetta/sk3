@@ -26,7 +26,12 @@ typedef enum {
     SYNTH_OP_AMP_BEND       = 10, /* Relative amplitude bend normalized (-1.0 .. +1.0) */
     SYNTH_OP_DELAY_SEND     = 11, /* Per-voice send to delay bus (0.0 .. 1.0) */
     SYNTH_OP_NOISE_MIX      = 12, /* Intra-voice noise mix (0.0 .. 1.0) */
-    SYNTH_OP_COUNT          = 13
+    SYNTH_OP_AMP_ENV        = 13, /* Normalized amp envelope output (0.0 .. 1.0) */
+    SYNTH_OP_FILTER_ENV     = 14, /* Normalized filter envelope output (0.0 .. 1.0) */
+    SYNTH_OP_FREQ_ENV       = 15, /* Normalized pitch envelope output (0.0 .. 1.0) */
+    SYNTH_OP_CZ_ENV         = 16, /* Normalized CZ phase envelope output (0.0 .. 1.0) */
+    SYNTH_OP_PWM_ENV        = 17, /* Normalized PWM envelope output (0.0 .. 1.0) */
+    SYNTH_OP_COUNT          = 18
 } synth_op_id_t;
 
 /* Destination bitmasks for lane exclusivity validation */
@@ -43,6 +48,11 @@ typedef enum {
 #define SYNTH_DEST_MASK_AMP_BEND      (1U << SYNTH_OP_AMP_BEND)
 #define SYNTH_DEST_MASK_DELAY_SEND    (1U << SYNTH_OP_DELAY_SEND)
 #define SYNTH_DEST_MASK_NOISE_MIX     (1U << SYNTH_OP_NOISE_MIX)
+#define SYNTH_DEST_MASK_AMP_ENV       (1U << SYNTH_OP_AMP_ENV)
+#define SYNTH_DEST_MASK_FILTER_ENV    (1U << SYNTH_OP_FILTER_ENV)
+#define SYNTH_DEST_MASK_FREQ_ENV      (1U << SYNTH_OP_FREQ_ENV)
+#define SYNTH_DEST_MASK_CZ_ENV        (1U << SYNTH_OP_CZ_ENV)
+#define SYNTH_DEST_MASK_PWM_ENV       (1U << SYNTH_OP_PWM_ENV)
 
 /* Information descriptor for an operation */
 typedef struct {

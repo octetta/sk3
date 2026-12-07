@@ -175,35 +175,6 @@ typedef mmf_t skred_filter_t;
 
 #include <stdint.h> // for uint64_t
 
-typedef struct {
-    float a;
-    float d;
-    float s;
-    float r;
-    float attack_time;    // attack duration in samples
-    float decay_time;     // decay duration in samples
-    float sustain_level;     // 0 to 1
-    float release_time;   // release duration in samples
-    uint64_t sample_start;   // sample count when note is triggered
-    uint64_t sample_release; // release sample; UINT64_MAX while held
-    int is_active;            // envelope state
-    float velocity; // multiply envelope by this value
-    float amplitude_at_release;
-    float current_amplitude;
-    float amplitude_at_trigger; // The "floor" for the current attack
-
-    // --- MULTISTAGE ENVELOPE EXTENSIONS ---
-    uint8_t mode;             // 0 = ADSR, 1 = MULTISTAGE
-    uint8_t num_stages;       // How many pairs [time, level] were passed
-    uint8_t sustain_stage;    // The stage index that holds until release (-1 if none)
-    uint8_t current_stage;    // State machine tracker
-    float times[16];          // Segment durations in samples (converted from seconds)
-    float levels[16];         // Target amplitude levels
-    uint64_t stage_start_sample; // Sample count when current stage began
-    float stage_start_level;  // Amplitude at the start of current stage
-} envelope_t;
-typedef envelope_t skred_envelope_t;
-
 #define WAVE_NAME_MAX (16+1)
 typedef char wave_name_t[WAVE_NAME_MAX];
 

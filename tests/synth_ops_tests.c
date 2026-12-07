@@ -6,6 +6,7 @@
 #include "synth.h"
 #include "synth-state.h"
 #include "synth-ops.h"
+#include "automation-runtime.h"
 
 static int g_pass = 0;
 
@@ -112,8 +113,9 @@ int main(void) {
     TEST_ASSERT(sv.amp_bend[0] == 1.0f, "sv.amp_bend[0] clamped to 1.0");
 
     // Trigger & Release:
+    envelope_set(0, 0.01f, 0.1f, 0.5f, 0.1f);
     TEST_ASSERT(synth_op_trigger(0, 0.9f) == 0, "trigger 0.9 valid");
-    TEST_ASSERT(sv.amp_envelope[0].is_active == 1, "amp envelope is active");
+    TEST_ASSERT(auto_voice_has_active_lanes(0), "amp envelope is active");
     TEST_ASSERT(synth_op_release(0) == 0, "release valid");
 
     /* -------------------------------------------------------------

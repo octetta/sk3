@@ -65,7 +65,6 @@ set(API_SOURCES
     src/synth-delay.c
     src/synth-osc.c
     src/synth-filter.c
-    src/synth-env.c
     src/synth-voice.c
     src/synth-wave.c
     src/skode.c

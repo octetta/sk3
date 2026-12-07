@@ -1,6 +1,7 @@
 #include "synth-ops.h"
 #include "synth.h"
 #include "synth-state.h"
+#include "automation-runtime.h"
 #include <math.h>
 #include <string.h>
 
@@ -121,7 +122,12 @@ static const synth_op_desc_t s_op_descriptors[SYNTH_OP_COUNT] = {
         .max_val     = 1.0f,
         .default_val = 0.0f,
         .dest_mask   = SYNTH_DEST_MASK_NOISE_MIX
-    }
+    },
+    { .op_id = SYNTH_OP_AMP_ENV,    .name = "amp_env",    .unit = "norm", .min_val = 0.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_AMP_ENV },
+    { .op_id = SYNTH_OP_FILTER_ENV, .name = "filter_env", .unit = "norm", .min_val = 0.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_FILTER_ENV },
+    { .op_id = SYNTH_OP_FREQ_ENV,   .name = "freq_env",   .unit = "norm", .min_val = 0.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_FREQ_ENV },
+    { .op_id = SYNTH_OP_CZ_ENV,     .name = "cz_env",     .unit = "norm", .min_val = 0.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_CZ_ENV },
+    { .op_id = SYNTH_OP_PWM_ENV,    .name = "pwm_env",    .unit = "norm", .min_val = 0.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_PWM_ENV }
 };
 
 static inline bool voice_valid(int voice) {
@@ -196,7 +202,7 @@ int synth_op_trigger(int voice, float velocity) {
 
 int synth_op_release(int voice) {
     if (!voice_valid(voice)) return -1;
-    amp_envelope_release(voice);
+    auto_voice_release(voice);
     return 0;
 }
 
@@ -240,6 +246,26 @@ int synth_op_execute(int voice, synth_op_id_t op_id, float val) {
         case SYNTH_OP_AMP_BEND:      return synth_op_amp_bend(voice, val);
         case SYNTH_OP_DELAY_SEND:    return synth_op_delay_send(voice, val);
         case SYNTH_OP_NOISE_MIX:     return synth_op_noise_mix(voice, val);
+        case SYNTH_OP_AMP_ENV:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.amp_env_val) sv.amp_env_val[voice] = fmaxf(0.0f, fminf(1.0f, val));
+            return 0;
+        case SYNTH_OP_FILTER_ENV:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.filter_env_val) sv.filter_env_val[voice] = fmaxf(0.0f, fminf(1.0f, val));
+            return 0;
+        case SYNTH_OP_FREQ_ENV:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.freq_env_val) sv.freq_env_val[voice] = fmaxf(0.0f, fminf(1.0f, val));
+            return 0;
+        case SYNTH_OP_CZ_ENV:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.cz_env_val) sv.cz_env_val[voice] = fmaxf(0.0f, fminf(1.0f, val));
+            return 0;
+        case SYNTH_OP_PWM_ENV:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.pwm_env_val) sv.pwm_env_val[voice] = fmaxf(0.0f, fminf(1.0f, val));
+            return 0;
         default:                     return -1;
     }
 }

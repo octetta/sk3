@@ -36,7 +36,7 @@
  */
 
 #include "synth-config.h"
-#include "synth-types.h"   /* mmf_t, envelope_t, wave_name_t */
+#include "synth-types.h"   /* mmf_t, wave_name_t */
 #include "portable_atomic.h"
 #include "sk_meta.h"
 
@@ -163,11 +163,9 @@ typedef struct {
     float  * restrict cz_distortion;
     int    * restrict cz_mod_osc;
     float  * restrict cz_mod_depth;
-    envelope_t * restrict cz_envelope;
 
     int        * restrict use_freq_envelope;
     float      * restrict freq_env_depth;
-    envelope_t * restrict freq_envelope;
     int        * restrict use_cz_envelope;
     float      * restrict cz_env_depth;
 
@@ -176,14 +174,20 @@ typedef struct {
     int    * restrict filter_mode;
     float  * restrict filter_drive;
     mmf_t  * restrict filter;
-    envelope_t * restrict filter_envelope;
     int        * restrict use_filter_envelope;
     float      * restrict filter_env_depth;
     int        * restrict filter_update_counter;
 
-    envelope_t * restrict amp_envelope;
     int        * restrict amp_envelope_mode;
     int        * restrict use_amp_envelope;
+
+    float      * restrict amp_env_val;
+    float      * restrict filter_env_val;
+    float      * restrict freq_env_val;
+    float      * restrict cz_env_val;
+    float      * restrict pwm_env_val;
+    float      * restrict env_velocity;
+    uint8_t    * restrict amp_env_was_active;
 
     int    * restrict glissando_enable;
     int    * restrict glissando_mode;
@@ -227,7 +231,6 @@ typedef struct {
     float  * restrict pwm_mod_depth;
     int    * restrict use_pwm_envelope;
     float  * restrict pwm_env_depth;
-    envelope_t * restrict pwm_envelope;
 
     text_t * restrict text;
 } synth_voices_t;

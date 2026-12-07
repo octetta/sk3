@@ -336,7 +336,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
       return x_valid ? cmod_set(voice, x, opcode->arg[1]) : -1;
     case SKODE_OP_PHASE_ENVELOPE:
       if (opcode->argc == 0) {
-        envelope_configure_e(&sv.cz_envelope[voice], 0.0f, 0.0f, 1.0f, 0.0f);
+        sk3_env_adsr_set(voice, 3, SYNTH_OP_CZ_ENV, 0.0f, 0.0f, 1.0f, 0.0f, 0);
         sv.use_cz_envelope[voice] = 0;
         return 0;
       }
@@ -345,7 +345,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
         float d = opcode->arg[1];
         float s = (opcode->argc > 2) ? opcode->arg[2] : 0.0f;
         float r = (opcode->argc > 3) ? opcode->arg[3] : 0.0f;
-        envelope_configure_e(&sv.cz_envelope[voice], a, d, s, r);
+        sk3_env_adsr_set(voice, 3, SYNTH_OP_CZ_ENV, a, d, s, r, 0);
         sv.use_cz_envelope[voice] = !(a == 0 && d == 0 && s == 1 && r == 0);
         return 0;
       }
@@ -358,7 +358,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
       return opcode->argc == 1 ? synth_op_pitch(voice, opcode->arg[0]) : -1;
     case SKODE_OP_FILTER_ENVELOPE:
       if (opcode->argc == 0) {
-        envelope_configure_e(&sv.filter_envelope[voice], 0.0f, 0.0f, 1.0f, 0.0f);
+        sk3_env_adsr_set(voice, 1, SYNTH_OP_FILTER_ENV, 0.0f, 0.0f, 1.0f, 0.0f, 0);
         sv.use_filter_envelope[voice] = 0;
         return 0;
       }
@@ -367,7 +367,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
         float d = opcode->arg[1];
         float s = (opcode->argc > 2) ? opcode->arg[2] : 0.0f;
         float r = (opcode->argc > 3) ? opcode->arg[3] : 0.0f;
-        envelope_configure_e(&sv.filter_envelope[voice], a, d, s, r);
+        sk3_env_adsr_set(voice, 1, SYNTH_OP_FILTER_ENV, a, d, s, r, 0);
         sv.use_filter_envelope[voice] = !(a == 0 && d == 0 && s == 1 && r == 0);
         return 0;
       }
@@ -444,6 +444,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
     case SKODE_OP_ENVELOPE_MODE:
       if (!x_valid) return -1;
       sv.amp_envelope_mode[voice] = x;
+      auto_lane_set_one_shot(voice, 0, x == 1);
       return 0;
     case SKODE_OP_ENVELOPE_VELOCITY:
       return opcode->argc == 1 ?

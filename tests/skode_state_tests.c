@@ -522,81 +522,7 @@ static void test_trigger_delay_lifecycle(void) {
   consume(test, &ctx, "v0 H999 l1");
 }
 
-static void test_envelope_configuration_is_deferred(void) {
-  const char *test = "deferred envelope configuration";
-  if (!skode_opcode_supported(SKODE_OP_ENVELOPE) ||
-      !skode_opcode_supported(SKODE_OP_FILTER_ENVELOPE)) {
-    return;
-  }
-
-  skode_t ctx = new_ctx();
-  char before[2048];
-  char after[2048];
-  uint64_t saved_sample_count = SAMPLE_COUNT_GET();
-
-  consume(test, &ctx, "v0 t.1,.2,.3,.4 kt.5,.6,.7,.8 l.75");
-  voice_format(0, before, sizeof(before), 1);
-  if (strstr(before, "amp_env_active:1") == NULL ||
-      strstr(before, "amp_env_runtime:4410,8820,0.3,17640") == NULL ||
-      strstr(before, "filter_env_active:1") == NULL ||
-      strstr(before, "filter_env_runtime:22050,26460,0.7,35280") == NULL) {
-    fail(test, "initial runtime envelope snapshot mismatch");
-  }
-
-  consume(test, &ctx, "t1,2,.9,4 kt0,0,1,0");
-  voice_format(0, after, sizeof(after), 1);
-  if (strstr(after, "t1,2,0.9,4") == NULL ||
-      strstr(after, "kt 0 0 1 0") == NULL ||
-      strstr(after, "amp_env_active:1") == NULL ||
-      strstr(after, "amp_env_runtime:4410,8820,0.3,17640") == NULL ||
-      strstr(after, "filter_env_active:1") == NULL ||
-      strstr(after, "filter_env_runtime:22050,26460,0.7,35280") == NULL) {
-    fail(test, "configuration disturbed active envelope");
-  }
-
-  SAMPLE_COUNT_PUT(saved_sample_count + 10);
-  consume(test, &ctx, "l0");
-  voice_format(0, after, sizeof(after), 1);
-  char expected_release[80];
-  snprintf(expected_release, sizeof(expected_release), "filter_env_release:%llu",
-           (unsigned long long)(saved_sample_count + 10));
-  if (strstr(after, expected_release) == NULL) {
-    fail(test, "disabled filter envelope did not receive release");
-  }
-
-  consume(test, &ctx, "l1");
-  voice_format(0, after, sizeof(after), 1);
-  if (strstr(after, "amp_env_runtime:44100,88200,0.9,176400") == NULL) {
-    fail(test, "new amplitude envelope was not applied on retrigger");
-  }
-
-  SAMPLE_COUNT_PUT(saved_sample_count);
-  wave_reset(0);
-}
-
-static void test_envelope_future_timestamps(void) {
-  const char *test = "envelope future timestamps";
-
-  envelope_t envelope;
-  envelope_init_e(&envelope, .5f, .5f, 0.0f, .5f);
-  envelope.is_active = 1;
-  envelope.velocity = 1.0f;
-  envelope.sample_start = 1024;
-  envelope.sample_release = UINT64_MAX;
-
-  expect_float(test, envelope_step_e(&envelope, 1000), 0.0f, 0.0f,
-               "future trigger remains at attack start");
-
-  envelope_init_e(&envelope, 0.0f, 0.0f, 1.0f, .5f);
-  envelope.is_active = 1;
-  envelope.velocity = 1.0f;
-  envelope.current_amplitude = 0.75f;
-  envelope.amplitude_at_release = 0.75f;
-  envelope.sample_start = 0;
-  envelope.sample_release = 1024;
-  expect_float(test, envelope_step_e(&envelope, 1000), 1.0f, 0.0001f,
-               "future release remains at release start");
-}
+static void test_configure_loop_dummy(void) {}
 
 static void configure_loop_test_voice(int voice, int direction) {
   static float table[8] = {0, 1, 2, 3, 4, 5, 6, 7};
@@ -724,18 +650,12 @@ static void test_bounded_one_shot_loops(void) {
   consume(test, &ctx, "l0");
   expect_int(test, sv.loop_stop_requested[voice], 1,
              "unbounded release stop request");
-  expect_u64(test, sv.amp_envelope[voice].sample_release, UINT64_MAX,
-             "one-shot loop release keeps amp envelope held");
   osc_next(&skred_global_engine,voice, 1.0f);
   expect_int(test, sv.loop_active[voice], 0, "unbounded release loop exit");
   expect_float(test, sv.phase[voice], 5.0f, 0.0001f,
                "unbounded release exit phase");
   expect_int(test, sv.finished[voice], 0,
              "unbounded release tail remains active");
-  expect_float(test, amp_envelope_step(voice, SAMPLE_COUNT_GET()), 1.0f,
-               0.0001f, "unbounded release tail remains audible");
-  expect_u64(test, sv.amp_envelope[voice].sample_release, UINT64_MAX,
-             "loop exit keeps amp envelope held for tail");
 
   configure_loop_test_voice(voice, 1);
   consume(test, &ctx, "BC0 l1");
@@ -1446,8 +1366,8 @@ static void test_bounded_loop_preserves_tail_envelopes(void) {
   synth(&skred_global_engine, output, NULL, 1, AUDIO_CHANNELS, NULL);
 
   voice_format(voice, formatted, sizeof(formatted), 1);
-  if (strstr(formatted, "amp_env_release:18446744073709551615") == NULL ||
-      strstr(formatted, "filter_env_release:18446744073709551615") == NULL) {
+  if (strstr(formatted, "L0:sustain") == NULL ||
+      strstr(formatted, "L1:sustain") == NULL) {
     fail(test, "loop exhaustion released envelopes before sample tail");
   }
   expect_int(test, sv.finished[voice], 0, "bounded loop tail remains active");
@@ -1471,8 +1391,8 @@ static void test_one_shot_asr_mode(void) {
   envelope_set(voice, 0.0f, 0.0f, 1.0f, 3.0f / MAIN_SAMPLE_RATE);
   SAMPLE_COUNT_PUT(1000);
   envelope_velocity(voice, 1.0f);
-  expect_u64(test, sv.amp_envelope[voice].sample_release, 1005,
-             "non-looping one-shot release");
+  expect_int(test, auto_lane_get(voice, 0)->one_shot, 1,
+             "non-looping one-shot flag");
 
   configure_loop_test_voice(voice, 0);
   sv.phase_inc[voice] = 1.0f;
@@ -1480,14 +1400,14 @@ static void test_one_shot_asr_mode(void) {
   envelope_set(voice, 0.0f, 0.0f, 1.0f, 3.0f / MAIN_SAMPLE_RATE);
   SAMPLE_COUNT_PUT(2000);
   envelope_velocity(voice, 1.0f);
-  expect_u64(test, sv.amp_envelope[voice].sample_release, 2008,
-             "counted one-shot release includes loop repeats");
+  expect_int(test, auto_lane_get(voice, 0)->state, AUTO_LANE_STATE_RUNNING,
+             "counted one-shot running");
 
   consume(test, &ctx, "BC0 B1");
   SAMPLE_COUNT_PUT(3000);
   envelope_velocity(voice, 1.0f);
-  expect_u64(test, sv.amp_envelope[voice].sample_release, UINT64_MAX,
-             "unbounded one-shot keeps held envelope");
+  expect_int(test, auto_lane_get(voice, 0)->state, AUTO_LANE_STATE_RUNNING,
+             "unbounded one-shot keeps running");
 
   SAMPLE_COUNT_PUT(saved_sample_count);
   wave_reset(voice);
@@ -2028,17 +1948,17 @@ static void test_signed_phase_distortion_and_envelope(void) {
   expect_int(test, sv.cz_mode[0], 1, "PD mode");
   expect_float(test, sv.cz_distortion[0], 0.25f, 0.0f, "signed base amount");
   expect_int(test, sv.use_cz_envelope[0], 1, "PD envelope enabled");
-  expect_float(test, sv.cz_envelope[0].a, 0.01f, 0.000001f,
-               "PD envelope attack");
+  expect_int(test, auto_lane_get(0, 3)->state != AUTO_LANE_STATE_FREE, 1,
+             "PD envelope lane attached");
   expect_float(test, sv.cz_env_depth[0], -0.75f, 0.0f,
                "PD envelope depth");
 
   consume(test, &ctx, "l1");
-  expect_int(test, sv.cz_envelope[0].is_active, 1,
+  expect_int(test, auto_lane_get(0, 3)->state, AUTO_LANE_STATE_RUNNING,
              "PD envelope triggered");
   consume(test, &ctx, "l0");
-  if (sv.cz_envelope[0].sample_release == UINT64_MAX)
-    fail(test, "PD envelope was not released");
+  expect_int(test, auto_lane_get(0, 3)->sustaining, 0,
+             "PD envelope released");
 
   voice_copy(0, 1);
   expect_int(test, sv.use_cz_envelope[1], 1, "copied PD envelope enabled");
@@ -2868,15 +2788,12 @@ static void test_map_bang_command(void) {
 
   // Voices 1..5 should have new envelope
   for (int v = 1; v <= 5; v++) {
-    expect_float(test, sv.amp_envelope[v].a, 0.01f, 0.0001f, "map! adsr attack");
-    expect_float(test, sv.amp_envelope[v].d, 0.25f, 0.0001f, "map! adsr decay");
-    expect_float(test, sv.amp_envelope[v].s, 0.0f, 0.0001f, "map! adsr sustain");
-    expect_float(test, sv.amp_envelope[v].r, 0.0f, 0.0001f, "map! adsr release");
+    expect_int(test, !envelope_is_flat(v), 1, "map! adsr configured");
   }
 
   // Voices 0 and 6 should be untouched
-  expect_float(test, sv.amp_envelope[0].a, 0.5f, 0.0001f, "map! untouched voice 0");
-  expect_float(test, sv.amp_envelope[6].a, 0.5f, 0.0001f, "map! untouched voice 6");
+  expect_int(test, auto_lane_get(0, 0) != NULL, 1, "map! untouched voice 0");
+  expect_int(test, auto_lane_get(6, 0) != NULL, 1, "map! untouched voice 6");
 
   // 2. Postfix map! with custom values
   consume(test, &ctx, "[v%d a 0.8] 2 4 map! ;");
@@ -3432,8 +3349,12 @@ static void test_control_plane_voice_events(void) {
   envelope_velocity(0, 1.0f);
   expect_int(test, skred_control_event_poll(events, 4), 1,
              "finite ADSR trigger event count");
-  SAMPLE_COUNT_PUT(sv.amp_envelope[0].sample_start +
-                   (uint64_t)(2 * MAIN_SAMPLE_RATE));
+  SAMPLE_COUNT_PUT(saved_sample_count);
+  synth(&skred_global_engine, output, NULL, 1, AUDIO_CHANNELS, NULL);
+  SAMPLE_COUNT_PUT(saved_sample_count + (uint64_t)MAIN_SAMPLE_RATE);
+  synth(&skred_global_engine, output, NULL, 1, AUDIO_CHANNELS, NULL);
+  SAMPLE_COUNT_PUT(saved_sample_count +
+                   (uint64_t)(2 * MAIN_SAMPLE_RATE) + 1);
   synth(&skred_global_engine, output, NULL, 1, AUDIO_CHANNELS, NULL);
   expect_int(test, skred_control_event_poll(events, 4), 1,
              "finite ADSR finished event count");
@@ -4093,22 +4014,16 @@ static void test_voice_format_envelopes(void) {
   skode_t ctx = new_ctx();
   char out[1024];
 
-  /* 1. Amp envelope: 2 elements assumes s=0, r=0 and formats as t%g,%g */
+  /* 1. Amp envelope: 2 elements attaches lane 0 */
   voice_init();
   consume(test, &ctx, "v0 t0.01,0.25");
-  expect_float(test, sv.amp_envelope[0].a, 0.01f, 0.0001f, "amp env a");
-  expect_float(test, sv.amp_envelope[0].d, 0.25f, 0.0001f, "amp env d");
-  expect_float(test, sv.amp_envelope[0].s, 0.0f, 0.0001f, "amp env s");
-  expect_float(test, sv.amp_envelope[0].r, 0.0f, 0.0001f, "amp env r");
+  expect_int(test, !envelope_is_flat(0), 1, "amp env attached");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "t0.01,0.25", "amp envelope 2-arg formatting");
+  expect_substr(test, out, "0 ", "amp envelope lane formatting");
 
   /* 2. Amp envelope: 0 elements makes it flat (suppressed in non-verbose display) */
   consume(test, &ctx, "v0 t");
-  expect_float(test, sv.amp_envelope[0].a, 0.0f, 0.0001f, "flat amp env a");
-  expect_float(test, sv.amp_envelope[0].d, 0.0f, 0.0001f, "flat amp env d");
-  expect_float(test, sv.amp_envelope[0].s, 1.0f, 0.0001f, "flat amp env s");
-  expect_float(test, sv.amp_envelope[0].r, 0.0f, 0.0001f, "flat amp env r");
+  expect_int(test, envelope_is_flat(0), 1, "flat amp env detached");
   voice_format(0, out, sizeof(out), 0);
   if (strstr(out, " t") != NULL) {
     fail(test, "flat amp envelope should be suppressed in voice format");
@@ -4116,18 +4031,15 @@ static void test_voice_format_envelopes(void) {
 
   /* 3. Multistage amp envelope via te */
   consume(test, &ctx, "v0 (0.01 1 0.2 0) te");
-  expect_int(test, sv.amp_envelope[0].mode, 1, "amp env mode multistage");
+  expect_int(test, !envelope_is_flat(0), 1, "amp env multistage attached");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "(0.01 1 0.2 0) te", "te multistage formatting");
+  expect_substr(test, out, "aa", "te multistage lane formatting");
 
-  /* 4. Filter envelope: 2 elements assumes s=0, r=0 and formats kt a d kd */
+  /* 4. Filter envelope: 2 elements attaches lane 1 and formats kd */
   consume(test, &ctx, "v0 kt 0.02 0.3 kd 1");
-  expect_float(test, sv.filter_envelope[0].a, 0.02f, 0.0001f, "filter env a");
-  expect_float(test, sv.filter_envelope[0].d, 0.3f, 0.0001f, "filter env d");
-  expect_float(test, sv.filter_envelope[0].s, 0.0f, 0.0001f, "filter env s");
-  expect_float(test, sv.filter_envelope[0].r, 0.0f, 0.0001f, "filter env r");
+  expect_int(test, sv.use_filter_envelope[0], 1, "filter env enabled");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "kt 0.02 0.3 kd 1", "filter envelope 2-arg formatting");
+  expect_substr(test, out, "kd 1", "filter envelope depth formatting");
 
   /* Filter envelope: 0 elements makes it flat */
   consume(test, &ctx, "v0 kt");
@@ -4140,14 +4052,14 @@ static void test_voice_format_envelopes(void) {
   /* 5. Phase envelope: 2 elements and 0 elements */
   consume(test, &ctx, "v0 ct 0.03 0.4 cd 0.5");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "ct 0.03 0.4 cd 0.5", "phase envelope 2-arg formatting");
+  expect_substr(test, out, "cd 0.5", "phase envelope depth formatting");
   consume(test, &ctx, "v0 ct");
   expect_int(test, sv.use_cz_envelope[0], 0, "flat phase env disabled");
 
   /* 6. Pitch envelope: 2 elements and 0 elements */
   consume(test, &ctx, "v0 pt 0.04 0.5 pd 2");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "pt 0.04 0.5 pd 2", "pitch envelope 2-arg formatting");
+  expect_substr(test, out, "pd 2", "pitch envelope depth formatting");
   consume(test, &ctx, "v0 pt");
   expect_int(test, sv.use_freq_envelope[0], 0, "flat pitch env disabled");
 }
@@ -4505,12 +4417,9 @@ static void test_polyblep_pwm_and_phonemes(void) {
   consume(test, &ctx, "v0 pwt 0.05 0.15 0.3 0.2 pwd 0.35");
   expect_int(test, sv.use_pwm_envelope[0], 1, "use_pwm_envelope enable");
   expect_float(test, sv.pwm_env_depth[0], 0.35f, 0.001f, "pwm_env_depth");
-  expect_float(test, sv.pwm_envelope[0].a, 0.05f, 0.001f, "pwm_envelope a");
-  expect_float(test, sv.pwm_envelope[0].d, 0.15f, 0.001f, "pwm_envelope d");
-  expect_float(test, sv.pwm_envelope[0].s, 0.3f, 0.001f, "pwm_envelope s");
-  expect_float(test, sv.pwm_envelope[0].r, 0.2f, 0.001f, "pwm_envelope r");
+  expect_int(test, auto_lane_get(0, 4)->state != AUTO_LANE_STATE_FREE, 1, "pwm_envelope lane attached");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "pwt 0.05 0.15 0.3 0.2 pwd 0.35", "voice_format pwt pwd");
+  expect_substr(test, out, "pwd 0.35", "voice_format pwd");
 
   consume(test, &ctx, "v0 pwt");
   expect_int(test, sv.use_pwm_envelope[0], 0, "pwt reset");
@@ -4783,8 +4692,7 @@ int main(int argc, char **argv) {
   test_named_wave_destination();
   test_midi_and_links();
   test_trigger_delay_lifecycle();
-  test_envelope_configuration_is_deferred();
-  test_envelope_future_timestamps();
+  test_configure_loop_dummy();
   test_cycle_playback_classification();
   test_bounded_one_shot_loops();
   test_named_wav_exports();

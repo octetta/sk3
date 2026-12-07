@@ -72,7 +72,7 @@ void voice_show_connected(skode_t *ctx, int root_voice, int verbose) {
 
 int voice_show_all(skode_t *ctx, int voice, int verbose) {
   for (int i=0; i<synth_config.voice_max; i++) {
-    int active = (sv.amp_envelope[i].is_active || sv.mark_go[i] || (!sv.finished[i] && sv.one_shot[i]));
+    int active = (auto_voice_has_active_lanes(i) || sv.mark_go[i] || (!sv.finished[i] && sv.one_shot[i]));
     int configured = voice_is_configured_gen(i) || sv.text[i][0] != '\0' || auto_voice_has_attached_lanes(i);
         
     if (!active && !configured && i != voice) continue;
@@ -90,7 +90,7 @@ int voice_show_names(skode_t *ctx, int voice) {
     int in_pool = (skred_poly_voice_pool(i, &pool_idx, &inst_idx) >= 0);
     int in_group = (skred_poly_voice_group(i, &group_idx) >= 0);
 
-    int active = (sv.amp_envelope[i].is_active || sv.mark_go[i] || (!sv.finished[i] && sv.one_shot[i]));
+    int active = (auto_voice_has_active_lanes(i) || sv.mark_go[i] || (!sv.finished[i] && sv.one_shot[i]));
     int configured = voice_is_configured_gen(i) || sv.text[i][0] != '\0' || in_pool || in_group;
         
     if (!active && !configured && i != voice) continue;
@@ -622,5 +622,22 @@ void pattern_show(skode_t *ctx, int pattern_pointer, int verbose) {
     }
   }
   seq_edit_unlock();
+}
+
+#include "util.h"
+static sben_t bench[BENLEN] = {};
+static char _stats[65536] = "";
+
+char *synth_stats(void) {
+  char *ptr = _stats;
+  *ptr = '\0';
+  for (int i = 0; i < BENLEN; i++) {
+    if (bench[i].state != BEN_B) continue;
+    double dms = ts_diff_ns(&bench[i].a, &bench[i].b) / (double)NS_TO_MS;
+    int n = sprintf(ptr, "# @%d %gms\n", bench[i].order, dms);
+    ptr += n;
+    bench[i].state = BEN_0;
+  }
+  return _stats;
 }
 

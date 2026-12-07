@@ -59,10 +59,8 @@ float audio_rng_raw_float(uint64_t raw);
 
 float osc_next_at(skred_engine_t *engine, int voice, float phase_inc, float phase_offset, uint64_t current_sample);
 void osc_hard_sync_fire(int master, double d);
-void envelope_release_e_at(envelope_t *e, uint64_t current_sample);
 float quantize_bits_curve(float v, int bits, int curve, uint64_t *rng);
 float mmf_process(skred_engine_t *engine, int n, float input);
-float amp_envelope_step(int v, uint64_t current_sample);
 int delay_voice_can_send(skred_engine_t *engine, int voice);
 void delay_process(skred_engine_t *engine, delay_bus_t *bus, float in_left, float in_right, float *left, float *right);
 
@@ -80,6 +78,5 @@ int clampi(int value, int min_value, int max_value);
 #define SMOOTH_DEFAULT (0.02f)
 #define FILTER_UC (16)
 int mod_voice_invalid(int voice);
-void amp_envelope_schedule_one_shot_release(int v);
 
 #endif /* SKRED_SYNTH_INTERNAL_H */

@@ -11,7 +11,7 @@ Resets PWM envelope to flat (a=0, d=0, s=1, r=0), disabling it.
 Usage: pwt (or pwm_env)
 @code
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
-    envelope_configure_e(&sv.pwm_envelope[voice], 0.0f, 0.0f, 1.0f, 0.0f);
+    sk3_env_adsr_set(voice, 4, SYNTH_OP_PWM_ENV, 0.0f, 0.0f, 1.0f, 0.0f, 0);
     sv.use_pwm_envelope[voice] = 0;
     return 0;
 @end
@@ -34,7 +34,7 @@ Usage: pwt a,d[,s,r]
     float d = (argc > 1) ? args[1] : 0.0f;
     float s_val = (argc > 2) ? args[2] : 0.0f;
     float r = (argc > 3) ? args[3] : 0.0f;
-    envelope_configure_e(&sv.pwm_envelope[voice], a, d, s_val, r);
+    sk3_env_adsr_set(voice, 4, SYNTH_OP_PWM_ENV, a, d, s_val, r, 0);
     sv.use_pwm_envelope[voice] = !(a == 0 && d == 0 && s_val == 1 && r == 0);
     return 0;
 @end

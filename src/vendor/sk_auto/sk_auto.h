@@ -239,7 +239,9 @@ void auto_print_def(const auto_def_t *d, void (*print_fn)(void *user, const char
 extern "C" {
 #endif
 
+#ifndef AUTO_LANES_PER_VOICE
 #define AUTO_LANES_PER_VOICE       4
+#endif
 #define AUTO_MAX_INSTANCES         1024
 #define AUTO_UPDATE_QUEUE_CAPACITY 128
 
@@ -281,6 +283,7 @@ typedef struct {
     int                lane_idx;        /* 0 .. AUTO_LANES_PER_VOICE-1 */
     auto_lane_state_t  state;
     bool               sustaining;      /* True if holding at sustain stage waiting for release */
+    bool               one_shot;        /* If true, SUSTAIN instruction is bypassed */
     auto_instance_t   *instance;
     const auto_def_t  *def;
     uint32_t           instance_gen;    /* Snapshot of instance generation */
@@ -330,6 +333,7 @@ int auto_lane_stop(int voice, int lane_idx);
 int auto_lane_pause(int voice, int lane_idx);
 int auto_lane_resume(int voice, int lane_idx);
 int auto_lane_set_rate_div(int voice, int lane_idx, int div);
+int auto_lane_set_one_shot(int voice, int lane_idx, bool one_shot);
 const auto_lane_t *auto_lane_get(int voice, int lane_idx);
 bool auto_voice_has_active_lanes(int voice);
 bool auto_voice_has_attached_lanes(int voice);
@@ -1542,6 +1546,14 @@ int auto_lane_set_rate_div(int voice, int lane_idx, int div) {
     return AUTO_OK;
 }
 
+int auto_lane_set_one_shot(int voice, int lane_idx, bool one_shot) {
+    if (!voice_valid(voice) || lane_idx < 0 || lane_idx >= AUTO_LANES_PER_VOICE) {
+        return AUTO_ERR_MALFORMED;
+    }
+    s_voice_lanes[voice].lanes[lane_idx].one_shot = one_shot;
+    return AUTO_OK;
+}
+
 uint64_t auto_runtime_active_voice_mask(void) {
     uint64_t mask = 0;
     int limit = s_runtime_voice_count < AUTO_MAX_VOICES ? s_runtime_voice_count : AUTO_MAX_VOICES;
@@ -1809,7 +1821,9 @@ static inline void sk_auto__step_lane(uint64_t current_sample, int voice,
                     break;
 
                 case AUTO_INSTR_SUSTAIN:
-                    lane->sustaining = true;
+                    if (!lane->one_shot) {
+                        lane->sustaining = true;
+                    }
                     lane->pc++;
                     break;
 

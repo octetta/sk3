@@ -35,7 +35,6 @@ static int verbose = 0;
 
 int volume_set(float v);
 float volume_get(void);
-float envelope_step_e(envelope_t *e, uint64_t current_sample);
 void osc_set_freq(skred_engine_t *engine, int v, float f);
 static void synth_track_defaults(void);
 
@@ -298,14 +297,8 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   int current_active_voices = 0;
   uint8_t voice_active[VOICE_MAX] = {0};
   for (int n = 0; n < nvoices; n++) {
-    if (sv.amp_envelope[n].is_active || sv.mark_go[n] ||
+    if (auto_voice_has_active_lanes(n) || sv.mark_go[n] ||
         (!sv.finished[n] && (sv.one_shot[n] || !sv.use_amp_envelope[n]))) {
-      voice_active[n] = 1;
-    }
-  }
-
-  for (int n = 0; n < nvoices; n++) {
-    if (auto_voice_has_active_lanes(n)) {
       voice_active[n] = 1;
     }
   }
@@ -407,7 +400,8 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
         //clock_gettime(VOICE_CLOCK, &sv.mark_b[n]);
         sv.mark_go[n] = 0;
       }
-      if (n >= 64 || (auto_voice_mask & (1ULL << n))) {
+      if ((!sv.paused || !sv.paused[n]) &&
+          (n >= 64 || (auto_voice_mask & (1ULL << n)))) {
         auto_runtime_step_sample(current_sample, n);
       }
       if (!voice_active[n]) {
@@ -581,7 +575,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
         } else {
           float phase_inc = sv.phase_inc[n];
           if (sv.use_freq_envelope[n]) {
-              float freq_env_val = envelope_step_e(&sv.freq_envelope[n], current_sample);
+              float freq_env_val = sv.freq_env_val[n] * sv.env_velocity[n];
               phase_inc *= exp2f(freq_env_val * sv.freq_env_depth[n]);
           }
           if (sv.freq_mod_osc[n] >= 0 && sv.freq_mod_osc[n] != n) {
@@ -623,7 +617,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
          */
         float phase_inc = sv.phase_inc[n];
         if (sv.use_freq_envelope[n]) {
-            float freq_env_val = envelope_step_e(&sv.freq_envelope[n], current_sample);
+            float freq_env_val = sv.freq_env_val[n] * sv.env_velocity[n];
             phase_inc *= exp2f(freq_env_val * sv.freq_env_depth[n]);
         }
         
@@ -675,16 +669,9 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
       if (sv.loop_ended[n]) {
         int release_tail = sv.one_shot[n] && sv.loop_release_tail[n];
         sv.loop_ended[n] = 0;
-        if (!release_tail)
-          envelope_release_e_at(&sv.amp_envelope[n], current_sample);
-        if (!release_tail)
-          envelope_release_e_at(&sv.filter_envelope[n], current_sample);
-        if (!release_tail)
-          envelope_release_e_at(&sv.cz_envelope[n], current_sample);
-        if (!release_tail)
-          envelope_release_e_at(&sv.freq_envelope[n], current_sample);
-        if (!release_tail)
-          envelope_release_e_at(&sv.pwm_envelope[n], current_sample);
+        if (!release_tail) {
+          auto_voice_release(n);
+        }
         sv.loop_release_tail[n] = 0;
         skred_control_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE,
           current_sample, n);
@@ -838,8 +825,8 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
       if (sv.filter_mode[n]) {
         if (sv.filter_update_counter[n] <= 0) {
           float cutoff = sv.filter_freq[n];
-          if (sv.filter_envelope[n].is_active) {
-            float env = envelope_step_e(&sv.filter_envelope[n], current_sample);
+          if (sv.use_filter_envelope[n]) {
+            float env = sv.filter_env_val[n] * sv.env_velocity[n];
             env = fmaxf(0.0f, fminf(1.0f, env));
             cutoff = cutoff + (env * sv.filter_env_depth[n]);
           }
@@ -896,26 +883,24 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
        * @produces         [final, env, mod]
        * @depends          [voice_smoother, voice_filter]
        */
-      if (sv.paused && sv.paused[n]) {
-        if (sv.amp_envelope[n].is_active) sv.amp_envelope[n].sample_start++;
-        if (sv.filter_envelope[n].is_active) sv.filter_envelope[n].sample_start++;
-        if (sv.cz_envelope[n].is_active) sv.cz_envelope[n].sample_start++;
-        if (sv.freq_envelope[n].is_active) sv.freq_envelope[n].sample_start++;
-        if (sv.pwm_envelope[n].is_active) sv.pwm_envelope[n].sample_start++;
-      }
       float env = 1.0f;
       float mod = 1.0f;
 
-      int amp_env_was_active = sv.amp_envelope[n].is_active;
+      int amp_env_was_active = sv.amp_env_was_active ? sv.amp_env_was_active[n] : 0;
+      const auto_lane_t *amp_lane = auto_lane_get(n, 0);
+      int amp_env_now_active = (amp_lane && amp_lane->state == AUTO_LANE_STATE_RUNNING);
       if (sv.use_amp_envelope[n]) {
-        env = amp_envelope_step(n, current_sample);
+        env = sv.amp_env_val[n] * sv.env_velocity[n];
         if (sv.amp_envelope_mode[n] == 2) {
           env = 1.0f - env;
         }
       } else if (sv.amp_envelope_mode[n] == 2) {
         env = 1.0f;
+      } else if (sv.env_velocity && sv.env_velocity[n] == 0.0f) {
+        sv.finished[n] = 1;
       }
-      if (amp_env_was_active && !sv.amp_envelope[n].is_active) {
+      if (sv.amp_env_was_active) sv.amp_env_was_active[n] = (uint8_t)amp_env_now_active;
+      if (amp_env_was_active && !amp_env_now_active) {
         skred_control_voice_event(SKRED_CONTROL_EVENT_VOICE_FINISHED,
           current_sample, n);
       }
