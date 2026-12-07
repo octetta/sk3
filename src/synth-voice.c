@@ -86,7 +86,7 @@ typedef struct {
 static const env_fmt_entry_t s_env_fmt_table[] = {
     { SYNTH_OP_AMP_ENV,    " t%g,%g,%g,%g",    "te"  },
     { SYNTH_OP_FILTER_ENV, " kt %g,%g,%g,%g",  "fte" },
-    { SYNTH_OP_FREQ_ENV,   " pt %g,%g,%g,%g",  NULL  },
+    { SYNTH_OP_FREQ_ENV,   " pt %g,%g,%g,%g",  "pte" },
     { SYNTH_OP_CZ_ENV,     " ct %g,%g,%g,%g",  "cte" },
     { SYNTH_OP_PWM_ENV,    " pwt %g,%g,%g,%g", NULL  },
 };
@@ -888,6 +888,9 @@ int voice_copy(int v, int n) {
   sv.use_filter_envelope[n] = sv.use_filter_envelope[v];
   sv.filter_env_depth[n] = sv.filter_env_depth[v];
   sk3_env_copy_lane(n, v, 1);
+  for (int l = 5; l < AUTO_LANES_PER_VOICE; l++) {
+    sk3_env_copy_lane(n, v, l);
+  }
   sv.ring_osc[n] = sv.ring_osc[v];
   sv.ring_amount[n] = sv.ring_amount[v];
   freq_bend_param_set(n, sv.freq_bend_range[v], sv.freq_bend_offset[v]);
@@ -1012,6 +1015,7 @@ void voice_reset(int i) {
   if (sv.pwm_env_val) sv.pwm_env_val[i] = 0.0f;
   if (sv.env_velocity) sv.env_velocity[i] = 1.0f;
   if (sv.amp_env_was_active) sv.amp_env_was_active[i] = 0;
+  sk3_env_reset_voice(i);
   sv.freq[i] = 440.0f;
   sv.midi_note[i] = 69.0f;
   sv.last_midi_note[i] = 69.0f;
@@ -1062,6 +1066,8 @@ void voice_reset(int i) {
   mmf_init(&skred_global_engine, i, 8000.0f, 0.707f);
   sv.use_filter_envelope[i]   = 0;
   sv.filter_env_depth[i]      = 0.0f;
+  sv.use_freq_envelope[i]     = 0;
+  sv.freq_env_depth[i]        = 0.0f;
   //
   sv.smoother_enable[i] = 1;
   sv.smoother_gain[i] = sv.amp[i];

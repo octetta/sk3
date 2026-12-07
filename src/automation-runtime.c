@@ -183,8 +183,8 @@ static void sk3_auto_register_host(void) {
     auto_set_host(&h);
 }
 
-static auto_def_t       s_sk3_env_defs[AUTO_MAX_VOICES][5];
-static auto_instance_t *s_sk3_env_insts[AUTO_MAX_VOICES][5];
+static auto_def_t       s_sk3_env_defs[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
+static auto_instance_t *s_sk3_env_insts[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
 
 static int sk3_env_attach_def(int voice, int lane_idx, auto_def_t *def) {
     if (!def->is_sealed && auto_def_seal(def) != AUTO_OK) return AUTO_ERR_MALFORMED;
@@ -199,10 +199,21 @@ static int sk3_env_attach_def(int voice, int lane_idx, auto_def_t *def) {
     return auto_lane_attach(voice, lane_idx, inst);
 }
 
+void sk3_env_reset_voice(int voice) {
+    if (voice < 0 || voice >= AUTO_MAX_VOICES) return;
+    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+        auto_lane_detach(voice, l);
+        if (s_sk3_env_insts[voice][l]) {
+            auto_instance_destroy(s_sk3_env_insts[voice][l]);
+            s_sk3_env_insts[voice][l] = NULL;
+        }
+    }
+}
+
 int sk3_env_copy_lane(int dst_voice, int src_voice, int lane_idx) {
     if (dst_voice < 0 || dst_voice >= AUTO_MAX_VOICES ||
         src_voice < 0 || src_voice >= AUTO_MAX_VOICES ||
-        lane_idx < 0 || lane_idx >= 5) {
+        lane_idx < 0 || lane_idx >= AUTO_LANES_PER_VOICE) {
         return AUTO_ERR_MALFORMED;
     }
     const auto_lane_t *src_lane = auto_lane_get(src_voice, lane_idx);
@@ -214,7 +225,9 @@ int sk3_env_copy_lane(int dst_voice, int src_voice, int lane_idx) {
         return auto_lane_detach(dst_voice, lane_idx);
     }
     s_sk3_env_defs[dst_voice][lane_idx] = *src_lane->def;
-    s_sk3_env_defs[dst_voice][lane_idx].def_id = (uint16_t)(0x8100 | (dst_voice << 3) | lane_idx);
+    if (src_lane->def->def_id >= 0x8100) {
+        s_sk3_env_defs[dst_voice][lane_idx].def_id = (uint16_t)(0x8100 | (dst_voice << 3) | lane_idx);
+    }
     int rc = sk3_env_attach_def(dst_voice, lane_idx, &s_sk3_env_defs[dst_voice][lane_idx]);
     if (rc == AUTO_OK) {
         auto_lane_set_one_shot(dst_voice, lane_idx, src_lane->one_shot);
