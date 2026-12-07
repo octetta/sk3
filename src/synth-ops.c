@@ -35,9 +35,9 @@ static const synth_op_desc_t s_op_descriptors[SYNTH_OP_COUNT] = {
     {
         .op_id       = SYNTH_OP_FILTER_RES,
         .name        = "filter_res",
-        .unit        = "ratio",
-        .min_val     = 0.0f,
-        .max_val     = 0.999f,
+        .unit        = "Q",
+        .min_val     = 0.1f,
+        .max_val     = 20.0f,
         .default_val = 0.707f,
         .dest_mask   = SYNTH_DEST_MASK_FILTER_RES
     },
@@ -161,7 +161,7 @@ int synth_op_filter_freq(int voice, float freq_hz) {
 
 int synth_op_filter_res(int voice, float res) {
     if (!voice_valid(voice) || !isfinite(res)) return -1;
-    float clamped = fmaxf(0.0f, fminf(0.999f, res));
+    float clamped = fmaxf(0.1f, fminf(20.0f, res));
     if (sv.filter_mode && sv.filter_mode[voice] == 0) {
         sv.filter_mode[voice] = 1; // Auto-enable lowpass mode if currently off
     }

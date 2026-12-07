@@ -79,10 +79,10 @@ int main(void) {
     TEST_ASSERT(synth_op_filter_freq(0, 2.0f) == 0, "filter_freq clamps <10Hz to 10Hz");
     TEST_ASSERT(fabsf(sv.filter_freq[0] - 10.0f) < 1e-2f, "sv.filter_freq[0] clamped to 10Hz");
 
-    TEST_ASSERT(synth_op_filter_res(0, 0.5f) == 0, "filter_res 0.5 valid");
-    TEST_ASSERT(fabsf(sv.filter_res[0] - 0.5f) < 1e-3f, "sv.filter_res[0] updated");
-    TEST_ASSERT(synth_op_filter_res(0, 1.5f) == 0, "filter_res clamps >=1.0 to 0.999");
-    TEST_ASSERT(sv.filter_res[0] == 0.999f, "sv.filter_res[0] clamped to 0.999");
+    TEST_ASSERT(synth_op_filter_res(0, 2.4f) == 0, "filter_res 2.4 valid");
+    TEST_ASSERT(fabsf(sv.filter_res[0] - 2.4f) < 1e-3f, "sv.filter_res[0] updated");
+    TEST_ASSERT(synth_op_filter_res(0, 25.0f) == 0, "filter_res clamps >20.0 to 20.0");
+    TEST_ASSERT(sv.filter_res[0] == 20.0f, "sv.filter_res[0] clamped to 20.0");
 
     // Pan:
     TEST_ASSERT(synth_op_pan(0, -0.5f) == 0, "pan -0.5 valid");
