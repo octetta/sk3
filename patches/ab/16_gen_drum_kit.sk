@@ -1,0 +1,9 @@
+# A/B Patch 16: Procedural Physical Modeling Drum Kit (gen! kick/snare/hat)
+# @ab seconds=2.0
+[drum:kick p:140 end:42 d:0.35 pdecay:0.035 c:0.35 drive:1.2] 100 gen!
+[drum:snare f1:180 f2:230 snap:0.75 d:0.08 tail:0.20 f:2800] 101 gen!
+[drum:hat open:0 d:0.04] 102 gen!
+v0 w100 f440 a0.6 p0
+v1 w101 f440 a0.5 p-0.2
+v2 w102 f440 a0.35 p0.25
+v0 on ~.25 v2 on ~.25 v1 on ~.25 v2 on ~.25 v0 on ~.25 v2 on ~.25 v1 on

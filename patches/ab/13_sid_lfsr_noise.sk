@@ -1,0 +1,3 @@
+# A/B Patch 13: SID Non-Linear DAC (bc 8,2) + Clocked LFSR Noise (w5, NT)
+# @ab seconds=2.0
+v0 w5 n48 a0.5 NT 3 bc 8,2 j1 1 k1800 q4 t0.005,0.25,0.4,0.2 on ~.35 NT 0 ~0 n60 ~0 on ~.35 NT 1 ~0 n55 ~0 on ~.4 off

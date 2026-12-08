@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <time.h>
 
@@ -268,10 +269,14 @@ int main(int argc, char **argv) {
         free(names[i]);
     }
 
+    struct rusage ru;
+    long max_rss_kb = (getrusage(RUSAGE_SELF, &ru) == 0) ? ru.ru_maxrss : 0;
+
     if (failures > 0) {
-        fprintf(stderr, "AB patch suite FAILED (%d failures)\n", failures);
+        fprintf(stderr, "AB patch suite FAILED (%d failures) | peak_rss=%ld KB\n", failures, max_rss_kb);
         return 1;
     }
-    printf("AB patch suite PASSED (%d patches)\n", count);
+    printf("AB patch suite PASSED (%d patches) | peak_rss=%ld KB (%.2f MB)\n",
+           count, max_rss_kb, (double)max_rss_kb / 1024.0);
     return 0;
 }

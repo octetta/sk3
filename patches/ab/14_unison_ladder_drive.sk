@@ -1,0 +1,6 @@
+# A/B Patch 14: 3-Osc Detuned Unison + Driven Ladder Filter (j1 2)
+# @ab seconds=2.0 release=1.2 voices=0,1,2
+v0 w2 n45 a0.25 p0    j1 2 k450 q4.5 kt 0.01,0.4,0.25,0.3 kd 2200 t0.01,0.2,0.7,0.3
+v1 w2 n45 a0.25 p-0.3 N - -10 j1 2 k450 q4.5 kt 0.01,0.4,0.25,0.3 kd 2200 t0.01,0.2,0.7,0.3
+v2 w2 n45 a0.25 p0.3  N - 10  j1 2 k450 q4.5 kt 0.01,0.4,0.25,0.3 kd 2200 t0.01,0.2,0.7,0.3
+v0 on v1 on v2 on

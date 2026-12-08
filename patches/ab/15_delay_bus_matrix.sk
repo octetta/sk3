@@ -1,0 +1,8 @@
+# A/B Patch 15: Tempo-Synced Ping-Pong & Damped Delay Bus (DS/DL/DD/DP)
+# @ab seconds=2.5
+M 128 16
+DS 1 128 .25
+DL 1 - - 7 2 2 10
+DD 1 6 3
+DP 1 1
+v0 w1 n60 a0.5 pw 0.25 ds0.8 j1 0 k2000 q2 t0.005,0.12,0,0.05 on ~.5 n67 ~0 on ~.5 off
