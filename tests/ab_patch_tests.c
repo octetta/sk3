@@ -1,11 +1,15 @@
+#if !defined(__APPLE__) && !defined(_WIN32)
 #define _POSIX_C_SOURCE 200809L
+#endif
 #include <dirent.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if !defined(_WIN32)
 #include <sys/resource.h>
+#endif
 #include <sys/stat.h>
 #include <time.h>
 
@@ -269,8 +273,17 @@ int main(int argc, char **argv) {
         free(names[i]);
     }
 
+    long max_rss_kb = 0;
+#if !defined(_WIN32)
     struct rusage ru;
-    long max_rss_kb = (getrusage(RUSAGE_SELF, &ru) == 0) ? ru.ru_maxrss : 0;
+    if (getrusage(RUSAGE_SELF, &ru) == 0) {
+#ifdef __APPLE__
+        max_rss_kb = ru.ru_maxrss / 1024L;
+#else
+        max_rss_kb = ru.ru_maxrss;
+#endif
+    }
+#endif
 
     if (failures > 0) {
         fprintf(stderr, "AB patch suite FAILED (%d failures) | peak_rss=%ld KB\n", failures, max_rss_kb);
