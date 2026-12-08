@@ -1,6 +1,6 @@
-# A/B Patch 05: Ring Mod + Driven Bandpass Filter
+# A/B Patch 05: White Noise + Ring Mod + Driven Bandpass Filter
 # @ab seconds=2.0 release=1.2 voices=0,1
-v1 w0 n55 a0.7
-v0 w2 n43 a0.5 XM1,0.8 j2 1 k900 q5 t0.01,0.4,0.5,0.3
+v1 w0 n55 m1 a0.8
+v0 w6 a0.5 XM1,0.9 j2 1 k1100 q5 t0.01,0.4,0.5,0.3
 v1 on
 v0 on
