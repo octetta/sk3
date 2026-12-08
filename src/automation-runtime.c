@@ -1,4 +1,3 @@
-#define AUTO_MAX_VOICES 64
 #define SK_AUTO_IMPLEMENTATION
 #include "automation-runtime.h"
 #include "synth.h"
@@ -195,24 +194,41 @@ static void sk3_auto_register_host(void) {
     auto_set_host(&h);
 }
 
+_Static_assert(AUTO_MAX_VOICES == VOICE_MAX, "AUTO_MAX_VOICES must match VOICE_MAX");
+_Static_assert(AUTO_LANES_PER_VOICE >= 5, "AUTO_LANES_PER_VOICE must cover 5 built-in envelopes");
+
+static inline bool sk3_env_voice_valid(int voice) {
+    int max = (synth_config.voice_max > 0 && synth_config.voice_max < AUTO_MAX_VOICES)
+                  ? synth_config.voice_max : AUTO_MAX_VOICES;
+    return voice >= 0 && voice < max;
+}
+
 static auto_def_t       s_sk3_env_defs[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
+static auto_def_t       s_sk3_env_def_ring[128];
+static unsigned int     s_sk3_env_def_ring_idx = 0;
 static auto_instance_t *s_sk3_env_insts[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
 
 static int sk3_env_attach_def(int voice, int lane_idx, auto_def_t *def) {
     if (!def->is_sealed && auto_def_seal(def) != AUTO_OK) return AUTO_ERR_MALFORMED;
+    const auto_def_t *attach_def = def;
+    if (auto_runtime_is_audio_active()) {
+        unsigned int idx = s_sk3_env_def_ring_idx++ & 127U;
+        s_sk3_env_def_ring[idx] = *def;
+        attach_def = &s_sk3_env_def_ring[idx];
+    }
     auto_lane_detach(voice, lane_idx);
     if (s_sk3_env_insts[voice][lane_idx]) {
         auto_instance_destroy(s_sk3_env_insts[voice][lane_idx]);
         s_sk3_env_insts[voice][lane_idx] = NULL;
     }
-    auto_instance_t *inst = auto_instance_create(def);
+    auto_instance_t *inst = auto_instance_create(attach_def);
     if (!inst) return AUTO_ERR_CAPACITY;
     s_sk3_env_insts[voice][lane_idx] = inst;
     return auto_lane_attach(voice, lane_idx, inst);
 }
 
 void sk3_env_reset_voice(int voice) {
-    if (voice < 0 || voice >= AUTO_MAX_VOICES) return;
+    if (!sk3_env_voice_valid(voice)) return;
     for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
         auto_lane_detach(voice, l);
         if (s_sk3_env_insts[voice][l]) {
@@ -223,8 +239,8 @@ void sk3_env_reset_voice(int voice) {
 }
 
 int sk3_env_copy_lane(int dst_voice, int src_voice, int lane_idx) {
-    if (dst_voice < 0 || dst_voice >= AUTO_MAX_VOICES ||
-        src_voice < 0 || src_voice >= AUTO_MAX_VOICES ||
+    if (!sk3_env_voice_valid(dst_voice) ||
+        !sk3_env_voice_valid(src_voice) ||
         lane_idx < 0 || lane_idx >= AUTO_LANES_PER_VOICE) {
         return AUTO_ERR_MALFORMED;
     }
@@ -250,7 +266,7 @@ int sk3_env_copy_lane(int dst_voice, int src_voice, int lane_idx) {
 
 int sk3_env_adsr_set(int voice, int lane_idx, uint8_t dest,
                      float a, float d, float s, float r, int one_shot) {
-    if (voice < 0 || voice >= AUTO_MAX_VOICES || lane_idx < 0 || lane_idx >= 5) {
+    if (!sk3_env_voice_valid(voice) || lane_idx < 0 || lane_idx >= AUTO_LANES_PER_VOICE) {
         return AUTO_ERR_MALFORMED;
     }
     if (a <= 0.0f && d <= 0.0f && s >= 0.999f && r <= 0.0f) {
@@ -304,7 +320,7 @@ int sk3_env_adsr_set(int voice, int lane_idx, uint8_t dest,
 
 int sk3_env_multistage_set(int voice, int lane_idx, uint8_t dest,
                            const double *args, int count) {
-    if (voice < 0 || voice >= AUTO_MAX_VOICES || lane_idx < 0 || lane_idx >= 5 || !args) {
+    if (!sk3_env_voice_valid(voice) || lane_idx < 0 || lane_idx >= AUTO_LANES_PER_VOICE || !args) {
         return AUTO_ERR_MALFORMED;
     }
     int pairs = count / 2;

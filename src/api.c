@@ -1,4 +1,5 @@
 #include "api.h"
+#include "automation-runtime.h"
 #include "synth-state.h"
 
 #include <ctype.h>
@@ -2092,6 +2093,7 @@ int skred_start(unsigned int req_audio_frames, unsigned int voices, int port) {
     engine_started = 0;
     return -1;
   }
+  auto_runtime_set_audio_active(true);
   skred_startup_trace("started");
 
   return 0;
@@ -2439,6 +2441,7 @@ void skred_stop(void) {
   // turn down volume smoothly to avoid clicks
   volume_set(-90);
   skred_audio_disconnect();
+  auto_runtime_set_audio_active(false);
   engine_started = 0;
   recorder_uninit();
   #ifdef SCOPE

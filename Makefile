@@ -132,12 +132,6 @@ gui: gen
 	$(CMAKE) -B $(BUILD_DIR) -S . -DCMAKE_BUILD_TYPE=$(BUILD_TYPE) $(CMAKE_PLATFORM_ARGS)
 	$(CMAKE) --build $(BUILD_DIR) --target sk3-gui
 
-dsp-experiments: native
-	$(CMAKE) --build $(BUILD_DIR) --target dsp_experiments
-
-dsp-demos: native
-	$(CMAKE) --build $(BUILD_DIR) --target run_dsp_demos
-
 test: gen test-schema native
 	ctest --test-dir $(BUILD_DIR) --output-on-failure
 

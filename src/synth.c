@@ -352,13 +352,14 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   atomic_store_int(&skred_global_engine.active_voices_count, current_active_voices);
 
   uint64_t callback_sample = SAMPLE_COUNT_ADD(num_frames);
+  auto_runtime_process_updates(callback_sample);
   uint64_t auto_voice_mask = auto_runtime_active_voice_mask();
   uint8_t env_block_mask[VOICE_MAX] = {0};
   uint8_t rem_lane_mask[VOICE_MAX] = {0};
 
   for (int n = 0; n < nvoices; n++) {
     if (voice_active[n] && (!sv.paused || !sv.paused[n]) &&
-        (n >= 64 || (auto_voice_mask & (1ULL << n)))) {
+        ((n < 64) ? ((auto_voice_mask & (1ULL << n)) != 0) : auto_runtime_voice_is_active(n))) {
       float *ptrs[5] = {
         s_env_block_buf[n][0], s_env_block_buf[n][1], s_env_block_buf[n][2],
         s_env_block_buf[n][3], s_env_block_buf[n][4]

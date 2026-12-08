@@ -6,7 +6,7 @@ Added in engine version 4.0.0 and expanded in 4.1.0, the **Universal Automation 
 
 ## 1. Architectural Model
 
-Each polyphonic voice contains dedicated, lock-free automation lanes (by default 4 lanes per voice):
+Each polyphonic voice contains dedicated, lock-free automation lanes (`AUTO_LANES_PER_VOICE = 8` lanes per voice, indices `0..7`, across `AUTO_MAX_VOICES == VOICE_MAX` = 256 voices in `sk3`):
 
 ```
 Voice N State
@@ -195,3 +195,17 @@ Operand          ::= FloatLiteral
 | `lfo` | `lfo <dest> <rate_hz> [center] <depth> [shape]` | Generates continuous LFO modulation loop (`tri`, `sine`, `saw`, `square`). |
 | `loop` | `loop <step_idx> <count>` | Loops back to step index (`count = 0` is infinite). |
 | `end` | `end` | Halts execution and detaches lane. |
+
+---
+
+## 6. Safety, Capacity & Threading Contract (`v5.0.1`)
+
+1. **Zero-Time Loop Protection (`AUTO_MAX_INSTR_PER_SAMPLE = 64`)**:
+   - `auto_def_seal()` rejects negative or non-finite constant `RAMP`/`WAIT` durations and rejects backward `LOOP` targets (`target < loop_idx`) unless the loop body contains at least one `WAIT` or `RAMP` with positive constant duration or parameter-driven duration.
+   - At runtime, `sk_auto__step_lane()` caps instruction execution at `AUTO_MAX_INSTR_PER_SAMPLE` (`64`) instructions per lane per sample; exceeding the budget stops the runaway lane cleanly without stalling the audio callback and increments `auto_runtime_budget_exhausted_count()`.
+2. **Unified Voice & Lane Bounds**:
+   - `AUTO_LANES_PER_VOICE` is `8` (valid lane indices `0..7`), shared across `sk_auto.h` and `sk3_env_*` helpers.
+   - `AUTO_MAX_VOICES` equals `VOICE_MAX` (`256`), verified by `_Static_assert`, and runtime checks respect the active `synth_config.voice_max` / `s_runtime_voice_count`.
+3. **Lock-Free Cross-Thread Lifecycle**:
+   - While live audio is active (`auto_runtime_set_audio_active(true)` in `skred_start()`), control-thread lane lifecycle operations (`auto_lane_attach`, `auto_lane_detach`, `auto_lane_start`, `auto_lane_stop`, `auto_lane_release`, `auto_voice_reset`, and `sk3_env_*` updates) enqueue into a bounded lock-free lifecycle ring (`AUTO_LIFECYCLE_QUEUE_CAPACITY = 256`) drained on the audio thread at the start of each block in `auto_runtime_process_updates()`.
+   - When live audio is inactive (`skred_stop()` or offline rendering/unit tests), lifecycle calls execute synchronously without taking any audio-thread locks.

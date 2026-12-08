@@ -2,6 +2,10 @@
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
+#if !defined(_WIN32)
+#include <pthread.h>
+#include <unistd.h>
+#endif
 #include "automation-def.h"
 #include "automation-runtime.h"
 #include "synth-state.h"
@@ -574,6 +578,259 @@ static int test_lane_and_def_inspection(void) {
     return 0;
 }
 
+static int test_p1_1_zero_time_loop_validation_and_budget(void) {
+    synth_free();
+    synth_config_defaults();
+    synth_init(4);
+    auto_runtime_init(4);
+
+    /* 1. Reject unconditional zero-time backward loop */
+    auto_def_t bad_loop;
+    auto_def_init(&bad_loop, 200, "zero_loop");
+    auto_def_add_set(&bad_loop, SYNTH_OP_PITCH, auto_operand_const(440.0f));
+    auto_def_add_loop(&bad_loop, 0, auto_operand_const(0.0f));
+    TEST_ASSERT(auto_def_seal(&bad_loop) == AUTO_ERR_MALFORMED);
+
+    /* 2. Reject zero-duration wait loop */
+    auto_def_t bad_wait_loop;
+    auto_def_init(&bad_wait_loop, 201, "zero_wait_loop");
+    auto_def_add_set(&bad_wait_loop, SYNTH_OP_PITCH, auto_operand_const(440.0f));
+    auto_def_add_wait(&bad_wait_loop, auto_operand_const(0.0f));
+    auto_def_add_loop(&bad_wait_loop, 0, auto_operand_const(5.0f));
+    TEST_ASSERT(auto_def_seal(&bad_wait_loop) == AUTO_ERR_MALFORMED);
+
+    /* 3. Reject self-loop (flags == i) */
+    auto_def_t self_loop;
+    auto_def_init(&self_loop, 202, "self_loop");
+    auto_def_add_set(&self_loop, SYNTH_OP_PITCH, auto_operand_const(440.0f));
+    auto_def_add_loop(&self_loop, 1, auto_operand_const(0.0f));
+    TEST_ASSERT(auto_def_seal(&self_loop) == AUTO_ERR_MALFORMED);
+
+    /* 4. Reject sustain-only loop (bypassed when one_shot == true) */
+    auto_def_t sustain_loop;
+    auto_def_init(&sustain_loop, 203, "sustain_loop");
+    auto_def_add_set(&sustain_loop, SYNTH_OP_PITCH, auto_operand_const(440.0f));
+    auto_def_add_sustain(&sustain_loop);
+    auto_def_add_loop(&sustain_loop, 0, auto_operand_const(0.0f));
+    TEST_ASSERT(auto_def_seal(&sustain_loop) == AUTO_ERR_MALFORMED);
+
+    /* 5. Accept finite and infinite loops whose body advances time */
+    auto_def_t good_finite;
+    auto_def_init(&good_finite, 204, "good_finite_loop");
+    auto_def_add_set(&good_finite, SYNTH_OP_PITCH, auto_operand_const(440.0f));
+    auto_def_add_wait(&good_finite, auto_operand_const(0.001f));
+    auto_def_add_loop(&good_finite, 0, auto_operand_const(3.0f));
+    auto_def_add_end(&good_finite);
+    TEST_ASSERT(auto_def_seal(&good_finite) == AUTO_OK);
+
+    auto_def_t good_inf;
+    auto_def_init(&good_inf, 205, "good_inf_loop");
+    auto_def_add_ramp(&good_inf, SYNTH_OP_PITCH, AUTO_CURVE_LINEAR,
+                      auto_operand_const(0.01f), auto_operand_const(880.0f));
+    auto_def_add_loop(&good_inf, 0, auto_operand_const(0.0f));
+    TEST_ASSERT(auto_def_seal(&good_inf) == AUTO_OK);
+
+    /* 6. Param-based wait=0 hits runtime budget cleanly without hanging and leaves voice 1 unaffected */
+    auto_def_t param_loop;
+    auto_def_init(&param_loop, 206, "param_zero_loop");
+    int pidx = auto_def_add_param(&param_loop, "dt", AUTO_PARAM_LIVE, 0.0f, 0.0f, 1.0f);
+    TEST_ASSERT(pidx == 0);
+    auto_def_add_set(&param_loop, SYNTH_OP_AMP_ENV, auto_operand_const(0.5f));
+    auto_def_add_wait(&param_loop, auto_operand_param((uint8_t)pidx));
+    auto_def_add_loop(&param_loop, 0, auto_operand_const(0.0f));
+    TEST_ASSERT(auto_def_seal(&param_loop) == AUTO_OK);
+
+    auto_instance_t *inst0 = auto_instance_create(&param_loop);
+    auto_instance_t *inst1 = auto_instance_create(&good_inf);
+    TEST_ASSERT(inst0 != NULL && inst1 != NULL);
+    TEST_ASSERT(auto_lane_attach(0, 0, inst0) == AUTO_OK);
+    TEST_ASSERT(auto_lane_attach(1, 0, inst1) == AUTO_OK);
+    TEST_ASSERT(auto_lane_start(0, 0, 0) == AUTO_OK);
+    TEST_ASSERT(auto_lane_start(1, 0, 0) == AUTO_OK);
+
+    uint64_t before_budget = auto_runtime_budget_exhausted_count();
+    auto_runtime_step_sample(0, 0);
+    auto_runtime_step_sample(0, 1);
+    TEST_ASSERT(auto_runtime_budget_exhausted_count() == before_budget + 1);
+    TEST_ASSERT(auto_lane_get(0, 0)->state == AUTO_LANE_STATE_STOPPED);
+    TEST_ASSERT(auto_lane_get(1, 0)->state == AUTO_LANE_STATE_RUNNING);
+
+    auto_runtime_free();
+    printf("PASS: test_p1_1_zero_time_loop_validation_and_budget\n");
+    return 0;
+}
+
+static int test_p1_2_lane_bounds_validation(void) {
+    synth_free();
+    synth_config_defaults();
+    synth_init(4);
+    auto_runtime_init(4);
+
+    auto_def_t def;
+    auto_def_init(&def, 210, "lane_bounds");
+    auto_def_add_set(&def, SYNTH_OP_PITCH, auto_operand_const(330.0f));
+    auto_def_add_end(&def);
+    TEST_ASSERT(auto_def_seal(&def) == AUTO_OK);
+    auto_instance_t *inst = auto_instance_create(&def);
+    TEST_ASSERT(inst != NULL);
+
+    /* Attach valid lane 0 first and verify invalid indices do not disturb it */
+    TEST_ASSERT(auto_lane_attach(0, 0, inst) == AUTO_OK);
+    TEST_ASSERT(auto_lane_attach(0, AUTO_LANES_PER_VOICE - 1, inst) == AUTO_ERR_DEST_CONFLICT);
+
+    int bad_lanes[] = { -1, AUTO_LANES_PER_VOICE, AUTO_LANES_PER_VOICE + 1, 100 };
+    for (size_t i = 0; i < sizeof(bad_lanes) / sizeof(bad_lanes[0]); i++) {
+        int l = bad_lanes[i];
+        TEST_ASSERT(auto_lane_attach(0, l, inst) == AUTO_ERR_MALFORMED);
+        TEST_ASSERT(auto_lane_detach(0, l) == AUTO_ERR_MALFORMED);
+        TEST_ASSERT(auto_lane_start(0, l, 0) == AUTO_ERR_MALFORMED);
+        TEST_ASSERT(auto_lane_stop(0, l) == AUTO_ERR_MALFORMED);
+        TEST_ASSERT(auto_lane_pause(0, l) == AUTO_ERR_MALFORMED);
+        TEST_ASSERT(auto_lane_resume(0, l) == AUTO_ERR_MALFORMED);
+        TEST_ASSERT(auto_lane_set_rate_div(0, l, 2) == AUTO_ERR_MALFORMED);
+        TEST_ASSERT(auto_lane_set_one_shot(0, l, true) == AUTO_ERR_MALFORMED);
+        TEST_ASSERT(auto_lane_get(0, l) == NULL);
+        TEST_ASSERT(sk3_env_adsr_set(0, l, SYNTH_OP_AMP_ENV, 0.01f, 0.1f, 0.5f, 0.2f, 0) == AUTO_ERR_MALFORMED);
+        double ms[4] = { 0.01, 1.0, 0.1, 0.0 };
+        TEST_ASSERT(sk3_env_multistage_set(0, l, SYNTH_OP_AMP_ENV, ms, 4) == AUTO_ERR_MALFORMED);
+        TEST_ASSERT(sk3_env_copy_lane(1, 0, l) == AUTO_ERR_MALFORMED);
+    }
+
+    /* Neighboring valid lane 0 must remain intact */
+    const auto_lane_t *l0 = auto_lane_get(0, 0);
+    TEST_ASSERT(l0 != NULL && l0->state != AUTO_LANE_STATE_FREE && l0->instance == inst);
+
+    /* Last valid lane index must succeed */
+    TEST_ASSERT(sk3_env_adsr_set(1, AUTO_LANES_PER_VOICE - 1, SYNTH_OP_FILTER_ENV, 0.01f, 0.1f, 0.5f, 0.2f, 0) == AUTO_OK);
+    TEST_ASSERT(auto_lane_get(1, AUTO_LANES_PER_VOICE - 1) != NULL);
+
+    auto_runtime_free();
+    printf("PASS: test_p1_2_lane_bounds_validation\n");
+    return 0;
+}
+
+static int test_p1_3_voice_capacity_256_and_runtime_limit(void) {
+    /* 1. Runtime count < compile-time max (4 < 256): voice 3 ok, voice 4 & 64 rejected */
+    synth_free();
+    synth_config_defaults();
+    synth_init(4);
+    auto_runtime_init(4);
+
+    TEST_ASSERT(sk3_env_adsr_set(0, 0, SYNTH_OP_AMP_ENV, 0.01f, 0.1f, 0.5f, 0.2f, 0) == AUTO_OK);
+    TEST_ASSERT(sk3_env_adsr_set(3, 0, SYNTH_OP_AMP_ENV, 0.01f, 0.1f, 0.5f, 0.2f, 0) == AUTO_OK);
+    TEST_ASSERT(sk3_env_adsr_set(4, 0, SYNTH_OP_AMP_ENV, 0.01f, 0.1f, 0.5f, 0.2f, 0) == AUTO_ERR_MALFORMED);
+    TEST_ASSERT(sk3_env_adsr_set(64, 0, SYNTH_OP_AMP_ENV, 0.01f, 0.1f, 0.5f, 0.2f, 0) == AUTO_ERR_MALFORMED);
+
+    /* 2. Full 256-voice configuration: voices 63, 64, and 255 all work; 256 rejected */
+    synth_free();
+    synth_config_defaults();
+    synth_init(VOICE_MAX);
+    wave_table_init(0);
+    voice_init();
+
+    int test_voices[] = { 0, 63, 64, VOICE_MAX - 1 };
+    for (size_t i = 0; i < sizeof(test_voices) / sizeof(test_voices[0]); i++) {
+        int v = test_voices[i];
+        TEST_ASSERT(sk3_env_adsr_set(v, 0, SYNTH_OP_AMP_ENV, 0.005f, 0.05f, 0.5f, 0.1f, 0) == AUTO_OK);
+        TEST_ASSERT(auto_lane_get(v, 0) != NULL);
+        TEST_ASSERT(auto_lane_start(v, 0, 0) == AUTO_OK);
+        TEST_ASSERT(auto_runtime_voice_is_active(v));
+    }
+    TEST_ASSERT(sk3_env_adsr_set(VOICE_MAX, 0, SYNTH_OP_AMP_ENV, 0.01f, 0.1f, 0.5f, 0.2f, 0) == AUTO_ERR_MALFORMED);
+    TEST_ASSERT(!auto_runtime_voice_is_active(VOICE_MAX));
+
+    /* Step audio via synth_capture for voice 255 and verify amp_env advances */
+    sv.user_amp[VOICE_MAX - 1] = 0.5f;
+    sv.amp[VOICE_MAX - 1] = 0.5f;
+    sv.finished[VOICE_MAX - 1] = 0;
+    float out[128 * 2];
+    float in[128 * 2];
+    memset(in, 0, sizeof(in));
+    synth_capture(&skred_global_engine, out, in, 128, 2, 2, NULL);
+    TEST_ASSERT(sv.amp_env_val[VOICE_MAX - 1] > 0.0f);
+
+    synth_free();
+    synth_config_defaults();
+    synth_init(4);
+    printf("PASS: test_p1_3_voice_capacity_256_and_runtime_limit\n");
+    return 0;
+}
+
+#if !defined(_WIN32)
+typedef struct {
+    _Atomic int stop;
+} lifecycle_stress_ctx_t;
+
+static void *lifecycle_audio_worker(void *arg) {
+    lifecycle_stress_ctx_t *ctx = (lifecycle_stress_ctx_t *)arg;
+    float out[128 * 2];
+    float in[128 * 2];
+    memset(in, 0, sizeof(in));
+    while (!__atomic_load_n(&ctx->stop, __ATOMIC_ACQUIRE)) {
+        synth_capture(&skred_global_engine, out, in, 128, 2, 2, NULL);
+    }
+    return NULL;
+}
+#endif
+
+static int test_p1_4_concurrent_lifecycle_and_saturation(void) {
+    synth_free();
+    synth_config_defaults();
+    synth_init(16);
+    wave_table_init(0);
+    voice_init();
+
+    auto_def_t def;
+    auto_def_init(&def, 220, "concurrent_env");
+    auto_def_add_ramp(&def, SYNTH_OP_FILTER_ENV, AUTO_CURVE_LINEAR,
+                      auto_operand_const(0.05f), auto_operand_const(1.0f));
+    auto_def_add_end(&def);
+    TEST_ASSERT(auto_def_seal(&def) == AUTO_OK);
+
+    /* 1. Queue saturation test while audio_active == true without draining */
+    auto_runtime_set_audio_active(true);
+    int saturated = 0;
+    for (int i = 0; i < AUTO_LIFECYCLE_QUEUE_CAPACITY + 16; i++) {
+        if (auto_lane_detach(i % 16, 1) == AUTO_ERR_CAPACITY) {
+            saturated = 1;
+            break;
+        }
+    }
+    TEST_ASSERT(saturated == 1);
+    auto_runtime_set_audio_active(false); /* flushes queue */
+
+#if !defined(_WIN32)
+    /* 2. Concurrent audio thread + control thread attach/detach/create/destroy stress */
+    lifecycle_stress_ctx_t ctx = { .stop = 0 };
+    auto_runtime_set_audio_active(true);
+    pthread_t th;
+    TEST_ASSERT(pthread_create(&th, NULL, lifecycle_audio_worker, &ctx) == 0);
+
+    for (int iter = 0; iter < 500; iter++) {
+        int v = iter % 16;
+        auto_instance_t *inst = auto_instance_create(&def);
+        if (inst) {
+            (void)auto_lane_attach(v, 1, inst);
+            (void)auto_lane_start(v, 1, 0);
+            (void)sk3_env_adsr_set(v, 0, SYNTH_OP_AMP_ENV, 0.005f, 0.02f, 0.5f, 0.05f, 0);
+            (void)auto_lane_detach(v, 1);
+            auto_instance_destroy(inst);
+        }
+        if ((iter % 32) == 0) usleep(100);
+    }
+
+    __atomic_store_n(&ctx.stop, 1, __ATOMIC_RELEASE);
+    pthread_join(th, NULL);
+    auto_runtime_set_audio_active(false);
+#endif
+
+    synth_free();
+    synth_config_defaults();
+    synth_init(4);
+    printf("PASS: test_p1_4_concurrent_lifecycle_and_saturation\n");
+    return 0;
+}
+
 int main(void) {
     printf("Running automation runtime tests...\n");
     synth_config_defaults();
@@ -591,6 +848,10 @@ int main(void) {
     if (test_lfo_continuous_cycling() != 0) return 1;
     if (test_legacy_envelope_adaptation_and_delay_send() != 0) return 1;
     if (test_lane_and_def_inspection() != 0) return 1;
+    if (test_p1_1_zero_time_loop_validation_and_budget() != 0) return 1;
+    if (test_p1_2_lane_bounds_validation() != 0) return 1;
+    if (test_p1_3_voice_capacity_256_and_runtime_limit() != 0) return 1;
+    if (test_p1_4_concurrent_lifecycle_and_saturation() != 0) return 1;
 
     synth_free();
     printf("ALL AUTOMATION RUNTIME TESTS PASSED!\n");
