@@ -1,0 +1,8 @@
+# A/B Patch 10: PWM Pulse + PWM Envelope/LFO + Amplitude Modulation
+# @ab seconds=2.0 release=1.3 voices=0,1,2
+v1 w0 f3.5 m1 a1
+v2 w0 f5.0 m1 a1
+v0 w1 n52 a0.5 pw 0.2 PW1,0.35 pwt 0.02,0.4,0.2,0.3 pwd 0.3 A2,0.4,0.6 t0.01,0.2,0.7,0.3
+v1 on
+v2 on
+v0 on

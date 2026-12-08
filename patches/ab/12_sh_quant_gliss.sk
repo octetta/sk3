@@ -1,0 +1,3 @@
+# A/B Patch 12: Sample-and-Hold + Bit Quantize + Glissando Glide
+# @ab seconds=2.0
+v0 w2 n48 a0.5 h0.15 0 bc6 0 g0.4 t0.01,0.2,0.7,0.3 on ~.1 n72 ~1.2 off

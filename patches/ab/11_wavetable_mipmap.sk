@@ -1,0 +1,3 @@
+# A/B Patch 11: Wavetable Interpolation & Mipmap Octave Sweep (w15 KRG1)
+# @ab seconds=2.0
+v0 w15 n36 a0.5 t0.01,0.2,0.7,0.3 on ~.35 n60 ~.35 n84 ~.35 n96 ~.4 off

@@ -9,6 +9,7 @@
 #include <time.h>
 
 #include "skode.h"
+#include "seq.h"
 #include "synth.h"
 #include "synth-state.h"
 
@@ -104,13 +105,14 @@ static int run_patch(const char *patch_path, const char *patch_name, const char 
     }
 
     voice_init();
+    seq_init();
     delay_clear(&skred_global_engine);
     skode_t ctx = SKODE_EMPTY();
     skode_init(&ctx);
 
     ab_meta_t meta;
     meta.seconds = 2.0;
-    meta.release_at = 1.0;
+    meta.release_at = -1.0;
     meta.voices[0] = 0;
     meta.voice_count = 1;
 
@@ -135,10 +137,12 @@ static int run_patch(const char *patch_path, const char *patch_name, const char 
     fclose(f);
 
     if (meta.seconds <= 0.0) meta.seconds = 2.0;
-    if (meta.release_at <= 0.0 || meta.release_at > meta.seconds) meta.release_at = meta.seconds;
+    if (meta.release_at > meta.seconds) meta.release_at = meta.seconds;
 
     uint32_t total_frames = (uint32_t)(meta.seconds * AB_SAMPLE_RATE);
-    uint32_t release_frame = (uint32_t)(meta.release_at * AB_SAMPLE_RATE);
+    uint32_t release_frame = (meta.release_at >= 0.0)
+        ? (uint32_t)(meta.release_at * AB_SAMPLE_RATE)
+        : UINT32_MAX;
     total_frames = ((total_frames + AB_BLOCK_FRAMES - 1) / AB_BLOCK_FRAMES) * AB_BLOCK_FRAMES;
 
     float *wav_buf = out_dir ? (float *)calloc((size_t)total_frames * AB_CHANNELS, sizeof(float)) : NULL;
