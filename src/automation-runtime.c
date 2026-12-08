@@ -86,6 +86,18 @@ static float sk3_auto_get_dest(int voice, uint8_t dest, void *user) {
 
 static void sk3_auto_apply_dest(int voice, uint8_t dest, float val, void *user) {
     (void)user;
+    if (dest >= SYNTH_OP_AMP_ENV && dest <= SYNTH_OP_PWM_ENV) {
+        if (voice < 0 || voice >= synth_config.voice_max || !isfinite(val)) return;
+        float clamped = val < 0.0f ? 0.0f : (val > 1.0f ? 1.0f : val);
+        switch (dest) {
+            case SYNTH_OP_AMP_ENV:    if (sv.amp_env_val) sv.amp_env_val[voice] = clamped; return;
+            case SYNTH_OP_FILTER_ENV: if (sv.filter_env_val) sv.filter_env_val[voice] = clamped; return;
+            case SYNTH_OP_FREQ_ENV:   if (sv.freq_env_val) sv.freq_env_val[voice] = clamped; return;
+            case SYNTH_OP_CZ_ENV:     if (sv.cz_env_val) sv.cz_env_val[voice] = clamped; return;
+            case SYNTH_OP_PWM_ENV:    if (sv.pwm_env_val) sv.pwm_env_val[voice] = clamped; return;
+            default: break;
+        }
+    }
     synth_op_execute(voice, (synth_op_id_t)dest, val);
 }
 

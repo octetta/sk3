@@ -1719,7 +1719,7 @@ static inline void sk_auto__step_lane(uint64_t current_sample, int voice,
                 }
             }
 
-            float progress = (float)((double)current_sample - ramp->start_exact) * ramp->inv_total;
+            float progress = (float)(int64_t)(current_sample - ramp->start_sample) * ramp->inv_total;
             if (progress < 0.0f) progress = 0.0f;
             else if (progress > 1.0f) progress = 1.0f;
 
@@ -1731,7 +1731,10 @@ static inline void sk_auto__step_lane(uint64_t current_sample, int voice,
 
             float cur_val = ramp->start_val + progress * ramp->span;
             sk_auto__apply(voice, (uint8_t)ramp->dest_op, cur_val);
+            return;
         }
+    } else if (lane->sustaining || current_sample < lane->next_sample) {
+        return;
     }
 
     // 2. Advance instructions due at current_sample
@@ -1854,10 +1857,17 @@ void auto_runtime_step_sample(uint64_t current_sample, int voice) {
     if (!voice_valid(voice)) return;
 
     auto_voice_lanes_t *vl = &s_voice_lanes[voice];
-    if (vl->active_lane_mask == 0) return;
+    uint32_t mask = vl->active_lane_mask;
+    if (mask == 0) return;
 
-    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
-        if (!(vl->active_lane_mask & (1U << l))) continue;
+    while (mask) {
+#if defined(__GNUC__) || defined(__clang__)
+        int l = __builtin_ctz(mask);
+#else
+        int l = 0;
+        while (((mask >> l) & 1U) == 0U) l++;
+#endif
+        mask &= (mask - 1U);
         auto_lane_t *lane = &vl->lanes[l];
 
         // Retire if voice was stolen/reallocated
