@@ -2,6 +2,7 @@
 #include "skred.h"
 #include "synth-state.h"
 #include "host_commands.h"
+#include "skode.h"
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
@@ -24,6 +25,7 @@ static void usage(void) {
   printf("  -l                       List available audio input and output devices\n");
   printf("  -v<voice-count>          Voice count (1 to 256, default 256)\n");
   printf("  -r<frames>               Requested buffer frame size (default 128)\n");
+  printf("  -Q, --quit-silence <s>[,<db>]  Quit after <s> seconds below <db> (default -60 dB)\n");
   exit(1);
 }
 
@@ -158,6 +160,8 @@ int main(int argc, char **argv) {
   int input_device = -1;
   const char *file_to_load = NULL;
   const char *cmd_to_run = NULL;
+  double quit_silence_sec = 0.0;
+  double quit_silence_db = -60.0;
 
   for (int i = 1; i < argc; i++) {
     if (argv[i][0] == '-') {
@@ -222,6 +226,23 @@ int main(int argc, char **argv) {
       } else if (strncmp(argv[i], "-o", 2) == 0 && argv[i][2] != '\0') {
         skred_enumerate_devices(0);
         output_device = atoi(&argv[i][2]);
+      } else if (strcmp(argv[i], "-Q") == 0 || strcmp(argv[i], "--quit-silence") == 0 ||
+                 (strncmp(argv[i], "-Q", 2) == 0 && argv[i][2] != '\0')) {
+        const char *spec = NULL;
+        if (strncmp(argv[i], "-Q", 2) == 0 && argv[i][2] != '\0') {
+          spec = &argv[i][2];
+        } else if (i + 1 < argc) {
+          spec = argv[++i];
+        } else {
+          usage();
+        }
+        char *end = NULL;
+        quit_silence_sec = strtod(spec, &end);
+        if (end == spec || quit_silence_sec <= 0.0) usage();
+        if (*end == ',') {
+          quit_silence_db = strtod(end + 1, &end);
+        }
+        use_editor = 0;
       } else {
         usage();
       }
@@ -258,6 +279,10 @@ int main(int argc, char **argv) {
 
   if (skred_start(requested_frames, voice_count, udp_port) != 0) {
     return 1;
+  }
+
+  if (quit_silence_sec > 0.0) {
+    skred_set_quit_on_silence(quit_silence_sec, quit_silence_db);
   }
 
   if (udp_port > 0) {
@@ -302,23 +327,29 @@ int main(int argc, char **argv) {
     uedit_load_history(HISTORY_FILE);
   }
 
-  while (1) {
-    char line[8192];
-    char *out = NULL;
-    if (use_editor) {
-      int r = uedit("# ", line, sizeof(line) - 1);
+  if (quit_silence_sec > 0.0) {
+    while (!skred_silence_triggered()) {
+      sk_sleep(20);
+    }
+  } else {
+    while (1) {
+      char line[8192];
+      char *out = NULL;
+      if (use_editor) {
+        int r = uedit("# ", line, sizeof(line) - 1);
+        if (r == 0) continue;
+        if (r < 0) break;
+        out = line;
+      } else {
+        out = fgets(line, (int)sizeof(line) - 1, stdin);
+        if (out == NULL) break;
+        if (strlen(line) == 0) continue;
+      }
+      if (strlen(out) == 0) continue;
+      int r = run_command(out);
       if (r == 0) continue;
       if (r < 0) break;
-      out = line;
-    } else {
-      out = fgets(line, (int)sizeof(line) - 1, stdin);
-      if (out == NULL) break;
-      if (strlen(line) == 0) continue;
     }
-    if (strlen(out) == 0) continue;
-    int r = run_command(out);
-    if (r == 0) continue;
-    if (r < 0) break;
   }
 
   skred_control_dispatch_stop();

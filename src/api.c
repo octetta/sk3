@@ -1344,6 +1344,53 @@ static void pattern_cb(int pattern, int step, const event_program_t *program) {
     SAMPLE_COUNT_GET(), -1, pattern, step);
 }
 
+static uint64_t s_silence_target_frames = 0;
+static uint64_t s_silence_run_frames = 0;
+static float    s_silence_threshold_lin = 0.0f;
+static atomic_int_t s_silence_triggered = 0;
+
+void skred_set_quit_on_silence(double seconds, double db_threshold) {
+    if (seconds <= 0.0) {
+        s_silence_target_frames = 0;
+        s_silence_run_frames = 0;
+        atomic_store_int(&s_silence_triggered, 0);
+        return;
+    }
+    int sr = synth_sample_rate_get();
+    if (sr <= 0) sr = SKRED_DEFAULT_SAMPLE_RATE;
+    s_silence_threshold_lin = powf(10.0f, (float)db_threshold / 20.0f);
+    s_silence_run_frames = 0;
+    s_silence_target_frames = (uint64_t)(seconds * (double)sr);
+    if (s_silence_target_frames == 0) s_silence_target_frames = 1;
+    atomic_store_int(&s_silence_triggered, 0);
+}
+
+int skred_silence_triggered(void) {
+    return atomic_load_int(&s_silence_triggered);
+}
+
+static void skred_silence_observe(const float *buf, int frames, int channels) {
+    if (s_silence_target_frames == 0 || !buf || frames <= 0 || channels <= 0) return;
+    if (atomic_load_int(&s_silence_triggered)) return;
+    float thr = s_silence_threshold_lin;
+    int total = frames * channels;
+    int silent = 1;
+    for (int i = 0; i < total; i++) {
+        if (fabsf(buf[i]) > thr) {
+            silent = 0;
+            break;
+        }
+    }
+    if (silent) {
+        s_silence_run_frames += (uint64_t)frames;
+        if (s_silence_run_frames >= s_silence_target_frames) {
+            atomic_store_int(&s_silence_triggered, 1);
+        }
+    } else {
+        s_silence_run_frames = 0;
+    }
+}
+
 #ifdef SKRED_USE_MA_ENGINE
 static ma_engine synth_engine;
 static const float* current_capture_input = NULL;
@@ -1358,6 +1405,7 @@ static ma_result skred_ma_data_source_read(ma_data_source* pDataSource, void* pF
     
     synth_capture(&skred_global_engine, (float *)pFramesOut, (float *)current_capture_input, (int)frameCount,
                   AUDIO_CHANNELS, current_capture_input ? AUDIO_CHANNELS : 0, NULL);
+    skred_silence_observe((const float *)pFramesOut, (int)frameCount, AUDIO_CHANNELS);
 
     if (pFramesRead) *pFramesRead = frameCount;
     return MA_SUCCESS;
@@ -1426,6 +1474,7 @@ static void internal_synth_process(float* output, const float* input, int frame_
     }
     synth_capture(&skred_global_engine, segment_output, segment_input, segment_frames,
           out_channels, in_channels, segment_capture_bus);
+    skred_silence_observe(segment_output, segment_frames, (int)out_channels);
     offset += segment_frames;
   }
   #ifdef SCOPE

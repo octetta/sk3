@@ -77,6 +77,8 @@ const char *skred_get_string(void);
 
 // Safely tear down resources
 void skred_stop(void);
+void skred_set_quit_on_silence(double seconds, double db_threshold);
+int skred_silence_triggered(void);
 
 // RECORD feature: writes master plus four stereo stems to a 10-channel WAV (or stereo 2-channel WAV).
 int skred_record_start(const char *filename, double max_seconds);
