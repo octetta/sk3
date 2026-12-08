@@ -1,6 +1,6 @@
 # A/B Patch 02: 2-Op FM Bell with Feedback
 # @ab seconds=2.0 release=1.2 voices=0,1
-v1 w0 N84 a0.8 t0.001,1.2,0,0.4
-v0 w0 N60 a0.6 F1,1200,0 FB0.35 t0.001,1.4,0,0.5
+v1 w0 n84 a0.8 t0.001,1.2,0,0.4
+v0 w0 n60 a0.6 F1,1200,0 FB0.35 t0.001,1.4,0,0.5
 v1 on
 v0 on
