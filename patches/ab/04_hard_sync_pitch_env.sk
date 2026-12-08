@@ -1,0 +1,6 @@
+# A/B Patch 04: Hard Sync + Pitch Envelope Sweep
+# @ab seconds=2.0 release=1.2 voices=0,1
+v1 w2 N48 a0 t0.01,0.5,0.8,0.3
+v0 w2 N60 a0.5 HS1 pt 0.02,0.4,0.2,0.2 pd 24 t0.005,0.3,0.7,0.3
+v1 on
+v0 on

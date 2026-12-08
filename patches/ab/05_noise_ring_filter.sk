@@ -1,0 +1,6 @@
+# A/B Patch 05: Ring Mod + Driven Bandpass Filter
+# @ab seconds=2.0 release=1.2 voices=0,1
+v1 w0 N55 a0.7
+v0 w2 N43 a0.5 XM1,0.8 j2 1 k900 q5 t0.01,0.4,0.5,0.3
+v1 on
+v0 on
