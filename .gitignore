@@ -8,6 +8,7 @@ dist/
 src/gen/
 tools/mksynth
 tools/mkopcodes
+tools/mkpipeline
 tools/render_dsp_demo
 tools/__pycache__
 

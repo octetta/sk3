@@ -1,0 +1,72 @@
+digraph sk3_pipeline {
+    rankdir=TB;
+    node [shape=box, fontname="monospace"];
+    subgraph cluster_prepass {
+        label="prepass";
+        voice_active_prepass [label="voice_active_prepass\n(engine/block)"];
+    }
+    subgraph cluster_frame_setup {
+        label="frame_setup";
+        frame_init [label="frame_init\n(engine/sample)"];
+    }
+    subgraph cluster_voice_dsp {
+        label="voice_dsp";
+        voice_gate_check [label="voice_gate_check\n(voice/sample)"];
+        voice_glissando [label="voice_glissando\n(voice/sample)"];
+        osc_source_select [label="osc_source_select\n(voice/sample)"];
+        osc_source_capture [label="osc_source_capture\n(voice/sample)"];
+        osc_source_utility [label="osc_source_utility\n(voice/sample)"];
+        osc_source_noise [label="osc_source_noise\n(voice/sample)"];
+        osc_source_wavetable_fm [label="osc_source_wavetable_fm\n(voice/sample)"];
+        voice_loop_check [label="voice_loop_check\n(voice/sample)"];
+        voice_ring_mod [label="voice_ring_mod\n(voice/sample)"];
+        voice_sample_hold [label="voice_sample_hold\n(voice/sample)"];
+        voice_noise_mix [label="voice_noise_mix\n(voice/sample)"];
+        voice_quantize [label="voice_quantize\n(voice/sample)"];
+        voice_filter [label="voice_filter\n(voice/sample)"];
+        voice_smoother [label="voice_smoother\n(voice/sample)"];
+        voice_amp_env [label="voice_amp_env\n(voice/sample)"];
+        voice_pause_fade [label="voice_pause_fade\n(voice/sample)"];
+        voice_latency_probe [label="voice_latency_probe\n(voice/sample)"];
+        voice_scale_output [label="voice_scale_output\n(voice/sample)"];
+        voice_fm_feedback [label="voice_fm_feedback\n(voice/sample)"];
+        voice_pan [label="voice_pan\n(voice/sample)"];
+        voice_sample_tap [label="voice_sample_tap\n(voice/sample)"];
+        voice_delay_send_and_sum [label="voice_delay_send_and_sum\n(voice/sample)"];
+    }
+    subgraph cluster_mix_effects {
+        label="mix_effects";
+        master_delay [label="master_delay\n(engine/sample)"];
+        master_volume_clip [label="master_volume_clip\n(engine/sample)"];
+    }
+    subgraph cluster_output_routing {
+        label="output_routing";
+        master_record_bus [label="master_record_bus\n(engine/sample)"];
+    }
+    voice_active_prepass -> frame_init;
+    voice_active_prepass -> voice_gate_check;
+    voice_gate_check -> voice_glissando;
+    voice_glissando -> osc_source_select;
+    osc_source_select -> osc_source_capture [style=dashed];
+    osc_source_select -> osc_source_utility [style=dashed];
+    osc_source_select -> osc_source_noise [style=dashed];
+    osc_source_select -> osc_source_wavetable_fm [style=dashed];
+    osc_source_select -> voice_loop_check;
+    osc_source_select -> voice_ring_mod;
+    voice_ring_mod -> voice_sample_hold;
+    voice_sample_hold -> voice_noise_mix;
+    voice_sample_hold -> voice_quantize;
+    voice_quantize -> voice_filter;
+    voice_smoother -> voice_amp_env;
+    voice_filter -> voice_amp_env;
+    voice_amp_env -> voice_pause_fade;
+    voice_amp_env -> voice_latency_probe;
+    voice_pause_fade -> voice_scale_output;
+    voice_scale_output -> voice_fm_feedback;
+    voice_scale_output -> voice_pan;
+    voice_pan -> voice_sample_tap;
+    voice_pan -> voice_delay_send_and_sum;
+    voice_delay_send_and_sum -> master_delay;
+    master_delay -> master_volume_clip;
+    master_volume_clip -> master_record_bus;
+}

@@ -120,8 +120,9 @@ test-schema: $(SYNTH_GEN_OUTPUTS)
 	./src/gen/test_schema_bounds
 
 AB_REFS ?= v3.1.0 v4.2.10 HEAD
+AB_REPORT ?= reference/AB_REPORT.md
 ab-compare:
-	./tools/ab_compare.sh $(AB_REFS)
+	./tools/ab_compare.sh --markdown $(AB_REPORT) $(AB_REFS)
 
 native: gen
 	$(CMAKE) -B $(BUILD_DIR) -S . -DCMAKE_BUILD_TYPE=$(BUILD_TYPE) $(CMAKE_PLATFORM_ARGS)
