@@ -356,7 +356,11 @@ void auto_print_lane_detail(int voice, int lane_idx, void (*print_fn)(void *user
 /* Realtime sample execution hook (Audio thread) */
 void auto_runtime_process_updates(uint64_t current_sample);
 void auto_runtime_step_sample(uint64_t current_sample, int voice);
+void auto_runtime_step_sample_mask(uint64_t current_sample, int voice, uint32_t lane_mask);
 void auto_runtime_step_block(uint64_t start_sample, int frame_count, int voice);
+void auto_runtime_step_env_block(uint64_t start_sample, int frame_count, int voice,
+                                 uint8_t base_env_dest, float * const env_bufs[5],
+                                 uint8_t *out_env_mask, uint8_t *out_rem_mask);
 
 #ifdef __cplusplus
 }
@@ -1853,11 +1857,11 @@ static inline void sk_auto__step_lane(uint64_t current_sample, int voice,
     }
 }
 
-void auto_runtime_step_sample(uint64_t current_sample, int voice) {
+void auto_runtime_step_sample_mask(uint64_t current_sample, int voice, uint32_t lane_mask) {
     if (!voice_valid(voice)) return;
 
     auto_voice_lanes_t *vl = &s_voice_lanes[voice];
-    uint32_t mask = vl->active_lane_mask;
+    uint32_t mask = (uint32_t)vl->active_lane_mask & lane_mask;
     if (mask == 0) return;
 
     while (mask) {
@@ -1884,6 +1888,123 @@ void auto_runtime_step_sample(uint64_t current_sample, int voice) {
 
         sk_auto__step_lane(current_sample, voice, vl, l, lane);
     }
+}
+
+void auto_runtime_step_sample(uint64_t current_sample, int voice) {
+    auto_runtime_step_sample_mask(current_sample, voice, 0xFFFFFFFFU);
+}
+
+void auto_runtime_step_env_block(uint64_t start_sample, int frame_count, int voice,
+                                 uint8_t base_env_dest, float * const env_bufs[5],
+                                 uint8_t *out_env_mask, uint8_t *out_rem_mask) {
+    uint8_t env_mask = 0;
+    uint8_t rem_mask = 0;
+    if (frame_count <= 0 || !voice_valid(voice)) {
+        if (out_env_mask) *out_env_mask = 0;
+        if (out_rem_mask) *out_rem_mask = 0;
+        return;
+    }
+
+    auto_voice_lanes_t *vl = &s_voice_lanes[voice];
+    uint32_t mask = vl->active_lane_mask;
+    if (mask == 0) {
+        if (out_env_mask) *out_env_mask = 0;
+        if (out_rem_mask) *out_rem_mask = 0;
+        return;
+    }
+
+    const uint32_t all_env_bits = 0x1FU << base_env_dest;
+    const uint64_t end_block = start_sample + (uint64_t)frame_count;
+
+    while (mask) {
+#if defined(__GNUC__) || defined(__clang__)
+        int l = __builtin_ctz(mask);
+#else
+        int l = 0;
+        while (((mask >> l) & 1U) == 0U) l++;
+#endif
+        mask &= (mask - 1U);
+        auto_lane_t *lane = &vl->lanes[l];
+
+        if (lane->voice_gen != s_voice_generation[voice]) {
+            auto_lane_detach(voice, l);
+            continue;
+        }
+        if (!lane->instance || !lane->instance->in_use || lane->instance_gen != lane->instance->generation) {
+            auto_lane_detach(voice, l);
+            continue;
+        }
+
+        uint32_t dmask = lane->def ? lane->def->dest_mask : 0U;
+        if (dmask == 0U || (dmask & ~all_env_bits) != 0U || (dmask & (dmask - 1U)) != 0U) {
+            rem_mask |= (uint8_t)(1U << l);
+            continue;
+        }
+
+        int slot = -1;
+        for (int s = 0; s < 5; s++) {
+            if (dmask == (1U << (base_env_dest + s))) { slot = s; break; }
+        }
+        if (slot < 0 || !env_bufs[slot]) {
+            rem_mask |= (uint8_t)(1U << l);
+            continue;
+        }
+
+        if (!lane->active_ramp.active && (lane->sustaining || end_block <= lane->next_sample)) {
+            continue;
+        }
+
+        float * restrict out = env_bufs[slot];
+        const uint8_t dest = (uint8_t)(base_env_dest + slot);
+
+        if (lane->active_ramp.active &&
+            start_sample >= lane->active_ramp.start_sample &&
+            end_block <= lane->active_ramp.end_sample &&
+            lane->rate_div <= 1) {
+            const auto_active_ramp_t *ramp = &lane->active_ramp;
+            const float inv = ramp->inv_total;
+            const float start_val = ramp->start_val;
+            const float span = ramp->span;
+            float progress = (float)(int64_t)(start_sample - ramp->start_sample) * inv;
+            if (progress < 0.0f) progress = 0.0f;
+
+            if (ramp->curve_type == AUTO_CURVE_LINEAR) {
+                float cur_val = start_val + progress * span;
+                const float dv = inv * span;
+                for (int i = 0; i < frame_count; i++) {
+                    float v = cur_val < 0.0f ? 0.0f : (cur_val > 1.0f ? 1.0f : cur_val);
+                    out[i] = v;
+                    cur_val += dv;
+                }
+            } else if (ramp->curve_type == AUTO_CURVE_QUADRATIC) {
+                for (int i = 0; i < frame_count; i++) {
+                    float p = progress > 1.0f ? 1.0f : progress;
+                    float cur_val = start_val + (p * p) * span;
+                    out[i] = cur_val < 0.0f ? 0.0f : (cur_val > 1.0f ? 1.0f : cur_val);
+                    progress += inv;
+                }
+            } else {
+                for (int i = 0; i < frame_count; i++) {
+                    float p = progress > 1.0f ? 1.0f : progress;
+                    float cur_val = start_val + (p * p * p) * span;
+                    out[i] = cur_val < 0.0f ? 0.0f : (cur_val > 1.0f ? 1.0f : cur_val);
+                    progress += inv;
+                }
+            }
+            sk_auto__apply(voice, dest, out[frame_count - 1]);
+            env_mask |= (uint8_t)(1U << slot);
+            continue;
+        }
+
+        for (int i = 0; i < frame_count; i++) {
+            sk_auto__step_lane(start_sample + (uint64_t)i, voice, vl, l, lane);
+            out[i] = sk_auto__get(voice, dest);
+        }
+        env_mask |= (uint8_t)(1U << slot);
+    }
+
+    if (out_env_mask) *out_env_mask = env_mask;
+    if (out_rem_mask) *out_rem_mask = rem_mask;
 }
 
 void auto_runtime_step_block(uint64_t start_sample, int frame_count, int voice) {

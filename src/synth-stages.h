@@ -139,6 +139,9 @@ typedef struct {
     int             skip;
     uint64_t        auto_voice_mask;
     const uint8_t  *voice_active;
+    uint8_t         env_block_mask;
+    uint8_t         rem_lane_mask;
+    const float   (*env_buf)[128];
     uint64_t        noise_raw;
     float           whiteish;
     int             whiteish_ready;
@@ -159,9 +162,8 @@ static inline void stage_voice_gate_check(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc
     if (sv.mark_go[n]) {
         sv.mark_go[n] = 0;
     }
-    if ((!sv.paused || !sv.paused[n]) &&
-        (n >= 64 || (vc->auto_voice_mask & (1ULL << n)))) {
-        auto_runtime_step_sample(fc->current_sample, n);
+    if (vc->rem_lane_mask != 0 && (!sv.paused || !sv.paused[n])) {
+        auto_runtime_step_sample_mask(fc->current_sample, n, vc->rem_lane_mask);
     }
     if (!vc->voice_active[n] || sv.finished[n]) {
         vc->skip = 1;
@@ -267,7 +269,8 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
             } else {
                 float phase_inc = sv.phase_inc[n];
                 if (sv.use_freq_envelope[n]) {
-                    float freq_env_val = sv.freq_env_val[n] * sv.env_velocity[n];
+                    float ev = (vc->env_block_mask & 4U) ? vc->env_buf[2][fc->frame_idx] : sv.freq_env_val[n];
+                    float freq_env_val = ev * sv.env_velocity[n];
                     phase_inc *= exp2f(freq_env_val * sv.freq_env_depth[n]);
                 }
                 if (sv.freq_mod_osc[n] >= 0 && sv.freq_mod_osc[n] != n) {
@@ -295,9 +298,12 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
         default: {
             float phase_inc = sv.phase_inc[n];
             if (sv.use_freq_envelope[n]) {
-                float freq_env_val = sv.freq_env_val[n] * sv.env_velocity[n];
+                float ev = (vc->env_block_mask & 4U) ? vc->env_buf[2][fc->frame_idx] : sv.freq_env_val[n];
+                float freq_env_val = ev * sv.env_velocity[n];
                 phase_inc *= exp2f(freq_env_val * sv.freq_env_depth[n]);
             }
+            if (vc->env_block_mask & 8U)  sv.cz_env_val[n]  = vc->env_buf[3][fc->frame_idx];
+            if (vc->env_block_mask & 16U) sv.pwm_env_val[n] = vc->env_buf[4][fc->frame_idx];
             if (sv.freq_mod_mode[n] == 2) {
                 float phase_offset = 0.0f;
                 if (sv.freq_mod_osc[n] >= 0 && sv.freq_mod_osc[n] != n) {
@@ -429,7 +435,8 @@ static inline void stage_voice_filter(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
         if (sv.filter_update_counter[n] <= 0) {
             float cutoff = sv.filter_freq[n];
             if (sv.use_filter_envelope[n]) {
-                float env = sv.filter_env_val[n] * sv.env_velocity[n];
+                float ev = (vc->env_block_mask & 2U) ? vc->env_buf[1][fc->frame_idx] : sv.filter_env_val[n];
+                float env = ev * sv.env_velocity[n];
                 env = fmaxf(0.0f, fminf(1.0f, env));
                 cutoff = cutoff + (env * sv.filter_env_depth[n]);
             }
@@ -473,7 +480,8 @@ static inline void stage_voice_amp_env(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     const auto_lane_t *amp_lane = auto_lane_get(n, 0);
     int amp_env_now_active = (amp_lane && amp_lane->state == AUTO_LANE_STATE_RUNNING);
     if (sv.use_amp_envelope[n]) {
-        env = sv.amp_env_val[n] * sv.env_velocity[n];
+        float ev = (vc->env_block_mask & 1U) ? vc->env_buf[0][fc->frame_idx] : sv.amp_env_val[n];
+        env = ev * sv.env_velocity[n];
         if (sv.amp_envelope_mode[n] == 2) {
             env = 1.0f - env;
         }
