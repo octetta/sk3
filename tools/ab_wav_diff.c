@@ -5,6 +5,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
 static float *read_wav_f32(const char *path, uint32_t *out_samples) {
     FILE *f = fopen(path, "rb");
     if (!f) return NULL;
@@ -28,6 +32,76 @@ static int ends_with_wav(const char *name) {
 
 static int cmp_str_ptr(const void *a, const void *b) {
     return strcmp(*(const char *const *)a, *(const char *const *)b);
+}
+
+static double env_cosine_similarity(const float *a, const float *b, uint32_t n) {
+    const uint32_t hop = 960; /* 10 ms at 48 kHz stereo */
+    double dot = 0.0, na = 0.0, nb = 0.0;
+    for (uint32_t pos = 0; pos + hop <= n; pos += hop) {
+        double sa = 0.0, sb = 0.0;
+        for (uint32_t i = 0; i < hop; i++) {
+            double va = a[pos + i];
+            double vb = b[pos + i];
+            sa += va * va;
+            sb += vb * vb;
+        }
+        double ra = sqrt(sa / (double)hop);
+        double rb = sqrt(sb / (double)hop);
+        dot += ra * rb;
+        na += ra * ra;
+        nb += rb * rb;
+    }
+    if (na <= 0.0 || nb <= 0.0) return 0.0;
+    return dot / (sqrt(na) * sqrt(nb));
+}
+
+static double spectral_cosine_similarity(const float *a, const float *b, uint32_t n) {
+    enum { NFFT = 256, BINS = 129 };
+    const uint32_t step = 4096; /* mono frames (~85 ms stride) */
+    uint32_t frames = n / 2;
+    if (frames < NFFT) return 1.0;
+
+    static double hann[NFFT];
+    static int hann_init = 0;
+    if (!hann_init) {
+        for (int k = 0; k < NFFT; k++) {
+            hann[k] = 0.5 * (1.0 - cos(2.0 * M_PI * (double)k / (double)(NFFT - 1)));
+        }
+        hann_init = 1;
+    }
+
+    double w_sum = 0.0;
+    double weighted_sim = 0.0;
+
+    for (uint32_t f0 = 0; f0 + NFFT <= frames; f0 += step) {
+        double ma[BINS], mb[BINS];
+        double na = 0.0, nb = 0.0, dot = 0.0;
+        for (int bin = 0; bin < BINS; bin++) {
+            double rea = 0.0, ima = 0.0, reb = 0.0, imb = 0.0;
+            double w = 2.0 * M_PI * (double)bin / (double)NFFT;
+            for (int k = 0; k < NFFT; k++) {
+                uint32_t idx = (f0 + (uint32_t)k) * 2;
+                double xa = 0.5 * ((double)a[idx] + (double)a[idx + 1]) * hann[k];
+                double xb = 0.5 * ((double)b[idx] + (double)b[idx + 1]) * hann[k];
+                double c = cos(w * (double)k);
+                double s = sin(w * (double)k);
+                rea += xa * c; ima -= xa * s;
+                reb += xb * c; imb -= xb * s;
+            }
+            ma[bin] = sqrt(rea * rea + ima * ima);
+            mb[bin] = sqrt(reb * reb + imb * imb);
+            dot += ma[bin] * mb[bin];
+            na += ma[bin] * ma[bin];
+            nb += mb[bin] * mb[bin];
+        }
+        double energy = sqrt(na + nb);
+        if (na > 1e-12 && nb > 1e-12) {
+            double sim = dot / (sqrt(na) * sqrt(nb));
+            weighted_sim += sim * energy;
+            w_sum += energy;
+        }
+    }
+    return (w_sum > 0.0) ? (weighted_sim / w_sum) : 1.0;
 }
 
 int main(int argc, char **argv) {
@@ -68,13 +142,14 @@ int main(int argc, char **argv) {
             sum_sig += (double)a[j] * (double)a[j];
             sum_err += (double)diff * (double)diff;
         }
-        double rms_err = sqrt(sum_err / (double)n);
         double snr_db = (sum_err == 0.0) ? 999.0 : 10.0 * log10(sum_sig / sum_err);
         if (sum_err == 0.0 && na == nb) {
-            printf("%-32s | BIT-EXACT (max_diff=0)\n", names[i]);
+            printf("%-32s | BIT-EXACT (env=1.0000 spec=1.0000)\n", names[i]);
         } else {
-            printf("%-32s | max_diff=%.6f | rms_diff=%.6f | SNR=%.1f dB\n",
-                   names[i], max_diff, rms_err, snr_db);
+            double env_sim = env_cosine_similarity(a, b, n);
+            double spec_sim = spectral_cosine_similarity(a, b, n);
+            printf("%-32s | max_diff=%.4f SNR=%5.1fdB | env=%.4f spec=%.4f\n",
+                   names[i], max_diff, snr_db, env_sim, spec_sim);
         }
         free(a); free(b); free(names[i]);
     }

@@ -43,7 +43,7 @@ DIST_LINUX_PLATFORM_ROOT ?= $(DIST_DIR)/linux-x86_64
 DIST_LINUX_PREFIX ?= $(DIST_LINUX_PLATFORM_ROOT)/skred-$(VERSION)-maxed
 DIST_LINUX_ARCHIVE ?= $(DIST_LINUX_PLATFORM_ROOT)/skred-$(VERSION)-maxed-linux-x86_64.tar.gz
 
-.PHONY: default help all gen topology topology-dot test test-schema native gui clean wasm wasm-test dist-api dist-api-wasm dist-api-linux-armhf dist-api-linux-aarch64 dist-api-windows windows-cross-libs sync-skode dsp-demos dsp-experiments
+.PHONY: default help all gen topology topology-dot test test-schema ab-compare native gui clean wasm wasm-test dist-api dist-api-wasm dist-api-linux-armhf dist-api-linux-aarch64 dist-api-windows windows-cross-libs sync-skode dsp-demos dsp-experiments
 
 default: help
 
@@ -60,6 +60,7 @@ help:
 	@echo "  make dsp-experiments - Build all standalone DSP toolkit experiment binaries"
 	@echo "  make test          - Run all schema and engine contract tests"
 	@echo "  make test-schema   - Run automated boundary invariance tests"
+	@echo "  make ab-compare    - Run A/B CPU, RSS & WAV similarity across AB_REFS (default: v3.1.0 v4.2.10 HEAD)"
 	@echo "  make wasm          - Compile C DSP engine to WebAssembly (skred_api.js/wasm)"
 	@echo "  make wasm-test     - Run headless Node.js tests against WASM engine"
 	@echo "  make dist-api      - Package native Linux distribution tarball"
@@ -117,6 +118,10 @@ topology-dot: tools/mkpipeline $(PIPELINE_DEF_FILES)
 test-schema: $(SYNTH_GEN_OUTPUTS)
 	$(HOSTCC) -O2 -Wall -Wextra -Werror src/gen/test_schema_bounds_gen.c -o src/gen/test_schema_bounds
 	./src/gen/test_schema_bounds
+
+AB_REFS ?= v3.1.0 v4.2.10 HEAD
+ab-compare:
+	./tools/ab_compare.sh $(AB_REFS)
 
 native: gen
 	$(CMAKE) -B $(BUILD_DIR) -S . -DCMAKE_BUILD_TYPE=$(BUILD_TYPE) $(CMAKE_PLATFORM_ARGS)
