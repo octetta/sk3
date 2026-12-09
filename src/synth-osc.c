@@ -325,7 +325,7 @@ static inline float osc_sample_at_phase(skred_engine_t *engine, int voice, doubl
     if (sv.source_type && sv.source_type[voice] == OSC_SOURCE_POLYBLEP && table_size > 0) {
         int w = sv.wave_table_index[voice];
         if (w == WAVE_TABLE_SQR || w == WAVE_TABLE_SAW_DOWN || w == WAVE_TABLE_SAW_UP ||
-            w == WAVE_TABLE_TRI || w == WAVE_TABLE_CENTERED_PULSE) {
+            w == WAVE_TABLE_TRI || w == WAVE_TABLE_COSINE || w == WAVE_TABLE_CENTERED_PULSE) {
             float p = (float)(final_phase / (double)table_size);
             while (p >= 1.0f) p -= 1.0f;
             while (p < 0.0f) p += 1.0f;
@@ -358,6 +358,9 @@ static inline float osc_sample_at_phase(skred_engine_t *engine, int voice, doubl
                 case WAVE_TABLE_TRI:
                     s = 2.0f * fabsf(2.0f * p - 1.0f) - 1.0f;
                     break;
+                case WAVE_TABLE_COSINE:
+                    s = cosf(6.28318530717958647692f * p);
+                    break;
                 default:
                     break;
             }
@@ -380,6 +383,10 @@ static inline float osc_sample_at_phase(skred_engine_t *engine, int voice, doubl
      * @depends          [osc_phase_mod_offset]
      * @branch           sv.interpolate[voice]
      */
+    if (!sv.table[voice]) {
+        if (sv.sample_r) sv.sample_r[voice] = 0.0f;
+        return 0.0f;
+    }
     int idx = (int)final_phase;
     if (idx >= (int)wave_range_end) idx = (int)wave_range_end - 1;
     if (idx < (int)wave_range_start) idx = (int)wave_range_start;
