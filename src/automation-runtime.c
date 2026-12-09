@@ -203,26 +203,26 @@ static inline bool sk3_env_voice_valid(int voice) {
     return voice >= 0 && voice < max;
 }
 
-static auto_def_t       s_sk3_env_defs[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
-static auto_def_t       s_sk3_env_def_ring[128];
-static unsigned int     s_sk3_env_def_ring_idx = 0;
+static auto_def_t       s_sk3_env_defs[2][AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
+static uint8_t          s_sk3_env_def_slot[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
 static auto_instance_t *s_sk3_env_insts[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
 
-static int sk3_env_attach_def(int voice, int lane_idx, auto_def_t *def) {
+static inline auto_def_t *sk3_env_next_def(int voice, int lane_idx, uint8_t *out_slot) {
+    uint8_t next = (uint8_t)(s_sk3_env_def_slot[voice][lane_idx] ^ 1U);
+    if (out_slot) *out_slot = next;
+    return &s_sk3_env_defs[next][voice][lane_idx];
+}
+
+static int sk3_env_attach_def(int voice, int lane_idx, auto_def_t *def, uint8_t slot) {
     if (!def->is_sealed && auto_def_seal(def) != AUTO_OK) return AUTO_ERR_MALFORMED;
-    const auto_def_t *attach_def = def;
-    if (auto_runtime_is_audio_active()) {
-        unsigned int idx = s_sk3_env_def_ring_idx++ & 127U;
-        s_sk3_env_def_ring[idx] = *def;
-        attach_def = &s_sk3_env_def_ring[idx];
-    }
     auto_lane_detach(voice, lane_idx);
     if (s_sk3_env_insts[voice][lane_idx]) {
         auto_instance_destroy(s_sk3_env_insts[voice][lane_idx]);
         s_sk3_env_insts[voice][lane_idx] = NULL;
     }
-    auto_instance_t *inst = auto_instance_create(attach_def);
+    auto_instance_t *inst = auto_instance_create(def);
     if (!inst) return AUTO_ERR_CAPACITY;
+    s_sk3_env_def_slot[voice][lane_idx] = slot;
     s_sk3_env_insts[voice][lane_idx] = inst;
     return auto_lane_attach(voice, lane_idx, inst);
 }
@@ -245,20 +245,31 @@ int sk3_env_copy_lane(int dst_voice, int src_voice, int lane_idx) {
         return AUTO_ERR_MALFORMED;
     }
     const auto_lane_t *src_lane = auto_lane_get(src_voice, lane_idx);
-    if (!src_lane || src_lane->state == AUTO_LANE_STATE_FREE || !src_lane->def) {
+    const auto_def_t *src_def = NULL;
+    bool src_one_shot = false;
+    if (src_lane && src_lane->state != AUTO_LANE_STATE_FREE && src_lane->def) {
+        src_def = src_lane->def;
+        src_one_shot = src_lane->one_shot;
+    } else if (auto_lane_is_attached(src_voice, lane_idx)) {
+        src_def = auto_lane_pending_def(src_voice, lane_idx);
+        src_one_shot = auto_lane_pending_one_shot(src_voice, lane_idx);
+    }
+    if (!src_def) {
         if (s_sk3_env_insts[dst_voice][lane_idx]) {
             auto_instance_destroy(s_sk3_env_insts[dst_voice][lane_idx]);
             s_sk3_env_insts[dst_voice][lane_idx] = NULL;
         }
         return auto_lane_detach(dst_voice, lane_idx);
     }
-    s_sk3_env_defs[dst_voice][lane_idx] = *src_lane->def;
-    if (src_lane->def->def_id >= 0x8100) {
-        s_sk3_env_defs[dst_voice][lane_idx].def_id = (uint16_t)(0x8100 | (dst_voice << 3) | lane_idx);
+    uint8_t next_slot = 0;
+    auto_def_t *dst_def = sk3_env_next_def(dst_voice, lane_idx, &next_slot);
+    *dst_def = *src_def;
+    if (src_def->def_id >= 0x8100) {
+        dst_def->def_id = (uint16_t)(0x8100 | (dst_voice << 3) | lane_idx);
     }
-    int rc = sk3_env_attach_def(dst_voice, lane_idx, &s_sk3_env_defs[dst_voice][lane_idx]);
+    int rc = sk3_env_attach_def(dst_voice, lane_idx, dst_def, next_slot);
     if (rc == AUTO_OK) {
-        auto_lane_set_one_shot(dst_voice, lane_idx, src_lane->one_shot);
+        auto_lane_set_one_shot(dst_voice, lane_idx, src_one_shot);
         if (lane_idx == 0 && sv.amp_env_val) sv.amp_env_val[dst_voice] = 0.0f;
     }
     return rc;
@@ -286,7 +297,8 @@ int sk3_env_adsr_set(int voice, int lane_idx, uint8_t dest,
             sv.amp_env_val[voice] = 0.0f;
         }
     }
-    auto_def_t *def = &s_sk3_env_defs[voice][lane_idx];
+    uint8_t next_slot = 0;
+    auto_def_t *def = sk3_env_next_def(voice, lane_idx, &next_slot);
     uint16_t def_id = (uint16_t)(0x8100 | (voice << 3) | lane_idx);
     auto_def_init(def, def_id, "sk3_adsr");
     if (a > 0.0f) {
@@ -311,7 +323,7 @@ int sk3_env_adsr_set(int voice, int lane_idx, uint8_t dest,
         auto_def_add_set(def, dest, auto_operand_const(0.0f));
     }
     auto_def_add_end(def);
-    int rc = sk3_env_attach_def(voice, lane_idx, def);
+    int rc = sk3_env_attach_def(voice, lane_idx, def, next_slot);
     if (rc == AUTO_OK) {
         auto_lane_set_one_shot(voice, lane_idx, one_shot != 0);
     }
@@ -332,7 +344,8 @@ int sk3_env_multistage_set(int voice, int lane_idx, uint8_t dest,
             sv.amp_env_val[voice] = 0.0f;
         }
     }
-    auto_def_t *def = &s_sk3_env_defs[voice][lane_idx];
+    uint8_t next_slot = 0;
+    auto_def_t *def = sk3_env_next_def(voice, lane_idx, &next_slot);
     uint16_t def_id = (uint16_t)(0x8100 | (voice << 3) | lane_idx);
     auto_def_init(def, def_id, "sk3_multistage");
 
@@ -356,7 +369,7 @@ int sk3_env_multistage_set(int voice, int lane_idx, uint8_t dest,
         }
     }
     auto_def_add_end(def);
-    return sk3_env_attach_def(voice, lane_idx, def);
+    return sk3_env_attach_def(voice, lane_idx, def, next_slot);
 }
 
 /* end */

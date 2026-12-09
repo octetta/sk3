@@ -118,6 +118,9 @@ foreach(tgt api api_shared)
         "${CMAKE_CURRENT_SOURCE_DIR}/src/gen"
     )
     target_compile_definitions(${tgt} PUBLIC SKRED_MIDI_ENABLED=1)
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${tgt} PRIVATE -ffunction-sections -fdata-sections)
+    endif()
     if(EMSCRIPTEN)
         target_link_libraries(${tgt} PUBLIC "-sASYNCIFY")
     elseif(APPLE)
@@ -157,6 +160,14 @@ target_include_directories(skred PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/gen"
 )
+
+foreach(cli_tgt sk3 mini-skred skred)
+    if(APPLE)
+        target_link_options(${cli_tgt} PRIVATE -Wl,-dead_strip "$<$<CONFIG:Release>:-Wl,-x>")
+    elseif(UNIX AND NOT EMSCRIPTEN AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_link_options(${cli_tgt} PRIVATE -Wl,--gc-sections "$<$<CONFIG:Release>:-Wl,-s>")
+    endif()
+endforeach()
 
 if(SKRED_SCOPE)
     add_executable(scope_reader src/scope-reader.c)

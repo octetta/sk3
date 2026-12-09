@@ -51,7 +51,15 @@
 #define SKRED_CONTROL_VOICE_CAPACITY VOICE_MAX_HARD_LIMIT
 #define SKRED_CONTROL_RESPONSE_CAPACITY 256
 
-static skode_t w = SKODE_EMPTY();
+static skode_t w;
+static int w_initialized = 0;
+
+static inline void ensure_global_skode(void) {
+  if (!w_initialized) {
+    skode_init(&w);
+    w_initialized = 1;
+  }
+}
 
 typedef struct {
   skred_control_event_t event;
@@ -104,7 +112,7 @@ static simple_mutex_t control_dispatch_state_mutex;
 static simple_mutex_t control_response_mutex;
 static simple_mutex_t control_dispatch_exec_mutex;
 static char control_response_status[4096];
-static skode_t control_dispatch_ctx = SKODE_EMPTY();
+static skode_t control_dispatch_ctx;
 static atomic_uint64_t control_dispatch_wakes;
 static atomic_uint64_t control_dispatch_pumps;
 static atomic_uint64_t control_dispatch_events;
@@ -163,6 +171,7 @@ static int control_dispatch_puts(skode_t *ctx, const char *s) {
 
 static void skred_control_dispatch_init(void) {
   if (control_dispatch_mutex_ready) return;
+  skode_init(&control_dispatch_ctx);
   control_dispatch_ctx.printf = control_dispatch_printf;
   control_dispatch_ctx.puts = control_dispatch_puts;
   control_dispatch_ctx.log_enable = 1;
@@ -1331,7 +1340,12 @@ static int pattern_voice[PATTERNS_MAX];
 static int pattern_voice_generation[PATTERNS_MAX];
 
 static void event_cb(const event_t *event) {
-  static skode_t w = SKODE_EMPTY();
+  static skode_t w;
+  static int event_w_ready = 0;
+  if (!event_w_ready) {
+    skode_init(&w);
+    event_w_ready = 1;
+  }
   skode_execute_event(event, &w);
 }
 static void pattern_cb(int pattern, int step, const event_program_t *program) {
@@ -2420,14 +2434,17 @@ int skred_command_ctx(char* line, skode_t* ctx) {
 }
 
 int skred_command(char* line) {
+  ensure_global_skode();
   return skred_command_ctx(line, &w);
 }
 
 int skred_set_string(const char *str) {
+  ensure_global_skode();
   return skode_set_string(&w, str);
 }
 
 const char *skred_get_string(void) {
+  ensure_global_skode();
   return skode_get_string(&w);
 }
 
@@ -2453,6 +2470,7 @@ void skred_stop(void) {
   }
   skode_free(&control_dispatch_ctx);
   skode_free(&w);
+  w_initialized = 0;
   wave_free();
   synth_free();
 }
@@ -2536,10 +2554,12 @@ int skred_version_patch(void) {
 }
 
 char *skred_log(void) {
+  ensure_global_skode();
   return w.log;
 }
 
 void skred_logger(int f) {
+  ensure_global_skode();
   w.log_enable = f;
 }
 

@@ -296,6 +296,9 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   //BEN_MARK_A(bench, benchp, num_frames, bencho);
 
 
+  uint64_t callback_sample = SAMPLE_COUNT_ADD(num_frames);
+  auto_runtime_process_updates(callback_sample);
+
   /* @stage voice_active_prepass
    * @title            Voice Activity & Cross-Modulation Dependency Pre-Pass
    * @scope            engine
@@ -351,8 +354,6 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   /* @end voice_active_prepass */
   atomic_store_int(&skred_global_engine.active_voices_count, current_active_voices);
 
-  uint64_t callback_sample = SAMPLE_COUNT_ADD(num_frames);
-  auto_runtime_process_updates(callback_sample);
   uint64_t auto_voice_mask = auto_runtime_active_voice_mask();
   uint8_t env_block_mask[VOICE_MAX] = {0};
   uint8_t rem_lane_mask[VOICE_MAX] = {0};

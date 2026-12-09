@@ -831,6 +831,53 @@ static int test_p1_4_concurrent_lifecycle_and_saturation(void) {
     return 0;
 }
 
+static int test_p1_4_audio_active_attach_copy_trigger_release(void) {
+    printf("Running test_p1_4_audio_active_attach_copy_trigger_release...\n");
+    synth_free();
+    synth_config_defaults();
+    synth_init(8);
+    wave_table_init(0);
+    voice_init();
+
+    /* Simulate live audio active while script sets ADSR, copies to pool clone,
+       triggers, and releases before/across audio callbacks. */
+    auto_runtime_set_audio_active(true);
+
+    TEST_ASSERT(sk3_env_adsr_set(0, 0, SYNTH_OP_AMP_ENV,
+                                 0.004f, 0.02f, 0.5f, 0.05f, 0) == AUTO_OK);
+    TEST_ASSERT(sk3_env_copy_lane(1, 0, 0) == AUTO_OK);
+    TEST_ASSERT(envelope_is_flat(0) == 0);
+    TEST_ASSERT(envelope_is_flat(1) == 0);
+
+    /* Trigger clone voice 1 before any audio block drains the queue */
+    TEST_ASSERT(envelope_velocity(1, 0.75f) == 0);
+    TEST_ASSERT(sv.use_amp_envelope[1] == 1);
+
+    float out[128 * 2];
+    int blocks_hold = (48000 / 10) / 128; /* 100ms -> should reach sustain ~0.5 */
+    for (int b = 0; b < blocks_hold; b++) {
+        synth_capture(&skred_global_engine, out, NULL, 128, 2, 0, NULL);
+    }
+    TEST_ASSERT(sv.amp_env_val[1] > 0.35f && sv.amp_env_val[1] < 0.65f);
+
+    /* Release clone voice 1 and verify it decays cleanly to 0 */
+    TEST_ASSERT(envelope_velocity(1, 0.0f) == 0);
+    int blocks_rel = (48000 / 5) / 128; /* 200ms > 50ms release */
+    for (int b = 0; b < blocks_rel; b++) {
+        synth_capture(&skred_global_engine, out, NULL, 128, 2, 0, NULL);
+    }
+    TEST_ASSERT(sv.amp_env_val[1] < 0.01f);
+    const auto_lane_t *l1 = auto_lane_get(1, 0);
+    TEST_ASSERT(l1 && l1->state == AUTO_LANE_STATE_COMPLETED);
+
+    auto_runtime_set_audio_active(false);
+    synth_free();
+    synth_config_defaults();
+    synth_init(4);
+    printf("PASS: test_p1_4_audio_active_attach_copy_trigger_release\n");
+    return 0;
+}
+
 int main(void) {
     printf("Running automation runtime tests...\n");
     synth_config_defaults();
@@ -852,6 +899,7 @@ int main(void) {
     if (test_p1_2_lane_bounds_validation() != 0) return 1;
     if (test_p1_3_voice_capacity_256_and_runtime_limit() != 0) return 1;
     if (test_p1_4_concurrent_lifecycle_and_saturation() != 0) return 1;
+    if (test_p1_4_audio_active_attach_copy_trigger_release() != 0) return 1;
 
     synth_free();
     printf("ALL AUTOMATION RUNTIME TESTS PASSED!\n");

@@ -336,7 +336,7 @@ static inline void stage_voice_loop_check(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc
         int release_tail = sv.one_shot[n] && sv.loop_release_tail[n];
         sv.loop_ended[n] = 0;
         if (!release_tail) {
-            auto_voice_release(n);
+            auto_voice_release_audio(n);
         }
         sv.loop_release_tail[n] = 0;
         skred_control_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE, fc->current_sample, n);

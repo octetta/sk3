@@ -244,7 +244,7 @@ extern "C" {
 #endif
 #define AUTO_MAX_INSTANCES         1024
 #define AUTO_UPDATE_QUEUE_CAPACITY 128
-#define AUTO_LIFECYCLE_QUEUE_CAPACITY 256
+#define AUTO_LIFECYCLE_QUEUE_CAPACITY 1024
 
 typedef enum {
     AUTO_LANE_STATE_FREE        = 0,
@@ -346,8 +346,12 @@ int auto_legacy_envelope_set(int voice, int lane_idx, uint8_t dest,
                              float a, float d, float s, float r);
 
 /* Voice lifecycle hooks */
+bool auto_lane_is_attached(int voice, int lane_idx);
+const auto_def_t *auto_lane_pending_def(int voice, int lane_idx);
+bool auto_lane_pending_one_shot(int voice, int lane_idx);
 void auto_voice_reset(int voice);
 void auto_voice_release(int voice);
+void auto_voice_release_audio(int voice);
 void auto_voice_trigger(int voice);
 uint32_t auto_voice_generation(int voice);
 void auto_voice_bump_generation(int voice);
@@ -1342,6 +1346,9 @@ static atomic_flag       s_lcycle_prod_lock = ATOMIC_FLAG_INIT;
 static atomic_bool       s_audio_thread_active = false;
 static atomic_uint_least64_t s_budget_exhausted_count = 0;
 static atomic_uint_least64_t s_lcycle_dropped_count = 0;
+static atomic_uint_least32_t s_lane_attached_shadow[AUTO_MAX_VOICES];
+static const auto_def_t     *s_pending_def[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
+static uint8_t               s_pending_one_shot[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
 
 static inline bool voice_valid(int voice) {
     int max = (s_runtime_voice_count > 0 && s_runtime_voice_count < AUTO_MAX_VOICES)
@@ -1395,6 +1402,11 @@ void auto_runtime_free(void) {
     memset(s_voice_generation, 0, sizeof(s_voice_generation));
     memset(s_legacy_envelope_defs, 0, sizeof(s_legacy_envelope_defs));
     memset(s_legacy_envelope_insts, 0, sizeof(s_legacy_envelope_insts));
+    memset(s_pending_def, 0, sizeof(s_pending_def));
+    memset(s_pending_one_shot, 0, sizeof(s_pending_one_shot));
+    for (int v = 0; v < AUTO_MAX_VOICES; v++) {
+        atomic_store_explicit(&s_lane_attached_shadow[v], 0U, memory_order_relaxed);
+    }
     atomic_store(&s_queue_head, 0);
     atomic_store(&s_queue_tail, 0);
     atomic_store(&s_lcycle_head, 0);
@@ -1725,9 +1737,21 @@ int auto_lane_attach(int voice, int lane_idx, auto_instance_t *inst) {
             .op = AUTO_LCYCLE_ATTACH, .lane_idx = (uint8_t)lane_idx,
             .voice = (int16_t)voice, .inst = inst
         };
-        return sk_auto__enqueue_lcycle(&cmd);
+        int rc = sk_auto__enqueue_lcycle(&cmd);
+        if (rc == AUTO_OK) {
+            s_pending_def[voice][lane_idx] = inst->def;
+            atomic_fetch_or_explicit(&s_lane_attached_shadow[voice],
+                                     (1U << lane_idx), memory_order_release);
+        }
+        return rc;
     }
-    return sk_auto__attach_now(voice, lane_idx, inst);
+    int rc = sk_auto__attach_now(voice, lane_idx, inst);
+    if (rc == AUTO_OK) {
+        s_pending_def[voice][lane_idx] = inst->def;
+        atomic_fetch_or_explicit(&s_lane_attached_shadow[voice],
+                                 (1U << lane_idx), memory_order_release);
+    }
+    return rc;
 }
 
 int auto_lane_detach(int voice, int lane_idx) {
@@ -1738,9 +1762,23 @@ int auto_lane_detach(int voice, int lane_idx) {
         auto_lcycle_cmd_t cmd = {
             .op = AUTO_LCYCLE_DETACH, .lane_idx = (uint8_t)lane_idx, .voice = (int16_t)voice
         };
-        return sk_auto__enqueue_lcycle(&cmd);
+        int rc = sk_auto__enqueue_lcycle(&cmd);
+        if (rc == AUTO_OK) {
+            s_pending_def[voice][lane_idx] = NULL;
+            s_pending_one_shot[voice][lane_idx] = 0;
+            atomic_fetch_and_explicit(&s_lane_attached_shadow[voice],
+                                      ~(1U << lane_idx), memory_order_release);
+        }
+        return rc;
     }
-    return sk_auto__detach_now(voice, lane_idx);
+    int rc = sk_auto__detach_now(voice, lane_idx);
+    if (rc == AUTO_OK) {
+        s_pending_def[voice][lane_idx] = NULL;
+        s_pending_one_shot[voice][lane_idx] = 0;
+        atomic_fetch_and_explicit(&s_lane_attached_shadow[voice],
+                                  ~(1U << lane_idx), memory_order_release);
+    }
+    return rc;
 }
 
 int auto_lane_start(int voice, int lane_idx, uint64_t sample_epoch) {
@@ -1817,6 +1855,9 @@ bool auto_voice_has_active_lanes(int voice) {
 
 bool auto_voice_has_attached_lanes(int voice) {
     if (!voice_valid(voice)) return false;
+    if (atomic_load_explicit(&s_lane_attached_shadow[voice], memory_order_acquire) != 0) {
+        return true;
+    }
     for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
         if (s_voice_lanes[voice].lanes[l].state != AUTO_LANE_STATE_FREE) return true;
     }
@@ -1845,6 +1886,7 @@ int auto_lane_set_one_shot(int voice, int lane_idx, bool one_shot) {
     if (!voice_valid(voice) || lane_idx < 0 || lane_idx >= AUTO_LANES_PER_VOICE) {
         return AUTO_ERR_MALFORMED;
     }
+    s_pending_one_shot[voice][lane_idx] = one_shot ? 1 : 0;
     auto_lcycle_cmd_t cmd = {
         .op = AUTO_LCYCLE_ONE_SHOT, .lane_idx = (uint8_t)lane_idx,
         .voice = (int16_t)voice, .ival = one_shot ? 1 : 0
@@ -1905,8 +1947,30 @@ int auto_legacy_envelope_set(int voice, int lane_idx, uint8_t dest,
     return auto_lane_attach(voice, lane_idx, inst);
 }
 
+bool auto_lane_is_attached(int voice, int lane_idx) {
+    if (!voice_valid(voice) || lane_idx < 0 || lane_idx >= AUTO_LANES_PER_VOICE) return false;
+    uint32_t mask = atomic_load_explicit(&s_lane_attached_shadow[voice], memory_order_acquire);
+    if (mask & (1U << lane_idx)) return true;
+    return s_voice_lanes[voice].lanes[lane_idx].state != AUTO_LANE_STATE_FREE;
+}
+
+const auto_def_t *auto_lane_pending_def(int voice, int lane_idx) {
+    if (!voice_valid(voice) || lane_idx < 0 || lane_idx >= AUTO_LANES_PER_VOICE) return NULL;
+    return s_pending_def[voice][lane_idx];
+}
+
+bool auto_lane_pending_one_shot(int voice, int lane_idx) {
+    if (!voice_valid(voice) || lane_idx < 0 || lane_idx >= AUTO_LANES_PER_VOICE) return false;
+    return s_pending_one_shot[voice][lane_idx] != 0;
+}
+
 void auto_voice_reset(int voice) {
     if (!voice_valid(voice)) return;
+    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+        s_pending_def[voice][l] = NULL;
+        s_pending_one_shot[voice][l] = 0;
+    }
+    atomic_store_explicit(&s_lane_attached_shadow[voice], 0U, memory_order_release);
     auto_lcycle_cmd_t cmd = { .op = AUTO_LCYCLE_VOICE_RESET, .voice = (int16_t)voice };
     if (auto_runtime_is_audio_active()) {
         (void)sk_auto__enqueue_lcycle(&cmd);
@@ -1915,39 +1979,30 @@ void auto_voice_reset(int voice) {
     sk_auto__apply_lcycle(&cmd);
 }
 
+void auto_voice_release_audio(int voice) {
+    if (!voice_valid(voice)) return;
+    auto_lcycle_cmd_t cmd = { .op = AUTO_LCYCLE_VOICE_RELEASE, .voice = (int16_t)voice };
+    sk_auto__apply_lcycle(&cmd);
+}
+
 void auto_voice_release(int voice) {
     if (!voice_valid(voice)) return;
-    auto_voice_lanes_t *vl = &s_voice_lanes[voice];
-    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
-        auto_lane_t *lane = &vl->lanes[l];
-        if (lane->state != AUTO_LANE_STATE_RUNNING) continue;
-        if (lane->sustaining) {
-            lane->sustaining = false;
-            lane->next_sample = 0;
-        } else if (lane->def && lane->def->sustain_instr >= 0 &&
-                   lane->pc <= (uint32_t)lane->def->sustain_instr) {
-            lane->active_ramp.active = false;
-            lane->sustaining = false;
-            lane->pc = (uint32_t)(lane->def->sustain_instr + 1);
-            lane->next_sample = 0;
-        }
+    auto_lcycle_cmd_t cmd = { .op = AUTO_LCYCLE_VOICE_RELEASE, .voice = (int16_t)voice };
+    if (auto_runtime_is_audio_active()) {
+        (void)sk_auto__enqueue_lcycle(&cmd);
+        return;
     }
+    sk_auto__apply_lcycle(&cmd);
 }
 
 void auto_voice_trigger(int voice) {
     if (!voice_valid(voice)) return;
-    auto_voice_lanes_t *vl = &s_voice_lanes[voice];
-    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
-        auto_lane_t *lane = &vl->lanes[l];
-        if (lane->state != AUTO_LANE_STATE_FREE && lane->state != AUTO_LANE_STATE_PAUSED) {
-            lane->pc = 0;
-            lane->next_sample = 0;
-            lane->sustaining = false;
-            lane->active_ramp.active = false;
-            lane->state = AUTO_LANE_STATE_RUNNING;
-            vl->active_lane_mask |= (1U << l);
-        }
+    auto_lcycle_cmd_t cmd = { .op = AUTO_LCYCLE_VOICE_TRIGGER, .voice = (int16_t)voice };
+    if (auto_runtime_is_audio_active()) {
+        (void)sk_auto__enqueue_lcycle(&cmd);
+        return;
     }
+    sk_auto__apply_lcycle(&cmd);
 }
 
 uint32_t auto_voice_generation(int voice) {

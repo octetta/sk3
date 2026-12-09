@@ -11,8 +11,7 @@
 #include "automation-runtime.h"
 
 int envelope_is_flat(int v) {
-  const auto_lane_t *l = auto_lane_get(v, 0);
-  return (!l || l->state == AUTO_LANE_STATE_FREE);
+  return !auto_lane_is_attached(v, 0);
 }
 
 int cz_set(int v, int n, float f) {
@@ -1219,7 +1218,7 @@ int envelope_velocity(int voice, float f) {
       sv.freq_mod_feedback_z1[voice] = 0.0f;
       sv.freq_mod_feedback_z2[voice] = 0.0f;
       if (sv.env_velocity) sv.env_velocity[voice] = f;
-      if (sv.amp_env_was_active) sv.amp_env_was_active[voice] = auto_lane_get(voice, 0) && auto_lane_get(voice, 0)->state != AUTO_LANE_STATE_FREE ? 1 : 0;
+      if (sv.amp_env_was_active) sv.amp_env_was_active[voice] = auto_lane_is_attached(voice, 0) ? 1 : 0;
       if (sv.one_shot[voice]) {
           osc_trigger(&skred_global_engine, voice);
       }
