@@ -421,7 +421,29 @@ static int word_exec_z_q_bs_q(const skode_word_t *self, skode_t *ctx, ands_t *s,
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-
+  int count = 0;
+  for (int p = 0; p < PATTERNS_MAX; p++) {
+    int st = seq_state[p];
+    int pend = seq_pending_state[p];
+    if (st != 0 || pend != 0) {
+      count++;
+      const char *lbl = seq_text[p];
+      if (pend != 0) {
+        ctx->printf(ctx, "# y%d %%%d z%d (zq %d) ym%d yl%d%s%s%s\n",
+          p, seq_modulo[p] > 0 ? seq_modulo[p] : 1, st, pend == 1 ? 1 : 0,
+          seq_mute[p], seq_pattern_length[p],
+          lbl[0] ? " [" : "", lbl[0] ? lbl : "", lbl[0] ? "]" : "");
+      } else {
+        ctx->printf(ctx, "# y%d %%%d z%d ym%d yl%d%s%s%s\n",
+          p, seq_modulo[p] > 0 ? seq_modulo[p] : 1, st,
+          seq_mute[p], seq_pattern_length[p],
+          lbl[0] ? " [" : "", lbl[0] ? lbl : "", lbl[0] ? "]" : "");
+      }
+    }
+  }
+  if (!count) {
+    ctx->printf(ctx, "# no running patterns\n");
+  }
   return 0;
 }
 
