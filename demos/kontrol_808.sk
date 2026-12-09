@@ -1,0 +1,422 @@
+# ======================================================================
+#  KONTROL 808 (Heavy Industrial / Cyber-Grind)
+#  Inspired by KMFDM and 808 State
+#  136 BPM, D minor, Heavy Industrial Metal & Acid-Rave Machine
+# ======================================================================
+
+[KONTROL 808 - INDUSTRIAL CYBER-GRIND] puts
+V -7.2
+M 136 16
+
+# ----------------------------------------------------------------------
+# DELAY BUSES (tempo synced to 136 BPM)
+# ----------------------------------------------------------------------
+# Bus 1: 16th industrial slapback
+DS 1 136 .25
+DL 1 - - 6 0 0 9
+DD 1 5 4
+
+# Bus 2: Eighth note ping-pong rave echo (808 State style)
+DS 2 136 .5
+DL 2 - - 7 0 0 10
+DD 2 6 4
+DP 2 1
+
+# Bus 3: Dotted-eighth metallic echo
+DS 3 136 .75
+DL 3 - - 8 3 3 11
+DD 3 7 3
+
+# Bus 4: Heavy industrial hall wash
+DS 4 136 1.0
+DL 4 - - 11 4 8 10
+DD 4 8 2
+DP 4 1
+
+# ----------------------------------------------------------------------
+# VOICES
+# ----------------------------------------------------------------------
+# DRUMS: Roland TR-808 + Industrial Machine Percussion
+v0 w82 f440 a5 p0                           [808 Kick Punch] vt
+v1 w83 f440 a5.5 r2 p0 ds.25                [Industrial Snare] vt
+v2 w84 f440 a-3 p.25                        [808 Closed Hat] vt
+v3 w85 f440 a-2 p-.25                       [808 Open Hat] vt
+v4 w86 f440 a5 r2 p0 ds.3                   [808 Clap] vt
+v5 w0 a-2.5 p0 t.002,.32,0,.10 j1 k160 q.7  [808 Sub Boom] vt
+v21 w94 f440 a3 p.2                         [Crash Cymbal] vt
+v22 w96 f440 a3.5 p-.25 r2 ds.3             [808 Cowbell] vt
+v23 w87 f440 a5 p.3                         [Rim Tick / Anvil Edge] vt
+
+gen! 182 [drum:kick]
+[808 Gen Kick] wt 182
+gen! 183 [drum:snare]
+[808 Gen Snare] wt 183
+gen! 184 [drum:hat]
+[808 Gen Hat] wt 184
+gen! 196 [drum:cowbell]
+[808 Gen Cowbell] wt 196
+
+[new] : v0 w182 v1 w183 v2 w184 v22 w196 ;
+
+[old] : v0 w82 v1 w83 v2 w84 v22 w96 ;
+
+
+# INDUSTRIAL METAL CLANG (Ring Mod of inharmonic oscillators)
+v18 w16 f415 a-3 t.001,.30,0,.15 bc6 r2 p0 ds.35 XM19 H19 [Metal Clang] vt
+v19 w15 f261 a0 m1                                        [Metal Clang Mod] vt
+
+# FM FEEDBACK METAL STRIKE (Heavy Anvil Hit)
+v11 w0 a-2 p-.3 t.001,.35,0,.2 FF2 FB6 F12,2.8 G12 H12 r2 ds.3 [Anvil FM Carrier] vt
+v12 w0 a0 t.001,.25,0,.2 N26 m1                                 [Anvil FM Mod] vt
+
+# RISER (inline K-synth industrial noise sweep)
+[
+/ industrial noise riser
+N: 131072
+T: !N
+E: (e(T*(4.5%N)))%100
+R: r T
+L: 0.35 f R
+H: R-L
+F: 950*(e(T*(2.8%N)))*((p 2)%(p 0))
+P: +\F
+S: s P
+W: w E*((S*.35)+(H*.65))
+] k!
+k>w301,44100,1
+[Industrial Noise Riser] wt 301
+v16 w301 f190 a8 p0 t.005,.01,1,.3 r4 ds.3  [Noise Riser] vt
+
+# BASS 1: KMFDM Industrial Guitar/Synth Chug (Detuned Moog Saw + Pulse Octave)
+v6 w15 a-2 p0 t.002,.15,0,.04 j1,1 k650 q4.5 ft.001,.13,0,.03 fd2800 c4,.45 [KMFDM Chug Saw] vt
+v6 >7
+v7 w16 a-4 N12,9 p0 [KMFDM Chug Oct] vt
+v6 G7 H7
+
+# BASS 2: 808 State "Cubik" Acid Screamer (High-Q Gliding Saw)
+v8 w15 a-3 t.002,.18,0,.05 j1,2 k400 q9.0 ft.001,.16,0,.05 fd3200 g.035 r2 p0 ds.35 [808 State Acid] vt
+
+# BASS 3: Sub-Bass Reinforcer (Drops & Climax)
+v10 w0 a-1 p0 t.002,.25,.2,.08 j1 k250 q1.5 [Sub Reinforcer] vt
+
+# LEAD 1: KMFDM Industrial Siren / Screamer Hook Trio
+v13 w15 a-8 p0 t.004,.22,.4,.10 j1,1 k5400 q1.8 c4,.4 r1 ds.4 [Siren Lead Main] vt
+v13 >14
+v13 >15
+v14 w15 a-10 p-.6 N0,10 r0 [Siren Lead Left] vt
+v15 w16 a-10 p.6 N0,-10 r0 [Siren Lead Right] vt
+v13 G14,15 H14,15
+
+# LEAD 2: 808 State Heavy Parallel Rave Stabs (Detuned Saw 5ths)
+v9 w15 a-6 p-.2 t.002,.20,0,.08 j1,1 k3800 q2.2 r2 ds.3 G20 H20 [Cubik Stab Main] vt
+v20 w15 a-8 p.2 N7 m0                                          [Cubik Stab 5th] vt
+
+# POLYPHONIC INDUSTRIAL PAD POOL (Cold Cyber-Strings)
+v24 w0 f.32 a0 t0,0,1,0 m1                                         [Pad LFO] vt
+v26 w15 a-10 p-.5 t1.0,.4,.7,1.2 j1 k2400 q.8 c4,.2 C24,.2 G27 H27 [Cyber Pad L] vt
+v27 w15 a-12 p.5 N0,9 t1.0,.4,.7,1.2 j1 k2400 q.8 c4,.2 C24,.2     [Cyber Pad R] vt
+/pg 0,26,2,0
+/pp 0,0,28,5,0
+v24 l1
+
+# ----------------------------------------------------------------------
+# STREAMS (Notes via n>d)
+# ----------------------------------------------------------------------
+
+# Stream 1: KMFDM Industrial Metal Chug (16 steps = 1 bar in D minor)
+# D1 D1 . D1  F1 - D1 -  Ab1 - G1 -  D1 - F1 -
+[ D1 D1 . D1  F1 - D1 -  Ab1 - G1 -  D1 - F1 - ] n>d /SS 1
+
+# Stream 2: 808 State "Cubik" Rave-Industrial Stabs (32 steps = 2 bars)
+[
+  D2 D2 F2 D2  - G2 - Ab2  F2 - D2 -  C2 - D2 -
+  D2 D2 F2 D2  - G2 - C3   B2 - Ab2 - G2 - F2 -
+] n>d /SS 2
+
+# Stream 3: KMFDM Relentless 16th Sequencer Ostinato (32 steps = 2 bars)
+[
+  D2 D2 D3 D2  F2 D2 Ab2 G2  D2 D2 D3 D2  C3 B2 A2 F2
+  D2 D2 D3 D2  F2 D2 Ab2 G2  D2 D2 D3 D2  F3 E3 D3 C3
+] n>d /SS 3
+
+# Stream 13: Industrial Siren Lead - Memory Bank (4 bars / 64 steps)
+[
+  D5 - - -  Ab5 - G5 -  F5 - D5 -  C5 - D5 -
+  D5 - - -  Ab5 - G5 -  F5 - - -  E5 - - -
+  D5 - - -  Ab5 - G5 -  F5 - D5 -  F5 - G5 -
+  Ab5 - - - G5 - - -  F5 - E5 -  D5 - C5 -
+] n>d /SS 13
+/SC 4 13
+
+# Stream 14: High Siren Climax Variation - Memory Bank (4 bars / 64 steps)
+[
+  D6 - - -  Ab6 - G6 -  F6 - D6 -  C6 - D6 -
+  D6 - - -  Ab6 - G6 -  F6 - - -  E6 - - -
+  D6 - - -  Ab6 - G6 -  F6 - D6 -  F6 - G6 -
+  Ab6 - - - G6 - - -  F6 - E6 -  D6 - C6 -
+] n>d /SS 14
+
+# Stream 5: 808 State Acid Screamer Riff (with slides) (32 steps = 2 bars)
+[
+  D2 . ~F2 .  ~G2 . ~Ab2 .  ~G2 . ~F2 .  ~D2 . ~C2 .
+  D2 . ~F2 .  ~G2 . ~C3 .   ~B2 . ~Ab2 . ~G2 . ~F2 .
+] n>d /SS 5
+
+# Stream 6: Dark Pre-Drop Pad Chords (4 bars: Dm -> Bb -> Gm -> A)
+[
+  D3 . . .  . . . .  . . . .  . . . .
+  Bb2 . . . . . . .  . . . .  . . . .
+  G2 . . .  . . . .  . . . .  . . . .
+  A2 . . .  . . . .  . . . .  . . . .
+] n>d /SS 6
+
+# ----------------------------------------------------------------------
+# PATTERNS
+# ----------------------------------------------------------------------
+
+# Pattern 1: Banging 808 Kick + Pitch-Diving Sub Boom
+y1
+[kick] yt
+[v0 l1 v5 g0 n48 g.08 n24 l1] x0,4,8,12
+[=127,0] x15
+
+# Pattern 2: Industrial Snare & 808 Clap
+y2
+[snare+clap] yt
+[v1 l1 v4 l1] x4,12
+[v1 l.35] x10,14
+[v23 l.6] x15
+[=127,0] x15
+
+# Pattern 3: Rapid 808 Hats (16ths + Offbeat Open Hats)
+y3
+[hats] yt
+[v2 l.35] x0,1,3,4,5,7,8,9,11,12,13,15
+[v3 l.85 v2 l0] x2,6,10,14
+[=127,0] x15
+
+# Pattern 4: KMFDM Industrial Chug Bass (1 bar, 16 steps)
+y4
+[kmfdm chug] yt
+[v6 i&1] X: 0 15
+[=127,0] x15
+
+# Pattern 5: 808 State "Cubik" Parallel Rave Stabs (2 bars, 32 steps)
+y5
+[cubik stabs] yt
+[v9 i&2] X: 0 31
+[=127,0] x31
+
+# Pattern 6: KMFDM 16th Machine Sequencer Ostinato (2 bars, 32 steps)
+y6
+[machine ostinato] yt
+[v6 i&3 v10 i&3, .75] X: 0 31
+[=127,0] x31
+
+# Pattern 7: 808 State Acid Screamer (2 bars, 32 steps)
+y7
+[acid screamer] yt
+[v8 i&5, .9] X: 0 31
+[=127,0] x31
+
+# Pattern 8: 808 Cowbell Syncopation (808 State Signature!)
+y8
+[808 cowbell] yt
+[v22 l.85] x2,4,7,10,12
+[v22 l.6] x15
+[=127,0] x15
+
+# Pattern 9: Industrial Siren Lead (4 bars, 64 steps)
+y9
+[siren lead] yt
+[v13 i&4, .95] X: 0 63
+[=127,0] x63
+
+# Pattern 10: Industrial Metallic Anvil Hits
+y10
+[metal anvil] yt
+[v18 l1 v11 l.9] x4,12
+[v18 l.6] x14
+[=127,0] x15
+
+# Pattern 11: Dark Pad Swells (4 bars, 64 steps: Dm -> Bb -> Gm -> A)
+y11
+[dark pad] yt
+[pn 0,101,50,.75 pn 0,102,53,.75 pn 0,103,57,.75] x0       # Dm
+[pr 0,101 pr 0,102 pr 0,103] x15
+[pn 0,104,46,.75 pn 0,105,50,.75 pn 0,106,53,.75] x16      # Bb
+[pr 0,104 pr 0,105 pr 0,106] x31
+[pn 0,107,43,.75 pn 0,108,46,.75 pn 0,109,50,.75] x32      # Gm
+[pr 0,107 pr 0,108 pr 0,109] x47
+[pn 0,110,45,.75 pn 0,111,49,.75 pn 0,112,52,.75] x48      # A
+[pr 0,110 pr 0,111 pr 0,112] x63
+[=127,0] x63
+
+# Pattern 13: Machine-Gun Ratchet Snare Roll (1 bar, 16 steps)
+y13
+[snare roll] yt
+[v1 l0.3 v4 l.7] x0,4,8,12
+[v1 l0.5] x2,6,10,14
+[v1 l0.7 z*2] x8,10
+[v1 l0.85 z*4] x12,13,14
+[v1 l1.0 z*8] x15
+[-] x16
+
+# Pattern 14: Sidechain Pump (keeps kick punching through industrial grind)
+y14
+[pump] yt
+%4
+[v28 a-22 v29 a-24 v30 a-22 v31 a-24 v32 a-22 v33 a-24 v34 a-22 v35 a-24 v36 a-22 v37 a-24 v6 a-16] x0
+[v28 a-16 v29 a-18 v30 a-16 v31 a-18 v32 a-16 v33 a-18 v34 a-16 v35 a-18 v36 a-16 v37 a-18 v6 a-8] x1
+[v28 a-11 v29 a-13 v30 a-11 v31 a-13 v32 a-11 v33 a-13 v34 a-11 v35 a-13 v36 a-11 v37 a-13 v6 a-4] x2
+[v28 a-9 v29 a-11 v30 a-9 v31 a-11 v32 a-9 v33 a-11 v34 a-9 v35 a-11 v36 a-9 v37 a-11 v6 a-2] x3
+
+# Pattern 15: Half-Time Industrial Slam Kick (1 bar, hits on beats 0 and 8)
+y15
+[half-time kick] yt
+[v0 l1 v5 g0 n48 g.08 n24 l1] x0,8
+[=127,0] x15
+
+# Pattern 16: Acid Filter Resonance Sweep Lane (over 4 bars, 64 steps)
+y16
+[acid sweep] yt
+[v8 k350] x0
+[v8 k600] x8
+[v8 k1000] x16
+[v8 k1600] x24
+[v8 k2400] x32
+[v8 k3400] x40
+[v8 k4600] x48
+[v8 k6000] x56
+[=127,0] x63
+
+# ----------------------------------------------------------------------
+# CONDUCTOR (Pattern 0: 1 step per bar, 80 bars)
+# ----------------------------------------------------------------------
+y0
+[conductor] yt
+%16
+
+# --- INTRO: Machine Boot & Slap (Bars 0-7: 8 bars) ---
+# Bar 0: Metallic anvil + 808 cowbell + closed hats
+[y8 z1 y10 z1 y3 z1 v3 a-99] x0
+[=126,1] x1
+[=126,2] x2
+[=126,3] x3
+
+# Bar 4: The KMFDM Chug enters naked with open hats!
+[/SP 1 0 y4 z1 v3 a-2] x4
+[=126,5] x5
+[=126,6] x6
+[v16 l1 y13 z1] x7
+
+# --- DROP 1 / VERSE 1: Machine Grind (Bars 8-23: 16 bars) ---
+# Bar 8: Four-on-the-floor 808 KICK drops in! Full drums + chug bass + anvil
+[v21 l1 y1 z1 y2 z1 y3 z1 y4 z1 y8 z1 y10 z1 y14 z1] x8
+[=126,9] x9
+[=126,10] x10
+[=126,11] x11
+[=126,12] x12
+[=126,13] x13
+[=126,14] x14
+[=126,15] x15
+
+# Bar 16: Add 808 State "Cubik" Acid Screamer (y7)
+[/SP 5 0 y7 z1] x16
+[=126,17] x17
+[=126,18] x18
+[=126,19] x19
+[=126,20] x20
+[=126,21] x21
+[=126,22] x22
+[y1 z0 y2 z0 y7 z0 y8 z0 y13 z1] x23
+
+# --- PRE-DROP: Cyber-Rave Tension (Bars 24-31: 8 bars) ---
+# Bar 24: Cold strings pad washes in, acid screamer sweeps up with y16
+[v21 l1 y1 z1 y3 z1 y11 z1 /SP 5 0 y7 z1 y16 z1 y14 z1] x24
+[=126,25] x25
+[=126,26] x26
+[=126,27] x27
+[y8 z1 y10 z1] x28
+[=126,29] x29
+[y1 z0 y3 z0 y7 z0 y8 z0 y10 z0 y11 z0 y16 z0 y14 z0 y13 z1 v16 l1] x30
+# Bar 31: 1 beat of dead silence before the blast!
+[y13 z0] x31
+
+# --- CHORUS 1: MAXIMUM INDUSTRIAL GRIND (Bars 32-47: 16 bars) ---
+# Bar 32: FULL ANTHEM EXPLOSION!
+# Chug bass + 808 State parallel stabs + Siren lead + Anvil clangs
+[v21 l1 /SC 4 13 y1 z1 y2 z1 y3 z1 y4 z1 y5 z1 y9 z1 y8 z1 y10 z1 y14 z1] x32
+[=126,33] x33
+[=126,34] x34
+[=126,35] x35
+[=126,36] x36
+[=126,37] x37
+[=126,38] x38
+[=126,39] x39
+
+# Bar 40: Switch bass to 16th Machine Sequencer Ostinato (y6)
+[y4 z0 /SP 3 0 y6 z1] x40
+[=126,41] x41
+[=126,42] x42
+[=126,43] x43
+[=126,44] x44
+[=126,45] x45
+[=126,46] x46
+[y1 z0 y2 z0 y5 z0 y6 z0 y8 z0 y9 z0 y10 z0 y13 z1] x47
+
+# --- BREAKDOWN: Half-Time Industrial Slam (Bars 48-55: 8 bars) ---
+# Bar 48: Half-time kick slam + cowbell syncopation + sliding acid solo
+[v21 l1 /SP 5 0 y7 z1 y8 z1 y10 z1 y3 z1 y15 z1] x48
+[=126,49] x49
+[=126,50] x50
+[=126,51] x51
+# Bar 52: Snare & Clap join half-time
+[y2 z1] x52
+[=126,53] x53
+[=126,54] x54
+# Bar 55: Machine-gun snare roll + noise sweep into Drop 2
+[y7 z0 y8 z0 y10 z0 y15 z0 y13 z1 v16 l1] x55
+
+# --- CHORUS 2 & CLIMAX: CYBER-APOCALYPSE (Bars 56-71: 16 bars) ---
+# Bar 56: EVERYTHING HITS AT MAXIMUM VELOCITY!
+[v21 l1 /SC 4 13 y1 z1 y2 z1 y3 z1 y4 z1 y5 z1 y9 z1 y8 z1 y10 z1 y11 z1 y14 z1] x56
+[=126,57] x57
+[=126,58] x58
+[=126,59] x59
+[=126,60] x60
+[=126,61] x61
+[=126,62] x62
+[=126,63] x63
+# Bar 64: High Siren Climax Variation (/SC 4 14) + Machine Ostinato (y6)
+[/SC 4 14 /SP 4 0 y4 z0 y6 z1] x64
+[=126,65] x65
+[=126,66] x66
+[=126,67] x67
+[=126,68] x68
+[=126,69] x69
+[=126,70] x70
+[=126,71] x71
+
+# --- OUTRO: Machine Decommission (Bars 72-80: 8 bars) ---
+# Bar 72: Strip to pounding 808 kick + chug bass + metallic anvil
+[v21 l1 y5 z0 y6 z0 y8 z0 y9 z0 y11 z0 y14 z0 /SP 1 0 y4 z1 y1 z1 y10 z1] x72
+[=126,73] x73
+[=126,74] x74
+[=126,75] x75
+# Bar 76: Bass solo fadeout + dying echo
+[y1 z0 y10 z0] x76
+[=126,77] x77
+[=126,78] x78
+[DF 1 1] x79
+# Bar 80: Final power crash + cowbell + auto-stop
+[v21 l1 v22 l.8 y4 z0 Z0 +8 ce 99] x80
+
+# ----------------------------------------------------------------------
+# RESPONDERS & MACROS
+# ----------------------------------------------------------------------
+[O DQ] /ceb 4 99
+/cer 1
+
+[use 'play' to start the song, 'stop' to stop it] puts
+[play] : ?ce! /cer 1 Z0 Z! y0 z1 ;
