@@ -17,23 +17,23 @@ M 126 16
 # Synthesizes analog circuits directly into wavetable slots 100..104
 # ----------------------------------------------------------------------
 # Slot 100: Punchy 909-style disco kick with warm sub drop & beater click (clean headroom)
-[drum:kick p:155 end:45 d:0.36 c:0.35 drive:0.2] 100 gen!
+gen! 100 [drum:kick p:155 end:45 d:0.36 c:0.35 drive:0.2]
 [Kick 909] wt 100
 
 # Slot 101: Resonant electro snare with dual body modes & crisp wire snap
-[drum:snare snap:0.75 d:0.07 tail:0.18 f:2900] 101 gen!
+gen! 101 [drum:snare snap:0.75 d:0.07 tail:0.18 f:2900]
 [Snare 808] wt 101
 
 # Slot 102: Crisp closed hi-hat (6-oscillator inharmonic cluster)
-[drum:hat open:0 d:0.045] 102 gen!
+gen! 102 [drum:hat open:0 d:0.045]
 [Closed Hat] wt 102
 
 # Slot 103: Sizzling open hi-hat
-[drum:hat open:1 d:0.42] 103 gen!
+gen! 103 [drum:hat open:1 d:0.42]
 [Open Hat] wt 103
 
 # Slot 104: Stereo disco multi-burst handclap
-[drum:clap bursts:3 spread:11 tail:0.22 f:1100] 104 gen!
+gen! 104 [drum:clap bursts:3 spread:11 tail:0.22 f:1100]
 [Disco Clap] wt 104
 
 # ----------------------------------------------------------------------
@@ -261,30 +261,30 @@ yl 16
 #   Scene 6 (4 loops) -> Scene 7
 #   Scene 7 (4 loops) -> STOP (clean musical outro!)
 # ----------------------------------------------------------------------
-0 4 1 scene_chain
-1 4 2 scene_chain
-2 4 3 scene_chain
-3 4 4 scene_chain
-4 8 5 scene_chain
-5 4 6 scene_chain
-6 4 7 scene_chain
-7 4 -1 scene_chain
+scene_chain 0 4 1
+scene_chain 1 4 2
+scene_chain 2 4 3
+scene_chain 3 4 4
+scene_chain 4 8 5
+scene_chain 5 4 6
+scene_chain 6 4 7
+scene_chain 7 4 -1
 
 # ----------------------------------------------------------------------
 # SCENE LABELS & USER NAVIGATION MACROS
 # Type any scene name in the terminal to jump immediately or downbeat cue!
 # ----------------------------------------------------------------------
-[scene_kick_snare] : 0 scene_cue ;
-[scene_add_hats]   : 1 scene_cue ;
-[scene_add_bass]   : 2 scene_cue ;
-[scene_open_hats]  : 3 scene_cue ;
-[scene_melody]     : 4 scene_cue ;
-[scene_climax]     : 5 scene_cue ;
-[scene_drop_lead]  : 6 scene_cue ;
-[scene_outro]      : 7 scene_cue ;
-[outro]            : 7 scene_cue ;
-[loop_disco]       : 7 4 0 scene_chain ;
-[end_disco]        : 7 4 -1 scene_chain ;
+[scene_kick_snare] : scene_cue 0 ;
+[scene_add_hats]   : scene_cue 1 ;
+[scene_add_bass]   : scene_cue 2 ;
+[scene_open_hats]  : scene_cue 3 ;
+[scene_melody]     : scene_cue 4 ;
+[scene_climax]     : scene_cue 5 ;
+[scene_drop_lead]  : scene_cue 6 ;
+[scene_outro]      : scene_cue 7 ;
+[outro]            : scene_cue 7 ;
+[loop_disco]       : scene_chain 7 4 0 ;
+[end_disco]        : scene_chain 7 4 -1 ;
 
 # Helper macro to display labeled scene roster on demand
 [scenes] : [SCENES: 0:scene_kick_snare 1:scene_add_hats 2:scene_add_bass 3:scene_open_hats 4:scene_melody 5:scene_climax 6:scene_drop_lead 7:scene_outro] puts ;
@@ -312,12 +312,12 @@ yl 16
 [v13 ds.35] e> 5
 
 # Labeled macro aliases for effects
-[fx_kick_accent]  : 0 e! ;
-[fx_bass_muffle]   : 1 e! ;
-[fx_bass_open]     : 2 e! ;
-[fx_bass_reset]    : 3 e! ;
-[fx_dub_wash]      : 4 e! ;
-[fx_dub_clean]     : 5 e! ;
+[fx_kick_accent]  : e! 0 ;
+[fx_bass_muffle]   : e! 1 ;
+[fx_bass_open]     : e! 2 ;
+[fx_bass_reset]    : e! 3 ;
+[fx_dub_wash]      : e! 4 ;
+[fx_dub_clean]     : e! 5 ;
 
 # Helper macro to display labeled effect roster on demand
 [effects] : [EFFECTS: 0:fx_kick_accent 1:fx_bass_muffle 2:fx_bass_open 3:fx_bass_reset 4:fx_dub_wash 5:fx_dub_clean] puts ;

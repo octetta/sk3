@@ -87,7 +87,8 @@ yl 16
 
 # Convenience macros for interactive REPL control
 [play] : z 1 Z! ;
-[stop] : z 0 ;
+# Built-in 'stop' halts playback, [halt] is an alias for z 0
+[halt] : z 0 ;
 
 # Start pattern playback immediately
 z 1

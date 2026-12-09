@@ -39,109 +39,109 @@ M 124 16
 # ----------------------------------------------------------------------
 
 # Slot 100: TR-808 Sub Boom Kick (Deep pitch drop with sustained 40 Hz sub tail)
-[drum:kick p:130 end:40 d:0.75 pdecay:0.045 c:0.25 drive:1.2] 100 gen!
+gen! 100 [drum:kick p:130 end:40 d:0.75 pdecay:0.045 c:0.25 drive:1.2]
 [808 Sub Kick] wt 100
 
 # Slot 101: TR-909 Punch Club Kick (Punchy beater attack with cubic drive)
-[drum:kick p:165 end:48 d:0.38 pdecay:0.030 c:0.45 drive:2.0] 101 gen!
+gen! 101 [drum:kick p:165 end:48 d:0.38 pdecay:0.030 c:0.45 drive:2.0]
 [909 Punch Kick] wt 101
 
 # Slot 102: TR-808 Resonant Snare (Dual body modes 180/230 Hz + bandpassed wire snap)
-[drum:snare f1:180 f2:230 snap:0.75 d:0.08 tail:0.22 f:2800] 102 gen!
+gen! 102 [drum:snare f1:180 f2:230 snap:0.75 d:0.08 tail:0.22 f:2800]
 [808 Snare] wt 102
 
 # Slot 103: TR-808 Resonant Rimshot (Twin-T high-Q 1750 Hz resonator + stick click)
-[drum:rim f:1750 d:0.038 click:0.55] 103 gen!
+gen! 103 [drum:rim f:1750 d:0.038 click:0.55]
 [808 Rimshot] wt 103
 
 # Slot 104: TR-808 Stereo Handclap (Triple transient pre-burst + diffuse reverb tail)
-[drum:clap bursts:3 spread:11 tail:0.24 f:1100] 104 gen!
+gen! 104 [drum:clap bursts:3 spread:11 tail:0.24 f:1100]
 [808 Handclap] wt 104
 
 # Slot 105: TR-808 Closed Hi-Hat (6-oscillator inharmonic metallic square cluster)
-[drum:hat open:0 d:0.045] 105 gen!
+gen! 105 [drum:hat open:0 d:0.045]
 [808 Closed Hat] wt 105
 
 # Slot 106: TR-808 Open Hi-Hat (Sustained metallic sizzle with natural ring)
-[drum:hat open:1 d:0.45] 106 gen!
+gen! 106 [drum:hat open:1 d:0.45]
 [808 Open Hat] wt 106
 
 # Slot 107: TR-808 Low Tom (Resonant membrane with 45ms pitch drop)
-[drum:tom n38 d:0.36 pdecay:0.045 drop:0.45] 107 gen!
+gen! 107 [drum:tom n38 d:0.36 pdecay:0.045 drop:0.45]
 [808 Low Tom] wt 107
 
 # Slot 108: TR-808 High Tom (Tuned rack tom with snappy attack)
-[drum:tom n50 d:0.24 pdecay:0.038 drop:0.35] 108 gen!
+gen! 108 [drum:tom n50 d:0.24 pdecay:0.038 drop:0.35]
 [808 High Tom] wt 108
 
 # Slot 109: TR-808 Low Conga (Warm resonant sine modes with skin tension relaxation)
-[drum:conga pitch:low d:0.28 drop:0.28 slap:0.30] 109 gen!
+gen! 109 [drum:conga pitch:low d:0.28 drop:0.28 slap:0.30]
 [808 Low Conga] wt 109
 
 # Slot 110: TR-808 High Conga (Cutting high conga with sharp hand slap skin transient)
-[drum:conga pitch:high d:0.18 drop:0.22 slap:0.55] 110 gen!
+gen! 110 [drum:conga pitch:high d:0.18 drop:0.22 slap:0.55]
 [808 High Conga] wt 110
 
 # Slot 111: TR-808 Claves (Bridged-T ringing 2450 Hz resonant circuit, woody tap)
-[drum:clave f:2450 d:0.038] 111 gen!
+gen! 111 [drum:clave f:2450 d:0.038]
 [808 Claves] wt 111
 
 # Slot 112: TR-808 Cowbell (Classic dual square waves 540 Hz & 800 Hz)
-[drum:cowbell d:0.18 f1:540 f2:800] 112 gen!
+gen! 112 [drum:cowbell d:0.18 f1:540 f2:800]
 [808 Cowbell] wt 112
 
 # Slot 113: TR-808 Maracas (Shaped bead acceleration attack + 7.5 kHz noise wash)
-[drum:maraca f:7500 d:0.045] 113 gen!
+gen! 113 [drum:maraca f:7500 d:0.045]
 [808 Maracas] wt 113
 
 # Slot 114: TR-808 Crash Cymbal (Multi-band low metallic body + high sizzle wash)
-[drum:crash d:2.4 tone:0.55 sizzle:0.75] 114 gen!
+gen! 114 [drum:crash d:2.4 tone:0.55 sizzle:0.75]
 [808 Crash] wt 114
 
 # Slot 115: Analog Ride Cymbal (Metallic cluster shimmer + tuned 587/845 Hz bell ping)
-[drum:ride d:1.8 tone:0.65 ping:0.70] 115 gen!
+gen! 115 [drum:ride d:1.8 tone:0.65 ping:0.70]
 [Analog Ride] wt 115
 
 # Slot 116: Simmons SDS-V Disco Tom (Iconic 1980s hexagonal tom with quadratic pitch plunge)
-[drum:simmons f:580 end:65 d:0.48 pdecay:0.08 noise:0.28 click:0.45] 116 gen!
+gen! 116 [drum:simmons f:580 end:65 d:0.48 pdecay:0.08 noise:0.28 click:0.45]
 [Simmons Tom] wt 116
 
 # Slot 117: Space Laser Zap (1970s/80s analog electro laser plunge with saturation)
-[drum:zap f:3400 end:45 d:0.085 drive:1.5] 117 gen!
+gen! 117 [drum:zap f:3400 end:45 d:0.085 drive:1.5]
 [Space Laser] wt 117
 
 # Slot 118: Casio VL-Tone VL-1 (1979) 1-Bit Square Chirp Kick ("Po")
-[drum:vl1 type:kick] 118 gen!
+gen! 118 [drum:vl1 type:kick]
 [VL-1 Po Kick] wt 118
 
 # Slot 119: Casio VL-Tone VL-1 (1979) 1-Bit LFSR Resonant Noise Snare ("Ka")
-[drum:vl1 type:snare] 119 gen!
+gen! 119 [drum:vl1 type:snare]
 [VL-1 Ka Snare] wt 119
 
 # Slot 120: Casio VL-Tone VL-1 (1979) 1-Bit Highpass Micro-Tick Hat ("Chi")
-[drum:vl1 type:hat] 120 gen!
+gen! 120 [drum:vl1 type:hat]
 [VL-1 Chi Hat] wt 120
 
 # Slot 121: Casio SK-1 (1985) Lo-Fi 8-Bit 9.38 kHz High Bongo
-[drum:sk1 type:bongo] 121 gen!
+gen! 121 [drum:sk1 type:bongo]
 [SK-1 Hi Bongo] wt 121
 
 # Slot 122: Casio SK-1 (1985) Lo-Fi 8-Bit 9.38 kHz Low Bongo
-[drum:sk1 type:bongo_lo] 122 gen!
+gen! 122 [drum:sk1 type:bongo_lo]
 [SK-1 Lo Bongo] wt 122
 
 # --- KRAFTWERK "NUMBERS" (1981) PROCEDURAL GERMAN ROBOTIC SPEECH (vox!) ---
 # Synthesizes German counting numbers directly into wavetables using robot persona 4
-[AY1:90 N:90 S:110] 123 4 105 vox!
+vox! 123 4 105 [AY1:90 N:90 S:110]
 [Kraftwerk Eins] wt 123
 
-[T:50 S:60 V:60 AY1:110] 124 4 105 vox!
+vox! 124 4 105 [T:50 S:V 60:60 AY1:110]
 [Kraftwerk Zwei] wt 124
 
-[D:50 R:60 AY1:120] 125 4 105 vox!
+vox! 125 4 105 [D:50 R:60 AY1:120]
 [Kraftwerk Drei] wt 125
 
-[F:80 IY1:100 ER:90] 126 4 105 vox!
+vox! 126 4 105 [F:80 IY1:100 ER:90]
 [Kraftwerk Vier] wt 126
 
 # ----------------------------------------------------------------------
@@ -636,7 +636,7 @@ y80 %1
 yl 16
 [v1 l1] x0,4,8,10,12
 
-# Pattern 81: Electronic Snare + Laser Zap Accents (Steps 4, 12 snare; 14 zap)
+# Pattern 81: Electronic Snare + Laser Zap Accents (Steps 4, 12 snare, step 14 zap)
 y81 %1
 [Kraftwerk Snare/Zap] yt
 yl 16
@@ -811,46 +811,46 @@ yl 64
 #   Scene 8 (Casio VL-1 / SK-1)  - 4 bars -> Scene 9
 #   Scene 9 (Kraftwerk Numbers)  - 4 bars -> Loop in place (9 -> 9)
 # ----------------------------------------------------------------------
-0 4 1 scene_chain
-1 4 2 scene_chain
-2 4 3 scene_chain
-3 4 4 scene_chain
-4 4 5 scene_chain
-5 4 6 scene_chain
-6 4 7 scene_chain
-7 4 8 scene_chain
-8 4 9 scene_chain
-9 4 9 scene_chain
+scene_chain 0 4 1
+scene_chain 1 4 2
+scene_chain 2 4 3
+scene_chain 3 4 4
+scene_chain 4 4 5
+scene_chain 5 4 6
+scene_chain 6 4 7
+scene_chain 7 4 8
+scene_chain 8 4 9
+scene_chain 9 4 9
 
 # ----------------------------------------------------------------------
 # 7. INTERACTIVE NAVIGATION MACROS & CONTROLS
 # ----------------------------------------------------------------------
 # Smooth Volume Fade In / Fade Out Macros (using volume smoother)
-[fade_out]        : -60.0 V [Master Volume: Fade Out (-60 dB, Click-Free)] puts ;
-[fade_in]         : -2.5 V  [Master Volume: Fade In (-2.5 dB, Performance Level)] puts ;
+[fade_out]        : V -60.0 [Master Volume: Fade Out (-60 dB, Click-Free)] puts ;
+[fade_in]         : V -2.5  [Master Volume: Fade In (-2.5 dB, Performance Level)] puts ;
 
-[scene_bossa]     : 0 scene_cue ;
-[scene_disco]     : 1 scene_cue ;
-[scene_electro]   : 2 scene_cue ;
-[scene_freestyle] : 3 scene_cue ;
-[scene_synthpop]  : 4 scene_cue ;
-[scene_simmons]   : 5 scene_cue ;
-[scene_gogo]      : 6 scene_cue ;
-[scene_climax]    : 7 scene_cue ;
-[scene_casio]     : 8 scene_cue ;
-[scene_numbers]   : 9 scene_cue ;
+[scene_bossa]     : scene_cue 0 ;
+[scene_disco]     : scene_cue 1 ;
+[scene_electro]   : scene_cue 2 ;
+[scene_freestyle] : scene_cue 3 ;
+[scene_synthpop]  : scene_cue 4 ;
+[scene_simmons]   : scene_cue 5 ;
+[scene_gogo]      : scene_cue 6 ;
+[scene_climax]    : scene_cue 7 ;
+[scene_casio]     : scene_cue 8 ;
+[scene_numbers]   : scene_cue 9 ;
 
 # Jump to scene immediately without waiting for bar end:
-[now_bossa]       : O 0 scene_now ;
-[now_disco]       : O 1 scene_now ;
-[now_electro]     : O 2 scene_now ;
-[now_freestyle]   : O 3 scene_now ;
-[now_synthpop]    : O 4 scene_now ;
-[now_simmons]     : O 5 scene_now ;
-[now_gogo]        : O 6 scene_now ;
-[now_climax]      : O 7 scene_now ;
-[now_casio]       : O 8 scene_now ;
-[now_numbers]     : O 9 scene_now ;
+[now_bossa]       : O scene_now 0 ;
+[now_disco]       : O scene_now 1 ;
+[now_electro]     : O scene_now 2 ;
+[now_freestyle]   : O scene_now 3 ;
+[now_synthpop]    : O scene_now 4 ;
+[now_simmons]     : O scene_now 5 ;
+[now_gogo]        : O scene_now 6 ;
+[now_climax]      : O scene_now 7 ;
+[now_casio]       : O scene_now 8 ;
+[now_numbers]     : O scene_now 9 ;
 
 # Master Play / Stop macros
 [play] : Z0 Z! scene_now 0 ;
@@ -876,5 +876,5 @@ yl 64
 [Type 'play' to start automated arrangement from Scene 0.] puts
 [Type 'fade_in' / 'fade_out' for click-free volume transitions.] puts
 [Type 'scenes' to list scenes, or any scene macro (e.g. 'scene_numbers') to cue live.] puts
-[Scene transport: 'scene_stop' (or -1 scene_cue) to stop at bar end; 'pause' / 'resume'] puts
+[Scene transport: 'scene_stop' (or scene_cue -1) to stop at bar end; 'pause' / 'resume'] puts
 [===============================================================] puts

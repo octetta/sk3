@@ -1,0 +1,153 @@
+# ======================================================================
+# ALGORAVE LAUNCHPAD — Interactive Livecoding Starter (130 BPM)
+# ======================================================================
+# Designed as a stage-ready starting palette rather than a pre-baked song:
+#   - All instruments, drums, FX, patterns, and scenes are pre-wired & labeled
+#   - Boots armed & silent so YOU bring layers in live
+#   - Inspect anything at runtime: 'v5 ?' (voice), 'y4 ys' (pattern), 'scene_show'
+# ======================================================================
+
+V -3.0                  # Master volume (-3 dB headroom)
+M 130 16                # Master clock: 130 BPM, 16 steps per bar
+
+# --- 1. TEMPO-SYNCED PING-PONG DELAY (Bus 1) ----------------------------
+# Voices with 'ds <amt>' feed this stereo delay matrix
+DS 1 130 .25            # Sync delay bus 1 to 130 BPM, 1/4-note grid
+DL 1 3 4 4 0 0 6        # Tap config: 3/16 L, 4/16 R, feedback/cross-feed
+DD 1 4 2                # Delay feedback/damping
+DP 1 1                  # Ping-pong stereo mode on
+
+# --- 2. PROCEDURAL DRUM KIT (gen! -> wavetable wt -> voice vt) --------
+# 'gen! <slot> [spec]' synthesizes drums mathematically at load time.
+# '[label] wt <slot>' names the wavetable for inspection.
+# 'v<n> ...' configures the voice, '[label] vt' names it.
+
+gen! 100 [drum:kick p:155 end:44 d:0.38 pdecay:0.03 c:0.4 drive:1.8]
+[909 Punch Kick] wt 100
+v0 w100 f440 a-1.0 p0
+[Kick] vt
+
+gen! 101 [drum:snare f1:185 f2:240 snap:0.8 d:0.07 tail:0.18 f:3200]
+[808 Crisp Snare] wt 101
+v1 w101 f440 a-3.0 p-.10 ds .15
+[Snare] vt
+
+gen! 102 [drum:hat open:0 d:0.045 tone:0.75]
+[808 Closed Hat] wt 102
+v2 w102 f440 a-5.0 p.20
+[Closed Hat] vt
+
+gen! 103 [drum:hat open:1 d:0.28 tone:0.65]
+[808 Open Hat] wt 103
+v3 w103 f440 a-4.5 p-.25 ds .25
+[Open Hat] vt
+
+gen! 104 [drum:cowbell d:0.14 f1:540 f2:800]
+[808 Cowbell] wt 104
+v4 w104 f440 a-6.0 p.35 ds .30
+[Cowbell] vt
+
+# --- 3. SYNTH VOICES & AUTOMATION LANES (auto! + aa) ------------------
+# Tip: 't' (amp ADSR) uses Lane 0 and 'kt' (filter ADSR) uses Lane 1,
+# so attach extra LFOs to Lane 2 ('aa 2 <def>') to avoid overwriting envs.
+
+# v5: Acid Bass — PolyBLEP Saw (w1), 24dB Ladder Filter (j1,1), Drive (jd 3.2)
+v5 w1 a-3.5 p0 t.002,.18,.12,.06 j1,1 k260 q5.8 jd 3.2 kt.002,.20,.08,.05 kd2200 g.025
+[Acid Bass] vt
+auto! 1 [ lfo filter 0.25 450 350 sine ]
+v5 aa 2 1
+
+# v6: CZ Phase-Distortion Pluck — CZ Line 5 (c 5), DCW env (ct), Pan LFO
+v6 w0 a-5.5 p0 c 5 0.15 ct .002,.28,0,.15 cd 0.75 t.002,.32,0,.18 ds 0.45
+[CZ Pluck Lead] vt
+auto! 2 [ lfo pan 0.35 0.6 sine ]
+v6 aa 2 2
+
+# --- 4. STREAMS: /SS (Array) vs /SG (Generator) -----------------------
+# Streams decouple sequence data from rhythm ('i&0' pulls next item per step).
+#   /SS <id>                  -> Array stream: ideal for ABRUPT live swaps
+#                                e.g. '[ C2 Eb2 G2 Bb2 ] n>d /SS 0'
+#   /SG <id> <min> <max> step -> Virtual ramp generator: ideal for CONTROLLED
+#                                progressive sweeps/intros across triggers
+#                                e.g. '/SG 2 220 2600 90' + 'k&2' in a step
+[ C2 . C3 C2  . Eb2 C2 G1  C2 . Bb1 C2  . F2 Eb2 G2 ] n>d /SS 0
+[ C4 Eb4 G4 Bb4  C5 Bb4 G4 Eb4  F4 Ab4 C5 Eb5  G4 Bb4 D5 F5 ] n>d /SS 1
+/SG 2 220 2400 80
+
+# --- 5. POLYRHYTHMIC PATTERNS (y0..y5) --------------------------------
+# Patterns are the core livebuilding blocks. Each runs at its own length ('yl'):
+#   y4 zq 1 / y4 zq 0  -> QUEUE pattern 4 on/off cleanly at next bar boundary
+#   y4 z1  / y4 z0     -> start/stop pattern 4 IMMEDIATELY
+#   y4 ym 1 / y4 ym 0  -> mute/unmute pattern 4 while keeping its clock running
+#   ( 0 2 4 ) Z> 1     -> start multiple patterns together ('Z0' stops all)
+#   y4 ys              -> inspect pattern 4 steps ('Z?' summarizes all)
+
+y0 %1
+[Kick 4/4] yt
+yl 16
+[v0 l1] x0,4,8,12
+
+y1 %1
+[Snare + Ghost] yt
+yl 16
+[v1 l.9] x4,12 [v1 l.4] x15
+
+y2 %1
+[16th Hats + Open] yt
+yl 16
+[v2 l.45] X: 0 15
+[v3 l.7] x6,14
+
+y3 %1
+[Cowbell 7-Step] yt
+yl 7
+[v4 l.6] x0,3,5
+
+y4 %1
+[Acid Bass 12-Step] yt
+yl 12
+( 0 2 3 5 7 8 10 11 ) [v5 i&0] X>
+
+y5 %1
+[CZ Lead 11-Step] yt
+yl 11
+( 0 3 6 8 ) [v6 i&1] X>
+
+# --- 6. SCENES (Optional 8-Lane Pattern Snapshots) --------------------
+# A scene is just a saved snapshot of up to 8 pattern IDs (-1 = unused lane).
+# 'scene_cue <id>' switches all 8 lanes together at the next downbeat.
+# 'scene_now <id>' switches immediately. No forced scene_chain here!
+( 0 -1 -1 -1 -1 -1 -1 -1 ) scene_define 0   # pulse: bare kick anchor
+( 0  4 -1 -1 -1 -1 -1 -1 ) scene_define 1   # sub:   kick + acid bass
+( 0  1  2  3  4  5 -1 -1 ) scene_define 2   # jam:   full polyrhythmic groove
+( 2  3  5 -1 -1 -1 -1 -1 ) scene_define 3   # break: hats + cowbell + lead
+
+# --- 7. LIVECODING MACROS ---------------------------------------------
+# Define live macros with '[name] : <skode words>' followed by a semicolon
+# Tip: Transpose any voice in realtime with 'N<semi>,<cents>'
+#      e.g. 'v5 N7,0' (+5th on bass), 'v6 N12,5' (+octave & detune), 'v5 N0,0' (reset)
+[pulse]        : Z0 Z! scene_now 0 ;
+[sub]          : scene_cue 1 ;
+[jam]          : scene_cue 2 ;
+[break]        : scene_cue 3 ;
+[acid_open]    : v5 k900 kd3600 q4.5 ;
+[acid_squelch] : v5 k240 kd2400 q6.8 jd 4.2 ;
+[acid_sweep]   : y4 ( 0 2 3 5 7 8 10 11 ) [v5 i&0 k&2] X> ;
+[dub]          : v6 ds .65 DD 1 6 3 ;
+[dry]          : v6 ds .15 DD 1 3 1 ;
+[bass_b]       : [ C2 Eb2 G2 Bb2 C3 Bb2 G2 Eb2 ] n>d /SS 0 ;
+[lead_b]       : [ C4 G4 Bb4 D5 F5 D5 Bb4 G4 ] n>d /SS 1 ;
+[drums_off]    : v0 m1 v1 m1 v2 m1 v3 m1 v4 m1 ;
+[drums_on]     : v0 m0 v1 m0 v2 m0 v3 m0 v4 m0 ;
+
+# --- 8. STARTUP BANNER (Armed & Ready) --------------------------------
+Z0 Z!
+[======================================================================] puts
+[  SK3 ALGORAVE LAUNCHPAD @ 130 BPM (Armed & Silent)                   ] puts
+[  Patterns: y0 zq 1 (queue on) | y0 zq 0 (queue off) | ( 0 2 4 ) Z> 1 ] puts
+[            y4 z1 / z0 (now) | y4 ym 1 / 0 (mute) | Z0 (stop all)     ] puts
+[  Scenes:   pulse | sub | jam | break | scene_stop | pause | resume   ] puts
+[  Streams:  bass_b / lead_b (/SS abrupt) | acid_sweep (/SG 220..2400) ] puts
+[  Tweak:    acid_open | acid_squelch | dub | dry | v5 N7,0 | v5 N0,0  ] puts
+[  Inspect:  Z? (all patterns) | y4 ys (steps) | v5 ? (voice) | scene_show ] puts
+[======================================================================] puts

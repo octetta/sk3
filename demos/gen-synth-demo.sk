@@ -39,15 +39,15 @@ M 116 16
 # Synthesizes tight vintage analog drum elements into wavetables 100..102
 # ----------------------------------------------------------------------
 # Slot 100: Tight 808-style analog punch kick
-[drum:kick p:140 end:42 d:0.28 c:0.25 drive:0.3] 100 gen!
+gen! 100 [drum:kick p:140 end:42 d:0.28 c:0.25 drive:0.3]
 [Pocket Kick] wt 100
 
 # Slot 101: Crisp analog closed hi-hat
-[drum:hat open:0 d:0.038] 101 gen!
+gen! 101 [drum:hat open:0 d:0.038]
 [Closed Hat] wt 101
 
 # Slot 102: Snappy electro snare drum
-[drum:snare snap:0.75 d:0.08 tail:0.18 f:2800] 102 gen!
+gen! 102 [drum:snare snap:0.75 d:0.08 tail:0.18 f:2800]
 [Pocket Snare] wt 102
 
 # Pocket Drum Voices (sitting back in mix with ample headroom)
@@ -262,7 +262,7 @@ v26 G27 H27
 
 # Osc 2 (Voice 27): DWGS Brass (w22) twin horn detuned +8 cents (N0,8) for massive analog spread
 v27 w22 r 2 ds 0.25 N0,8 a-5.2 p.20 t.015,.35,.75,.20 j1,1 k450 q2.0 jd 1.5 kt.025,.40,.55,.18 kd3400
-[DW8000 Epiano Bite Osc2] vt
+[DW8000 Power Brass Osc2] vt
 
 # DW Cosmic Bells (Voices 30 & 31):
 # Deep, shimmering crystalline bells with extended celestial sustain (.40) and long chime release (1.0s)
@@ -877,16 +877,16 @@ yp -1
 ( 90 93 91 92 -1 -1 -1 133 ) scene_define 9
 
 # Automated 4-bar scene progression cycle across all 10 synthesizer scenes:
-0 4 1 scene_chain
-1 4 2 scene_chain
-2 4 3 scene_chain
-3 4 4 scene_chain
-4 4 5 scene_chain
-5 4 6 scene_chain
-6 4 7 scene_chain
-7 4 8 scene_chain
-8 4 9 scene_chain
-9 4 0 scene_chain
+scene_chain 0 4 1
+scene_chain 1 4 2
+scene_chain 2 4 3
+scene_chain 3 4 4
+scene_chain 4 4 5
+scene_chain 5 4 6
+scene_chain 6 4 7
+scene_chain 7 4 8
+scene_chain 8 4 9
+scene_chain 9 4 0
 
 # ----------------------------------------------------------------------
 # 8. PERFORMANCE MACROS & REALTIME PARAMETER TWEAKS
@@ -931,28 +931,28 @@ yp -1
 [drums_on]  : v9 m0 v10 m0 v11 m0 [Pocket Drums: Enabled] puts ;
 
 # User Navigation & Scene Cues (Quantized to next bar downbeat)
-[scene_moog_bass] : 0 scene_cue ;
-[scene_prophet]   : 1 scene_cue ;
-[scene_korg]      : 2 scene_cue ;
-[scene_jupiter]   : 3 scene_cue ;
-[scene_cz_bass]   : 4 scene_cue ;
-[scene_cz_bell]   : 5 scene_cue ;
-[scene_dw_space]  : 6 scene_cue ;
-[scene_dw_brass]  : 7 scene_cue ;
-[scene_sid]       : 8 scene_cue ;
-[scene_arcade]    : 9 scene_cue ;
+[scene_moog_bass] : scene_cue 0 ;
+[scene_prophet]   : scene_cue 1 ;
+[scene_korg]      : scene_cue 2 ;
+[scene_jupiter]   : scene_cue 3 ;
+[scene_cz_bass]   : scene_cue 4 ;
+[scene_cz_bell]   : scene_cue 5 ;
+[scene_dw_space]  : scene_cue 6 ;
+[scene_dw_brass]  : scene_cue 7 ;
+[scene_sid]       : scene_cue 8 ;
+[scene_arcade]    : scene_cue 9 ;
 
 # Immediate Scene Jumps (Jump right now without waiting)
-[now_moog]     : O 0 scene_now ;
-[now_prophet]  : O 1 scene_now ;
-[now_korg]     : O 2 scene_now ;
-[now_jupiter]  : O 3 scene_now ;
-[now_cz_bass]  : O 4 scene_now ;
-[now_cz_bell]  : O 5 scene_now ;
-[now_dw_space] : O 6 scene_now ;
-[now_dw_brass] : O 7 scene_now ;
-[now_sid]      : O 8 scene_now ;
-[now_arcade]   : O 9 scene_now ;
+[now_moog]     : O scene_now 0 ;
+[now_prophet]  : O scene_now 1 ;
+[now_korg]     : O scene_now 2 ;
+[now_jupiter]  : O scene_now 3 ;
+[now_cz_bass]  : O scene_now 4 ;
+[now_cz_bell]  : O scene_now 5 ;
+[now_dw_space] : O scene_now 6 ;
+[now_dw_brass] : O scene_now 7 ;
+[now_sid]      : O scene_now 8 ;
+[now_arcade]   : O scene_now 9 ;
 
 # Transport Controls
 [play]     : Z0 Z! scene_now 0 ;
@@ -961,8 +961,8 @@ yp -1
 [scenes]   : [SCENES: 0:moog 1:prophet 2:korg_ms20 3:jupiter8 4:cz_bass 5:cz_bell 6:dw_space 7:dw_brass 8:sid_c64 9:arcade_nes] puts ;
 
 # Smooth Master Volume Fade Macros (Click-Free via Volume Smoother)
-[fade_out] : -60.0 V [Master Volume: Fade Out (-60 dB, Click-Free)] puts ;
-[fade_in]  : -3.5 V  [Master Volume: Fade In (-3.5 dB, Performance Level)] puts ;
+[fade_out] : V -60.0 [Master Volume: Fade Out (-60 dB, Click-Free)] puts ;
+[fade_in]  : V -3.5  [Master Volume: Fade In (-3.5 dB, Performance Level)] puts ;
 
 [controls] : [LIVE TWEAKS: fade_in, fade_out, filter_open, filter_deep, res_high, drive_hot, glide_long, prophet_warm, prophet_bright, korg_screech, korg_punch, cz_bright, cz_resonant, cz_mellow, dw_delay_mod, dw_delay_tight, nt_sid, nt_pokey_buzz, nt_nes_white, sid_dac_on, sid_dac_off, nes_tri_step, drums_off, drums_on] puts ;
 
@@ -984,5 +984,5 @@ yp -1
 [Type 'fade_in' / 'fade_out' for click-free volume transitions.] puts
 [Type 'scenes' to list scenes, or cue any scene macro (e.g. 'scene_sid').] puts
 [Type 'controls' to view live realtime performance parameter macros.] puts
-[Scene transport: 'scene_stop' (or -1 scene_cue) to stop at bar end; 'pause' / 'resume'] puts
+[Scene transport: 'scene_stop' (or scene_cue -1) to stop at bar end; 'pause' / 'resume'] puts
 [===============================================================] puts

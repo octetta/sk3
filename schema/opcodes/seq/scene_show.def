@@ -1,0 +1,50 @@
+@name     scene_show
+@alias    scene_show
+@group    seq
+@c_name   skode_clause_scene_show
+@type     immediate
+@arity    0
+@match    ()
+@summary  display all defined scenes
+@doc
+Prints every defined scene (scenes with at least one non--1 pattern lane), marking the active scene with '*' and showing any scene_chain progression.
+Usage: scene_show
+@code
+    if (!ctx) return -1;
+    (void)s; (void)args; (void)argc;
+    int active = seq_scene_active_get();
+    int shown = 0;
+    for (int sc = 0; sc < SCENE_MAX; sc++) {
+        int has_pattern = 0;
+        for (int l = 0; l < SCENE_LANES; l++) {
+            if (seq_scene_pattern_get(sc, l) >= 0) {
+                has_pattern = 1;
+                break;
+            }
+        }
+        if (!has_pattern) continue;
+        shown++;
+        ctx->printf(ctx, "# scene %d%s: (", sc, (sc == active) ? "*" : "");
+        int first = 1;
+        for (int l = 0; l < SCENE_LANES; l++) {
+            int p = seq_scene_pattern_get(sc, l);
+            if (p >= 0) {
+                ctx->printf(ctx, "%s%d", first ? "" : " ", p);
+                first = 0;
+            }
+        }
+        int next = seq_scene_next_get(sc);
+        int loops = seq_scene_loops_get(sc);
+        if (next >= 0 && loops > 0) {
+            ctx->printf(ctx, ") -> %d (%d loops)\n", next, loops);
+        } else if (loops > 0 && next < 0) {
+            ctx->printf(ctx, ") -> stop (%d loops)\n", loops);
+        } else {
+            ctx->printf(ctx, ")\n");
+        }
+    }
+    if (!shown) {
+        ctx->printf(ctx, "# no scenes defined\n");
+    }
+    return 0;
+@end
