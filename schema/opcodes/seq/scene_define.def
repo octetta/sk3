@@ -23,7 +23,12 @@ Usage: (p0 p1 p2 ...) scene_define scene_id
         }
         seq_scene_define(scene_id, patterns, SCENE_LANES);
     } else {
-        ctx->printf(ctx, "# scene %d: (", scene_id);
+        const char *label = seq_scene_text_get(scene_id);
+        if (label && label[0] != '\0') {
+            ctx->printf(ctx, "# scene %d [%s]: (", scene_id, label);
+        } else {
+            ctx->printf(ctx, "# scene %d: (", scene_id);
+        }
         for (int l = 0; l < SCENE_LANES; l++) {
             ctx->printf(ctx, "%s%d", l ? " " : "", seq_scene_pattern_get(scene_id, l));
         }

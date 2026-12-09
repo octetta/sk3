@@ -1155,6 +1155,22 @@ int seq_scene_pattern_get(int scene_id, int lane) {
   return seq_scenes[scene_id].pattern[lane];
 }
 
+void seq_scene_text_set(int scene_id, const char *text) {
+  if (scene_id < 0 || scene_id >= SCENE_MAX) return;
+  seq_edit_lock();
+  if (!text || !text[0]) {
+    seq_scenes[scene_id].text[0] = '\0';
+  } else {
+    snprintf(seq_scenes[scene_id].text, SCENE_TEXT_MAX, "%s", text);
+  }
+  seq_edit_unlock();
+}
+
+const char *seq_scene_text_get(int scene_id) {
+  if (scene_id < 0 || scene_id >= SCENE_MAX) return "";
+  return seq_scenes[scene_id].text;
+}
+
 int seq_pattern_copy(int src, int dst) {
   if (src < 0 || src >= PATTERNS_MAX || dst < 0 || dst >= PATTERNS_MAX) return -1;
   if (src == dst) return 0;

@@ -116,11 +116,15 @@ yl 11
 # --- 6. SCENES (Optional 8-Lane Pattern Snapshots) --------------------
 # A scene is just a saved snapshot of up to 8 pattern IDs (-1 = unused lane).
 # 'scene_cue <id>' switches all 8 lanes together at the next downbeat.
-# 'scene_now <id>' switches immediately. No forced scene_chain here!
-( 0 -1 -1 -1 -1 -1 -1 -1 ) scene_define 0   # pulse: bare kick anchor
-( 0  4 -1 -1 -1 -1 -1 -1 ) scene_define 1   # sub:   kick + acid bass
-( 0  1  2  3  4  5 -1 -1 ) scene_define 2   # jam:   full polyrhythmic groove
-( 2  3  5 -1 -1 -1 -1 -1 ) scene_define 3   # break: hats + cowbell + lead
+# 'scene_now <id>' switches immediately. '[label] st <id>' names a scene.
+( 0 -1 -1 -1 -1 -1 -1 -1 ) scene_define 0
+[pulse: bare kick anchor] st 0
+( 0  4 -1 -1 -1 -1 -1 -1 ) scene_define 1
+[sub: kick + acid bass] st 1
+( 0  1  2  3  4  5 -1 -1 ) scene_define 2
+[jam: full polyrhythmic groove] st 2
+( 2  3  5 -1 -1 -1 -1 -1 ) scene_define 3
+[break: hats + cowbell + lead] st 3
 
 # --- 7. LIVECODING MACROS ---------------------------------------------
 # Define live macros with '[name] : <skode words>' followed by a semicolon

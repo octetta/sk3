@@ -1,0 +1,20 @@
+@name     scene_text
+@alias    st
+@group    seq
+@c_name   skode_clause_scene_text
+@type     immediate
+@needs    string
+@arity    1
+@match    (finite)
+@summary  set scene text label from active string
+@doc
+Configures text label for scene_id from the preceding parser string.
+Usage: [label] st scene_id
+@code
+    if (!ctx || !ctx->parse) return -1;
+    (void)s; (void)argc;
+    int scene_id = (int)args[0];
+    if (scene_id < 0 || scene_id >= SCENE_MAX) return -1;
+    seq_scene_text_set(scene_id, ands_string(ctx->parse));
+    return 0;
+@end

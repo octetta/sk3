@@ -7,7 +7,7 @@
 @match    ()
 @summary  display all defined scenes
 @doc
-Prints every defined scene (scenes with at least one non--1 pattern lane), marking the active scene with '*' and showing any scene_chain progression.
+Prints every defined scene (scenes with at least one non--1 pattern lane or a text label), marking the active scene with '*' and showing any scene_chain progression.
 Usage: scene_show
 @code
     if (!ctx) return -1;
@@ -22,9 +22,15 @@ Usage: scene_show
                 break;
             }
         }
-        if (!has_pattern) continue;
+        const char *label = seq_scene_text_get(sc);
+        int has_label = (label && label[0] != '\0');
+        if (!has_pattern && !has_label) continue;
         shown++;
-        ctx->printf(ctx, "# scene %d%s: (", sc, (sc == active) ? "*" : "");
+        if (has_label) {
+            ctx->printf(ctx, "# scene %d%s [%s]: (", sc, (sc == active) ? "*" : "", label);
+        } else {
+            ctx->printf(ctx, "# scene %d%s: (", sc, (sc == active) ? "*" : "");
+        }
         int first = 1;
         for (int l = 0; l < SCENE_LANES; l++) {
             int p = seq_scene_pattern_get(sc, l);

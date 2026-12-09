@@ -120,11 +120,13 @@ extern float seq_pattern_hz[PATTERNS_MAX];
 
 #define SCENE_MAX (2048)
 #define SCENE_LANES (8)
+#define SCENE_TEXT_MAX (48)
 
 typedef struct {
   int pattern[SCENE_LANES];
   int next_scene;
   int loop_count;
+  char text[SCENE_TEXT_MAX];
 } seq_scene_t;
 
 extern seq_scene_t seq_scenes[SCENE_MAX];
@@ -157,6 +159,8 @@ void seq_scene_pause(void);
 void seq_scene_resume(void);
 int seq_scene_active_get(void);
 int seq_scene_pattern_get(int scene_id, int lane);
+void seq_scene_text_set(int scene_id, const char *text);
+const char *seq_scene_text_get(int scene_id);
 
 const char *seq_step_source(int pattern, int step);
 const event_program_t *seq_step_program(int pattern, int step);
