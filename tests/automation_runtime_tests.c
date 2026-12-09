@@ -766,7 +766,7 @@ static void *lifecycle_audio_worker(void *arg) {
     float out[128 * 2];
     float in[128 * 2];
     memset(in, 0, sizeof(in));
-    while (!__atomic_load_n(&ctx->stop, __ATOMIC_ACQUIRE)) {
+    while (!atomic_load_explicit(&ctx->stop, memory_order_acquire)) {
         synth_capture(&skred_global_engine, out, in, 128, 2, 2, NULL);
     }
     return NULL;
@@ -819,7 +819,7 @@ static int test_p1_4_concurrent_lifecycle_and_saturation(void) {
         if ((iter % 32) == 0) usleep(100);
     }
 
-    __atomic_store_n(&ctx.stop, 1, __ATOMIC_RELEASE);
+    atomic_store_explicit(&ctx.stop, 1, memory_order_release);
     pthread_join(th, NULL);
     auto_runtime_set_audio_active(false);
 #endif
