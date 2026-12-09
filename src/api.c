@@ -1,6 +1,7 @@
 #include "api.h"
 #include "automation-runtime.h"
 #include "synth-state.h"
+#include "sk_thread.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -724,6 +725,7 @@ static void skred_control_dispatch_timer_main(void *user) {
 #else
 static void *skred_control_dispatch_thread_main(void *user) {
   (void)user;
+  sk_thread_set_name("sk3:ce");
 #if defined(_WIN32) || defined(_WIN64)
   control_dispatch_thread_id = GetCurrentThreadId();
 #endif
@@ -1500,6 +1502,11 @@ static void internal_synth_process(float* output, const float* input, int frame_
 }
 
 static void synth_callback(ma_device* pDevice, void* output, const void* input, ma_uint32 frame_count) {
+  static int thread_named = 0;
+  if (!thread_named) {
+    thread_named = 1;
+    sk_thread_set_name("sk3:audio");
+  }
   struct timespec perf_start = perf_callback_begin(pDevice, frame_count);
   static int traced_callback = 0;
   if (!traced_callback && skred_env_enabled("SKRED_TRACE_CALLBACK")) {

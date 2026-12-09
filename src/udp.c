@@ -14,6 +14,7 @@
 #define UDPSK_MAX_PEERS 127
 #define UDPSK_RX_BUF_SIZE 1024
 #define UDPSK_IMPLEMENTATION
+#include "sk_thread.h"
 #include "vendor/udpsk/udpsk.h"
 
 typedef struct {
@@ -26,6 +27,55 @@ static udpsk_server_t g_udp_srv;
 static udp_state_t   *g_udp_users = NULL;
 static int            g_use_counter = 0;
 static atomic_uint64_t udp_commands;
+
+#define UDP_EV_QUEUE_SZ 64
+#define UDP_EV_MSG_LEN  128
+#define UDP_EV_TTL_SEC  120
+
+typedef struct {
+    int active;
+    struct sockaddr_in addr;
+    socklen_t len;
+    time_t last_seen;
+} udp_ev_sub_t;
+
+static udp_ev_sub_t    g_udp_ev_subs[UDPSK_MAX_PEERS];
+static char            g_udp_ev_q[UDP_EV_QUEUE_SZ][UDP_EV_MSG_LEN];
+static atomic_uint64_t g_udp_ev_head;
+static atomic_uint64_t g_udp_ev_tail;
+
+void skred_udp_events_push(const char *msg) {
+    if (!msg || !g_udp_srv.running) return;
+    uint64_t head = atomic_load_uint64(&g_udp_ev_head);
+    uint64_t tail = atomic_load_uint64(&g_udp_ev_tail);
+    if (head - tail >= UDP_EV_QUEUE_SZ) return;
+    int idx = (int)(head % UDP_EV_QUEUE_SZ);
+    snprintf(g_udp_ev_q[idx], UDP_EV_MSG_LEN, "%s", msg);
+    atomic_store_uint64(&g_udp_ev_head, head + 1);
+}
+
+static void on_udp_tick(udpsk_server_t *srv, void *ud) {
+    (void)ud;
+    uint64_t tail = atomic_load_uint64(&g_udp_ev_tail);
+    uint64_t head = atomic_load_uint64(&g_udp_ev_head);
+    if (tail >= head) return;
+    time_t now = time(NULL);
+    while (tail < head) {
+        int idx = (int)(tail % UDP_EV_QUEUE_SZ);
+        const char *msg = g_udp_ev_q[idx];
+        int mlen = (int)strlen(msg);
+        for (int i = 0; i < UDPSK_MAX_PEERS; i++) {
+            if (!g_udp_ev_subs[i].active) continue;
+            if ((now - g_udp_ev_subs[i].last_seen) > UDP_EV_TTL_SEC) {
+                g_udp_ev_subs[i].active = 0;
+                continue;
+            }
+            udpsk_sendto(srv, &g_udp_ev_subs[i].addr, g_udp_ev_subs[i].len, msg, mlen);
+        }
+        tail++;
+    }
+    atomic_store_uint64(&g_udp_ev_tail, tail);
+}
 
 static skode_t *udp_context_for(udp_state_t *user, const struct sockaddr_in *client, int now) {
     int base = udpsk_peer_slot(client, UDPSK_MAX_PEERS);
@@ -69,6 +119,29 @@ static void on_udp_datagram(udpsk_server_t *srv,
     line[copy_len] = '\0';
 
     skode_t *w = udp_context_for(g_udp_users, peer, ++g_use_counter);
+    if (g_udp_ev_subs[w->which].active) {
+        g_udp_ev_subs[w->which].last_seen = time(NULL);
+    }
+
+    if (strncmp(line, ".ev", 3) == 0 && (line[3] == '\0' || line[3] == ' ' || line[3] == '\t' || line[3] == '\r' || line[3] == '\n')) {
+        int sub = 1;
+        const char *p = line + 3;
+        while (*p == ' ' || *p == '\t') p++;
+        if (*p == '0') sub = 0;
+        if (sub) {
+            g_udp_ev_subs[w->which].active = 1;
+            g_udp_ev_subs[w->which].addr = *peer;
+            g_udp_ev_subs[w->which].len = plen;
+            g_udp_ev_subs[w->which].last_seen = time(NULL);
+        } else {
+            g_udp_ev_subs[w->which].active = 0;
+        }
+        char reply[32];
+        int rlen = snprintf(reply, sizeof(reply), "# ev %d (OK)\n", sub);
+        udpsk_sendto(srv, peer, plen, reply, rlen);
+        return;
+    }
+
     int handled = 0;
     int processed = 0;
 
@@ -106,8 +179,13 @@ int udp_start(int port) {
     g_use_counter = 0;
     atomic_store_uint64(&udp_commands, 0);
 
+    memset(g_udp_ev_subs, 0, sizeof(g_udp_ev_subs));
+    atomic_store_uint64(&g_udp_ev_head, 0);
+    atomic_store_uint64(&g_udp_ev_tail, 0);
+
     udpsk_config_t cfg = {
         .on_datagram = on_udp_datagram,
+        .on_tick     = on_udp_tick,
         .max_peers   = UDPSK_MAX_PEERS,
         .reuse_addr  = 1
     };

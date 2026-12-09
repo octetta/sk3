@@ -16,9 +16,9 @@ static void usage(void) {
   printf("  [file]                   Load .sk script or mount .zip bundle at startup\n");
   printf("  -c <command>             Execute Skode command after loading file\n");
   printf("  -n                       Disable interactive line editor (for subprocess mode)\n");
-  printf("  -p<udp-port>             UDP control port (0 = disable UDP, default 60440)\n");
+  printf("  -p<udp-port>             UDP control port (default 0 = disabled, e.g. -p60440)\n");
   printf("  -e<events-port>          UDP events broadcast port (0 = disable, default 0)\n");
-  printf("  -T, --tcp <tcp-port>     TCP server port (Raw TCP, HTTP/1.1, WebSocket; default 60440, 0 = disable)\n");
+  printf("  -T, --tcp <tcp-port>     TCP server port (Raw TCP, HTTP/1.1, WebSocket; default 0 = disabled)\n");
   printf("  -H, --http <http-port>    Alias for -T / --tcp\n");
   printf("  -o<device-id>            Select output audio device\n");
   printf("  -i<device-id>            Select input audio device\n");
@@ -153,9 +153,9 @@ int main(int argc, char **argv) {
   int use_editor = 1;
   unsigned int voice_count = 256;
   unsigned int requested_frames = 128;
-  int udp_port = 60440;
+  int udp_port = 0; // Default off
   int events_port = 0; // Default off
-  int http_port = 60440; // Default 60440 (0 = disable HTTP)
+  int http_port = 0; // Default off (0 = disable TCP/HTTP/WS)
   int output_device = -1;
   int input_device = -1;
   const char *file_to_load = NULL;

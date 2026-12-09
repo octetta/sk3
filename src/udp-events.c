@@ -27,6 +27,8 @@ typedef int socklen_t;
 #endif
 
 #include "udp-events.h"
+#include "udp.h"
+#include "sk_thread.h"
 #include "portable_atomic.h"
 
 #define UDP_EVENT_MSG_MAX 128
@@ -101,6 +103,7 @@ static void notify_clear(void) {
 }
 
 void skred_udp_events_emit(const char *msg) {
+    skred_udp_events_push(msg);
     if (!udp_events_running) return;
     uint64_t head = atomic_fetch_add_uint64(&event_head, 1);
     uint64_t tail = atomic_load_uint64(&event_tail);
@@ -147,6 +150,7 @@ static void broadcast_msg(SOCKET sock, const char *msg) {
 
 static void *udp_events_main(void *arg) {
     (void)arg;
+    sk_thread_set_name("sk3:udp-ev");
     
 #ifdef _WIN32
     static int first = 1;

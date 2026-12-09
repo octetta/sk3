@@ -28,6 +28,7 @@ int skred_tcp_status(char *out, int max_len) {
 
 #define WSSK_MAX_CLIENTS SK_HTTP_MAX_CLIENTS
 #define WSSK_IMPLEMENTATION
+#include "sk_thread.h"
 #include "vendor/wssk/wssk.h"
 
 static wssk_server_t g_srv;

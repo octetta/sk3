@@ -51,6 +51,7 @@ typedef struct {
     void (*on_datagram)(udpsk_server_t *srv,
                         const struct sockaddr_in *peer, socklen_t peer_len,
                         int peer_slot, const uint8_t *data, int len, void *ud);
+    void (*on_tick)(udpsk_server_t *srv, void *ud);
     void *user_data;
     int   max_peers;           /* 0 => UDPSK_MAX_PEERS */
     int   bind_loopback_only;  /* non-zero => 127.0.0.1 */
@@ -192,16 +193,24 @@ int udpsk_poll(udpsk_server_t *srv, int timeout_ms) {
 #ifndef _WIN32
 static void *udpsk__thread(void *arg) {
     udpsk_server_t *srv = (udpsk_server_t *)arg;
+    sk_thread_set_name("sk3:udp");
     srv->thread_active = 1;
-    while (srv->running) udpsk_poll(srv, 50);
+    while (srv->running) {
+        udpsk_poll(srv, 5);
+        if (srv->cfg.on_tick) srv->cfg.on_tick(srv, srv->cfg.user_data);
+    }
     srv->thread_active = 0;
     return NULL;
 }
 #else
 static DWORD WINAPI udpsk__thread(LPVOID arg) {
     udpsk_server_t *srv = (udpsk_server_t *)arg;
+    sk_thread_set_name("sk3:udp");
     srv->thread_active = 1;
-    while (srv->running) udpsk_poll(srv, 50);
+    while (srv->running) {
+        udpsk_poll(srv, 5);
+        if (srv->cfg.on_tick) srv->cfg.on_tick(srv, srv->cfg.user_data);
+    }
     srv->thread_active = 0;
     return 0;
 }

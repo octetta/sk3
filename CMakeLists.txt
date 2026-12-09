@@ -136,7 +136,7 @@ foreach(tgt api api_shared)
     endif()
 endforeach()
 
-# sk3 CLI and legacy compatibility aliases
+# sk3 CLI
 add_executable(sk3 src/main.c)
 target_link_libraries(sk3 PRIVATE api)
 target_include_directories(sk3 PRIVATE
@@ -145,29 +145,11 @@ target_include_directories(sk3 PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/gen"
 )
 
-add_executable(mini-skred src/main.c)
-target_link_libraries(mini-skred PRIVATE api)
-target_include_directories(mini-skred PRIVATE
-    "${CMAKE_CURRENT_BINARY_DIR}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/gen"
-)
-
-add_executable(skred src/main.c)
-target_link_libraries(skred PRIVATE api)
-target_include_directories(skred PRIVATE
-    "${CMAKE_CURRENT_BINARY_DIR}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/gen"
-)
-
-foreach(cli_tgt sk3 mini-skred skred)
-    if(APPLE)
-        target_link_options(${cli_tgt} PRIVATE -Wl,-dead_strip "$<$<CONFIG:Release>:-Wl,-x>")
-    elseif(UNIX AND NOT EMSCRIPTEN AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-        target_link_options(${cli_tgt} PRIVATE -Wl,--gc-sections "$<$<CONFIG:Release>:-Wl,-s>")
-    endif()
-endforeach()
+if(APPLE)
+    target_link_options(sk3 PRIVATE -Wl,-dead_strip "$<$<CONFIG:Release>:-Wl,-x>")
+elseif(UNIX AND NOT EMSCRIPTEN AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_link_options(sk3 PRIVATE -Wl,--gc-sections "$<$<CONFIG:Release>:-Wl,-s>")
+endif()
 
 if(SKRED_SCOPE)
     add_executable(scope_reader src/scope-reader.c)
@@ -254,7 +236,7 @@ install(FILES
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/skred"
 )
 
-install(TARGETS api api_shared sk3 mini-skred skred
+install(TARGETS api api_shared sk3
     LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
     ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"

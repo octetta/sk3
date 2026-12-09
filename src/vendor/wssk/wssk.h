@@ -767,6 +767,7 @@ int wssk_poll(wssk_server_t *srv, int timeout_ms) {
 #ifndef _WIN32
 static void *wssk__thread(void *arg) {
     wssk_server_t *srv = (wssk_server_t *)arg;
+    sk_thread_set_name("sk3:tcp");
     srv->thread_active = 1;
     while (srv->running) wssk_poll(srv, 20);
     srv->thread_active = 0;
@@ -775,6 +776,7 @@ static void *wssk__thread(void *arg) {
 #else
 static DWORD WINAPI wssk__thread(LPVOID arg) {
     wssk_server_t *srv = (wssk_server_t *)arg;
+    sk_thread_set_name("sk3:tcp");
     srv->thread_active = 1;
     while (srv->running) wssk_poll(srv, 20);
     srv->thread_active = 0;

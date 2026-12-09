@@ -12,6 +12,7 @@
 #include "miniaudio.h"
 #include "portable_atomic.h"
 #include "recorder.h"
+#include "sk_thread.h"
 
 #define RECORDER_RING_SECONDS 5
 #define RECORDER_WRITE_CHUNK_FRAMES 4096
@@ -99,6 +100,7 @@ static void recorder_drain(void) {
 
 static void *recorder_writer(void *arg) {
   (void)arg;
+  sk_thread_set_name("sk3:rec");
   for (;;) {
     recorder_drain();
     if (atomic_load_int(&recorder.stop_requested) &&

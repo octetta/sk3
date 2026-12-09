@@ -18,6 +18,7 @@ int skred_udp_start(int port);
 void skred_udp_stop(void);
 int skred_udp_info(void);
 int skred_udp_metrics(skred_udp_metrics_t *out);
+void skred_udp_events_push(const char *msg);
 
 /* Legacy aliases for backwards compatibility */
 int udp_start(int port);
