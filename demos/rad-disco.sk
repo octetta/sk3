@@ -164,8 +164,7 @@ yl 16
 y3 %1
 [Moroder Octave Bass] yt
 yl 16
-[v6 i&0] x0,1,2,3,4,5,6,7
-[v6 i&0] x8,9,10,11,12,13,14,15
+[v6 i&0] X: 0 15
 
 # Pattern 4: Kick Climax Variation (Accented syncopated kicks)
 0 4 ycp
@@ -184,22 +183,19 @@ yl 16
 y6 %1
 [16th Shimmer Arp] yt
 yl 16
-[v11 i&3] x0,1,2,3,4,5,6,7
-[v11 i&3] x8,9,10,11,12,13,14,15
+[v11 i&3] X: 0 15
 
 # Pattern 7: Soaring Anthem Lead (Pulls from Stream 2 via i&2 with ties & rests)
 y7 %1
 [Donna Anthem Lead] yt
 yl 16
-[v13 i&2] x0,1,2,3,4,5,6,7
-[v13 i&2] x8,9,10,11,12,13,14,15
+[v13 i&2] X: 0 15
 
 # Pattern 8: Funky Syncopated Bass Variation (Pulls from Stream 1 via i&1)
 y8 %1
 [Syncopated Bass] yt
 yl 16
-[v6 i&1] x0,1,2,3,4,5,6,7
-[v6 i&1] x8,9,10,11,12,13,14,15
+[v6 i&1] X: 0 15
 
 # Pattern 9: Open Hi-Hat Offbeat Sizzle (Classic Disco Lift on the '&' of each beat)
 y9 %1
@@ -227,27 +223,35 @@ yl 16
 
 # Scene 0: "Kick & Snare" (4 bars: foundation groove)
 ( 0  1 -1 -1 -1 -1 -1 127 ) scene_define 0
+[Kick & Snare] st 0
 
 # Scene 1: "Add Closed Hat" (4 bars: 16th dynamic hats join the groove)
 ( 0  1  2 -1 -1 -1 -1 127 ) scene_define 1
+[Add Closed Hat] st 1
 
 # Scene 2: "Add Moroder Bass" (4 bars: hypnotic octave bass drops in)
 ( 0  1  2  3 -1 -1 -1 127 ) scene_define 2
+[Add Moroder Bass] st 2
 
 # Scene 3: "Add Offbeat Open Hats" (4 bars: disco lift with offbeat sizzle)
 ( 0  1  2  3 -1 -1  9 127 ) scene_define 3
+[Add Open Hats] st 3
 
 # Scene 4: "Donna Summer Anthem" (8 bars: full lead hook & shimmer arp)
 ( 0  1  2  3  6  7  9 127 ) scene_define 4
+[Donna Summer Anthem] st 4
 
 # Scene 5: "Climax" (4 bars: syncopated kicks, snare roll, stereo claps, open hats)
 ( 4  5  2  3  6  7 10 127 ) scene_define 5
+[Climax] st 5
 
 # Scene 6: "Breakdown: Bass & Drums" (4 bars: peel back lead & arp, pure bass pump)
 ( 0  1  2  3 -1 -1  9 127 ) scene_define 6
+[Breakdown: Bass & Drums] st 6
 
 # Scene 7: "Outro: Kick & Hats" (4 bars: drop bass, deconstruct to kick, snare & hats)
 ( 0  1  2 -1 -1 -1 -1 127 ) scene_define 7
+[Outro: Kick & Hats] st 7
 
 # ----------------------------------------------------------------------
 # AUTOMATED SCENE PROGRESSION
@@ -286,8 +290,7 @@ scene_chain 7 4 -1
 [loop_disco]       : scene_chain 7 4 0 ;
 [end_disco]        : scene_chain 7 4 -1 ;
 
-# Helper macro to display labeled scene roster on demand
-[scenes] : [SCENES: 0:scene_kick_snare 1:scene_add_hats 2:scene_add_bass 3:scene_open_hats 4:scene_melody 5:scene_climax 6:scene_drop_lead 7:scene_outro] puts ;
+# Use built-in 'scene_show' to inspect scenes and labels
 
 # ----------------------------------------------------------------------
 # PRECOMPILED REALTIME MACRO EFFECTS (e> 0..5 / e! 0..5)
@@ -345,5 +348,8 @@ scene_chain 7 4 -1
 [  e! 3 or fx_bass_reset    : Reset bass filter to punchy default] puts
 [  e! 4 or fx_dub_wash      : Lead space echo dub wash] puts
 [  e! 5 or fx_dub_clean     : Lead space echo reset to clean] puts
-[RAD DISCO READY - Type 'play' to start arrangement, 'stop' to halt.] puts
-[Live navigation: type 'scenes' or any scene macro (e.g. scene_climax); type 'effects' for FX.] puts
+Z0 Z!
+[RAD DISCO READY (Armed & Silent) - Live patterns or full arrangement:] puts
+[  Patterns: y0 zq 1 (kick) | y1 zq 1 (snare) | y2 zq 1 (hats) | y3 zq 1 (bass) | y6 zq 1 (arp) | y7 zq 1 (lead)] puts
+[  Streams:  hot-swap /SS 0 (bass), /SS 1 (sync bass), /SS 2 (lead), /SS 3 (arp) anytime] puts
+[  Scenes:   'play' (auto arrangement) | 'scene_show' | 'effects' | 'stop'] puts
