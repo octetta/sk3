@@ -47,20 +47,6 @@ v21 w94 f440 a3 p.2                         [Crash Cymbal] vt
 v22 w96 f440 a3.5 p-.25 r2 ds.3             [808 Cowbell] vt
 v23 w87 f440 a5 p.3                         [Rim Tick / Anvil Edge] vt
 
-gen! 182 [drum:kick]
-[808 Gen Kick] wt 182
-gen! 183 [drum:snare]
-[808 Gen Snare] wt 183
-gen! 184 [drum:hat]
-[808 Gen Hat] wt 184
-gen! 196 [drum:cowbell]
-[808 Gen Cowbell] wt 196
-
-[new] : v0 w182 v1 w183 v2 w184 v22 w196 ;
-
-[old] : v0 w82 v1 w83 v2 w84 v22 w96 ;
-
-
 # INDUSTRIAL METAL CLANG (Ring Mod of inharmonic oscillators)
 v18 w16 f415 a-3 t.001,.30,0,.15 bc6 r2 p0 ds.35 XM19 H19 [Metal Clang] vt
 v19 w15 f261 a0 m1                                        [Metal Clang Mod] vt
@@ -118,6 +104,7 @@ v27 w15 a-12 p.5 N0,9 t1.0,.4,.7,1.2 j1 k2400 q.8 c4,.2 C24,.2     [Cyber Pad R]
 /pg 0,26,2,0
 /pp 0,0,28,5,0
 v24 l1
+
 
 # ----------------------------------------------------------------------
 # STREAMS (Notes via n>d)
@@ -198,25 +185,28 @@ y3
 # Pattern 4: KMFDM Industrial Chug Bass (1 bar, 16 steps)
 y4
 [kmfdm chug] yt
-[v6 i&1] X: 0 15
+[v6 i&1] x0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
 [=127,0] x15
 
 # Pattern 5: 808 State "Cubik" Parallel Rave Stabs (2 bars, 32 steps)
 y5
 [cubik stabs] yt
-[v9 i&2] X: 0 31
+[v9 i&2] x0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+[v9 i&2] x16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
 [=127,0] x31
 
 # Pattern 6: KMFDM 16th Machine Sequencer Ostinato (2 bars, 32 steps)
 y6
 [machine ostinato] yt
-[v6 i&3 v10 i&3, .75] X: 0 31
+[v6 i&3 v10 i&3, .75] x0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+[v6 i&3 v10 i&3, .75] x16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
 [=127,0] x31
 
 # Pattern 7: 808 State Acid Screamer (2 bars, 32 steps)
 y7
 [acid screamer] yt
-[v8 i&5, .9] X: 0 31
+[v8 i&5, .9] x0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+[v8 i&5, .9] x16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
 [=127,0] x31
 
 # Pattern 8: 808 Cowbell Syncopation (808 State Signature!)
@@ -229,7 +219,10 @@ y8
 # Pattern 9: Industrial Siren Lead (4 bars, 64 steps)
 y9
 [siren lead] yt
-[v13 i&4, .95] X: 0 63
+[v13 i&4, .95] x0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+[v13 i&4, .95] x16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+[v13 i&4, .95] x32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47
+[v13 i&4, .95] x48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63
 [=127,0] x63
 
 # Pattern 10: Industrial Metallic Anvil Hits
@@ -420,3 +413,4 @@ y0
 
 [use 'play' to start the song, 'stop' to stop it] puts
 [play] : ?ce! /cer 1 Z0 Z! y0 z1 ;
+# [stop] : /cer 0 Z0 O DQ ?ce! ;
