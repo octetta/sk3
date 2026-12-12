@@ -9,10 +9,10 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 
 ## Architecture & System Overview
 
-- **Total Command Words**: 379
-- **Total Dispatch Clauses**: 775
+- **Total Command Words**: 380
+- **Total Dispatch Clauses**: 777
 - **Real-Time Audio Opcode Handlers**: 196 (audio-thread safe, zero allocation, zero string lookup)
-- **Immediate / Control Plane Clauses**: 579 (REPL / parser / file system / diagnostics)
+- **Immediate / Control Plane Clauses**: 581 (REPL / parser / file system / diagnostics)
 
 ### Functional Command Groups
 
@@ -37,7 +37,7 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 | macro | `macro` | 7 | User macro definition, storage, and execution |
 | data | `data` | 33 | Variables, Forth stack words, data arrays, string slots |
 | vfs | `vfs` | 10 | Virtual file system, ZIP archives, script loading |
-| sys | `sys` | 34 | Hardware audio I/O, engine lifecycle, system diagnostics |
+| sys | `sys` | 35 | Hardware audio I/O, engine lifecycle, system diagnostics |
 
 ---
 
@@ -301,7 +301,7 @@ Triggers voice gate on.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `311` (`skode_clause_inst_note_c672`)
+- **Discrete Opcode ID**: `311` (`skode_clause_inst_note_c674`)
 - **Summary**: trigger instrument note
 
 **Description & Details**:
@@ -315,7 +315,7 @@ Usage: i note
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `312` (`skode_clause_inst_note_c673`)
+- **Discrete Opcode ID**: `312` (`skode_clause_inst_note_c675`)
 - **Summary**: trigger instrument note with velocity
 
 **Description & Details**:
@@ -329,7 +329,7 @@ Usage: i note velocity
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `313` (`skode_clause_inst_note_c674`)
+- **Discrete Opcode ID**: `313` (`skode_clause_inst_note_c676`)
 - **Summary**: trigger instrument note with velocity and cents
 
 **Description & Details**:
@@ -12542,6 +12542,7 @@ Unmounts active VFS bundle.
 | [`query_step`](#query_step) | `?st` | 2 | 0..1 | Immediate | query active step index |
 | [`query_time`](#query_time) | `?t` | 2 | 0..1 | Immediate | query current sample time |
 | [`query_voice`](#query_voice) | `?v` | 2 | 0..1 | Immediate | query active voice index |
+| [`render_load`](#render_load) | `/ld` | 2 | 0..2 | Immediate | show smoothed render load and overload trips |
 | [`return_push`](#return_push) | `*R` | 9 | 0..8 | Immediate | reset or clear return registers |
 | [`return_query`](#return_query) | `?R` | 1 | 0 | Immediate | show return registers without consuming them |
 | [`sleep_wait`](#sleep_wait) | `wait` | 2 | 0..1 | Immediate | sleep for ms |
@@ -13295,6 +13296,40 @@ Usage: ?v
 
 ```text
 Pushes active voice index to return register.
+```
+
+---
+
+### `render_load`
+
+- **Alias**: `/ld`
+- **Group**: `sys`
+- **Clause Count**: 2
+
+#### Clause 1: `render_load()`
+
+- **Arity**: `0`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: show smoothed render load and overload trips
+
+**Description & Details**:
+
+```text
+Prints smoothed audio-callback load (1.0 = real time) and overload trip count.
+Usage: /ld
+```
+
+#### Clause 2: `render_load(finite, finite)`
+
+- **Arity**: `2`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: set overload threshold and consecutive-block count
+
+**Description & Details**:
+
+```text
+Trips when load exceeds threshold for N consecutive callbacks. 0 disables.
+Usage: /ld 0.85 8
 ```
 
 ---

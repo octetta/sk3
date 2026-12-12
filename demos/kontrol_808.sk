@@ -51,10 +51,6 @@ v23 w87 f440 a5 p.3                         [Rim Tick / Anvil Edge] vt
 v18 w16 f415 a-3 t.001,.30,0,.15 bc6 r2 p0 ds.35 XM19 H19 [Metal Clang] vt
 v19 w15 f261 a0 m1                                        [Metal Clang Mod] vt
 
-# FM FEEDBACK METAL STRIKE (Heavy Anvil Hit)
-v11 w0 a-2 p-.3 t.001,.35,0,.2 FF2 FB6 F12,2.8 G12 H12 r2 ds.3 [Anvil FM Carrier] vt
-v12 w0 a0 t.001,.25,0,.2 N26 m1                                 [Anvil FM Mod] vt
-
 # RISER (inline K-synth industrial noise sweep)
 [
 / industrial noise riser
@@ -228,7 +224,7 @@ y9
 # Pattern 10: Industrial Metallic Anvil Hits
 y10
 [metal anvil] yt
-[v18 l1 v11 l.9] x4,12
+[v18 l1] x4,12
 [v18 l.6] x14
 [=127,0] x15
 

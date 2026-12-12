@@ -273,6 +273,16 @@ typedef struct skred_performance_metrics {
 } skred_performance_metrics_t;
 
 int skred_performance_metrics(skred_performance_metrics_t *out);
+
+/* Smoothed audio-callback load: elapsed render time / time budget, EMA over
+ * recent callbacks (1.0 = exactly real time). Safe from any thread. */
+float skred_render_load(void);
+/* Trip when load > threshold for `blocks` consecutive callbacks. threshold<=0
+ * disables. The hook runs on the audio thread: no allocation, no locking. */
+void skred_overload_config(float threshold, int blocks);
+uint64_t skred_overload_trips(void);
+typedef void (*skred_overload_hook_t)(float load);
+void skred_overload_hook_set(skred_overload_hook_t hook);
 void skred_performance_reset(void);
 char *skred_performance_status(void);
 char *skred_thread_status(void);

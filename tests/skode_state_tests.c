@@ -2687,6 +2687,50 @@ static void test_session_zip_round_trip(void) {
   chdir(cwd);
 }
 
+static void test_session_automation_and_load(void) {
+  const char *test = "session automation + load telemetry";
+  char cwd[1024], zipname[96], command[192];
+  skode_t ctx = new_ctx();
+  ctx.log_enable = 1;
+  if (!getcwd(cwd, sizeof(cwd)) || chdir("/tmp") != 0) { fail(test, "chdir /tmp"); return; }
+  skred_vfs_unmount();
+  snprintf(zipname, sizeof(zipname), "skred-autosession-%d.zip", (int)getpid());
+  remove(zipname);
+
+  auto_registry_init();
+  consume(test, &ctx, "auto! 100 [ ramp bend 2.0 in 0.12 ]");
+  consume(test, &ctx, "v0 ;");
+  consume(test, &ctx, "aa 0 100");
+  expect_int(test, auto_lane_is_attached(0, 0), 1, "lane attached before save");
+
+  reset_log(&ctx);
+  snprintf(command, sizeof(command), "[%s] GS>", zipname);
+  consume(test, &ctx, command);
+
+  auto_lane_detach(0, 0);
+  auto_registry_init();
+  expect_int(test, auto_registry_find(100) == NULL, 1, "registry cleared");
+  expect_int(test, auto_lane_is_attached(0, 0), 0, "lane detached");
+
+  skred_vfs_unmount();
+  reset_log(&ctx);
+  snprintf(command, sizeof(command), "[%s] GS<", zipname);
+  consume(test, &ctx, command);
+  expect_int(test, auto_registry_find(100) != NULL, 1, "definition restored from snapshot");
+  expect_int(test, auto_lane_is_attached(0, 0), 1, "lane re-attached from snapshot");
+
+  /* load telemetry accessors */
+  skred_overload_config(0.5f, 4);
+  float load = skred_render_load();
+  expect_int(test, load >= 0.0f && load < 1000.0f, 1, "render load is finite");
+  expect_u64(test, skred_overload_trips(), skred_overload_trips(), "trip counter readable");
+  consume(test, &ctx, "/ld 0.9 8");
+  consume(test, &ctx, "/ld");
+
+  remove(zipname);
+  chdir(cwd);
+}
+
 
 static void test_909_load_rejects_too_small_wave_table(void) {
 #ifdef SKRED_TEST_SOURCE_DIR
@@ -4673,6 +4717,7 @@ int main(int argc, char **argv) {
 
   if (argc > 1 && strcmp(argv[1], "--session-only") == 0) {
     test_session_zip_round_trip();
+    test_session_automation_and_load();
     synth_free();
     if (failures) {
       fprintf(stderr, "%d session archive test failure(s)\n", failures);
@@ -4682,6 +4727,7 @@ int main(int argc, char **argv) {
     return 0;
   }
 
+  test_session_automation_and_load();
   test_voice_core_commands();
   test_frequency_and_amplitude_bend();
   test_thread_status_includes_midi();

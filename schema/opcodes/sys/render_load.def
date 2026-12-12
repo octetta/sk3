@@ -1,0 +1,33 @@
+@name     render_load
+@alias    /ld
+@group    sys
+@c_name   skode_clause_render_load_0
+@type     immediate
+@arity    0
+@match    ()
+@summary  show smoothed render load and overload trips
+@doc
+Prints smoothed audio-callback load (1.0 = real time) and overload trip count.
+Usage: /ld
+@code
+    if (ctx && ctx->printf)
+        ctx->printf(ctx, "# render_load %.3f overload_trips %llu\n",
+            skred_render_load(), (unsigned long long)skred_overload_trips());
+    return 0;
+@end
+
+@name     render_load
+@alias    /ld
+@group    sys
+@c_name   skode_clause_render_load_2
+@type     immediate
+@arity    2
+@match    (finite, finite)
+@summary  set overload threshold and consecutive-block count
+@doc
+Trips when load exceeds threshold for N consecutive callbacks. 0 disables.
+Usage: /ld 0.85 8
+@code
+    skred_overload_config((float)args[0], (int)args[1]);
+    return 0;
+@end

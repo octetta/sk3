@@ -147,6 +147,8 @@ void system_show(skode_t *ctx) {
               u, u > 0 ? "OK" : "Off/Fail",
               e, e > 0 ? "OK" : "Off/Fail");
   #endif
+  ctx->printf(ctx, "# render_load %.3f overload_trips %llu\n",
+    skred_render_load(), (unsigned long long)skred_overload_trips());
   char tcp_stat[1024];
   if (skred_tcp_status(tcp_stat, sizeof(tcp_stat)) > 0) {
     ctx->printf(ctx, "%s", tcp_stat);
@@ -193,6 +195,57 @@ void wave_labels_show(skode_t *ctx) {
   }
 }
 
+/* DSL source for each registered automation definition, so GS snapshots can
+ * replay `auto!` and re-attach lanes. Control thread only. */
+#define SKODE_AUTO_SRC_MAX 256
+static char *skode_auto_src[SKODE_AUTO_SRC_MAX];
+
+void skode_auto_source_set(uint16_t def_id, const char *dsl) {
+  if (def_id >= SKODE_AUTO_SRC_MAX || !dsl) return;
+  char *copy = strdup(dsl);
+  if (!copy) return;
+  free(skode_auto_src[def_id]);
+  skode_auto_src[def_id] = copy;
+}
+
+const char *skode_auto_source_get(uint16_t def_id) {
+  return def_id < SKODE_AUTO_SRC_MAX ? skode_auto_src[def_id] : NULL;
+}
+
+static void auto_snapshot_show(skode_t *ctx) {
+  for (int id = 0; id < SKODE_AUTO_SRC_MAX; id++) {
+    if (skode_auto_src[id])
+      ctx->printf(ctx, "auto! %d [%s]\n", id, skode_auto_src[id]);
+  }
+  int restore = ctx->voice;
+  for (int v = 0; v < synth_config.voice_max; v++) {
+    if (!auto_voice_has_attached_lanes(v)) continue;
+    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+      const auto_lane_t *lane = auto_lane_get(v, l);
+      if (!lane || lane->state == AUTO_LANE_STATE_FREE || !lane->def) continue;
+      if (!skode_auto_source_get(lane->def->def_id)) {
+        ctx->printf(ctx, "# v%d lane %d def %d not replayable (no stored source)\n",
+          v, l, (int)lane->def->def_id);
+        continue;
+      }
+      ctx->printf(ctx, "v%d ; aa %d %d\n", v, l, (int)lane->def->def_id);
+      if (lane->state == AUTO_LANE_STATE_RUNNING)
+        ctx->printf(ctx, "as %d\n", l);
+    }
+  }
+  ctx->printf(ctx, "v%d ;\n", restore);
+}
+
+static void data_item_show(skode_t *ctx, double n) {
+  if (ands_is_tie(n)) {
+    ctx->printf(ctx, ". ");
+  } else if (isnan(n)) {
+    ctx->printf(ctx, "- ");
+  } else {
+    ctx->printf(ctx, "%g ", n);
+  }
+}
+
 void global_status_show(skode_t *ctx, int full) {
   skode_t wprime;
   if (ctx == NULL) {
@@ -213,6 +266,7 @@ void global_status_show(skode_t *ctx, int full) {
   wave_labels_show(ctx);
   record_tracks_show(ctx);
   voice_show_all(ctx, ctx->voice, 0);
+  auto_snapshot_show(ctx);
   ctx->printf(ctx, "%s", skred_poly_group_status(-1));
   ctx->printf(ctx, "%s", skred_poly_pool_status(-1));
   for (int pattern = 0; pattern < PATTERNS_MAX; pattern++) {
@@ -228,13 +282,7 @@ void global_status_show(skode_t *ctx, int full) {
     if (global_stream[i].len > 0) {
       ctx->printf(ctx, "( ");
       for (int j = 0; j < global_stream[i].len; j++) {
-        if (ands_is_tie(global_stream[i].data[j])) {
-          ctx->printf(ctx, ". ");
-        } else if (isnan(global_stream[i].data[j])) {
-          ctx->printf(ctx, "- ");
-        } else {
-          ctx->printf(ctx, "%g ", global_stream[i].data[j]);
-        }
+        data_item_show(ctx, global_stream[i].data[j]);
       }
       ctx->printf(ctx, ") /SS %d ", i);
       if (global_stream[i].mode != 0) {
@@ -262,7 +310,7 @@ void global_status_show(skode_t *ctx, int full) {
     ctx->printf(ctx, "( ");
     double *d = ands_data(ctx->parse);
     for (int j = 0; j < ands_data_len(ctx->parse); j++) {
-      ctx->printf(ctx, "%g ", d[j]);
+      data_item_show(ctx, d[j]);
     }
     ctx->printf(ctx, ")\n");
   }

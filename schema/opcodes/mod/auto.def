@@ -24,7 +24,9 @@ Usage: [set pitch 440, ramp filter 1500 0.5] 1 auto!
         if (ctx->printf) ctx->printf(ctx, "# auto!: compilation error: %s (code %d)\n", err, res);
         return res;
     }
-    return auto_registry_register(&def);
+    int reg = auto_registry_register(&def);
+    if (reg == AUTO_OK) skode_auto_source_set(def_id, dsl);
+    return reg;
 @end
 
 @name     auto_def
@@ -49,7 +51,9 @@ Usage: [set pitch 440] auto!
         if (ctx->printf) ctx->printf(ctx, "# auto!: compilation error: %s (code %d)\n", err, res);
         return res;
     }
-    return auto_registry_register(&def);
+    int reg = auto_registry_register(&def);
+    if (reg == AUTO_OK) skode_auto_source_set(1, dsl);
+    return reg;
 @end
 
 @name     auto_attach

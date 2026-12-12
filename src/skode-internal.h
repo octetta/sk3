@@ -473,6 +473,8 @@ int skode_exec_DP(skode_t *ctx, ands_t *s, const double *arg, int argc);
 int skode_exec_DT(skode_t *ctx, ands_t *s, const double *arg, int argc);
 int skode_exec_DS(skode_t *ctx, ands_t *s, const double *arg, int argc);
 int skode_exec_GS(skode_t *ctx, ands_t *s, const double *arg, int argc);
+void skode_auto_source_set(uint16_t def_id, const char *dsl);
+const char *skode_auto_source_get(uint16_t def_id);
 
 int skode_exec_cte(skode_t *ctx, ands_t *s, const double *arg, int argc);
 int skode_exec_ft(skode_t *ctx, ands_t *s, const double *arg, int argc);

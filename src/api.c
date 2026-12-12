@@ -995,6 +995,27 @@ static atomic_uint64_t perf_callback_budget_ns_total;
 static atomic_uint64_t perf_callback_budget_ns_last;
 static atomic_uint64_t perf_callback_budget_ns_worst;
 static atomic_uint64_t perf_callback_overruns;
+static atomic_uint64_t perf_load_ppm = 0;            /* EMA load, millionths */
+static atomic_uint64_t perf_overload_trips = 0;
+static atomic_uint64_t perf_overload_thr_ppm = 900000; /* default 0.90 */
+static atomic_uint64_t perf_overload_blocks = 8;
+static uint64_t perf_overload_run = 0;               /* audio thread only */
+static skred_overload_hook_t perf_overload_hook = NULL;
+
+float skred_render_load(void) {
+  return (float)atomic_load_uint64(&perf_load_ppm) / 1e6f;
+}
+uint64_t skred_overload_trips(void) {
+  return atomic_load_uint64(&perf_overload_trips);
+}
+void skred_overload_config(float threshold, int blocks) {
+  atomic_store_uint64(&perf_overload_thr_ppm,
+    threshold > 0.0f ? (uint64_t)(threshold * 1e6f) : 0);
+  atomic_store_uint64(&perf_overload_blocks, blocks > 0 ? (uint64_t)blocks : 1);
+}
+void skred_overload_hook_set(skred_overload_hook_t hook) {
+  perf_overload_hook = hook;
+}
 static atomic_uint64_t perf_callback_late_starts;
 static atomic_uint64_t perf_callback_late_ns_worst;
 static atomic_uint64_t perf_output_discontinuities;
@@ -1014,6 +1035,8 @@ void skred_performance_reset(void) {
   atomic_store_uint64(&perf_frames, 0);
   atomic_store_uint64(&perf_callback_ns_total, 0);
   atomic_store_uint64(&perf_callback_ns_last, 0);
+  atomic_store_uint64(&perf_load_ppm, 0);
+  atomic_store_uint64(&perf_overload_trips, 0);
   atomic_store_uint64(&perf_callback_ns_worst, 0);
   atomic_store_uint64(&perf_callback_budget_ns_total, 0);
   atomic_store_uint64(&perf_callback_budget_ns_last, 0);
@@ -1326,6 +1349,23 @@ static void perf_callback_end(const struct timespec *start,
   }
   if (budget_ns > 0 && elapsed_ns > budget_ns)
     atomic_fetch_add_uint64(&perf_callback_overruns, 1);
+
+  if (budget_ns > 0) {
+    uint64_t ppm = (elapsed_ns * 1000000ULL) / budget_ns;
+    uint64_t prev = atomic_load_uint64(&perf_load_ppm);
+    /* EMA, alpha = 1/16; seed with first sample */
+    atomic_store_uint64(&perf_load_ppm, prev ? prev - (prev >> 4) + (ppm >> 4) : ppm);
+    uint64_t thr = atomic_load_uint64(&perf_overload_thr_ppm);
+    if (thr && ppm > thr) {
+      if (++perf_overload_run == atomic_load_uint64(&perf_overload_blocks)) {
+        atomic_fetch_add_uint64(&perf_overload_trips, 1);
+        if (perf_overload_hook)
+          perf_overload_hook((float)ppm / 1e6f);
+      }
+    } else {
+      perf_overload_run = 0;
+    }
+  }
 }
 
 static int skred_env_enabled(const char *name) {
