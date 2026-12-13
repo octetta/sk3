@@ -31,7 +31,12 @@ typedef enum {
     SYNTH_OP_FREQ_ENV       = 15, /* Normalized pitch envelope output (0.0 .. 1.0) */
     SYNTH_OP_CZ_ENV         = 16, /* Normalized CZ phase envelope output (0.0 .. 1.0) */
     SYNTH_OP_PWM_ENV        = 17, /* Normalized PWM envelope output (0.0 .. 1.0) */
-    SYNTH_OP_COUNT          = 18
+    SYNTH_OP_AMP_LFO        = 18, /* Bipolar amplitude LFO offset (-1.0 .. +1.0) */
+    SYNTH_OP_FILTER_LFO     = 19, /* Bipolar filter cutoff LFO offset (Hz) */
+    SYNTH_OP_FREQ_LFO       = 20, /* Bipolar pitch LFO offset (semitones) */
+    SYNTH_OP_CZ_LFO         = 21, /* Bipolar CZ distortion LFO offset */
+    SYNTH_OP_PWM_LFO        = 22, /* Bipolar PWM LFO offset */
+    SYNTH_OP_COUNT          = 23
 } synth_op_id_t;
 
 /* Destination bitmasks for lane exclusivity validation */
@@ -53,6 +58,11 @@ typedef enum {
 #define SYNTH_DEST_MASK_FREQ_ENV      (1U << SYNTH_OP_FREQ_ENV)
 #define SYNTH_DEST_MASK_CZ_ENV        (1U << SYNTH_OP_CZ_ENV)
 #define SYNTH_DEST_MASK_PWM_ENV       (1U << SYNTH_OP_PWM_ENV)
+#define SYNTH_DEST_MASK_AMP_LFO       (1U << SYNTH_OP_AMP_LFO)
+#define SYNTH_DEST_MASK_FILTER_LFO    (1U << SYNTH_OP_FILTER_LFO)
+#define SYNTH_DEST_MASK_FREQ_LFO      (1U << SYNTH_OP_FREQ_LFO)
+#define SYNTH_DEST_MASK_CZ_LFO        (1U << SYNTH_OP_CZ_LFO)
+#define SYNTH_DEST_MASK_PWM_LFO       (1U << SYNTH_OP_PWM_LFO)
 
 /* Information descriptor for an operation */
 typedef struct {

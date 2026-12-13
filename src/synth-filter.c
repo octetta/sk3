@@ -8,27 +8,42 @@
 #include <stdio.h>
 #include "control-events.h"
 
-// Process a single sample through the filter - VERY FAST
-// Only multiplication and addition, no transcendental functions
+// Process a single sample through the TPT State-Variable Filter.
+// Unconditionally stable under fast cutoff/resonance modulation.
 float mmf_process(skred_engine_t *engine, int n, float input) {
-    // Calculate output using Direct Form II - only 5 multiplies, 4 adds
-    float output = sv.filter[n].b0 * input +
-                  sv.filter[n].b1 * sv.filter[n].x1 +
-                  sv.filter[n].b2 * sv.filter[n].x2 -
-                  sv.filter[n].a1 * sv.filter[n].y1 -
-                  sv.filter[n].a2 * sv.filter[n].y2;
-    
-    // Update delay lines
-    sv.filter[n].x2 = sv.filter[n].x1;
-    sv.filter[n].x1 = input;
-    sv.filter[n].y2 = sv.filter[n].y1;
-    sv.filter[n].y1 = output;
-    if (sv.filter[n].drive > 0.0f) {
-      // Standard cubic soft-clip from sk_dsp: transparent near zero, compresses toward
-      // the boundary, C1-continuous at the clamp so no audible kink.
-      output = sk_softclip_cubic(output, sv.filter[n].drive);
+    mmf_t *flt = &sv.filter[n];
+    float v3 = input - flt->ic2eq;
+    float v1 = flt->a1 * flt->ic1eq + flt->a2 * v3;
+    float v2 = flt->ic2eq + flt->a2 * flt->ic1eq + flt->a3 * v3;
+    flt->ic1eq = 2.0f * v1 - flt->ic1eq;
+    flt->ic2eq = 2.0f * v2 - flt->ic2eq;
+
+    float output;
+    switch (flt->mode) {
+        default:
+        case FILTER_LOWPASS:
+            output = v2;
+            break;
+        case FILTER_BANDPASS:
+            output = flt->k * v1;
+            break;
+        case FILTER_HIGHPASS:
+            output = input - flt->k * v1 - v2;
+            break;
+        case FILTER_NOTCH:
+            output = input - flt->k * v1;
+            break;
+        case FILTER_ALL_PASS:
+            output = input - 2.0f * flt->k * v1;
+            break;
+        case FILTER_LP_BP:
+            output = v2 + flt->k * v1;
+            break;
     }
-    
+
+    if (flt->drive > 0.0f) {
+        output = sk_softclip_cubic(output, flt->drive);
+    }
+
     return output;
 }
-

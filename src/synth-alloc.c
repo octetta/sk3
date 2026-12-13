@@ -295,6 +295,8 @@ void synth_alloc_voices(int voice_max) {
     VALLOC(pan_left,         float);
     VALLOC(pan_right,        float);
     VALLOC(delay_send,       float);
+    VALLOC(chorus_send,      float);
+    VALLOC(reverb_send,      float);
 
     /* per-voice output sample */
     VALLOC(sample,           float);
@@ -361,6 +363,7 @@ void synth_alloc_voices(int voice_max) {
     VALLOC(filter,           mmf_t);
     VALLOC(use_filter_envelope,   int);
     VALLOC(filter_env_depth,      float);
+    VALLOC(filter_keytrack,       float);
     VALLOC(filter_update_counter, int);
 
     VALLOC(amp_envelope_mode, int);
@@ -371,6 +374,11 @@ void synth_alloc_voices(int voice_max) {
     VALLOC(freq_env_val,      float);
     VALLOC(cz_env_val,        float);
     VALLOC(pwm_env_val,       float);
+    VALLOC(amp_lfo_val,       float);
+    VALLOC(filter_lfo_val,    float);
+    VALLOC(freq_lfo_val,      float);
+    VALLOC(cz_lfo_val,        float);
+    VALLOC(pwm_lfo_val,       float);
     VALLOC(env_velocity,      float);
     VALLOC(amp_env_was_active,uint8_t);
 
@@ -449,6 +457,7 @@ void synth_free_voices(void) {
 
     VFREE(amp);              VFREE(user_amp);        VFREE(pan);
     VFREE(pan_left);         VFREE(pan_right);       VFREE(delay_send);
+    VFREE(chorus_send);      VFREE(reverb_send);
     VFREE(sample);
     VFREE(freq);             VFREE(note);            VFREE(midi_note);
     VFREE(last_midi_note);   VFREE(last_midi_cents); VFREE(pitch_mode);
@@ -482,10 +491,13 @@ void synth_free_voices(void) {
     VFREE(filter_mode);      VFREE(filter_drive); VFREE(filter);
     VFREE(use_filter_envelope);
     VFREE(filter_env_depth);
+    VFREE(filter_keytrack);
     VFREE(filter_update_counter);
     VFREE(amp_envelope_mode); VFREE(use_amp_envelope);
     VFREE(amp_env_val);      VFREE(filter_env_val);    VFREE(freq_env_val);
-    VFREE(cz_env_val);       VFREE(pwm_env_val);       VFREE(env_velocity);
+    VFREE(cz_env_val);       VFREE(pwm_env_val);
+    VFREE(amp_lfo_val);      VFREE(filter_lfo_val);    VFREE(freq_lfo_val);
+    VFREE(cz_lfo_val);       VFREE(pwm_lfo_val);       VFREE(env_velocity);
     VFREE(amp_env_was_active);
     VFREE(glissando_enable); VFREE(glissando_mode); VFREE(glissando_delta); VFREE(glissando_speed); VFREE(glissando_target); VFREE(glissando_time);
     VFREE(smoother_enable); VFREE(smoother_mode); VFREE(smoother_delta); VFREE(smoother_gain);   VFREE(smoother_smoothing);

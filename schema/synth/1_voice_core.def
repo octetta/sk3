@@ -268,6 +268,15 @@
 @reset      0.0
 @doc        Filter envelope cutoff sweep depth in Hertz
 
+@field      filter_keytrack
+@type       float
+@default    0.0
+@range      0.0 .. 1.0
+@opcode     jk
+@copy       true
+@reset      0.0
+@doc        Filter cutoff key-tracking amount (0.0 = off, 1.0 = full pitch tracking centered on C4)
+
 # ------------------------------------------------------------------------------
 # Envelopes
 # ------------------------------------------------------------------------------
@@ -347,3 +356,21 @@
 @copy       true
 @reset      0.0
 @doc        Delay bus send amount (0.0 dry to 1.0 full send)
+
+@field      chorus_send
+@type       float
+@default    0.0
+@range      0.0 .. 1.0
+@opcode     csend
+@copy       true
+@reset      0.0
+@doc        Per-voice send level to shared stereo chorus bus (0.0 to 1.0)
+
+@field      reverb_send
+@type       float
+@default    0.0
+@range      0.0 .. 1.0
+@opcode     rsend
+@copy       true
+@reset      0.0
+@doc        Per-voice send level to shared algorithmic reverb bus (0.0 to 1.0)

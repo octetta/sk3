@@ -15,6 +15,10 @@ typedef struct {
     float           sample_right;
     float           delay_input_left[DELAY_BUS_COUNT];
     float           delay_input_right[DELAY_BUS_COUNT];
+    float           chorus_input_left;
+    float           chorus_input_right;
+    float           reverb_input_left;
+    float           reverb_input_right;
     float           record_left[RECORD_TRACK_COUNT];
     float           record_right[RECORD_TRACK_COUNT];
     float           record_dry_left;
@@ -28,6 +32,10 @@ static inline void stage_frame_init(sk_frame_ctx_t *fc) {
     fc->sample_right = 0.0f;
     memset(fc->delay_input_left, 0, sizeof(fc->delay_input_left));
     memset(fc->delay_input_right, 0, sizeof(fc->delay_input_right));
+    fc->chorus_input_left = 0.0f;
+    fc->chorus_input_right = 0.0f;
+    fc->reverb_input_left = 0.0f;
+    fc->reverb_input_right = 0.0f;
     memset(fc->record_left, 0, sizeof(fc->record_left));
     memset(fc->record_right, 0, sizeof(fc->record_right));
     fc->sample_state = atomic_load_int(&sampling.state);
@@ -66,6 +74,22 @@ static inline void stage_master_delay(sk_frame_ctx_t *fc) {
                 fc->record_right[track] += delay_right;
             }
         }
+    }
+
+    {
+        float chorus_left = 0.0f, chorus_right = 0.0f;
+        chorus_bus_process(fc->chorus_input_left, fc->chorus_input_right,
+                           &chorus_left, &chorus_right);
+        fc->sample_left  += chorus_left;
+        fc->sample_right += chorus_right;
+    }
+
+    {
+        float reverb_left = 0.0f, reverb_right = 0.0f;
+        reverb_bus_process(fc->reverb_input_left, fc->reverb_input_right,
+                           &reverb_left, &reverb_right);
+        fc->sample_left  += reverb_left;
+        fc->sample_right += reverb_right;
     }
 }
 
@@ -268,10 +292,17 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
                 vc->f = vc->whiteish;
             } else {
                 float phase_inc = sv.phase_inc[n];
+                float pitch_mod = 0.0f;
                 if (sv.use_freq_envelope[n]) {
                     float ev = (vc->env_block_mask & 4U) ? vc->env_buf[2][fc->frame_idx] : sv.freq_env_val[n];
                     float freq_env_val = ev * sv.env_velocity[n];
-                    phase_inc *= exp2f(freq_env_val * sv.freq_env_depth[n]);
+                    pitch_mod += freq_env_val * sv.freq_env_depth[n];
+                }
+                if (sv.freq_lfo_val && sv.freq_lfo_val[n] != 0.0f) {
+                    pitch_mod += sv.freq_lfo_val[n] / 12.0f;
+                }
+                if (pitch_mod != 0.0f) {
+                    phase_inc *= exp2f(pitch_mod);
                 }
                 if (sv.freq_mod_osc[n] >= 0 && sv.freq_mod_osc[n] != n) {
                     int mod = sv.freq_mod_osc[n];
@@ -297,10 +328,17 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
         }
         default: {
             float phase_inc = sv.phase_inc[n];
+            float pitch_mod = 0.0f;
             if (sv.use_freq_envelope[n]) {
                 float ev = (vc->env_block_mask & 4U) ? vc->env_buf[2][fc->frame_idx] : sv.freq_env_val[n];
                 float freq_env_val = ev * sv.env_velocity[n];
-                phase_inc *= exp2f(freq_env_val * sv.freq_env_depth[n]);
+                pitch_mod += freq_env_val * sv.freq_env_depth[n];
+            }
+            if (sv.freq_lfo_val && sv.freq_lfo_val[n] != 0.0f) {
+                pitch_mod += sv.freq_lfo_val[n] / 12.0f;
+            }
+            if (pitch_mod != 0.0f) {
+                phase_inc *= exp2f(pitch_mod);
             }
             if (vc->env_block_mask & 8U)  sv.cz_env_val[n]  = vc->env_buf[3][fc->frame_idx];
             if (vc->env_block_mask & 16U) sv.pwm_env_val[n] = vc->env_buf[4][fc->frame_idx];
@@ -434,11 +472,18 @@ static inline void stage_voice_filter(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     if (sv.filter_mode[n]) {
         if (sv.filter_update_counter[n] <= 0) {
             float cutoff = sv.filter_freq[n];
+            if (sv.filter_keytrack && sv.filter_keytrack[n] != 0.0f) {
+                float note_hz = sv.freq[n] > 0.0f ? sv.freq[n] : 261.6256f;
+                cutoff *= powf(note_hz / 261.6256f, sv.filter_keytrack[n]);
+            }
             if (sv.use_filter_envelope[n]) {
                 float ev = (vc->env_block_mask & 2U) ? vc->env_buf[1][fc->frame_idx] : sv.filter_env_val[n];
                 float env = ev * sv.env_velocity[n];
                 env = fmaxf(0.0f, fminf(1.0f, env));
                 cutoff = cutoff + (env * sv.filter_env_depth[n]);
+            }
+            if (sv.filter_lfo_val && sv.filter_lfo_val[n] != 0.0f) {
+                cutoff += sv.filter_lfo_val[n];
             }
             cutoff = fmaxf(20.0f, fminf(20000.0f, cutoff));
             mmf_set_params(engine, n, cutoff, sv.filter_res[n]);
@@ -501,6 +546,11 @@ static inline void stage_voice_amp_env(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     if (sv.amp_mod_osc[n] >= 0) {
         int m = sv.amp_mod_osc[n];
         mod = sv.sample[m] * sv.amp_mod_depth[n] + sv.amp_mod_adder[n];
+    }
+    if (sv.amp_lfo_val && sv.amp_lfo_val[n] != 0.0f) {
+        float lfo_gain = 1.0f + sv.amp_lfo_val[n];
+        if (lfo_gain < 0.0f) lfo_gain = 0.0f;
+        mod *= lfo_gain;
     }
 
     vc->env = env;
@@ -614,6 +664,16 @@ static inline void stage_voice_delay_send_and_sum(sk_frame_ctx_t *fc, sk_voice_c
                 fc->delay_input_left[bus]  += v_l * pan_l * send;
                 fc->delay_input_right[bus] += v_r * pan_r * send;
             }
+        }
+        if (sv.chorus_send && sv.chorus_send[n] > 0.0f) {
+            float cs = sv.chorus_send[n];
+            fc->chorus_input_left  += vc->left  * cs;
+            fc->chorus_input_right += vc->right * cs;
+        }
+        if (sv.reverb_send && sv.reverb_send[n] > 0.0f) {
+            float rs = sv.reverb_send[n];
+            fc->reverb_input_left  += vc->left  * rs;
+            fc->reverb_input_right += vc->right * rs;
         }
         fc->sample_left  += vc->left;
         fc->sample_right += vc->right;

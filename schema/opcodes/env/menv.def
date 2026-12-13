@@ -1,0 +1,25 @@
+@name     menv
+@group    env
+@c_name   skode_clause_menv_target_set
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  configure multistage envelope for a numeric target
+@doc
+Configures a multistage envelope from the ANDS data buffer on a numeric target:
+0=amp, 1=filter, 2=pitch, 3=cz, 4=pwm, 5=pan, 6=res, 7=noise, 8=delay_send.
+Usage: (0 0 .1 1 -.2 .5 .3 0) menv target
+@code
+    int voice = ctx->voice;
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    int target = (int)args[0];
+    double *data = s ? ands_data(s) : NULL;
+    int len = s ? ands_data_len(s) : 0;
+    if (len <= 0) return -1;
+    if (target == 0) {
+        sv.amp_envelope_mode[voice] = 0;
+        sv.use_amp_envelope[voice] = 1;
+        auto_lane_set_one_shot(voice, 0, false);
+    }
+    return (sk3_menv_target_set(voice, target, data, len) == 0) ? 0 : -1;
+@end

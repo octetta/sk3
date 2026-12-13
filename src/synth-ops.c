@@ -127,7 +127,12 @@ static const synth_op_desc_t s_op_descriptors[SYNTH_OP_COUNT] = {
     { .op_id = SYNTH_OP_FILTER_ENV, .name = "filter_env", .unit = "norm", .min_val = 0.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_FILTER_ENV },
     { .op_id = SYNTH_OP_FREQ_ENV,   .name = "freq_env",   .unit = "norm", .min_val = 0.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_FREQ_ENV },
     { .op_id = SYNTH_OP_CZ_ENV,     .name = "cz_env",     .unit = "norm", .min_val = 0.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_CZ_ENV },
-    { .op_id = SYNTH_OP_PWM_ENV,    .name = "pwm_env",    .unit = "norm", .min_val = 0.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_PWM_ENV }
+    { .op_id = SYNTH_OP_PWM_ENV,    .name = "pwm_env",    .unit = "norm", .min_val = 0.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_PWM_ENV },
+    { .op_id = SYNTH_OP_AMP_LFO,    .name = "amp_lfo",    .unit = "norm", .min_val = -1.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_AMP_LFO },
+    { .op_id = SYNTH_OP_FILTER_LFO, .name = "filter_lfo", .unit = "Hz",   .min_val = -22050.0f, .max_val = 22050.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_FILTER_LFO },
+    { .op_id = SYNTH_OP_FREQ_LFO,   .name = "freq_lfo",   .unit = "semi", .min_val = -24.0f, .max_val = 24.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_FREQ_LFO },
+    { .op_id = SYNTH_OP_CZ_LFO,     .name = "cz_lfo",     .unit = "norm", .min_val = -1.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_CZ_LFO },
+    { .op_id = SYNTH_OP_PWM_LFO,    .name = "pwm_lfo",    .unit = "norm", .min_val = -1.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_PWM_LFO }
 };
 
 static inline bool voice_valid(int voice) {
@@ -265,6 +270,26 @@ int synth_op_execute(int voice, synth_op_id_t op_id, float val) {
         case SYNTH_OP_PWM_ENV:
             if (!voice_valid(voice) || !isfinite(val)) return -1;
             if (sv.pwm_env_val) sv.pwm_env_val[voice] = fmaxf(0.0f, fminf(1.0f, val));
+            return 0;
+        case SYNTH_OP_AMP_LFO:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.amp_lfo_val) sv.amp_lfo_val[voice] = fmaxf(-1.0f, fminf(1.0f, val));
+            return 0;
+        case SYNTH_OP_FILTER_LFO:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.filter_lfo_val) sv.filter_lfo_val[voice] = fmaxf(-22050.0f, fminf(22050.0f, val));
+            return 0;
+        case SYNTH_OP_FREQ_LFO:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.freq_lfo_val) sv.freq_lfo_val[voice] = fmaxf(-24.0f, fminf(24.0f, val));
+            return 0;
+        case SYNTH_OP_CZ_LFO:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.cz_lfo_val) sv.cz_lfo_val[voice] = fmaxf(-1.0f, fminf(1.0f, val));
+            return 0;
+        case SYNTH_OP_PWM_LFO:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.pwm_lfo_val) sv.pwm_lfo_val[voice] = fmaxf(-1.0f, fminf(1.0f, val));
             return 0;
         default:                     return -1;
     }

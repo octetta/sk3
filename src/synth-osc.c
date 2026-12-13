@@ -273,6 +273,8 @@ static inline float osc_sample_at_phase(skred_engine_t *engine, int voice, doubl
       if (sv.use_cz_envelope && sv.use_cz_envelope[voice])
         amount += (sv.cz_env_val[voice] * sv.env_velocity[voice]) *
           sv.cz_env_depth[voice];
+      if (sv.cz_lfo_val)
+        amount += sv.cz_lfo_val[voice];
       amount = fmaxf(-1.0f, fminf(1.0f, amount));
       final_phase = cz_phasor(sv.cz_mode[voice], (float)phase, amount,
         active_start, active_end);
@@ -339,6 +341,9 @@ static inline float osc_sample_at_phase(skred_engine_t *engine, int voice, doubl
                     if (sv.use_pwm_envelope && sv.use_pwm_envelope[voice]) {
                         float env_val = sv.pwm_env_val[voice] * sv.env_velocity[voice];
                         pwm += env_val * sv.pwm_env_depth[voice];
+                    }
+                    if (sv.pwm_lfo_val) {
+                        pwm += sv.pwm_lfo_val[voice];
                     }
                     if (sv.pwm_mod_osc && sv.pwm_mod_osc[voice] >= 0 && sv.sample) {
                         int mod_v = sv.pwm_mod_osc[voice];

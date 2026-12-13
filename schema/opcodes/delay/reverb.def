@@ -1,0 +1,21 @@
+@name     reverb
+@group    delay
+@c_name   skode_clause_reverb_set
+@type     realtime
+@arity    0..4
+@match    (finite, finite, finite, finite)
+@summary  configure shared algorithmic reverb bus
+@doc
+Configures the shared algorithmic reverb bus:
+type (0=Room, 1=Hall, 2=Plate, 3=Cavern), level (0..1), damp (0..1), room (0..0.98).
+With 0 arguments, resets reverb to Hall preset.
+Usage: reverb [type [level [damp [room]]]]
+@code
+    (void)voice;
+    if (argc == 0) return reverb_bus_set(1, 0.6f, -1.0f, -1.0f);
+    int type = (int)args[0];
+    float level = (argc > 1) ? args[1] : 0.6f;
+    float damp = (argc > 2) ? args[2] : -1.0f;
+    float room = (argc > 3) ? args[3] : -1.0f;
+    return reverb_bus_set(type, level, damp, room);
+@end

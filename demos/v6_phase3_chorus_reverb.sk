@@ -1,0 +1,47 @@
+# ==============================================================================
+# sk3 v6.0.0 Phase 3 Demo: Shared Stereo Chorus (csend) & Reverb (rsend)
+# ==============================================================================
+
+V -2.0
+M 104 16
+
+# Configure global Chorus (0.7 Hz, 4.0 ms depth, 0.75 mix, 0.18 feedback)
+chorus 0.7 4.0 0.75 0.18
+
+# Configure global Reverb (type 1=Hall, 0.65 level)
+reverb 1 0.65
+
+# Tempo-synced stereo delay on bus 1 for stacking
+DS 1 104 .375
+DL 1 3 4 5 0 0 8
+DD 1 5 2
+DP 1 1
+
+# v0: Lush Juno-style Chorus Pad (csend 0.85 + rsend 0.55)
+v0 w2 a-5.0 j1 k1500 q1.2 jk 0.5 env 0 .45 .3 .75 1.1 env 1 .3 .5 .2 .8 kd 900 csend 0.85 rsend 0.55
+
+# v1: Stacked Chorus + Delay + Reverb Bell (CZ bell)
+v1 r1 w0 a-3.5 c4 .25 env 0 .003 .6 .15 .9 env 3 .002 .35 0 .4 cd .65 ds 0.45 csend 0.35 rsend 0.7
+
+# v2: Tight Bass (slight room reverb, no chorus)
+v2 w2 a-2.5 j1 k300 q2.8 env 0 .004 .22 .15 .08 env 1 .003 .18 0 .05 kd 1600 rsend 0.12
+
+# Pad chords (16 steps)
+y0 yl 16 z1
+[v0 l .90 n48] x0
+[v0 off] x7
+[v0 l .90 n55] x8
+[v0 off] x15
+
+# Bell arpeggio (16 steps)
+y1 yl 16 z1
+[v1 l .95 n72] x0,6,12
+[v1 l .85 n75] x2,10
+[v1 l .90 n79] x4,14
+[v1 l 1.0 n84] x8
+
+# Bass anchor (16 steps)
+y2 yl 16 z1
+[v2 l .95 n36] x0,8
+[v2 l .90 n39] x4
+[v2 l .90 n43] x12

@@ -1,0 +1,21 @@
+@name     chorus
+@group    delay
+@c_name   skode_clause_chorus_set
+@type     realtime
+@arity    0..4
+@match    (finite, finite, finite, finite)
+@summary  configure shared stereo chorus bus
+@doc
+Configures the shared stereo chorus bus parameters:
+rate_hz (default 0.65), depth_ms (default 3.5), level (0..1, default 0.7), feedback (0..0.7, default 0.15).
+With 0 arguments, resets chorus to defaults.
+Usage: chorus [rate_hz [depth_ms [level [feedback]]]]
+@code
+    (void)voice;
+    if (argc == 0) return chorus_bus_set(0.65f, 3.5f, 0.7f, 0.15f);
+    float rate = args[0];
+    float depth = (argc > 1) ? args[1] : 3.5f;
+    float level = (argc > 2) ? args[2] : 0.7f;
+    float fb = (argc > 3) ? args[3] : 0.15f;
+    return chorus_bus_set(rate, depth, level, fb);
+@end

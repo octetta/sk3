@@ -1,0 +1,49 @@
+# ==============================================================================
+# sk3 v6.0.0 Phase 1 Demo: Unified env / menv / lfo & Hybrid RC ADSR Curves
+# ==============================================================================
+# Targets: 0=amp, 1=filter, 2=pitch, 3=cz, 4=pwm, 5=pan, 6=res, 7=noise, 8=dsend
+
+V -2.0
+M 112 16
+
+# v0: Snappy Bass (linear attack + RC decay/release on amp & filter)
+v0 w2 a-2.5 env 0 .004 .22 .15 .08 j1 k320 q3.2 jd 1.5 env 1 .003 .20 0 .06 kd 2000
+
+# v1: Expressive Lead (CZ phase dist + filter env + delayed vibrato LFO + filter LFO)
+v1 w0 a-3.0 c4 .18 env 0 .01 .25 .65 .25 env 3 .005 .22 .1 .15 cd .55 j1 k1500 q2.0 env 1 .01 .3 .2 .2 kd 1600 lfo 2 5.2 0.28 1 0.18 lfo 1 1.4 450 0
+
+# v2: PWM Pad (multistage menv amp + slow PWM LFO + pan LFO, zero extra voices!)
+v2 w1 a-5.5 pw .5 (0.4 0.25 0.6 1.0 -0.2 0.8 0.8 0.0) menv 0 j1 k1400 q1.2 lfo 4 0.45 0.28 1 lfo 5 0.18 0.55 1
+
+# v3: Crisp Hat / Percussion (White noise w6 + RC decay + HPF)
+v3 w6 a-4.5 env 0 .001 .06 0 .02 j2 k5500 q1.2
+
+# Pattern 0: Bass groove (16 steps)
+y0 yl 16 z1
+[v0 l .95 n36] x0,6,10
+[v0 l .85 n48] x2,8,14
+[v0 l .90 n39] x4
+[v0 l .90 n43] x12
+
+# Pattern 1: Lead melody (16 steps)
+y1 yl 16 z1
+[v1 l .95 n60] x0
+[v1 off] x3
+[v1 l .85 n63] x4
+[v1 off] x7
+[v1 l 1.0 n67] x8
+[v1 off] x11
+[v1 l .85 n65] x12
+[v1 off] x15
+
+# Pattern 2: Pad chords (16 steps)
+y2 yl 16 z1
+[v2 l .90 n48] x0
+[v2 off] x7
+[v2 l .90 n55] x8
+[v2 off] x15
+
+# Pattern 3: Hats (16 steps)
+y3 yl 16 z1
+[v3 l .90 n72] x0,4,8,12
+[v3 l .65 n72] x2,6,10,14

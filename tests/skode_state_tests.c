@@ -4058,46 +4058,46 @@ static void test_voice_format_envelopes(void) {
   skode_t ctx = new_ctx();
   char out[1024];
 
-  /* 1. Amp envelope: 2 elements attaches lane 0 */
+  /* 1. Amp envelope: 2 elements attaches lane 0 (legacy alias t -> unified env 0) */
   voice_init();
   consume(test, &ctx, "v0 t0.01,0.25");
   expect_int(test, !envelope_is_flat(0), 1, "amp env attached");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "t0.01,0.25,0,0", "amp envelope lane formatting");
+  expect_substr(test, out, "env 0,0.01,0.25,0,0", "amp envelope lane formatting");
 
   /* 2. Amp envelope: 0 elements makes it flat (suppressed in non-verbose display) */
   consume(test, &ctx, "v0 t");
   expect_int(test, envelope_is_flat(0), 1, "flat amp env detached");
   voice_format(0, out, sizeof(out), 0);
-  if (strstr(out, " t") != NULL) {
+  if (strstr(out, " env 0") != NULL) {
     fail(test, "flat amp envelope should be suppressed in voice format");
   }
 
-  /* 3. Multistage amp envelope via te */
+  /* 3. Multistage amp envelope via te -> unified menv 0 */
   consume(test, &ctx, "v0 (0.01 1 0.2 0) te");
   expect_int(test, !envelope_is_flat(0), 1, "amp env multistage attached");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "(0.01 1 0.2 0) te", "te multistage lane formatting");
+  expect_substr(test, out, "(0.01 1 0.2 0) menv 0", "te multistage lane formatting");
 
-  /* 4. Filter envelope: 2 elements attaches lane 1 and formats kt + kd */
+  /* 4. Filter envelope: 2 elements attaches lane 1 and formats env 1 + kd */
   consume(test, &ctx, "v0 kt 0.02 0.3 kd 1");
   expect_int(test, sv.use_filter_envelope[0], 1, "filter env enabled");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "kt 0.02,0.3,0,0", "filter envelope formatting");
+  expect_substr(test, out, "env 1,0.02,0.3,0,0", "filter envelope formatting");
   expect_substr(test, out, "kd 1", "filter envelope depth formatting");
 
   /* Filter envelope: 0 elements makes it flat */
   consume(test, &ctx, "v0 kt");
   expect_int(test, sv.use_filter_envelope[0], 0, "flat filter env disabled");
   voice_format(0, out, sizeof(out), 0);
-  if (strstr(out, "kt") != NULL) {
+  if (strstr(out, "env 1") != NULL) {
     fail(test, "flat filter envelope should be suppressed in voice format");
   }
 
   /* 5. Phase envelope: 2 elements and 0 elements */
   consume(test, &ctx, "v0 ct 0.03 0.4 cd 0.5");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "ct 0.03,0.4,0,0", "phase envelope formatting");
+  expect_substr(test, out, "env 3,0.03,0.4,0,0", "phase envelope formatting");
   expect_substr(test, out, "cd 0.5", "phase envelope depth formatting");
   consume(test, &ctx, "v0 ct");
   expect_int(test, sv.use_cz_envelope[0], 0, "flat phase env disabled");
@@ -4105,10 +4105,45 @@ static void test_voice_format_envelopes(void) {
   /* 6. Pitch envelope: 2 elements and 0 elements */
   consume(test, &ctx, "v0 pt 0.04 0.5 pd 2");
   voice_format(0, out, sizeof(out), 0);
-  expect_substr(test, out, "pt 0.04,0.5,0,0", "pitch envelope formatting");
+  expect_substr(test, out, "env 2,0.04,0.5,0,0", "pitch envelope formatting");
   expect_substr(test, out, "pd 2", "pitch envelope depth formatting");
   consume(test, &ctx, "v0 pt");
   expect_int(test, sv.use_freq_envelope[0], 0, "flat pitch env disabled");
+
+  /* 7. Unified env / menv / lfo composition without destination conflict */
+  consume(test, &ctx, "v0 env 0 0.01 0.2 0.5 0.3 env 1 0.01 0.3 0.2 0.2 kd 1200 lfo 2 5.5 0.25 1 0.15 lfo 1 2 600 0");
+  voice_format(0, out, sizeof(out), 0);
+  expect_substr(test, out, "env 0,0.01,0.2,0.5,0.3", "unified env 0 formatting");
+  expect_substr(test, out, "env 1,0.01,0.3,0.2,0.2", "unified env 1 formatting");
+  expect_substr(test, out, "lfo 2,5.5,0.25,1,0.15", "unified lfo 2 with delay formatting");
+  expect_substr(test, out, "lfo 1,2,600,0", "unified lfo 1 triangle formatting");
+  consume(test, &ctx, "v0 lfo 2 lfo 1");
+  voice_format(0, out, sizeof(out), 0);
+  if (strstr(out, "lfo 2") != NULL || strstr(out, "lfo 1") != NULL) {
+    fail(test, "cleared lfo lanes should be suppressed in voice format");
+  }
+
+  /* 8. Filter key-tracking (jk) formatting and clamping */
+  consume(test, &ctx, "v0 j1 0 k1000 q2 jk 0.75");
+  voice_format(0, out, sizeof(out), 0);
+  expect_substr(test, out, "jk0.75", "filter keytrack formatting");
+  consume(test, &ctx, "v0 jk 0");
+  voice_format(0, out, sizeof(out), 0);
+  if (strstr(out, "jk") != NULL) {
+    fail(test, "zero filter keytrack should be suppressed in voice format");
+  }
+
+  /* 9. Chorus and Reverb sends (csend / rsend) and global bus configuration */
+  consume(test, &ctx, "chorus 0.8 4.0 0.75 0.2 reverb 2 0.65");
+  consume(test, &ctx, "v0 csend 0.5 rsend 0.4");
+  voice_format(0, out, sizeof(out), 0);
+  expect_substr(test, out, "csend0.5", "chorus send formatting");
+  expect_substr(test, out, "rsend0.4", "reverb send formatting");
+  consume(test, &ctx, "v0 csend rsend");
+  voice_format(0, out, sizeof(out), 0);
+  if (strstr(out, "csend") != NULL || strstr(out, "rsend") != NULL) {
+    fail(test, "zero csend/rsend should be suppressed in voice format");
+  }
 }
 
 static void test_error_system(void) {

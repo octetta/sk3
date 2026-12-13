@@ -172,7 +172,7 @@ Destination      ::= "pitch" | "freq" | "f"
                    | "noise" | "noise_mix" | "nm"
                    | "delay" | "delay_send" | "dsend" | "echo"
 
-CurveType        ::= "linear" | "quad" | "quadratic" | "exp" | "exponential"
+CurveType        ::= "linear" | "quad" | "quadratic" | "exp" | "exponential" | "rc" | "log"
 LfoShape         ::= "tri" | "triangle" | "sine" | "sin" | "saw" | "sawtooth" | "square" | "sqr"
 
 Operand          ::= FloatLiteral

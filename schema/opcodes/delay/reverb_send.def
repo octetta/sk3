@@ -1,0 +1,20 @@
+@name     reverb_send
+@alias    rsend
+@group    delay
+@c_name   skode_clause_reverb_send_set
+@type     realtime
+@arity    0..1
+@match    (finite)
+@summary  set per-voice send level to shared algorithmic reverb bus
+@doc
+Sets the voice send level (0.0 to 1.0) to the shared algorithmic reverb bus.
+With 0 arguments, resets rsend to 0.0.
+Usage: rsend amount (or rsend)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    float amt = (argc > 0) ? args[0] : 0.0f;
+    if (amt < 0.0f) amt = 0.0f;
+    if (amt > 1.0f) amt = 1.0f;
+    if (sv.reverb_send) sv.reverb_send[voice] = amt;
+    return 0;
+@end

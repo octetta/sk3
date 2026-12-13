@@ -78,16 +78,19 @@ static char *d_to_s_or_nan(int n) {
 
 typedef struct {
     uint8_t dest;
-    const char *adsr_fmt;
-    const char *ms_word;
+    int     target_id;
 } env_fmt_entry_t;
 
 static const env_fmt_entry_t s_env_fmt_table[] = {
-    { SYNTH_OP_AMP_ENV,    " t%g,%g,%g,%g",    "te"  },
-    { SYNTH_OP_FILTER_ENV, " kt %g,%g,%g,%g",  "fte" },
-    { SYNTH_OP_FREQ_ENV,   " pt %g,%g,%g,%g",  "pte" },
-    { SYNTH_OP_CZ_ENV,     " ct %g,%g,%g,%g",  "cte" },
-    { SYNTH_OP_PWM_ENV,    " pwt %g,%g,%g,%g", NULL  },
+    { SYNTH_OP_AMP_ENV,    0 },
+    { SYNTH_OP_FILTER_ENV, 1 },
+    { SYNTH_OP_FREQ_ENV,   2 },
+    { SYNTH_OP_CZ_ENV,     3 },
+    { SYNTH_OP_PWM_ENV,    4 },
+    { SYNTH_OP_PAN,        5 },
+    { SYNTH_OP_FILTER_RES, 6 },
+    { SYNTH_OP_NOISE_MIX,  7 },
+    { SYNTH_OP_DELAY_SEND, 8 },
 };
 
 static const env_fmt_entry_t *env_fmt_lookup(uint8_t dest) {
@@ -97,8 +100,75 @@ static const env_fmt_entry_t *env_fmt_lookup(uint8_t dest) {
     return NULL;
 }
 
+static int lfo_dest_to_target(uint8_t dest) {
+    switch (dest) {
+        case SYNTH_OP_AMP_LFO:    return 0;
+        case SYNTH_OP_FILTER_LFO: return 1;
+        case SYNTH_OP_FREQ_LFO:   return 2;
+        case SYNTH_OP_CZ_LFO:     return 3;
+        case SYNTH_OP_PWM_LFO:    return 4;
+        case SYNTH_OP_PAN:        return 5;
+        case SYNTH_OP_FILTER_RES: return 6;
+        case SYNTH_OP_NOISE_MIX:  return 7;
+        case SYNTH_OP_DELAY_SEND: return 8;
+        default:                  return -1;
+    }
+}
+
 static int format_builtin_env_lane(const auto_def_t *def, char *buf, size_t sz) {
     if (!def || def->instr_count < 2 || !buf || sz == 0) return 0;
+
+    if (strcmp(def->name, "sk3_lfo") == 0) {
+        int s = 0;
+        float delay_sec = 0.0f;
+        if (def->instructions[0].opcode == AUTO_INSTR_WAIT && def->instr_count >= 3) {
+            delay_sec = def->instructions[0].arg1.value;
+            s = 1;
+        }
+        const auto_instr_t *i0 = &def->instructions[s];
+        const auto_instr_t *i1 = &def->instructions[s + 1];
+        int target = lfo_dest_to_target(i0->dest_op);
+        if (target < 0) return 0;
+
+        int shape = 1;
+        float rate_hz = 1.0f;
+        float depth = 0.0f;
+
+        if (i0->opcode == AUTO_INSTR_SET && i1->opcode == AUTO_INSTR_WAIT) {
+            shape = 3; /* square */
+            float T = i1->arg1.value * 2.0f;
+            rate_hz = (T > 0.0f) ? (1.0f / T) : 1.0f;
+            float v_max = i0->arg0.value;
+            float v_min = (s + 2 < def->instr_count) ? def->instructions[s + 2].arg0.value : -v_max;
+            depth = (v_max - v_min) * 0.5f;
+        } else if (i0->opcode == AUTO_INSTR_SET && i1->opcode == AUTO_INSTR_RAMP) {
+            shape = 2; /* saw */
+            float T = i1->arg1.value;
+            rate_hz = (T > 0.0f) ? (1.0f / T) : 1.0f;
+            float v_max = i0->arg0.value;
+            float v_min = i1->arg0.value;
+            depth = (v_max - v_min) * 0.5f;
+        } else if (i0->opcode == AUTO_INSTR_RAMP && i1->opcode == AUTO_INSTR_RAMP) {
+            shape = (i0->curve_type == AUTO_CURVE_QUADRATIC) ? 1 : 0; /* sine : tri */
+            float T = i0->arg1.value * 4.0f;
+            rate_hz = (T > 0.0f) ? (1.0f / T) : 1.0f;
+            float v_max = i0->arg0.value;
+            float v_min = i1->arg0.value;
+            depth = (v_max - v_min) * 0.5f;
+        } else {
+            return 0;
+        }
+
+        if (delay_sec > 0.0f) {
+            snprintf(buf, sz, " lfo %d,%g,%g,%d,%g", target, rate_hz, depth, shape, delay_sec);
+        } else if (shape != 1) {
+            snprintf(buf, sz, " lfo %d,%g,%g,%d", target, rate_hz, depth, shape);
+        } else {
+            snprintf(buf, sz, " lfo %d,%g,%g", target, rate_hz, depth);
+        }
+        return 1;
+    }
+
     const env_fmt_entry_t *entry = env_fmt_lookup(def->instructions[0].dest_op);
     if (!entry) return 0;
 
@@ -110,11 +180,11 @@ static int format_builtin_env_lane(const auto_def_t *def, char *buf, size_t sz) 
         int rel_idx = (in[2].opcode == AUTO_INSTR_SUSTAIN) ? 3 : 2;
         float r = (rel_idx < def->instr_count && in[rel_idx].opcode == AUTO_INSTR_RAMP)
                       ? in[rel_idx].arg1.value : 0.0f;
-        snprintf(buf, sz, entry->adsr_fmt, a, d, s, r);
+        snprintf(buf, sz, " env %d,%g,%g,%g,%g", entry->target_id, a, d, s, r);
         return 1;
     }
 
-    if (strcmp(def->name, "sk3_multistage") == 0 && entry->ms_word) {
+    if (strcmp(def->name, "sk3_multistage") == 0) {
         char *p = buf;
         size_t rem = sz;
         int n = snprintf(p, rem, " (");
@@ -138,7 +208,7 @@ static int format_builtin_env_lane(const auto_def_t *def, char *buf, size_t sz) 
             p += n; rem -= (size_t)n;
             first = 0;
         }
-        n = snprintf(p, rem, ") %s", entry->ms_word);
+        n = snprintf(p, rem, ") menv %d", entry->target_id);
         if (n <= 0 || (size_t)n >= rem) return 0;
         return 1;
     }
@@ -307,6 +377,12 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
     if (verbose || sv.delay_send[v] > 0.0f)
         APPEND(" ds%g", sv.delay_send[v]);
 
+    if (verbose || (sv.chorus_send && sv.chorus_send[v] > 0.0f))
+        APPEND(" csend%g", sv.chorus_send[v]);
+
+    if (verbose || (sv.reverb_send && sv.reverb_send[v] > 0.0f))
+        APPEND(" rsend%g", sv.reverb_send[v]);
+
     /* --- attached automation lanes --- */
     for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
         const auto_lane_t *lane = auto_lane_get(v, l);
@@ -322,6 +398,9 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
 
     if (verbose || sv.filter_mode[v])
         APPEND(" j%d %d k%g q%g", sv.filter_mode[v] % 10, sv.filter_mode[v] / 10, sv.filter_freq[v], sv.filter_res[v]);
+
+    if (verbose || (sv.filter_keytrack && sv.filter_keytrack[v] != 0.0f))
+        APPEND(" jk%g", sv.filter_keytrack[v]);
 
     if (verbose || sv.use_filter_envelope[v]) {
         APPEND(" kd %g", sv.filter_env_depth[v]);
@@ -666,7 +745,7 @@ int envelope_set(int voice, float a, float d, float s, float r) {
 
 // Set parameters - only recalculates coefficients if values changed
 void mmf_set_params(skred_engine_t *engine, int n, float f, float resonance) {
-    float max_f = (float)MAIN_SAMPLE_RATE * 0.49f;
+    float max_f = (float)MAIN_SAMPLE_RATE * 0.45f;
     if (f > max_f) f = max_f;
     if (f < 10.0f) f = 10.0f;
     if (resonance < 0.1f) resonance = 0.1f;
@@ -684,87 +763,24 @@ void mmf_set_params(skred_engine_t *engine, int n, float f, float resonance) {
     sv.filter[n].last_resonance = resonance;
     sv.filter[n].last_mode = sv.filter_mode[n];
 
-    int base_mode = sv.filter_mode[n] % 10;   // 1=LP,2=HP,3=BP,4=Notch,5=Allpass
-    int character = sv.filter_mode[n] / 10;    // 0=clean,1=driven,2=screamer
+    int base_mode = sv.filter_mode[n] % 10;   // 1=LP,2=HP,3=BP,4=Notch,5=Allpass,6=LP+BP
+    int character = sv.filter_mode[n] / 10;   // 0=clean,1=driven,2=screamer
+    if (base_mode == 0) return;
 
-    // Calculate filter coefficients (expensive operations only done here)
-    float omega = 2.0f * (float)M_PI * f / (float)MAIN_SAMPLE_RATE;
-    float sin_omega = sinf(omega);
-    float cos_omega = cosf(omega);
-    float alpha = sin_omega / (2.0f * resonance);
-
-    // Tier 1, free: reshapes the coefficient curve. Only runs here, on
-    // parameter change — costs nothing extra per sample.
+    float g = tanf((float)M_PI * f / (float)MAIN_SAMPLE_RATE);
+    float k = 1.0f / resonance;
     if (character == 2) {
-      alpha /= 1.6f;   // "screamer": pushes the resonant peak harder by narrowing bandwidth
+        k /= 1.6f;   // "screamer": pushes the resonant peak harder
     }
+    float a1 = 1.0f / (1.0f + g * (g + k));
+    float a2 = g * a1;
+    float a3 = g * a2;
 
-    float a0, b0, b1, b2, a1, a2;
-
-    switch (base_mode) {
-      case 0:
-        return;
-      default:
-      case FILTER_LOWPASS:
-          b0 = (1.0f - cos_omega) / 2.0f;
-          b1 = 1.0f - cos_omega;
-          b2 = (1.0f - cos_omega) / 2.0f;
-          a0 = 1.0f + alpha;
-          a1 = -2.0f * cos_omega;
-          a2 = 1.0f - alpha;
-          break;
-      case FILTER_HIGHPASS:
-          b0 = (1.0f + cos_omega) / 2.0f;
-          b1 = -(1.0f + cos_omega);
-          b2 = (1.0f + cos_omega) / 2.0f;
-          a0 = 1.0f + alpha;
-          a1 = -2.0f * cos_omega;
-          a2 = 1.0f - alpha;
-          break;
-
-      case FILTER_BANDPASS:
-          b0 = alpha;
-          b1 = 0.0f;
-          b2 = -alpha;
-          a0 = 1.0f + alpha;
-          a1 = -2.0f * cos_omega;
-          a2 = 1.0f - alpha;
-          break;
-
-      case FILTER_NOTCH:
-          b0 = 1.0f;
-          b1 = -2.0f * cos_omega;
-          b2 = 1.0f;
-          a0 = 1.0f + alpha;
-          a1 = -2.0f * cos_omega;
-          a2 = 1.0f - alpha;
-          break;
-
-      case FILTER_ALL_PASS:
-          b0 = 1.0f - alpha;
-          b1 = -2.0f * cos_omega;
-          b2 = 1.0f + alpha;
-          a0 = 1.0f + alpha;
-          a1 = -2.0f * cos_omega;
-          a2 = 1.0f - alpha;
-          break;
-
-      case FILTER_LP_BP:
-          b0 = ((1.0f - cos_omega) / 2.0f) + alpha;
-          b1 = 1.0f - cos_omega;
-          b2 = ((1.0f - cos_omega) / 2.0f) - alpha;
-          a0 = 1.0f + alpha;
-          a1 = -2.0f * cos_omega;
-          a2 = 1.0f - alpha;
-          break;
-    }
-
-    // Normalize coefficients
-    sv.filter[n].b0 = b0 / a0;
-    sv.filter[n].b1 = b1 / a0;
-    sv.filter[n].b2 = b2 / a0;
-    sv.filter[n].a1 = a1 / a0;
-    sv.filter[n].a2 = a2 / a0;
+    sv.filter[n].a1 = a1;
+    sv.filter[n].a2 = a2;
+    sv.filter[n].a3 = a3;
+    sv.filter[n].k = k;
+    sv.filter[n].mode = base_mode;
 
     // Tier 2, cheap: character sets a post-filter drive amount.
     // drive == 0 lets mmf_process skip the extra work entirely.
@@ -773,21 +789,17 @@ void mmf_set_params(skred_engine_t *engine, int n, float f, float resonance) {
     } else {
       switch (character) {
         case 1:  sv.filter[n].drive = 1.5f + resonance * 0.5f; break;  // "driven"/warm
-        case 2:  sv.filter[n].drive = 1.2f; break;                       // a little bite on top of the alpha boost
-        default: sv.filter[n].drive = 0.0f; break;                        // "clean" — zero added cost
+        case 2:  sv.filter[n].drive = 1.2f; break;                       // a little bite on top of peak boost
+        default: sv.filter[n].drive = 0.0f; break;                       // "clean" — zero added cost
       }
     }
 }
 
 
 // Initialize the filter with frequency and resonance
-// freq: cutoff frequency in Hz
-// resonance: resonance factor (0.1 to 10.0, where 0.707 is no resonance)
-// sample_rate: audio sample rate in Hz
 void mmf_init(skred_engine_t *engine, int n, float f, float resonance) {
-    // Clear delay lines
-    sv.filter[n].x1 = sv.filter[n].x2 = 0.0f;
-    sv.filter[n].y1 = sv.filter[n].y2 = 0.0f;
+    // Clear integrator states
+    sv.filter[n].ic1eq = sv.filter[n].ic2eq = 0.0f;
 
     // Store parameters
     sv.filter[n].last_freq = -1.0f;  // Force coefficient calculation
@@ -848,6 +860,8 @@ int voice_copy(int v, int n) {
   //
   pan_set(n, sv.pan[v]);
   delay_send_set(&skred_global_engine, n, sv.delay_send[v]);
+  if (sv.chorus_send) sv.chorus_send[n] = sv.chorus_send[v];
+  if (sv.reverb_send) sv.reverb_send[n] = sv.reverb_send[v];
   amp_mod_set(n, sv.amp_mod_osc[v], sv.amp_mod_depth[v], sv.amp_mod_adder[v]);
   freq_mod_set(n, sv.freq_mod_osc[v], sv.freq_mod_depth[v], sv.freq_mod_adder[v]);
   freq_mod_mode_set(n, sv.freq_mod_mode[v]);
@@ -886,6 +900,7 @@ int voice_copy(int v, int n) {
   sv.glissando_time[n] = sv.glissando_time[v];
   sv.use_filter_envelope[n] = sv.use_filter_envelope[v];
   sv.filter_env_depth[n] = sv.filter_env_depth[v];
+  if (sv.filter_keytrack) sv.filter_keytrack[n] = sv.filter_keytrack[v];
   sk3_env_copy_lane(n, v, 1);
   for (int l = 5; l < AUTO_LANES_PER_VOICE; l++) {
     sk3_env_copy_lane(n, v, l);
@@ -1012,6 +1027,11 @@ void voice_reset(int i) {
   if (sv.freq_env_val) sv.freq_env_val[i] = 0.0f;
   if (sv.cz_env_val) sv.cz_env_val[i] = 0.0f;
   if (sv.pwm_env_val) sv.pwm_env_val[i] = 0.0f;
+  if (sv.amp_lfo_val) sv.amp_lfo_val[i] = 0.0f;
+  if (sv.filter_lfo_val) sv.filter_lfo_val[i] = 0.0f;
+  if (sv.freq_lfo_val) sv.freq_lfo_val[i] = 0.0f;
+  if (sv.cz_lfo_val) sv.cz_lfo_val[i] = 0.0f;
+  if (sv.pwm_lfo_val) sv.pwm_lfo_val[i] = 0.0f;
   if (sv.env_velocity) sv.env_velocity[i] = 1.0f;
   if (sv.amp_env_was_active) sv.amp_env_was_active[i] = 0;
   sk3_env_reset_voice(i);
@@ -1044,6 +1064,8 @@ void voice_reset(int i) {
   sv.pan_left[i] = 0.5f;
   sv.pan_right[i] = 0.5f;
   sv.delay_send[i] = 0.0f;
+  if (sv.chorus_send) sv.chorus_send[i] = 0.0f;
+  if (sv.reverb_send) sv.reverb_send[i] = 0.0f;
   // pan smoothing?
   sv.amp_mod_osc[i] = -1;
   sv.amp_mod_depth[i] = 0.0f;
@@ -1065,6 +1087,7 @@ void voice_reset(int i) {
   mmf_init(&skred_global_engine, i, 8000.0f, 0.707f);
   sv.use_filter_envelope[i]   = 0;
   sv.filter_env_depth[i]      = 0.0f;
+  if (sv.filter_keytrack) sv.filter_keytrack[i] = 0.0f;
   sv.use_freq_envelope[i]     = 0;
   sv.freq_env_depth[i]        = 0.0f;
   //

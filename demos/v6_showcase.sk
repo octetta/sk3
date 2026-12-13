@@ -1,0 +1,84 @@
+# ==============================================================================
+# sk3 v6.0.0 Showcase Demo — "Midnight Chippy"
+# ==============================================================================
+# Showcases all v6.0.0 enhancements together:
+#   1. Unified env / menv / lfo with numeric targets (0..8)
+#   2. Linear Attack + RC Decay/Release curves
+#   3. TPT State-Variable Filter (j1..j4) + jk key-tracking
+#   4. Shared Stereo Chorus (chorus + csend) & Algorithmic Reverb (reverb + rsend)
+# ==============================================================================
+
+V -2.0
+M 116 16
+
+# --- Global FX Buses ----------------------------------------------------------
+chorus 0.65 3.8 0.72 0.16
+reverb 1 0.62
+DS 1 116 .375
+DL 1 3 4 5 0 0 7
+DD 1 5 2
+DP 1 1
+
+# --- Procedural Drum Kit (v0..v2) ---------------------------------------------
+gen! 100 [drum:kick p:150 end:42 d:0.35 pdecay:0.03 c:0.35 drive:1.6]
+v0 w100 f440 a0.0 p0 rsend 0.08
+
+gen! 101 [drum:snare f1:185 f2:245 snap:0.8 d:0.06 tail:0.17 f:3400]
+v1 w101 f440 a-1.5 p-.08 rsend 0.28
+
+gen! 102 [drum:hat open:0 d:0.04 tone:0.78]
+v2 w102 f440 a-5.0 p.15 rsend 0.18
+
+# --- Synthesized Voices (v3..v6) ----------------------------------------------
+# v3: Key-tracked TPT SVF Acid Bass (jk 0.85, RC decay/release, subtle LFO)
+v3 w2 a-2.5 j1 2 k320 q4.6 jd 2.2 jk 0.85 env 0 .003 .20 .14 .07 env 1 .002 .18 0 .06 kd 2100 lfo 1 0.5 140 0 rsend 0.12
+
+# v4: Juno-Style Chorus Pad (multistage menv + PWM LFO + Pan LFO + csend + rsend)
+v4 w1 a-5.0 pw .5 (0.45 0.2 0.65 1.0 -0.2 0.8 0.9 0.0) menv 0 j1 k1450 q1.3 jk 0.5 lfo 4 0.5 0.24 1 lfo 5 0.16 0.45 1 csend 0.82 rsend 0.55
+
+# v5: Expressive CZ Lead (delayed vibrato LFO + filter env + chorus + delay + reverb)
+v5 r1 w0 a-3.0 c4 .22 env 0 .008 .24 .68 .28 env 3 .005 .22 .12 .18 cd .58 j1 k1600 q2.0 jk 0.6 env 1 .01 .28 .22 .22 kd 1500 lfo 2 5.4 0.26 1 0.18 ds 0.35 csend 0.30 rsend 0.50
+
+# v6: Shimmering Arp Bell (stacked ds + csend + rsend)
+v6 r1 w0 a-4.5 c3 .30 env 0 .002 .42 .08 .65 env 3 .002 .25 0 .3 cd .50 j1 k4200 q1.0 ds 0.50 csend 0.40 rsend 0.65
+
+# --- Sequencer Patterns (all 16 steps) ----------------------------------------
+# Kick & Snare
+y0 yl 16 z1
+[v0 on] x0,4,8,12
+[v1 on] x4,12
+
+# Hats
+y1 yl 16 z1
+[v2 on] x0,2,4,6,8,10,12,14
+
+# Key-tracked Bassline
+y2 yl 16 z1
+[v3 l .95 n36] x0,6,10
+[v3 l .85 n48] x2,8
+[v3 l .90 n39] x4
+[v3 l .90 n43] x12,14
+
+# Chorus Pad
+y3 yl 16 z1
+[v4 l .90 n48] x0
+[v4 off] x7
+[v4 l .90 n55] x8
+[v4 off] x15
+
+# Lead Melody
+y4 yl 16 z1
+[v5 l .95 n60] x0
+[v5 off] x3
+[v5 l .85 n63] x4
+[v5 off] x7
+[v5 l 1.0 n67] x8
+[v5 off] x11
+[v5 l .85 n65] x12
+[v5 off] x15
+
+# Arp Bell
+y5 yl 16 z1
+[v6 l .90 n72] x2,10
+[v6 l .85 n75] x6
+[v6 l .95 n79] x14

@@ -1,0 +1,37 @@
+@name     lfo
+@group    mod
+@c_name   skode_clause_lfo_target_clear
+@type     realtime
+@arity    1
+@match    (finite)
+@summary  stop and clear LFO on a numeric target
+@doc
+Stops and detaches the LFO on the given numeric target (0=amp, 1=filter, 2=pitch, 3=cz, 4=pwm, 5=pan, 6=res, 7=noise, 8=delay_send).
+Usage: lfo target
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    int target = (int)args[0];
+    return (sk3_lfo_target_set(voice, target, 0.0f, 0.0f, 1, 0.0f) == 0) ? 0 : -1;
+@end
+
+@name     lfo
+@group    mod
+@c_name   skode_clause_lfo_target_set
+@type     realtime
+@arity    3..5
+@match    (finite, finite, finite, finite, finite)
+@summary  configure control-rate LFO for a numeric target
+@doc
+Attaches and starts a control-rate LFO on a numeric target:
+0=amp, 1=filter, 2=pitch, 3=cz, 4=pwm, 5=pan, 6=res, 7=noise, 8=delay_send.
+Shapes: 0=tri, 1=sine (default), 2=saw, 3=square.
+Usage: lfo target rate_hz depth [shape [delay_sec]]
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    int target = (int)args[0];
+    float rate_hz = args[1];
+    float depth = args[2];
+    int shape = (argc > 3) ? (int)args[3] : 1;
+    float delay_sec = (argc > 4) ? args[4] : 0.0f;
+    return (sk3_lfo_target_set(voice, target, rate_hz, depth, shape, delay_sec) == 0) ? 0 : -1;
+@end

@@ -109,6 +109,8 @@ typedef struct {
     float  * restrict pan_left;
     float  * restrict pan_right;
     float  * restrict delay_send;
+    float  * restrict chorus_send;
+    float  * restrict reverb_send;
 
     /* --- per-voice output sample --- */
     float  * restrict sample;
@@ -176,6 +178,7 @@ typedef struct {
     mmf_t  * restrict filter;
     int        * restrict use_filter_envelope;
     float      * restrict filter_env_depth;
+    float      * restrict filter_keytrack;
     int        * restrict filter_update_counter;
 
     int        * restrict amp_envelope_mode;
@@ -186,6 +189,11 @@ typedef struct {
     float      * restrict freq_env_val;
     float      * restrict cz_env_val;
     float      * restrict pwm_env_val;
+    float      * restrict amp_lfo_val;
+    float      * restrict filter_lfo_val;
+    float      * restrict freq_lfo_val;
+    float      * restrict cz_lfo_val;
+    float      * restrict pwm_lfo_val;
     float      * restrict env_velocity;
     uint8_t    * restrict amp_env_was_active;
 

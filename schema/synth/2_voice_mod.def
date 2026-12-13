@@ -357,3 +357,47 @@
 @reset      0.0
 @doc        Pulse width envelope sweep depth (-1.0 .. 1.0)
 
+# ------------------------------------------------------------------------------
+# Control-Rate LFO Modulation Offsets (driven by sk_auto LFO lanes)
+# ------------------------------------------------------------------------------
+
+@field      amp_lfo_val
+@type       float
+@default    0.0
+@range      -1.0 .. 1.0
+@copy       false
+@reset      0.0
+@doc        Normalized bipolar amplitude LFO offset
+
+@field      filter_lfo_val
+@type       float
+@default    0.0
+@range      -22050.0 .. 22050.0
+@copy       false
+@reset      0.0
+@doc        Filter cutoff LFO offset in Hz
+
+@field      freq_lfo_val
+@type       float
+@default    0.0
+@range      -24.0 .. 24.0
+@copy       false
+@reset      0.0
+@doc        Pitch LFO offset in semitones
+
+@field      cz_lfo_val
+@type       float
+@default    0.0
+@range      -1.0 .. 1.0
+@copy       false
+@reset      0.0
+@doc        CZ phase distortion LFO offset
+
+@field      pwm_lfo_val
+@type       float
+@default    0.0
+@range      -1.0 .. 1.0
+@copy       false
+@reset      0.0
+@doc        PWM duty cycle LFO offset
+

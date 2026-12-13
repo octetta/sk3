@@ -158,13 +158,13 @@ enum {
   FILTER_LP_BP = 6,
 };
 
-// Low-pass filter state structure
+// TPT State-Variable Filter state structure
 typedef struct {
-  float x1, x2;  // Input delay line
-  float y1, y2;  // Output delay line
-  float b0, b1, b2;  // Feedforward coefficients
-  float a1, a2;      // Feedback coefficients
-    
+  float ic1eq, ic2eq;  // Integrator states
+  float a1, a2, a3;    // TPT SVF coefficients
+  float k;             // Damping (1 / Q)
+  int mode;            // Cached base mode (1..6)
+
   // Parameter tracking for coefficient updates
   float last_freq;
   float last_resonance;

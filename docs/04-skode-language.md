@@ -101,3 +101,17 @@ v0 ; aa 0 100 ; as 0
 ```
 
 For complete automation syntax and collision rules, see [docs/07-automation.md](file:///home/stewartj/book/sk3/docs/07-automation.md).
+
+---
+
+## 6. Unified Envelopes, LFOs, Filter Key-Tracking & Global FX (v6.0.0)
+
+`sk3` 6.0.0 introduces a unified numeric-target modulation syntax and dedicated global spatial buses:
+
+- **Targets (`0..8`):** `0=amp`, `1=filter`, `2=pitch`, `3=cz`, `4=pwm`, `5=pan`, `6=res`, `7=noise`, `8=delay_send`.
+- **`env <target> a d [s r]`**: ADSR envelope (linear attack, RC ease-out decay/release). Legacy `t`, `kt`/`ft`, `pt`, `ct`, `pwt` remain as aliases.
+- **`(t0 l0 ...) menv <target>`**: Multistage envelope (legacy `te`, `fte`, `pte`, `cte` remain as aliases).
+- **`lfo <target> rate_hz depth [shape [delay_sec]]`**: Control-rate LFO (`0=tri`, `1=sine`, `2=saw`, `3=square`) that composes additively (`base + env + lfo`) without destination collisions.
+- **`jk <0..1>`**: TPT State-Variable Filter cutoff key-tracking centered on C4 (`261.63 Hz`).
+- **`csend <0..1>` / `chorus [rate depth level fb]`**: Shared stereo chorus bus.
+- **`rsend <0..1>` / `reverb [type level damp room]`**: Shared algorithmic reverb bus (`0=Room`, `1=Hall`, `2=Plate`, `3=Cavern`).

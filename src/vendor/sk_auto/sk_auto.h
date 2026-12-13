@@ -89,7 +89,8 @@ typedef enum {
 typedef enum {
     AUTO_CURVE_LINEAR       = 0,
     AUTO_CURVE_QUADRATIC    = 1,
-    AUTO_CURVE_EXPONENTIAL  = 2
+    AUTO_CURVE_EXPONENTIAL  = 2,
+    AUTO_CURVE_RC           = 3
 } auto_curve_type_t;
 
 /* Parameter Mutability Classes */
@@ -828,8 +829,9 @@ void auto_format_instruction(const auto_def_t *d, const auto_instr_t *in, char *
     auto_format_operand(d, &in->arg1, arg1_str, sizeof(arg1_str));
     const char *dest_name = sk_auto__dest_name(in->dest_op);
     if (!dest_name) dest_name = "dest";
-    const char *curve_name = (in->curve_type == AUTO_CURVE_EXPONENTIAL) ? "exp" :
-                             ((in->curve_type == AUTO_CURVE_QUADRATIC) ? "quad" : "linear");
+    const char *curve_name = (in->curve_type == AUTO_CURVE_RC) ? "rc" :
+                             ((in->curve_type == AUTO_CURVE_EXPONENTIAL) ? "exp" :
+                             ((in->curve_type == AUTO_CURVE_QUADRATIC) ? "quad" : "linear"));
 
     switch (in->opcode) {
         case AUTO_INSTR_SET:
@@ -954,6 +956,7 @@ static int parse_curve(const char *tok, auto_curve_type_t *out_curve) {
     if (strcasecmp(tok, "linear") == 0) { *out_curve = AUTO_CURVE_LINEAR; return 0; }
     if (strcasecmp(tok, "quad") == 0 || strcasecmp(tok, "quadratic") == 0) { *out_curve = AUTO_CURVE_QUADRATIC; return 0; }
     if (strcasecmp(tok, "exp") == 0 || strcasecmp(tok, "exponential") == 0) { *out_curve = AUTO_CURVE_EXPONENTIAL; return 0; }
+    if (strcasecmp(tok, "rc") == 0 || strcasecmp(tok, "log") == 0) { *out_curve = AUTO_CURVE_RC; return 0; }
     return -1;
 }
 
@@ -2081,6 +2084,9 @@ static inline void sk_auto__step_lane(uint64_t current_sample, int voice,
                 progress = progress * progress;
             } else if (ramp->curve_type == AUTO_CURVE_EXPONENTIAL) {
                 progress = progress * progress * progress;
+            } else if (ramp->curve_type == AUTO_CURVE_RC) {
+                float q = 1.0f - progress;
+                progress = 1.0f - q * q * q;
             }
 
             float cur_val = ramp->start_val + progress * ramp->span;
@@ -2340,10 +2346,25 @@ void auto_runtime_step_env_block(uint64_t start_sample, int frame_count, int voi
                     out[i] = cur_val < 0.0f ? 0.0f : (cur_val > 1.0f ? 1.0f : cur_val);
                     progress += inv;
                 }
-            } else {
+            } else if (ramp->curve_type == AUTO_CURVE_EXPONENTIAL) {
                 for (int i = 0; i < frame_count; i++) {
                     float p = progress > 1.0f ? 1.0f : progress;
                     float cur_val = start_val + (p * p * p) * span;
+                    out[i] = cur_val < 0.0f ? 0.0f : (cur_val > 1.0f ? 1.0f : cur_val);
+                    progress += inv;
+                }
+            } else if (ramp->curve_type == AUTO_CURVE_RC) {
+                for (int i = 0; i < frame_count; i++) {
+                    float p = progress > 1.0f ? 1.0f : progress;
+                    float q = 1.0f - p;
+                    float cur_val = start_val + (1.0f - q * q * q) * span;
+                    out[i] = cur_val < 0.0f ? 0.0f : (cur_val > 1.0f ? 1.0f : cur_val);
+                    progress += inv;
+                }
+            } else {
+                for (int i = 0; i < frame_count; i++) {
+                    float p = progress > 1.0f ? 1.0f : progress;
+                    float cur_val = start_val + p * span;
                     out[i] = cur_val < 0.0f ? 0.0f : (cur_val > 1.0f ? 1.0f : cur_val);
                     progress += inv;
                 }
@@ -2413,6 +2434,13 @@ void auto_runtime_step_block(uint64_t start_sample, int frame_count, int voice) 
                     for (int i = 0; i < frame_count; i++) {
                         float p3 = progress * progress * progress;
                         sk_auto__apply(voice, dest, start_val + p3 * span);
+                        progress += inv;
+                    }
+                } else if (ramp->curve_type == AUTO_CURVE_RC) {
+                    for (int i = 0; i < frame_count; i++) {
+                        float p = progress > 1.0f ? 1.0f : progress;
+                        float q = 1.0f - p;
+                        sk_auto__apply(voice, dest, start_val + (1.0f - q * q * q) * span);
                         progress += inv;
                     }
                 } else {

@@ -1,0 +1,20 @@
+@name     filter_keytrack
+@alias    jk
+@group    filter
+@c_name   skode_clause_filter_keytrack_set
+@type     realtime
+@arity    1
+@match    (finite)
+@summary  set filter cutoff key-tracking amount (0.0 to 1.0)
+@doc
+Sets the filter cutoff key-tracking factor centered on C4 (261.63 Hz).
+0.0 = disabled, 1.0 = full 1:1 pitch tracking.
+Usage: jk amount (or filter_keytrack amount)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    float amt = args[0];
+    if (amt < 0.0f) amt = 0.0f;
+    if (amt > 1.0f) amt = 1.0f;
+    if (sv.filter_keytrack) sv.filter_keytrack[voice] = amt;
+    return 0;
+@end

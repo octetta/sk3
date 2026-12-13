@@ -131,6 +131,9 @@ static int clone_voice(const poly_group_t *group, int source, int dest,
   sv.use_pwm_envelope[dest] = sv.use_pwm_envelope[source];
   sv.pwm_env_depth[dest] = sv.pwm_env_depth[source];
   sk3_env_copy_lane(dest, source, 4);
+  for (int l = 5; l < AUTO_LANES_PER_VOICE; l++) {
+    sk3_env_copy_lane(dest, source, l);
+  }
   sv.freq_mod_mode[dest] = sv.freq_mod_mode[source];
   sv.smoother_enable[dest] = sv.smoother_enable[source];
   sv.smoother_smoothing[dest] = sv.smoother_smoothing[source];
