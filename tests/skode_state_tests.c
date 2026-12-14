@@ -467,6 +467,27 @@ static void test_command_help(void) {
   consume(test, &ctx, "v0 nt0");
   expect_int(test, sv.noise_type[0], 0, "nt0 sets noise_type 0");
 
+  /* Scene events & title/state getters */
+  skred_control_event_clear();
+  consume(test, &ctx, "y0 [Kick Groove] yt ( 0 -1 -1 -1 -1 -1 -1 -1 ) scene_define 2 [Drop Scene] st 2");
+  expect_substr(test, skred_pattern_title(0), "Kick Groove", "skred_pattern_title(0)");
+  expect_substr(test, skred_scene_title(2), "Drop Scene", "skred_scene_title(2)");
+  consume(test, &ctx, "scene_cue 2");
+  expect_int(test, skred_scene_queued(), 2, "skred_scene_queued() after scene_cue 2");
+  consume(test, &ctx, "scene_now 2");
+  expect_int(test, skred_scene_active(), 2, "skred_scene_active() after scene_now 2");
+  {
+    skred_control_event_t evs[16];
+    int n_ev = skred_control_event_poll(evs, 16);
+    int saw_cue = 0, saw_chg = 0;
+    for (int i = 0; i < n_ev; i++) {
+      if (evs[i].type == SKRED_CONTROL_EVENT_SCENE_CUE && evs[i].pattern == 2) saw_cue = 1;
+      if (evs[i].type == SKRED_CONTROL_EVENT_SCENE_CHANGE && evs[i].pattern == 2) saw_chg = 1;
+    }
+    expect_int(test, saw_cue, 1, "SKRED_CONTROL_EVENT_SCENE_CUE emitted");
+    expect_int(test, saw_chg, 1, "SKRED_CONTROL_EVENT_SCENE_CHANGE emitted");
+  }
+
   reset_log(&ctx);
   consume(test, &ctx, "[s] /h");
   expect_substr(test, ctx.log, "# help s [mod]", "s command help");

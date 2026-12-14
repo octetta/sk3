@@ -213,6 +213,20 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       }
     } else if (data.type === "unlink" || data.type === "remove_file") {
       this.removeFile(data.path);
+    } else if (data.type === "read_file") {
+      let bytes = null;
+      let err = "";
+      try {
+        if (this.module && this.module.FS && data.path) {
+          const cleanPath = data.path.startsWith("/") ? data.path : "/" + data.path;
+          bytes = this.module.FS.readFile(cleanPath, { encoding: "binary" });
+        } else {
+          err = "Worklet FS unavailable";
+        }
+      } catch (e) {
+        err = e && e.message ? e.message : String(e);
+      }
+      this.port.postMessage({ type: "file_data", reqId: data.reqId, path: data.path, data: bytes, error: err });
     } else if (data.type === "midi" && data.bytes && this.module) {
       const len = data.bytes.length;
       if (typeof this.module._skred_midi_send_raw === "function") {

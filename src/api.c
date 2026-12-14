@@ -390,7 +390,9 @@ void skred_control_pattern_event(uint32_t type, uint64_t sample, int pattern,
       type != SKRED_CONTROL_EVENT_PATTERN_QUEUE &&
       type != SKRED_CONTROL_EVENT_MUTE_CHANGE &&
       type != SKRED_CONTROL_EVENT_ERROR &&
-      type != SKRED_CONTROL_EVENT_PATTERN_DOWNBEAT_SWITCH) return;
+      type != SKRED_CONTROL_EVENT_PATTERN_DOWNBEAT_SWITCH &&
+      type != SKRED_CONTROL_EVENT_SCENE_CHANGE &&
+      type != SKRED_CONTROL_EVENT_SCENE_CUE) return;
   skred_control_event_publish(type, sample, -1, pattern, step, -1, 0, 0, 0,
     NULL);
 }
@@ -984,6 +986,23 @@ int skred_pattern_muted(int pattern) {
 
 int skred_pattern_master(void) {
   return seq_master_pattern_get();
+}
+
+int skred_scene_active(void) {
+  return seq_scene_active_get();
+}
+
+int skred_scene_queued(void) {
+  return seq_scene_pending_get();
+}
+
+const char *skred_pattern_title(int pattern) {
+  if (pattern < 0 || pattern >= PATTERNS_MAX) return "";
+  return seq_text[pattern];
+}
+
+const char *skred_scene_title(int scene_id) {
+  return seq_scene_text_get(scene_id);
 }
 
 static atomic_uint64_t perf_callbacks;

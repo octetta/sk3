@@ -305,6 +305,8 @@ typedef enum {
   SKRED_CONTROL_EVENT_ERROR = 14,
   SKRED_CONTROL_EVENT_PATTERN_DOWNBEAT_SWITCH = 15,
   SKRED_CONTROL_EVENT_CUE = 16,
+  SKRED_CONTROL_EVENT_SCENE_CHANGE = 17,
+  SKRED_CONTROL_EVENT_SCENE_CUE = 18,
 } skred_control_event_type_t;
 
 /*
@@ -466,6 +468,10 @@ int skred_pattern_get_step(int pattern, int step, char *buf, int buf_size);
 int skred_pattern_modulo(int pattern);
 int skred_pattern_muted(int pattern);
 int skred_pattern_master(void);
+int skred_scene_active(void);
+int skred_scene_queued(void);
+const char *skred_pattern_title(int pattern);
+const char *skred_scene_title(int scene_id);
 
 // Compatibility enumeration API.
 int skred_devices(int isCapture);

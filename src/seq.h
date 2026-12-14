@@ -158,6 +158,7 @@ void seq_scene_stop_cue(void);
 void seq_scene_pause(void);
 void seq_scene_resume(void);
 int seq_scene_active_get(void);
+int seq_scene_pending_get(void);
 int seq_scene_pattern_get(int scene_id, int lane);
 void seq_scene_text_set(int scene_id, const char *text);
 const char *seq_scene_text_get(int scene_id);

@@ -290,6 +290,7 @@ static void seq_scene_apply_locked(int scene_id, uint64_t now) {
   seq_pending_scene = -1;
   seq_scene_loop_counter = 0;
   seq_scene_apply_tick = master_tick;
+  skred_control_pattern_event(SKRED_CONTROL_EVENT_SCENE_CHANGE, now, scene_id, 0);
 }
 
 /* @stage seq_pattern_clock
@@ -398,6 +399,7 @@ void do_pattern(uint64_t now,
                   for (int l = 0; l < SCENE_LANES; l++) {
                     seq_lane_pattern[l] = -1;
                   }
+                  skred_control_pattern_event(SKRED_CONTROL_EVENT_SCENE_CHANGE, now, -1, 0);
                 }
               }
             }
@@ -1097,6 +1099,7 @@ void seq_scene_cue(int scene_id) {
     seq_scene_stop_pending = 0;
   }
   seq_edit_unlock();
+  skred_control_pattern_event(SKRED_CONTROL_EVENT_SCENE_CUE, SAMPLE_COUNT_GET(), scene_id, 0);
 }
 
 void seq_scene_now(int scene_id) {
@@ -1117,6 +1120,7 @@ void seq_scene_stop(void) {
     seq_lane_pattern[l] = -1;
   }
   seq_edit_unlock();
+  skred_control_pattern_event(SKRED_CONTROL_EVENT_SCENE_CHANGE, SAMPLE_COUNT_GET(), -1, 0);
 }
 
 void seq_scene_stop_cue(void) {
@@ -1124,6 +1128,7 @@ void seq_scene_stop_cue(void) {
   seq_scene_stop_pending = 1;
   seq_pending_scene = -1;
   seq_edit_unlock();
+  skred_control_pattern_event(SKRED_CONTROL_EVENT_SCENE_CUE, SAMPLE_COUNT_GET(), -1, 0);
 }
 
 void seq_scene_pause(void) {
@@ -1148,6 +1153,10 @@ void seq_scene_resume(void) {
 
 int seq_scene_active_get(void) {
   return seq_active_scene;
+}
+
+int seq_scene_pending_get(void) {
+  return seq_scene_stop_pending ? -1 : seq_pending_scene;
 }
 
 int seq_scene_pattern_get(int scene_id, int lane) {
