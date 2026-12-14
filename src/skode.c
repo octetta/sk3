@@ -377,6 +377,21 @@ static const skode_doc_entry_t *skode_help_doc_for_category_command(
   return NULL;
 }
 
+static void skode_help_print_prefixed_lines(skode_t *ctx, const char *text) {
+  if (!ctx || !text || !text[0]) return;
+  const char *p = text;
+  while (*p) {
+    const char *end = strchr(p, '\n');
+    if (end) {
+      ctx->printf(ctx, "#   %.*s\n", (int)(end - p), p);
+      p = end + 1;
+    } else {
+      ctx->printf(ctx, "#   %s\n", p);
+      break;
+    }
+  }
+}
+
 static void skode_help_show_doc(skode_t *ctx, const skode_doc_entry_t *doc) {
   char name[SKODE_HELP_FIELD_MAX] = "";
   char category[SKODE_HELP_FIELD_MAX] = "";
@@ -410,6 +425,9 @@ static void skode_help_show_doc(skode_t *ctx, const skode_doc_entry_t *doc) {
       }
       if (cl->summary && cl->summary[0]) ctx->printf(ctx, " - %s", cl->summary);
       ctx->puts(ctx, "");
+      if (cl->doc && cl->doc[0] && (!cl->summary || strcmp(cl->doc, cl->summary) != 0)) {
+        skode_help_print_prefixed_lines(ctx, cl->doc);
+      }
     }
   } else {
     ctx->printf(ctx, "# help %s", name[0] ? name : doc->key);
@@ -446,24 +464,14 @@ static void skode_help_show_doc(skode_t *ctx, const skode_doc_entry_t *doc) {
     if (sum[0]) ctx->printf(ctx, "#   %s\n", sum);
     if (gw && gw->clause_count == 1 && gw->clauses[0].doc && gw->clauses[0].doc[0] &&
         strcmp(gw->clauses[0].doc, sum) != 0) {
-      ctx->printf(ctx, "#   %s\n", gw->clauses[0].doc);
+      skode_help_print_prefixed_lines(ctx, gw->clauses[0].doc);
     }
   }
 
   const skode_word_t *word = skode_dict_find_by_name(ctx->vocab, lookup_name);
   if (word && word->help_detail) {
     ctx->printf(ctx, "#\n");
-    const char *p = word->help_detail;
-    while (*p) {
-      const char *end = strchr(p, '\n');
-      if (end) {
-        ctx->printf(ctx, "#   %.*s\n", (int)(end - p), p);
-        p = end + 1;
-      } else {
-        ctx->printf(ctx, "#   %s\n", p);
-        break;
-      }
-    }
+    skode_help_print_prefixed_lines(ctx, word->help_detail);
   }
   if (doc->file && doc->file[0]) {
     if (doc->line > 0) {

@@ -121,24 +121,27 @@ Assign waveforms, envelopes, and filter settings to individual voices:
 - **`w<type>`**: Waveform (`w0`=Sine, `w1`=PolyBLEP Pulse, `w2`=PolyBLEP Saw Up, `w3`=Saw Down, `w4`=Triangle, `w100+`=Wavetable slot).
 - **`a<dB>`**: Voice amplitude in dBFS (e.g. `a-3.5`). Always use negative values for clean headroom.
 - **`p<pan>`**: Stereo panning from `-1.0` (hard left) to `+1.0` (hard right).
-- **`t<A,D,S,R>`**: Amplitude ADSR envelope in seconds.
+- **`env <target> A D S R`**: Unified ADSR envelope in seconds (`env 0` = amplitude, `env 1` = filter with `kd`, `env 2` = pitch with `pd`; legacy `t` remains an alias for `env 0`).
+- **`lfo <target> rate_hz depth [shape [delay]]`**: Control-rate LFO (`0=tri, 1=sine, 2=saw, 3=square`).
+- **`on [vel]` / `off`**: Readable note gate trigger with optional velocity (`0..1`, legacy `l1`/`l0`).
 - **`j<mode[,char]>`**: Multimode filter (`j1`=2-pole lowpass, `j1,1`=4-pole 24dB Moog ladder lowpass).
-- **`k<cutoff_hz>`**: Filter cutoff frequency in Hz.
+- **`k<cutoff_hz>`**: Filter cutoff frequency in Hz (`jk<0..1>` adds keyboard tracking).
 - **`q<resonance>`**: Filter resonance / Q factor.
 - **`g<time>`**: Portamento / pitch glide time in seconds (e.g. `g.075`).
+- **`fr <ratio> [offset_hz]`**: Harmonic frequency multiplier & Hz offset (great for FM & detuned stacks; follows `G`-linked voices).
 
 ### Voice Stacking, Detune & Slaving (`>`, `G`, `H`, `N`)
 Layer two voices together for thick analog leads and basslines:
 ```skode
 # Voice 13: Lead voice
-v13 w2 a-14.0 p.15 t.04,.35,.6,.25 g.075 j1,1 k1500 q1.0 r2 ds.40
+v13 w2 a-14.0 p.15 env 0 .04 .35 .6 .25 g.075 j1,1 k1500 q1.0 r2 ds.40
 [Donna Lead Main] vt
 
 # Clone voice 13 parameters into voice 14 using '>'
 v13 >14
 
 # Customize voice 14: detune by 4 cents (N0,4), triangle wave (w4), pan left (p-.15)
-v14 w4 a-16.5 p-.15 t.04,.35,.6,.25 g.075 j1 k1300 q0.8 N0,4 r2 ds.30
+v14 w4 a-16.5 p-.15 env 0 .04 .35 .6 .25 g.075 j1 k1300 q0.8 N0,4 r2 ds.30
 [Donna Lead Detune] vt
 
 # Slave voice 14's gate (G) and velocity (H) to voice 13

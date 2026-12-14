@@ -82,7 +82,7 @@ schema/opcodes/**/*.def ─[ tools/mkopcodes ]─> src/gen/skode_dict_gen.h
 
 ### Solid & Production-Tested
 - Core additive, wavetable, and PolyBLEP oscillator generation (`w0`–`w4`).
-- Intra-voice noise generator (`nm`, `ns`, `NT`) with NES and Game Boy LFSR emulation.
+- Intra-voice noise generator (`nm`, `ns`, `nt`) with NES and Game Boy LFSR emulation.
 - State-variable resonant filter with analog saturation drive (`k`, `q`, `m`, `jd`).
 - Universal Automation Lanes (`auto!`, `aa`, `as`, `ap`, `ad`, `av`) with destination collision protection.
 - Schema compiler pipeline (`mksynth`, `mkopcodes`) and automated invariance test harness.

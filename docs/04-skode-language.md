@@ -46,7 +46,7 @@ Whitespace between command letters and their arguments is optional (e.g. `v0 w2 
 | `f` | Frequency | Frequency in Hertz ($>0.0$) | `f440` (or `f440.0`) |
 | `n` | Note | MIDI note number ($0$–$127$) | `n60` |
 | `a` | Amplitude | Gain in dB ($0\text{ dB}$ = full scale / unity, $-6\text{ dB}$, $-100\text{ dB}$ = silence) | `a0` (or `a-6`) |
-| `l` | Gate / Level | Note gate ($1$ = trigger/on, $0$ = release/off) | `l1` |
+| `on` / `off` | Gate Trigger | Note on with optional velocity (`0..1`, default `1`) / note off (legacy `l1`/`l0`) | `on` (or `on 0.8`) |
 | `w` | Waveform | Waveform selector index ($0$–$8$) | `w2` (Sawtooth) |
 | `k` | Filter Cutoff | Cutoff frequency in Hertz | `k1200` |
 | `q` | Resonance | Resonance ($Q \ge 0.5$) | `q2.0` |
@@ -54,8 +54,8 @@ Whitespace between command letters and their arguments is optional (e.g. `v0 w2 
 | `jd` | Filter Drive | Hyperbolic tangent saturation drive | `jd2.5` |
 | `p` | Pan | Stereo pan ($-1.0$ = Left, $0.0$ = Center, $+1.0$ = Right) | `p-0.5` |
 | `nm` | Noise Mix | Intra-voice noise blend ratio ($0.0$ to $1.0$) | `nm0.3` |
-| `ns` | Noise Source | Noise mode ($0$=GB 15-bit LFSR, $1$=GB 7-bit, $2$=White, $3$=Pink) | `ns1` |
-| `nt` | Noise Type | Vintage chip preset ($0$=MOS6581, $1$=NES, $2$=POKEY) | `nt0` |
+| `ns` | Noise Source | Noise mode ($0$=unpitched white noise, $1$=pitch-tracking LFSR) | `ns1` |
+| `nt` | Noise Type | Hardware LFSR preset ($0$=SID, $1$..$4$=POKEY, $5$..$6$=NES, $7$=custom) | `nt0` |
 
 ---
 
@@ -104,14 +104,31 @@ For complete automation syntax and collision rules, see [docs/07-automation.md](
 
 ---
 
-## 6. Unified Envelopes, LFOs, Filter Key-Tracking & Global FX (v6.0.0)
+## 6. Unified Envelopes, LFOs, Filter Key-Tracking & Global FX (v6.0+)
 
-`sk3` 6.0.0 introduces a unified numeric-target modulation syntax and dedicated global spatial buses:
+`sk3` 6.0+ introduces a unified numeric-target modulation syntax, harmonic frequency ratios (`fr`), and dedicated global spatial buses:
 
 - **Targets (`0..8`):** `0=amp`, `1=filter`, `2=pitch`, `3=cz`, `4=pwm`, `5=pan`, `6=res`, `7=noise`, `8=delay_send`.
 - **`env <target> a d [s r]`**: ADSR envelope (linear attack, RC ease-out decay/release). Legacy `t`, `kt`/`ft`, `pt`, `ct`, `pwt` remain as aliases.
 - **`(t0 l0 ...) menv <target>`**: Multistage envelope (legacy `te`, `fte`, `pte`, `cte` remain as aliases).
 - **`lfo <target> rate_hz depth [shape [delay_sec]]`**: Control-rate LFO (`0=tri`, `1=sine`, `2=saw`, `3=square`) that composes additively (`base + env + lfo`) without destination collisions.
+- **`fr <ratio> [offset_hz]`**: Frequency multiplier & linear Hz offset (`effective_hz = base_hz * ratio + offset_hz`), propagated across `G`-linked voices.
 - **`jk <0..1>`**: TPT State-Variable Filter cutoff key-tracking centered on C4 (`261.63 Hz`).
 - **`csend <0..1>` / `chorus [rate depth level fb]`**: Shared stereo chorus bus.
 - **`rsend <0..1>` / `reverb [type level damp room]`**: Shared algorithmic reverb bus (`0=Room`, `1=Hall`, `2=Plate`, `3=Cavern`).
+
+### `env` & `lfo` Target Dependencies and Units
+
+| Target | Name | Required Companion / Mode | Extra Depth for `env` | `lfo` Depth Units & Typical Range |
+| :---: | :--- | :--- | :--- | :--- |
+| `0` | Amp | None | None | `0..1` multiplier (`0.2..0.7` tremolo) |
+| `1` | Filter | `j1`..`j6` (`j` != 0) | `kd <hz>` (default `0`) | **Hz** added to `k` (`200..2500` Hz) |
+| `2` | Pitch | None | `pd <semitones>` (default `0`) | **Semitones** (`0.1..0.4` vibrato, `7..12` siren) |
+| `3` | CZ | `c <mode> <dist>` | `cd <depth>` (default `0`) | `-1..1` added to distortion (`0.15..0.5`) |
+| `4` | PWM | `w1` (PolyBLEP Pulse) | `pwd <depth>` (default `0`) | `-1..1` added to pulse width (`0.15..0.35`) |
+| `5` | Pan | Stereo output | None | `0..1` centered at `0` (`0.3..0.8`) |
+| `6` | Res | `j1`..`j6` (`j` != 0) | None | Centered at current `q` (`0.5..3.0`) |
+| `7` | Noise | `ns`/`nt` | None | Centered at current `nm` (`0.1..0.4`) |
+| `8` | Delay Send | `r1..r4` + `DL`/`DD` | None | Centered at current `ds` (`0.1..0.5`) |
+
+For practical synthesis patches and drum recipes using these targets, see [docs/08-sound-design-recipes.md](file:///home/stewartj/book/sk3/docs/08-sound-design-recipes.md).

@@ -5,15 +5,20 @@
 @type     realtime
 @arity    1
 @match    (finite)
-@summary  set multimode filter type (0:off, 1:lp, 2:bp, 3:hp, 4:notch)
+@summary  set multimode filter type (0:off, 1:lp, 2:hp, 3:bp, 4:notch, 6:lp+bp)
 @doc
 Sets filter mode type for active voice.
 Usage: j mode (or filter_mode mode)
 @code
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
     int mode = (int)args[0];
-    int character = sv.filter_mode[voice] / 10;
-    sv.filter_mode[voice] = (character * 10) + (mode % 10);
+    int m = mode % 10;
+    if (m <= 0) {
+        sv.filter_mode[voice] = 0;
+    } else {
+        int character = sv.filter_mode[voice] / 10;
+        sv.filter_mode[voice] = (character * 10) + m;
+    }
     mmf_set_params(&skred_global_engine, voice, sv.filter_freq[voice], sv.filter_res[voice]);
     return 0;
 @end
@@ -32,8 +37,9 @@ Usage: j mode char (or filter_mode mode char)
 @code
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
     int mode = (int)args[0];
+    int m = mode % 10;
     int character = (int)args[1];
-    sv.filter_mode[voice] = (character * 10) + (mode % 10);
+    sv.filter_mode[voice] = (m <= 0) ? 0 : ((character * 10) + m);
     mmf_set_params(&skred_global_engine, voice, sv.filter_freq[voice], sv.filter_res[voice]);
     return 0;
 @end

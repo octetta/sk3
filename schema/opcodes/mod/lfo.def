@@ -23,7 +23,9 @@ Usage: lfo target
 @summary  configure control-rate LFO for a numeric target
 @doc
 Attaches and starts a control-rate LFO on a numeric target:
-0=amp, 1=filter, 2=pitch, 3=cz, 4=pwm, 5=pan, 6=res, 7=noise, 8=delay_send.
+0=amp (depth 0..1), 1=filter (depth Hz, needs j!=0), 2=pitch (depth semitones),
+3=cz (depth -1..1, needs c), 4=pwm (depth -1..1, needs w1), 5=pan (depth 0..1),
+6=res (needs j!=0), 7=noise (nm), 8=delay_send (ds, needs r1..r4).
 Shapes: 0=tri, 1=sine (default), 2=saw, 3=square.
 Usage: lfo target rate_hz depth [shape [delay_sec]]
 @code

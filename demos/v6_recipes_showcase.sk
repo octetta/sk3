@@ -1,0 +1,751 @@
+# ==============================================================================
+# sk3 v6.0.2 Mega Song — "Recipe Book Live"
+# ==============================================================================
+# Automated 126 BPM C-minor showcase featuring solo spotlights and punchy
+# layered sections from docs/08-sound-design-recipes.md:
+#   Scene 0:  Solo Synth Drum Kit (808 Kick, Snare, Dynamic Hats, FM Cowbell)
+#   Scene 1:  Analog Groove (Drums + Clarke/Moog Detuned Octave Bass)
+#   Scene 2:  Solo Spotlight — Lush Juno-106 Chorus PWM Chord Pad
+#   Scene 3:  Classic Analog Full (Drums + Detuned Bass + Juno Chord Pad)
+#   Scene 4:  Wendy Carlos Spotlight (Clockwork Orange Moog Baroque Lead)
+#   Scene 5:  Kraftwerk Electro (Precision Robotic Pulse Sequence + Drums)
+#   Scene 6:  Moroder Disco Pulse (16th-Note Octave-Jumping Moog Bass + Drums)
+#   Scene 7:  New Order & Erasure (Blue Monday Octave Bass + Euphoric Arp)
+#   Scene 8:  Eurythmics & Heaven 17 (Sweet Dreams Ostinato + Funk Bass)
+#   Scene 9:  Gary Numan & Devo (Polymoog Vox Lead + Angular Whip Riff)
+#   Scene 10: Art of Noise Spotlight (Fairlight Orch Hit + FM Cowbell + Drums)
+#   Scene 11: Peter Gabriel Physical World (gen! Physical Toms, Conga & Flute)
+#   Scene 12: FM & CZ Spotlight (3-Op FM Bell + Casio CZ Lead + Groove)
+#   Scene 13: Nine Inch Nails Industrial (Crushed/Driven Industrial Bass + Drums)
+#   Scene 14: Half-Time Dubstep Drop (Half-Time Drums + Skrillex Wobble + FM Growl)
+#   Scene 15: Modern Lead & Glitch (Diplo Festival Lead + Aphex Stepped Glitch)
+#   Scene 16: Thomas Dolby & Information Society (Science Zap + Pure Energy)
+#   Scene 17: The Communards Hi-NRG (Soaring Hi-NRG Brass + Moroder Bass)
+#   Scene 18: KMFDM & Throbbing Gristle (EBM Crush Riff + Gristle Noise)
+#   Scene 19: Vangelis & Brian Eno (CS-80 Brass Swell + Ambient menv Bloom)
+#   Scene 20: Tangerine Dream & JMJ (Polymetric 12-Step + Laser Harp)
+#   Scene 21: YMO & Herbie Hancock (FM Marimba + CZ Electro-Clav Funk)
+#   Scene 22: Boards of Canada (Warm Tape-Wobble Analog)
+#   Scene 23: Daft Punk & The Prodigy (Acid Funk + Hard-Sync Screamer)
+#   Scene 24: Deadmau5 Progressive Pluck (Detuned Supersaw + Reverb/Chorus)
+#   Scene 25: Dr. Dre G-Funk & 808 Trap (Heavy Dre Beat + Bass + Worm Lead)
+#   Scene 26: Timbaland / Neptunes Bounce (Syncopated Percussion & FM Clav)
+#   Scene 27: 70s/80s Disco Floor (Open Hats, Clap, Moroder Bass, Hi-NRG Brass)
+#   Scene 28: 90s House Classic (M1 Organ Bass + Minor Chord Stabs + Open Hats)
+#   Scene 29: Club Anthem Electro-House (Big-Room Supersaw Lead + Driving Beat)
+#   Scene 30: Mega Finale (Full Layered Mix)
+# ==============================================================================
+
+V -4.0
+M 126 16
+
+# --- Global FX Buses ----------------------------------------------------------
+chorus 0.45 0.50 0.55 0.14
+reverb 1 0.28 0.55 0.58
+DS 1 126 .375
+DL 1 3 4 4 0 0 8
+DD 1 4 2
+DP 1 1
+
+# --- 1. Real-Time Synth Drum Kit (v0..v4) -------------------------------------
+# v0: Punchy 808/909-style Synth Kick (drive + fast 30-semi thump)
+v0 w0 n31 a2.5 j1 k1800 q1.1 jd2.2 env 0 0.001 0.30 0.0 0.04 env 2 0.001 0.045 0.0 0.02 pd 30 [808/909 Synth Kick] vt
+
+# v1: Fat Cracking Synth Snare (driven triangle body + sustained white-noise crack)
+v1 w4 n56 a2.5 ns0 nm0.78 j1 k9000 q1.1 jd2.0 env 0 0.001 0.20 0.0 0.05 env 2 0.001 0.045 0.0 0.02 pd 12 env 7 0.001 0.18 0.35 0.05 rsend 0.16 [Synth Snare] vt
+
+# v2: Dynamic Closed Hi-Hat (panned right, crisp 5.2 kHz+ sizzle)
+v2 w6 a2.0 p0.22 j2 k5200 q1.8 env 0 0.001 0.065 0.0 0.025 rsend 0.08 [Closed Hi-Hat] vt
+
+# v3 (+ v4 mod): Bright Metallic 808/FM Cowbell (panned left, 2.6 kHz clank)
+v4 w1 m1 a1 fr 1.481 env 0 0.001 0.14 0.0 0.04 [Cowbell FM Mod] vt
+v3 w1 a2.5 p-0.28 FF2 F4,2.8,0 j3 k2600 q2.2 env 0 0.001 0.18 0.0 0.05 G4 H4 rsend 0.10 [FM Cowbell] vt
+
+# --- 2. Classic Analog (v5..v7, v17) ------------------------------------------
+# v5 (+ v6 detuned): Vince Clarke / Moog Detuned Ladder Bass (tight pluck)
+v5 w2 a-3.0 j1,1 k260 q2.6 jd1.8 jk0.3 env 0 0.003 0.22 0.0 0.05 env 1 0.002 0.17 0.0 0.05 kd 2600 [Clarke/Moog Bass Main] vt
+v5 >6
+v6 N0,7 p-0.16 [Clarke/Moog Bass Detune] vt
+v5 p0.16 G6 H6
+
+# v7 (+ v17 5th): Juno-Style Chorus PWM Chord Pad (wide stereo fifth stack)
+v7 w1 pw0.5 a-5.0 p-0.25 j1,1 k1350 q1.2 jk0.45 env 0 0.18 0.35 0.75 0.35 env 1 0.25 0.50 0.40 0.35 kd 1200 lfo 4 0.60 0.26 1 csend 0.55 rsend 0.30 [Juno PWM Pad Root] vt
+v7 >17
+v17 N7,3 a-6.5 p0.25 [Juno PWM Pad 5th] vt
+v7 G17 H17
+
+# --- 3. FM & Casio CZ (v8..v11) -----------------------------------------------
+# v8 (+ v9, v10 modulators): 3-Op Yamaha-Style FM Bell (panned right)
+v10 w0 m1 a1 fr 3.5 env 0 0.001 0.24 0.0 0.08 [FM Bell Op3 (3.5x)] vt
+v9  w0 m1 a1 fr 2.0 FF2 F10,1.4,0 env 0 0.002 0.75 0.0 0.25 [FM Bell Op2 (2x)] vt
+v8  w0 r1 a-3.0 p0.26 FF2 F9,2.4,0 j1 k6000 env 0 0.002 1.00 0.0 0.35 G9,10 H9,10 ds 0.28 rsend 0.25 [3-Op FM Bell] vt
+
+# v11: Casio CZ Phase-Distortion Lead (panned left)
+v11 w0 r1 c 1 0.22 a-3.5 p-0.22 env 0 0.005 0.18 0.65 0.15 env 3 0.010 0.32 0.25 0.15 cd 0.68 lfo 3 4.5 0.14 1 ds 0.22 rsend 0.20 [Casio CZ Lead] vt
+
+# --- 4. Contemporary Electronic (v12..v16) ------------------------------------
+# v12: Skrillex-Style Triplet LFO Wobble (6.30 Hz = 1/8T @ 126 BPM, 200..2600 Hz!)
+v12 w2 a0.5 j1,1 k1400 q4.8 jd3.2 env 0 0.005 0.10 0.95 0.05 lfo 1 6.30 1200 1 [Skrillex Wobble] vt
+
+# v13 (+ v14 mod): Aggressive FM Vowel Growl (2x+1.5Hz FM + resonant vowel sweep)
+v14 w0 m1 a1 fr 2.0,1.5 env 0 0.005 0.35 0.70 0.06 [FM Growl Mod] vt
+v13 w0 a1.0 FF2 F14,6.5,0 j3 k900 q3.8 jd3.0 env 0 0.005 0.30 0.75 0.06 env 1 0.01 0.24 0.15 0.05 kd 1500 lfo 1 6.30 700 0 G14 H14 [FM Vowel Growl] vt
+
+# v15 (+ v18 octave harmonic): Diplo / Major Lazer Moombahton Vocal-Pluck (clean, airy, modern)
+v15 w0 r1 a0.0 p0.18 j1 k2600 q1.4 env 0 0.002 0.16 0.0 0.05 env 1 0.002 0.14 0.0 0.04 kd 1800 csend 0.28 rsend 0.24 ds 0.18 [Diplo Pluck Main] vt
+v15 >18
+v18 w4 fr 2.0 a-4.0 p-0.18 [Diplo Pluck 2x] vt
+v15 G18 H18
+
+# v16: Aphex Twin / IDM Clean Acid-Bell & Bouncing-Ball Synth (musical 32nd-note LFO)
+v16 w1 pw0.30 a-1.5 p-0.24 j1,1 k700 q4.5 jd1.6 env 0 0.001 0.11 0.0 0.03 env 1 0.001 0.08 0.0 0.02 kd 2400 lfo 1 12.6 800 3 rsend 0.16 [Aphex IDM Acid-Bell] vt
+
+# --- 5. Kraftwerk, Moroder, NIN & Wendy Carlos (v19..v23) ---------------------
+# v19: Kraftwerk-Style Robotic Electro Pulse (crisp quantized 16th sequence)
+v19 w1 r1 pw0.32 a-1.5 p-0.12 j1 k380 q2.6 jd1.1 env 0 0.001 0.14 0.0 0.03 env 1 0.001 0.14 0.0 0.03 kd 2800 ds 0.18 rsend 0.12 [Kraftwerk Electro Seq] vt
+
+# v20: Nine Inch Nails Industrial Bass/Lead (6-bit crush + heavy drive + noise)
+v20 w2 a-1.0 bc 6,1 ns0 nm0.14 j1,1 k650 q4.5 jd4.5 env 0 0.002 0.25 0.70 0.06 env 1 0.002 0.18 0.25 0.05 kd 2400 rsend 0.14 [NIN Industrial Riff] vt
+
+# v22 + v63: Wendy Carlos "Switched-On Bach" Moog Harpsichord & Counterpoint Bass
+v22 w1 pw0.22 a-0.5 p0.18 j1,1 k650 q2.0 jd1.3 jk0.50 env 0 0.001 0.16 0.20 0.06 env 1 0.001 0.14 0.25 0.06 kd 2800 rsend 0.30 [Switched-On Bach Lead] vt
+v63 w2 a-0.5 p-0.18 j1,1 k500 q1.6 jd1.4 env 0 0.002 0.22 0.0 0.05 env 1 0.002 0.16 0.0 0.04 kd 1600 rsend 0.20 [Switched-On Bach Bass] vt
+
+# v23: Giorgio Moroder 16th-Note Driving Disco Bass (tight octave pluck + delay)
+v23 w2 r1 a-2.0 p0.10 j1,1 k320 q3.2 jd1.8 jk0.20 env 0 0.001 0.11 0.0 0.03 env 1 0.001 0.10 0.0 0.03 kd 2600 ds 0.22 rsend 0.08 [Moroder 16th Bass] vt
+
+# --- 6. 80s Legends: Devo, Art of Noise, Gary Numan, Eurythmics, Heaven 17, Erasure, New Order
+# v24: Devo "Whip It / Girl U Want" Punchy Analog Riff (fat filter bark, no laser chirp)
+v24 w2 a0.5 p-0.16 j1,1 k450 q3.2 jd2.2 env 0 0.001 0.14 0.0 0.03 env 1 0.001 0.12 0.0 0.03 kd 2600 rsend 0.08 [Devo Analog Riff] vt
+
+# v25 (+ v26 FM mod + v64 5th-above): Art of Noise "Close (To the Edit)" Fairlight Orch Hit
+v26 w2 m1 a1 fr 1.5 env 0 0.001 0.16 0.0 0.04 [Art of Noise Hit Mod] vt
+v25 w2 r1 a1.5 p-0.15 FF2 F26,5.5,0 j1 k5200 q2.6 jd2.8 env 0 0.001 0.20 0.0 0.06 env 1 0.001 0.16 0.0 0.05 kd 3600 G26 H26 csend 0.45 rsend 0.42 ds 0.32 [Art of Noise Orch Root] vt
+v25 >64
+v64 N7,6 a0.0 p0.18 [Art of Noise Orch 5th] vt
+v25 G64 H64
+
+# v27 (+ v28 subtle detune): Gary Numan "Cars" Polymoog String-Lead (clean, eerie, in-tune)
+v27 w2 a-1.5 p-0.15 j1,1 k2400 q1.3 jd1.1 env 0 0.015 0.25 0.85 0.16 lfo 2 4.8 0.12 1 0.20 csend 0.45 rsend 0.35 [Gary Numan Vox Main] vt
+v27 >28
+v28 w1 pw0.50 N0,5 a-2.5 p0.15 [Gary Numan Vox Detune] vt
+v27 G28 H28
+
+# v29: Eurythmics "Sweet Dreams" Dark Driving Ostinato
+v29 w1 pw0.35 a-1.5 j1,1 k420 q2.8 jd2.0 env 0 0.002 0.18 0.20 0.05 env 1 0.002 0.16 0.0 0.04 kd 2200 rsend 0.10 [Eurythmics Ostinato] vt
+
+# v30: Heaven 17 Funky Resonant Slap Synth Bass
+v30 w2 a-1.5 j1,1 k280 q4.2 jd2.2 env 0 0.001 0.16 0.0 0.04 env 1 0.001 0.14 0.0 0.04 kd 3400 rsend 0.08 [Heaven 17 Funk Bass] vt
+
+# v31: Erasure Euphoric 16th PWM Arpeggiator
+v31 w1 r1 pw0.28 a-2.5 p0.22 j1 k3200 q1.6 env 0 0.001 0.13 0.0 0.04 lfo 4 1.2 0.22 1 csend 0.40 rsend 0.22 ds 0.25 [Erasure Euphoric Arp] vt
+
+# v32: New Order "Blue Monday" Driving Octave Bass
+v32 w2 a-1.5 p-0.08 j1,1 k520 q2.4 jd1.5 env 0 0.001 0.14 0.0 0.03 env 1 0.001 0.12 0.0 0.03 kd 2400 rsend 0.08 [New Order Octave Bass] vt
+
+# --- 7. Physical Modeling Instruments via gen! & Gabriel World (v33..v37) -----
+[drum:tom n50 d:0.24 pdecay:0.038 drop:0.35] 100 gen!
+[drum:tom n38 d:0.36 pdecay:0.045 drop:0.45] 101 gen!
+[drum:conga pitch:high d:0.18 drop:0.22 slap:0.55] 102 gen!
+[string:koto d:0.9 damping:0.38 brightness:0.78] 104 gen!
+
+v33 w100 f440 a1.5 p-0.25 rsend 0.26 [Gabriel Physical Mid Tom] vt
+v34 w101 f440 a1.5 p0.25 rsend 0.26 [Gabriel Physical Low Tom] vt
+v35 w102 f440 a1.0 p0.12 rsend 0.18 [Gabriel Physical Conga] vt
+v36 w4 r1 a-1.5 p0.14 ns0 nm0.04 g0.04 j1 k2600 q1.2 env 0 0.025 0.25 0.70 0.15 env 7 0.005 0.07 0.03 0.05 lfo 2 5.2 0.25 1 0.12 ds 0.20 rsend 0.32 [Gabriel Shakuhachi Flute] vt
+v37 w104 r1 a2.5 p-0.18 ds 0.22 rsend 0.24 [Physical Koto Pluck] vt
+
+# --- 8. Thomas Dolby, KMFDM, Throbbing Gristle, Communards, Information Society
+# v38: Thomas Dolby Prophet-5 Funky Clav/Brass Synth (no cartoon chirp)
+v38 w1 r1 pw0.35 a-0.5 p-0.20 j1 k700 q2.4 jd1.4 env 0 0.001 0.15 0.0 0.04 env 1 0.002 0.14 0.0 0.04 kd 2600 ds 0.20 rsend 0.14 [Thomas Dolby Prophet] vt
+
+# v39: KMFDM EBM Industrial-Metal Chug (7-bit crush + heavy drive)
+v39 w2 a0.0 bc 7,1 j1,1 k900 q3.8 jd4.8 env 0 0.001 0.15 0.35 0.04 env 1 0.001 0.12 0.0 0.03 kd 2600 rsend 0.10 [KMFDM EBM Riff] vt
+
+# v40: Throbbing Gristle Industrial Noise/Drone (POKEY 5-bit + 5-bit SID crush + saw filter LFO)
+v40 w1 pw0.18 ns1 nt2 nm0.45 a-1.5 p-0.25 bc 5,2 j3 k1100 q6.0 jd4.0 env 0 0.01 0.28 0.55 0.12 lfo 1 3.5 750 2 lfo 2 0.4 3.0 0 rsend 0.35 [Throbbing Gristle Noise] vt
+
+# v41: The Communards Hi-NRG Synth Brass (bright driven saw + chorus)
+v41 w2 a-1.0 p-0.15 j1 k1800 q1.6 jd1.5 env 0 0.005 0.20 0.70 0.12 env 1 0.01 0.22 0.30 0.10 kd 2400 csend 0.50 rsend 0.28 [Communards Hi-NRG Brass] vt
+
+# v42 (+ v43 mod): Information Society "Pure Energy" DX7 Freestyle Bell-Lead (sine carrier!)
+v43 w0 m1 a1 fr 2.0 env 0 0.001 0.22 0.0 0.05 [Info Society FM Mod] vt
+v42 w0 r1 a0.5 p0.20 FF2 F43,1.8,0 j1 k4200 q1.2 env 0 0.002 0.22 0.20 0.06 G43 H43 ds 0.22 csend 0.30 rsend 0.22 [Info Society DX Lead] vt
+
+# --- 9. Vangelis, JMJ, Tangerine Dream, Daft Punk, BoC, Prodigy, YMO, Herbie, Eno, Deadmau5
+# v44 (+ v45 detuned): Vangelis "Blade Runner" CS-80 Brass Swell
+v44 w2 a-3.5 p-0.18 j1,1 k500 q1.6 jd1.3 env 0 0.28 0.45 0.78 0.55 env 1 0.32 0.55 0.55 0.50 kd 2400 lfo 2 4.8 0.24 1 0.30 csend 0.35 rsend 0.58 [Vangelis CS-80 Main] vt
+v44 >45
+v45 N0,9 p0.18 [Vangelis CS-80 Detune] vt
+v44 G45 H45
+
+# v46: Jean-Michel Jarre "Oxygene" Laser Harp
+v46 w2 r1 a-2.0 p0.22 j1 k1100 q5.0 jd1.5 env 0 0.002 0.16 0.0 0.05 lfo 1 0.35 900 1 ds 0.35 csend 0.30 rsend 0.32 [JMJ Laser Harp] vt
+
+# v47: Tangerine Dream Polymetric 12-Step Berlin-School Seq
+v47 w1 r1 pw0.35 a-2.0 p-0.20 j1,1 k360 q3.2 jd1.5 env 0 0.001 0.13 0.0 0.03 env 1 0.001 0.12 0.0 0.03 kd 2200 ds 0.28 rsend 0.15 [Tangerine Dream Seq] vt
+
+# v48: Daft Punk French Touch 303 Acid Funk
+v48 w2 a-1.0 g0.04 j1,1 k380 q5.6 jd3.5 env 0 0.002 0.18 0.15 0.04 env 1 0.002 0.15 0.0 0.04 kd 3200 rsend 0.12 [Daft Punk Acid Funk] vt
+
+# v49 (+ v50 5th): Boards of Canada Tape-Wobble Analog
+v49 w4 a-2.5 p-0.16 bc 11,0 j1 k1300 q1.3 env 0 0.04 0.30 0.75 0.30 lfo 2 0.45 0.18 1 csend 0.40 rsend 0.38 [Boards of Canada Root] vt
+v49 >50
+v50 w2 N7,5 a-4.5 p0.16 [Boards of Canada 5th] vt
+v49 G50 H50
+
+# v51 (master) -> v52 (slave): The Prodigy Hard-Sync Screamer
+v51 w2 m1 a1 env 0 0.002 0.20 0.40 0.05 HS 52 [Prodigy Sync Master] vt
+v52 w2 a-1.0 p0.15 j1 k3600 q2.8 jd4.0 env 0 0.002 0.20 0.40 0.05 env 2 0.001 0.12 0.0 0.04 pd 19 G51 H51 rsend 0.16 [Prodigy Hard-Sync] vt
+
+# v53 (+ v54 4x mod): YMO / Sakamoto Tokyo FM Marimba
+v54 w0 m1 a1 fr 4.0 env 0 0.001 0.12 0.0 0.03 [YMO Marimba Mod] vt
+v53 w0 r1 a-1.5 p0.20 FF2 F54,2.8,0 j1 k4500 env 0 0.001 0.22 0.0 0.05 G54 H54 ds 0.20 rsend 0.16 [YMO FM Marimba] vt
+
+# v55: Herbie Hancock CZ Electro-Clav
+v55 w0 a-1.5 p-0.15 c 4 0.18 env 0 0.001 0.16 0.0 0.04 env 3 0.001 0.14 0.0 0.04 cd 0.75 rsend 0.12 [Herbie CZ Clav] vt
+
+# v56: Brian Eno Evolving Ambient Pad (menv + auto-pan + deep reverb)
+v56 w0 a-3.0 (0.6 0.2 0.9 1.0 -0.3 0.7 0.8 0.0) menv 0 j1 k1800 q1.0 lfo 5 0.14 0.65 1 csend 0.60 rsend 0.65 [Brian Eno Ambient] vt
+
+# v57 (+ v58 detuned): Deadmau5 Progressive Supersaw Pluck
+v57 w2 r1 a-2.5 p-0.18 j1,1 k340 q2.0 jd1.4 env 0 0.002 0.24 0.0 0.08 env 1 0.002 0.22 0.0 0.06 kd 2800 csend 0.45 rsend 0.35 ds 0.22 [Deadmau5 Pluck Main] vt
+v57 >58
+v58 N0,12 p0.18 [Deadmau5 Pluck Detune] vt
+v57 G58 H58
+
+# --- 10. Hip-Hop / Rap / Pop (v59..v62) --------------------------------------
+# v59: Dr. Dre G-Funk Whistle (smooth soulful sine + laid-back glide)
+v59 w0 a-0.5 p0.12 g0.065 env 0 0.02 0.20 0.85 0.18 lfo 2 5.2 0.14 1 0.20 csend 0.15 rsend 0.28 [Dr. Dre G-Funk Worm] vt
+
+# v60: Heavy West Coast / 808 Bass Glide (warm driven triangle + sub knock)
+v60 w4 a4.0 g0.055 j1 k1100 q1.4 jd3.8 env 0 0.002 0.35 0.70 0.08 env 2 0.001 0.045 0.0 0.02 pd 24 [Heavy 808/Dre Bass] vt
+
+# v61 (+ v62 mod): Timbaland / Neptunes Percussive FM Bounce Clav
+v62 w0 m1 a1 fr 2.0 env 0 0.001 0.11 0.0 0.03 [Timbaland Clav Mod] vt
+v61 w0 a2.5 p-0.16 FF2 F62,4.5,0 j1 k4800 q2.8 jd2.4 env 0 0.001 0.16 0.0 0.04 G62 H62 rsend 0.12 [Timbaland/Neptunes Clav] vt
+
+# --- 11. Disco, 90s House & Club (v65..v73) ------------------------------------
+# v65 (+ v66 3x mod): 90s House M1 Organ Bass
+v66 w0 m1 a1 fr 3.0 env 0 0.001 0.14 0.0 0.03 [House Organ Bass Mod] vt
+v65 w0 a1.5 FF2 F66,2.2,0 j1 k2400 q1.6 env 0 0.001 0.20 0.15 0.05 G66 H66 rsend 0.10 [House M1 Organ Bass] vt
+
+# v67 (+ v68 m3rd + v69 5th): 90s House M1 Minor Chord Stab
+v67 w1 pw0.35 a-3.0 p-0.12 j1 k4500 q1.4 jd1.5 env 0 0.001 0.18 0.0 0.05 csend 0.30 rsend 0.25 [House Chord Root] vt
+v67 >68
+v68 N3,0 a-4.5 p0.15 [House Chord m3rd] vt
+v67 >69
+v69 N7,0 a-4.5 p0.0 [House Chord 5th] vt
+v67 G68,69 H68,69
+
+# v70 + v71: Disco Open Hi-Hat & gen! Handclap
+[drum:clap bursts:3 spread:11 tail:0.22 f:1100] 105 gen!
+v70 w6 a1.5 p-0.22 j2 k4200 q1.4 env 0 0.001 0.20 0.0 0.04 rsend 0.14 [Disco Open Hi-Hat] vt
+v71 w105 f440 a1.5 p0.18 rsend 0.22 [Disco Handclap] vt
+
+# v72 (+ v73 octave+detune): Club Anthem Big-Room Supersaw Lead
+v72 w2 r1 a0.5 p-0.20 j1 k5200 q1.6 jd2.2 env 0 0.002 0.24 0.70 0.12 csend 0.50 rsend 0.35 ds 0.22 [Club Anthem Lead Main] vt
+v72 >73
+v73 N12,12 a-2.0 p0.20 [Club Anthem Lead Oct] vt
+v72 G73 H73
+
+# --- Sequencer Patterns (16-step) ---------------------------------------------
+# y0: Four-on-the-Floor Kick & Snare
+y0 yl 16 [Kick & Snare 4/4] yt
+[v0 on 1.0] x0,4,8,12
+[v0 on .75] x14
+[v1 on 1.0] x4,12
+
+# y1: Dynamic 16th/8th Hi-Hat Groove
+y1 yl 16 [Dynamic Closed Hats] yt
+[v2 on .95] x2,6,10,14
+[v2 on .45] x0,4,8,12,15
+
+# y2: Syncopated FM Metallic Cowbell
+y2 yl 16 [FM Cowbell Syncopation] yt
+[v3 f540 on .90] x2,7,10,14
+
+# y3: Clarke / Moog Octave Bass
+y3 yl 16 [Clarke/Moog Octave Bass] yt
+[v5 n36 on .95] x0,6,10
+[v5 n48 on .85] x2,8
+[v5 n39 on .90] x4
+[v5 n43 on .90] x12,14
+
+# y4: Juno Chorus PWM Chord Pad
+y4 yl 16 [Juno PWM Chord Pad] yt
+[v7 n60 on .90] x0
+[v7 off] x6
+[v7 n58 on .90] x8
+[v7 off] x14
+
+# y5: 3-Op FM Bell Arp
+y5 yl 16 [3-Op FM Bell Arp] yt
+[v8 n72 on .95] x0,10
+[v8 n75 on .90] x4
+[v8 n79 on 1.0] x8,14
+
+# y6: Casio CZ Lead (call & response with FM Bell)
+y6 yl 16 [Casio CZ Call/Response] yt
+[v11 n67 on .90] x2
+[v11 off] x5
+[v11 n63 on .90] x6
+[v11 off] x9
+[v11 n60 on .95] x12
+[v11 off] x14
+
+# y7: Skrillex Wobble Bass (full half-bar WUB-WUB-WUB phrase, releases x6)
+y7 yl 16 [Skrillex Wobble Bass] yt
+[v12 n36 on .95] x0
+[v12 off] x6
+
+# y8: FM Vowel Growl Call-and-Response (answers wobble on second half of bar)
+y8 yl 16 [FM Growl Stabs] yt
+[v13 n36 on .95] x8
+[v13 off] x14
+
+# y9: Diplo / Major Lazer Syncopated Moombahton Hook
+y9 yl 16 [Diplo Festival Lead] yt
+[v15 n67 on .95] x0,14
+[v15 n70 on .90] x3
+[v15 n72 on .95] x6
+[v15 n75 on 1.0] x8
+[v15 n72 on .90] x10
+[v15 n70 on .90] x12
+[v15 off] x15
+
+# y12: Aphex Twin IDM Glitch (syncopated 16th-note micro-bursts)
+y12 yl 16 [Aphex IDM Glitch] yt
+[v16 n48 on .90] x1,9
+[v16 n60 on .85] x3,11
+[v16 n55 on .95] x4,14
+[v16 n67 on .90] x7,15
+
+# y10: Half-Time Dubstep Beat (for Scene 5)
+y10 yl 16 [Half-Time Dubstep Beat] yt
+[v0 on 1.0] x0,10
+[v1 on 1.0] x8
+[v2 on .70] x0,2,4,6,8,10,12,14
+
+# y11: Finale Lead Hook (Diplo Festival Lead over full beat)
+y11 yl 16 [Finale Diplo Lead Hook] yt
+[v15 n67 on .95] x0
+[v15 n72 on .95] x3
+[v15 n70 on .95] x6
+[v15 off] x9
+[v15 n75 on .90] x10
+[v15 n72 on .95] x12
+[v15 off] x14
+
+# y13: Kraftwerk Robotic Electro Sequence (Computer World / Numbers groove)
+y13 yl 16 [Kraftwerk Electro Seq] yt
+[v19 n48 on .95] x0,8
+[v19 n60 on .90] x2,10
+[v19 n55 on .85] x4
+[v19 n63 on .95] x6
+[v19 n58 on .85] x12
+[v19 n67 on .95] x14
+
+# y14: Nine Inch Nails Industrial Riff (syncopated aggressive stabs)
+y14 yl 16 [NIN Industrial Riff] yt
+[v20 n36 on .95] x0
+[v20 off] x3
+[v20 n36 on .90] x4
+[v20 n39 on .95] x6
+[v20 off] x8
+[v20 n37 on 1.0] x10
+[v20 n36 on .95] x12
+[v20 off] x15
+
+# y15: Wendy Carlos "Switched-On Bach" Baroque Two-Part Counterpoint
+y15 yl 16 [Switched-On Bach] yt
+[v22 n72 on .95] x0,2
+[v22 n71 on .90] x1
+[v22 n67 on .90] x3
+[v22 n68 on .95] x4
+[v22 n67 on .85] x5
+[v22 n65 on .90] x6
+[v22 n63 on .90] x7
+[v22 n62 on .95] x8,10
+[v22 n60 on .90] x9,14
+[v22 n67 on .95] x11
+[v22 n63 on .90] x12
+[v22 n62 on .85] x13
+[v22 off] x15
+[v63 n48 on .95] x0,8
+[v63 n47 on .90] x4
+[v63 n43 on .95] x12
+
+# y16: Giorgio Moroder 16th-Note Driving Octave Disco Bass (distinct 16th steps!)
+y16 yl 16 [Moroder 16th Arp Bass] yt
+[v23 n36 on .95] x0,2,4,6
+[v23 n48 on .85] x1,3,5,7
+[v23 n39 on .95] x8,10
+[v23 n51 on .85] x9,11
+[v23 n34 on .95] x12,14
+[v23 n46 on .85] x13,15
+
+# y17: Devo Driving Synth-Punk Riff (locks cleanly with Scene 9!)
+y17 yl 16 [Devo Whip Riff] yt
+[v24 n48 on .95] x0,2,4,12
+[v24 n50 on .90] x6,10
+[v24 n51 on .95] x8
+[v24 n43 on .90] x14
+
+# y18: Art of Noise "Close (To the Edit)" Fairlight Orch-Hit Stutter
+y18 yl 16 [Art of Noise Orch Hit] yt
+[v25 n48 on 1.0] x0,2,3,8
+[v25 n55 on .95] x6,14
+[v25 n51 on .95] x10
+[v25 n53 on .95] x11
+
+# y19: Gary Numan "Cars" Polymoog Hook (consonant with y17!)
+y19 yl 16 [Gary Numan Vox Lead] yt
+[v27 n67 on .95] x0
+[v27 n65 on .90] x4
+[v27 n63 on .95] x8
+[v27 n62 on .90] x10
+[v27 n60 on .95] x12
+[v27 off] x15
+
+# y20: Eurythmics "Sweet Dreams" Dark Ostinato
+y20 yl 16 [Eurythmics Sweet Dreams] yt
+[v29 n36 on .95] x0,2,6
+[v29 n39 on .90] x4
+[v29 n32 on .95] x8,10
+[v29 n31 on .95] x12,14
+[v29 off] x15
+
+# y21: Heaven 17 Funky Slap Synth Bass
+y21 yl 16 [Heaven 17 Funk Bass] yt
+[v30 n36 on .95] x0,3,6,10
+[v30 n48 on .90] x7
+[v30 n39 on .90] x12
+[v30 n43 on .95] x14
+
+# y22: Erasure Euphoric 16th PWM Arp
+y22 yl 16 [Erasure Euphoric Arp] yt
+[v31 n60 on .85] x0,8
+[v31 n63 on .85] x2,10
+[v31 n67 on .90] x4,12
+[v31 n72 on .95] x6
+[v31 n70 on .90] x14
+
+# y23: New Order "Blue Monday" Octave Bass
+y23 yl 16 [New Order Blue Monday] yt
+[v32 n36 on .95] x0,2,4,6
+[v32 n48 on .85] x1,3,5,7
+[v32 n41 on .95] x8,10
+[v32 n53 on .85] x9,11
+[v32 n43 on .95] x12,14
+[v32 n55 on .85] x13,15
+
+# y24: Peter Gabriel Tribal Physical Toms & Conga (Biko/Intruder groove)
+y24 yl 16 [Gabriel Physical Toms] yt
+[v33 on 1.0] x0,6
+[v34 on 1.0] x4,12
+[v35 on .90] x2,8,10,14
+
+# y25: Peter Gabriel "Sledgehammer" Shakuhachi Flute
+y25 yl 16 [Gabriel Shakuhachi Flute] yt
+[v36 n72 on .95] x0
+[v36 n75 on .90] x3
+[v36 n72 on .85] x6
+[v36 off] x8
+[v36 n70 on .95] x10
+[v36 n67 on .90] x12
+[v36 off] x15
+
+# y26: Physical Plucked Koto (spacious hits)
+y26 yl 16 [Physical Koto Pluck] yt
+[v37 n60 on .90] x0,8
+[v37 n67 on .85] x4,12
+
+# y27: Thomas Dolby Funky Prophet-5 Riff (low-mid groove, locks with InSoc!)
+y27 yl 16 [Thomas Dolby Prophet] yt
+[v38 n48 on .95] x0,8
+[v38 n51 on .90] x4,12
+[v38 n55 on .95] x6
+[v38 n53 on .90] x14
+
+# y28: KMFDM Pounding EBM 16th-Note Chug
+y28 yl 16 [KMFDM EBM Riff] yt
+[v39 n36 on .95] x0,1,2,4,5,6,8,9,10
+[v39 off] x11
+[v39 n39 on .95] x12,13
+[v39 n37 on 1.0] x14
+[v39 off] x15
+
+# y29: Throbbing Gristle Industrial Noise Pulses
+y29 yl 16 [Throbbing Gristle Noise] yt
+[v40 n43 on .95] x0
+[v40 off] x6
+[v40 n42 on .95] x8
+[v40 off] x14
+
+# y30: The Communards Hi-NRG Synth Brass Stabs
+y30 yl 16 [Communards Hi-NRG Brass] yt
+[v41 n60 on .95] x0
+[v41 off] x3
+[v41 n63 on .90] x4
+[v41 n67 on .95] x6
+[v41 off] x9
+[v41 n70 on .95] x10
+[v41 n67 on .90] x12
+[v41 off] x15
+
+# y31: Information Society "Pure Energy" Freestyle Hook
+y31 yl 16 [Info Society Pure Energy] yt
+[v42 n60 on .95] x0,10
+[v42 n63 on .90] x3,12
+[v42 n67 on .95] x6
+[v42 n65 on .90] x8
+[v42 n70 on .95] x14
+[v42 off] x15
+
+# y32: Vangelis "Blade Runner" CS-80 Brass Swells
+y32 yl 16 [Vangelis CS-80 Brass] yt
+[v44 n60 on .90] x0
+[v44 off] x7
+[v44 n58 on .90] x8
+[v44 off] x15
+
+# y33: Jean-Michel Jarre "Oxygene" Laser Harp Arp
+y33 yl 16 [JMJ Laser Harp] yt
+[v46 n60 on .90] x0,14
+[v46 n67 on .85] x2,12
+[v46 n72 on .90] x4,10
+[v46 n75 on .95] x6
+[v46 n79 on 1.0] x8
+
+# y34: Tangerine Dream Polymetric 12-Step Berlin-School Sequence (yl 12!)
+y34 yl 12 [Tangerine Dream 12-Step] yt
+[v47 n48 on .95] x0,6
+[v47 n55 on .85] x1,4,7,11
+[v47 n60 on .90] x2,9
+[v47 n58 on .85] x3,10
+[v47 n51 on .90] x5
+[v47 n63 on .95] x8
+
+# y35: Daft Punk French Touch 303 Acid Funk
+y35 yl 16 [Daft Punk Acid Funk] yt
+[v48 n36 on .95] x0,3,6
+[v48 n48 on .90] x2
+[v48 n39 on .95] x8,10
+[v48 n43 on .90] x12
+[v48 n41 on .95] x14
+[v48 off] x15
+
+# y36: Boards of Canada Nostalgic Tape Fifths
+y36 yl 16 [Boards of Canada Tape] yt
+[v49 n60 on .85] x0
+[v49 off] x7
+[v49 n55 on .85] x8
+[v49 off] x15
+
+# y37: The Prodigy Hard-Sync Screamer
+y37 yl 16 [Prodigy Hard-Sync Lead] yt
+[v52 n48 on .95] x0
+[v52 off] x3
+[v52 n51 on .95] x4
+[v52 off] x7
+[v52 n48 on .95] x8
+[v52 n54 on 1.0] x11
+[v52 off] x15
+
+# y38: YMO / Sakamoto Tokyo FM Marimba
+y38 yl 16 [YMO Tokyo Marimba] yt
+[v53 n60 on .95] x0
+[v53 n63 on .90] x2,14
+[v53 n67 on .95] x4,12
+[v53 n70 on .90] x6,10
+[v53 n72 on .95] x8
+
+# y39: Herbie Hancock CZ Electro-Clav Funk
+y39 yl 16 [Herbie CZ Electro-Clav] yt
+[v55 n48 on .95] x0,14
+[v55 n51 on .90] x3
+[v55 n55 on .95] x6
+[v55 n54 on .90] x9
+[v55 n53 on .95] x11
+
+# y40: Brian Eno Evolving Ambient Bloom
+y40 yl 16 [Brian Eno Ambient] yt
+[v56 n60 on .90] x0
+[v56 off] x12
+
+# y41: Deadmau5 "Strobe" Progressive Supersaw Pluck
+y41 yl 16 [Deadmau5 Strobe Pluck] yt
+[v57 n60 on .95] x0,8
+[v57 n67 on .85] x2,10
+[v57 n72 on .95] x4
+[v57 n75 on .90] x6
+[v57 n70 on .95] x12
+[v57 n74 on .90] x14
+
+# y42: Dr. Dre Laid-Back G-Funk Whistle Hook
+y42 yl 16 [Dr. Dre G-Funk Worm] yt
+[v59 n79 on .90] x0
+[v59 n84 on .85] x6
+[v59 n82 on .85] x10
+[v59 n79 on .90] x12
+[v59 off] x15
+
+# y43: Heavy Dre/808 Bass Glide + Trap Hi-Hat Rolls
+y43 yl 16 [808 Trap Sub & Hat Roll] yt
+[v60 n36 on 1.0] x0,2
+[v60 n39 on .95] x6
+[v60 n43 on 1.0] x10
+[v60 n41 on .95] x14
+[v60 off] x15
+[v2 on .75] x0,2,4,6,8,9,10,11,12,13,14,15
+
+# y44: Timbaland / Neptunes Syncopated Bounce
+y44 yl 16 [Timbaland/Neptunes Bounce] yt
+[v61 n60 on .95] x0,10
+[v61 n63 on .90] x3
+[v61 n67 on .95] x6
+[v61 n65 on .90] x13
+
+# y45: Heavy West Coast / Hip-Hop Kick & Snare (Dre bounce!)
+y45 yl 16 [Heavy Dre Kick & Snare] yt
+[v0 on 1.0] x0,2,10
+[v0 on .85] x7
+[v1 on 1.0] x4,12
+
+# y46: 90s House M1 Organ Bass
+y46 yl 16 [House M1 Organ Bass] yt
+[v65 n36 on .95] x0,3,6
+[v65 n39 on .90] x8
+[v65 n41 on .95] x10
+[v65 n43 on .95] x12,14
+
+# y47: 90s House Minor Chord Stabs
+y47 yl 16 [House M1 Chord Stabs] yt
+[v67 n48 on .95] x0,6,14
+[v67 n51 on .90] x3,10
+[v67 n55 on .95] x12
+
+# y48: Disco Off-Beat Open Hi-Hat & Handclap
+y48 yl 16 [Disco Open Hat & Clap] yt
+[v70 on .90] x2,6,10,14
+[v71 on 1.0] x4,12
+
+# y49: Club Anthem Electro-House Lead
+y49 yl 16 [Club Anthem Lead] yt
+[v72 n60 on .95] x0
+[v72 off] x3
+[v72 n63 on .90] x4
+[v72 n67 on .95] x6
+[v72 off] x9
+[v72 n70 on .95] x10
+[v72 n72 on 1.0] x12
+[v72 off] x15
+
+# --- Scene Matrix & Automated Tour --------------------------------------------
+( 0  1  2 -1 -1 -1 -1 -1 ) scene_define 0
+[Solo Drums: Kick Snare Hat Cowbell] st 0
+( 0  1  3 -1 -1 -1 -1 -1 ) scene_define 1
+[Analog Groove: Drums + Clarke Bass] st 1
+( 4 -1 -1 -1 -1 -1 -1 -1 ) scene_define 2
+[Solo Spotlight: Juno Chorus Chord Pad] st 2
+( 0  1  2  3  4 -1 -1 -1 ) scene_define 3
+[Classic Analog Full] st 3
+( 15 -1 -1 -1 -1 -1 -1 -1 ) scene_define 4
+[Solo Spotlight: Wendy Carlos Moog] st 4
+( 0  1 13 -1 -1 -1 -1 -1 ) scene_define 5
+[Kraftwerk Electro Sequence] st 5
+( 0  1 16 -1 -1 -1 -1 -1 ) scene_define 6
+[Moroder 16th Disco Pulse] st 6
+( 0  1 23 22 -1 -1 -1 -1 ) scene_define 7
+[New Order & Erasure Euphoria] st 7
+( 0  1 20 21 -1 -1 -1 -1 ) scene_define 8
+[Eurythmics & Heaven 17 Groove] st 8
+( 0  1 19 17 -1 -1 -1 -1 ) scene_define 9
+[Gary Numan & Devo Wave] st 9
+( 0  1  2 18 -1 -1 -1 -1 ) scene_define 10
+[Art of Noise Orch Hit Spotlight] st 10
+( 1 24 25 26 -1 -1 -1 -1 ) scene_define 11
+[Peter Gabriel Physical World] st 11
+( 0  1  5  6 -1 -1 -1 -1 ) scene_define 12
+[FM Bell & Casio CZ Spotlight] st 12
+( 0  1 14 -1 -1 -1 -1 -1 ) scene_define 13
+[NIN Industrial Crush] st 13
+( 10 7  8 -1 -1 -1 -1 -1 ) scene_define 14
+[Half-Time Drop: Wobble & FM Growl] st 14
+( 0  1  9 12 -1 -1 -1 -1 ) scene_define 15
+[Modern Lead & IDM Glitch] st 15
+( 0  1 27 31 -1 -1 -1 -1 ) scene_define 16
+[Thomas Dolby & Info Society] st 16
+( 0  1 16 30 -1 -1 -1 -1 ) scene_define 17
+[Communards Hi-NRG Disco] st 17
+( 0  1 28 29 -1 -1 -1 -1 ) scene_define 18
+[KMFDM & Throbbing Gristle] st 18
+( 32 40 -1 -1 -1 -1 -1 -1 ) scene_define 19
+[Vangelis CS-80 & Brian Eno] st 19
+( 0  1 34 33 -1 -1 -1 -1 ) scene_define 20
+[Tangerine Dream & JMJ Laser Harp] st 20
+( 0  1 38 39 -1 -1 -1 -1 ) scene_define 21
+[YMO & Herbie Hancock Electro] st 21
+( 0  1 36 -1 -1 -1 -1 -1 ) scene_define 22
+[Boards of Canada Tape Nostalgia] st 22
+( 0  1 35 37 -1 -1 -1 -1 ) scene_define 23
+[Daft Punk & The Prodigy Rave] st 23
+( 0  1 41 -1 -1 -1 -1 -1 ) scene_define 24
+[Deadmau5 Strobe Progressive] st 24
+( 45 43 42 -1 -1 -1 -1 -1 ) scene_define 25
+[Dr. Dre G-Funk Heavy Beat & Bass] st 25
+( 0  1 44 -1 -1 -1 -1 -1 ) scene_define 26
+[Timbaland / Neptunes Bounce] st 26
+( 0 48 16 30 -1 -1 -1 -1 ) scene_define 27
+[70s/80s Disco Floor] st 27
+( 0 48 46 47 -1 -1 -1 -1 ) scene_define 28
+[90s House M1 Classic] st 28
+( 0 48 23 49 -1 -1 -1 -1 ) scene_define 29
+[Club Anthem Electro-House] st 29
+( 0  1  2 23 22 41 33 -1 ) scene_define 30
+[Mega Finale: Full Layered Mix] st 30
+
+scene_chain 0 2 1
+scene_chain 1 2 2
+scene_chain 2 2 3
+scene_chain 3 2 4
+scene_chain 4 2 5
+scene_chain 5 2 6
+scene_chain 6 2 7
+scene_chain 7 2 8
+scene_chain 8 2 9
+scene_chain 9 2 10
+scene_chain 10 2 11
+scene_chain 11 2 12
+scene_chain 12 2 13
+scene_chain 13 2 14
+scene_chain 14 2 15
+scene_chain 15 2 16
+scene_chain 16 2 17
+scene_chain 17 2 18
+scene_chain 18 2 19
+scene_chain 19 2 20
+scene_chain 20 2 21
+scene_chain 21 2 22
+scene_chain 22 2 23
+scene_chain 23 2 24
+scene_chain 24 2 25
+scene_chain 25 2 26
+scene_chain 26 2 27
+scene_chain 27 2 28
+scene_chain 28 2 29
+scene_chain 29 2 30
+scene_chain 30 2 0
+
+# --- Performance Macros & Armed Startup ---------------------------------------
+[play]       : Z0 Z! scene_now 0 ;
+[stop]       : Z0 ;
+
+Z0 Z!
+[======================================================================] puts
+[  SK3 v6.0.2 RECIPE SHOWCASE @ 126 BPM (Armed & Silent)               ] puts
+[  Run 'play' to start the 31-scene automated tour, 'stop' to halt.    ] puts
+[  Manual jam: y0..y49 zq1 (queue on) | y0..y49 zq0 (queue off)        ] puts
+[  Inspect:    ??? (voices) | Z? (patterns) | scene_show (scenes)      ] puts
+[======================================================================] puts

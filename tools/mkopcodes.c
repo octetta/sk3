@@ -143,6 +143,16 @@ static void escape_c_string(const char *in, char *out, size_t out_size) {
         if (*in == '"' || *in == '\\') {
             out[o++] = '\\';
             out[o++] = *in++;
+        } else if (*in == '\n') {
+            out[o++] = '\\';
+            out[o++] = 'n';
+            in++;
+        } else if (*in == '\r') {
+            in++;
+        } else if (*in == '\t') {
+            out[o++] = '\\';
+            out[o++] = 't';
+            in++;
         } else {
             out[o++] = *in++;
         }
@@ -996,7 +1006,17 @@ static void emit_c_source(const char *out_path) {
             }
             fprintf(f, "        .c_name = \"%s\",\n", c->c_name);
             fprintf(f, "        .summary = \"%s\",\n", c->summary);
-            fprintf(f, "        .doc = \"%s\"\n", c->summary);
+            {
+                char esc_doc[DOC_MAX * 2];
+                const char *doc_src = c->doc[0] ? c->doc : c->summary;
+                escape_c_string(doc_src, esc_doc, sizeof(esc_doc));
+                /* Trim trailing escaped newline if present */
+                size_t dl = strlen(esc_doc);
+                if (dl >= 2 && esc_doc[dl - 2] == '\\' && esc_doc[dl - 1] == 'n') {
+                    esc_doc[dl - 2] = '\0';
+                }
+                fprintf(f, "        .doc = \"%s\"\n", esc_doc);
+            }
             fprintf(f, "    }%s\n", (j + 1 < w->clause_count) ? "," : "");
         }
         fprintf(f, "};\n\n");

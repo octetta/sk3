@@ -445,6 +445,29 @@ static void test_command_help(void) {
   }
 
   reset_log(&ctx);
+  consume(test, &ctx, "[lfo]/h");
+  expect_substr(test, ctx.log, "# help lfo [mod]", "lfo command help");
+  expect_substr(test, ctx.log, "Usage: lfo target rate_hz depth [shape [delay_sec]]", "lfo usage doc");
+  expect_substr(test, ctx.log, "Shapes: 0=tri, 1=sine (default), 2=saw, 3=square.", "lfo shapes doc");
+
+  reset_log(&ctx);
+  consume(test, &ctx, "[fr]/h");
+  expect_substr(test, ctx.log, "# help fr [osc]", "fr command help");
+  expect_substr(test, ctx.log, "Usage: fr ratio [offset_hz]", "fr usage doc");
+
+  /* j1,1 followed by j0 must clear sv.filter_mode[0] to 0 (off) */
+  consume(test, &ctx, "v0 j1,1");
+  expect_int(test, sv.filter_mode[0], 11, "j1,1 sets ladder character+mode 11");
+  consume(test, &ctx, "v0 j0");
+  expect_int(test, sv.filter_mode[0], 0, "j0 clears filter_mode to 0");
+
+  /* nt (lowercase) and NT (legacy) both select noise_type */
+  consume(test, &ctx, "v0 nt5");
+  expect_int(test, sv.noise_type[0], 5, "nt5 sets noise_type 5");
+  consume(test, &ctx, "v0 nt0");
+  expect_int(test, sv.noise_type[0], 0, "nt0 sets noise_type 0");
+
+  reset_log(&ctx);
   consume(test, &ctx, "[s] /h");
   expect_substr(test, ctx.log, "# help s [mod]", "s command help");
   expect_substr(test, ctx.log, "parameter smoothing", "s summary");
