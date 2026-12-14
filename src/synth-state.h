@@ -111,6 +111,8 @@ typedef struct {
     float  * restrict delay_send;
     float  * restrict chorus_send;
     float  * restrict reverb_send;
+    float  * restrict freq_ratio;
+    float  * restrict freq_offset_hz;
 
     /* --- per-voice output sample --- */
     float  * restrict sample;
@@ -224,9 +226,6 @@ typedef struct {
     float  * restrict freq_mod_feedback;
     float  * restrict freq_mod_feedback_z1;
     float  * restrict freq_mod_feedback_z2;
-    int    * restrict pan_mod_osc;
-    float  * restrict pan_mod_depth;
-    float  * restrict pan_mod_adder;
     int    * restrict amp_mod_osc;
     float  * restrict amp_mod_depth;
     float  * restrict amp_mod_adder;

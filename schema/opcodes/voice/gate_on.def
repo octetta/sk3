@@ -22,7 +22,8 @@ Usage: on
 @match    (any)
 @summary  turn active voice gate on with argument
 @doc
-Triggers voice gate on.
+Triggers voice gate on at optional velocity (default 1.0).
+Usage: on vel (or on)
 @code
     return skode_exec_on(ctx, s, args, argc);
 @end

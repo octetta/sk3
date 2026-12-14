@@ -8,7 +8,7 @@
 @scope      engine
 @rate       block
 @phase      prepass
-@reads      [sv.finished, sv.one_shot, sv.use_amp_envelope, sv.cz_mod_osc, sv.freq_mod_osc, sv.pan_mod_osc, sv.amp_mod_osc, sv.ring_osc, sv.pwm_mod_osc, sv.link_sync, sv.mark_go]
+@reads      [sv.finished, sv.one_shot, sv.use_amp_envelope, sv.cz_mod_osc, sv.freq_mod_osc, sv.amp_mod_osc, sv.ring_osc, sv.pwm_mod_osc, sv.link_sync, sv.mark_go]
 @writes     [skred_global_engine.active_voices_count]
 @configures [v, gate, trig, c, C, F, P, A, XM, PW, sync]
 @consumes   [nvoices]
@@ -296,7 +296,7 @@
 @scope      voice
 @rate       sample
 @phase      voice_dsp
-@reads      [sv.sample[n], sv.sample_r, sv.pan_mod_osc[n], sv.pan_mod_depth[n], sv.pan_mod_adder[n], sv.pan_left[n], sv.pan_right[n], sv.table_right, sv.source_type]
+@reads      [sv.sample[n], sv.sample_r, sv.pan_left[n], sv.pan_right[n], sv.table_right, sv.source_type]
 @writes     [sv.pan_left[n], sv.pan_right[n]]
 @configures [p, P, PP]
 @consumes   [sv.sample[n], sv.sample_r[n], is_capture]

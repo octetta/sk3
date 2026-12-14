@@ -613,11 +613,6 @@ static inline void stage_voice_pan(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     float right = (sv.sample_r && (vc->is_capture || (sv.table_right && sv.table_right[n]) ||
                   (sv.source_type && sv.source_type[n] == OSC_SOURCE_UTILITY)))
                   ? sv.sample_r[n] : left;
-    if (sv.pan_mod_osc[n] >= 0) {
-        float q = sv.sample[sv.pan_mod_osc[n]] * sv.pan_mod_depth[n] + sv.pan_mod_adder[n];
-        sv.pan_left[n]  = (1.0f - q) / 2.0f;
-        sv.pan_right[n] = (1.0f + q) / 2.0f;
-    }
     vc->left  = left  * sv.pan_left[n];
     vc->right = right * sv.pan_right[n];
 }

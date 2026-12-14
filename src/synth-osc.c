@@ -29,6 +29,9 @@ float audio_rng_raw_float(uint64_t raw) {
 
 float osc_get_phase_inc(skred_engine_t *engine, int v, float f) {
   float g = f;
+  if (sv.freq_ratio) g *= sv.freq_ratio[v];
+  if (sv.freq_offset_hz) g += sv.freq_offset_hz[v];
+  if (g < 0.0f) g = 0.0f;
   if (sv.freq_bend) {
     float semitones = sv.freq_bend[v] * sv.freq_bend_range[v] + sv.freq_bend_offset[v];
     if (semitones != 0.0f) {

@@ -1,0 +1,45 @@
+# ==============================================================================
+# sk3 v6.0.1 Demo: Playable FM Synthesis with fr (Ratio + Hz Offset) & G/H Links
+# ==============================================================================
+
+V -2.0
+M 110 16
+
+chorus 0.65 3.5 0.6 0.15
+reverb 1 0.60
+
+# --- 1. 2-Op Playable FM Bell (v0 carrier + v1 3.5x modulator) ---------------
+v1 w0 m1 a1 fr 3.5 env 0,.001,1.3,0,.4
+v0 w0 a-3.5 FF2 F1,4.0,0 FB0.25 G1 H1 env 0,.001,1.5,0,.5 csend 0.25 rsend 0.55
+
+# --- 2. 3-Op Serial FM Electric Bass (v4 -> v3 -> v2: 2x+0.4Hz -> 1x -> 1x) ---
+v4 w0 m1 a1 fr 2.0,0.4 env 0,.002,.18,0,.05
+v3 w0 m1 a1 fr 1.0 FF2 F4,1.2,0 env 0,.002,.25,.05,.08
+v2 w0 a-2.5 FF2 F3,2.2,0 G3,4 H3,4 env 0,.003,.24,.15,.08 rsend 0.12
+
+# --- 3. 2-Op Metallic Shimmer Pad (v5 carrier + v6 1.414x modulator) ----------
+v6 w0 m1 a1 fr 1.414 env 0,.4,.6,.5,.9
+v5 w0 a-5.5 FF2 F6,1.8,0 G6 H6 env 0,.45,.3,.75,1.0 lfo 5,0.18,0.45,1 csend 0.75 rsend 0.60
+
+# Pattern 0: Playable FM Bell Melody (notes across octaves keep 1:3.5 timbre)
+y0 yl 16 z1
+[v0 n72 on .95] x0
+[v0 n76 on .85] x3
+[v0 n79 on .90] x6
+[v0 n84 on 1.0] x8
+[v0 n79 on .85] x11
+[v0 n74 on .90] x14
+
+# Pattern 1: FM Bassline (uses f Hz + G/H links)
+y1 yl 16 z1
+[v2 f110 on .95] x0,6,10
+[v2 f220 on .85] x2,8
+[v2 f130.81 on .90] x4
+[v2 f146.83 on .90] x12,14
+
+# Pattern 2: Metallic Shimmer Pad
+y2 yl 16 z1
+[v5 n48 on .85] x0
+[v5 off] x7
+[v5 n55 on .85] x8
+[v5 off] x15

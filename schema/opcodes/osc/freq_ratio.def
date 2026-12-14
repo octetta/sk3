@@ -1,0 +1,35 @@
+@name     freq_ratio
+@alias    fr
+@group    osc
+@c_name   skode_clause_freq_ratio_reset
+@type     realtime
+@arity    0
+@match    ()
+@summary  reset frequency ratio and Hz offset to unity (1.0, 0.0)
+@doc
+Resets voice frequency ratio to 1.0 and linear Hz offset to 0.0.
+Usage: fr (or freq_ratio)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    return freq_ratio_set(voice, 1.0f, 0.0f);
+@end
+
+@name     freq_ratio
+@alias    fr
+@group    osc
+@c_name   skode_clause_freq_ratio_set
+@type     realtime
+@arity    1..2
+@match    (finite, finite)
+@summary  set frequency multiplier ratio and optional linear Hz offset
+@doc
+Sets voice frequency multiplier ratio and optional linear Hz offset:
+effective_hz = base_hz * ratio + offset_hz.
+Applies to both f (Hz) and n (MIDI note) pitches, including G-linked voices.
+Usage: fr ratio [offset_hz]
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    float ratio = args[0];
+    float offset_hz = (argc > 1) ? args[1] : 0.0f;
+    return freq_ratio_set(voice, ratio, offset_hz);
+@end

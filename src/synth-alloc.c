@@ -297,6 +297,8 @@ void synth_alloc_voices(int voice_max) {
     VALLOC(delay_send,       float);
     VALLOC(chorus_send,      float);
     VALLOC(reverb_send,      float);
+    VALLOC(freq_ratio,       float);
+    VALLOC(freq_offset_hz,   float);
 
     /* per-voice output sample */
     VALLOC(sample,           float);
@@ -410,10 +412,6 @@ void synth_alloc_voices(int voice_max) {
     VALLOC(freq_mod_feedback_z1, float);
     VALLOC(freq_mod_feedback_z2, float);
     
-    VALLOC(pan_mod_osc,     int);
-    VALLOC(pan_mod_depth,   float);
-    VALLOC(pan_mod_adder,   float);
-    
     VALLOC(amp_mod_osc,     int);
     VALLOC(amp_mod_depth,   float);
     VALLOC(amp_mod_adder,   float);
@@ -458,6 +456,7 @@ void synth_free_voices(void) {
     VFREE(amp);              VFREE(user_amp);        VFREE(pan);
     VFREE(pan_left);         VFREE(pan_right);       VFREE(delay_send);
     VFREE(chorus_send);      VFREE(reverb_send);
+    VFREE(freq_ratio);       VFREE(freq_offset_hz);
     VFREE(sample);
     VFREE(freq);             VFREE(note);            VFREE(midi_note);
     VFREE(last_midi_note);   VFREE(last_midi_cents); VFREE(pitch_mode);
@@ -505,7 +504,6 @@ void synth_free_voices(void) {
     VFREE(sample_hold_smooth); VFREE(sample_hold_jitter_target);
     VFREE(freq_mod_osc);     VFREE(freq_mod_depth); VFREE(freq_mod_adder); VFREE(freq_mod_mode);
     VFREE(freq_mod_feedback); VFREE(freq_mod_feedback_z1); VFREE(freq_mod_feedback_z2);
-    VFREE(pan_mod_osc);      VFREE(pan_mod_depth);  VFREE(pan_mod_adder);
     VFREE(amp_mod_osc);      VFREE(amp_mod_depth);  VFREE(amp_mod_adder);
     VFREE(ring_osc); VFREE(ring_amount);
     VFREE(pulse_width); VFREE(pwm_mod_osc); VFREE(pwm_mod_depth);

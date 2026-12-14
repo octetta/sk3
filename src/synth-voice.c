@@ -302,6 +302,17 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
     if (verbose || sv.midi_transpose[v] != 0.0f || sv.midi_cents[v] != 0.0f)
         APPEND(" N%g,%g", sv.midi_transpose[v], sv.midi_cents[v]);
 
+    if (verbose || (sv.freq_ratio && sv.freq_ratio[v] != 1.0f) ||
+        (sv.freq_offset_hz && sv.freq_offset_hz[v] != 0.0f)) {
+        float ratio = sv.freq_ratio ? sv.freq_ratio[v] : 1.0f;
+        float off_hz = sv.freq_offset_hz ? sv.freq_offset_hz[v] : 0.0f;
+        if (verbose || off_hz != 0.0f) {
+            APPEND(" fr%g,%g", ratio, off_hz);
+        } else {
+            APPEND(" fr%g", ratio);
+        }
+    }
+
     /* --- midi note forward (suppress if all unset) --- */
     {
       int active[SYNTH_VOICE_LINKS_MAX];
@@ -370,9 +381,6 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
     /* --- pan (suppress if centre) --- */
     if (verbose || sv.pan[v] != 0.0f)
         APPEND(" p%g", sv.pan[v]);
-
-    if (verbose || (sv.pan_mod_osc[v] >= 0 && sv.pan_mod_depth[v] != 0.0f))
-        APPEND(" P%d,%g,%g", sv.pan_mod_osc[v], sv.pan_mod_depth[v], sv.pan_mod_adder[v]);
 
     if (verbose || sv.delay_send[v] > 0.0f)
         APPEND(" ds%g", sv.delay_send[v]);
@@ -648,14 +656,6 @@ int wave_dir(int voice, int state) {
   return 0;
 }
 
-int pan_mod_set(int voice, int o, float f, float a) {
-  if (voice_invalid(voice) || mod_voice_invalid(o)) return SYNTH_INVALID_VOICE;
-  sv.pan_mod_osc[voice] = o;
-  sv.pan_mod_depth[voice] = f;
-  sv.pan_mod_adder[voice] = a;
-  return 0;
-}
-
 int wave_set(int voice, int wave) {
   if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
   if (!wave_invalid(wave)) {
@@ -850,6 +850,8 @@ int voice_copy(int v, int n) {
   }
   sv.midi_transpose[n] = sv.midi_transpose[v];
   sv.midi_cents[n] = sv.midi_cents[v];
+  if (sv.freq_ratio) sv.freq_ratio[n] = sv.freq_ratio[v];
+  if (sv.freq_offset_hz) sv.freq_offset_hz[n] = sv.freq_offset_hz[v];
   sk3_env_copy_lane(n, v, 0);
   for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
     sv.link_velo[i][n] = sv.link_velo[i][v];
@@ -868,7 +870,6 @@ int voice_copy(int v, int n) {
   freq_feedback_set(n, sv.freq_mod_feedback[v]);
   sv.freq_mod_feedback_z1[n] = 0.0f;
   sv.freq_mod_feedback_z2[n] = 0.0f;
-  pan_mod_set(n, sv.pan_mod_osc[v], sv.pan_mod_depth[v], sv.pan_mod_adder[v]);
   wave_quant(n, sv.quantize[v]);
   sv.sample_hold_ratio[n] = sv.sample_hold_ratio[v];
   sv.sample_hold_mode[n] = sv.sample_hold_mode[v];
@@ -960,6 +961,20 @@ int wave_default(int voice) {
   return 0;
 }
 
+int freq_ratio_set(int voice, float ratio, float offset_hz) {
+  if (voice_invalid(voice) || !isfinite(ratio) || !isfinite(offset_hz)) {
+    return SYNTH_INVALID_VOICE;
+  }
+  if (ratio < 0.001f) ratio = 0.001f;
+  if (ratio > 64.0f) ratio = 64.0f;
+  if (offset_hz < -20000.0f) offset_hz = -20000.0f;
+  if (offset_hz > 20000.0f) offset_hz = 20000.0f;
+  if (sv.freq_ratio) sv.freq_ratio[voice] = ratio;
+  if (sv.freq_offset_hz) sv.freq_offset_hz[voice] = offset_hz;
+  osc_set_freq(&skred_global_engine, voice, sv.freq[voice]);
+  return 0;
+}
+
 int freq_midi(int voice, float note, float cents) {
   if (voice_invalid(voice) || !isfinite(note) || !isfinite(cents))
     return SYNTH_INVALID_VOICE;
@@ -1042,6 +1057,8 @@ void voice_reset(int i) {
   sv.pitch_mode[i] = PITCH_MODE_FREQ;
   sv.midi_transpose[i] = 0;
   sv.midi_cents[i] = 0;
+  if (sv.freq_ratio) sv.freq_ratio[i] = 1.0f;
+  if (sv.freq_offset_hz) sv.freq_offset_hz[i] = 0.0f;
   for (int j = 0; j < SYNTH_VOICE_LINKS_MAX; j++) {
     sv.link_midi[j][i] = -1;
     sv.link_velo[j][i] = -1;
@@ -1078,9 +1095,6 @@ void voice_reset(int i) {
   sv.freq_mod_feedback_z1[i] = 0.0f;
   sv.freq_mod_feedback_z2[i] = 0.0f;
   sv.freq_scale[i] = 1.0f;
-  sv.pan_mod_osc[i] = -1;
-  sv.pan_mod_depth[i] = 0.0f;
-  sv.pan_mod_adder[i] = 0.0f;
   sv.quantize[i] = 0;
   sv.filter_mode[i] = 0;
   sv.filter_update_counter[i] = FILTER_UC;

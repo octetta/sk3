@@ -304,7 +304,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
    * @scope            engine
    * @rate             block
    * @phase            prepass
-   * @reads            [sv.finished, sv.one_shot, sv.use_amp_envelope, sv.cz_mod_osc, sv.freq_mod_osc, sv.pan_mod_osc, sv.amp_mod_osc, sv.ring_osc, sv.pwm_mod_osc, sv.link_sync, sv.mark_go]
+   * @reads            [sv.finished, sv.one_shot, sv.use_amp_envelope, sv.cz_mod_osc, sv.freq_mod_osc, sv.amp_mod_osc, sv.ring_osc, sv.pwm_mod_osc, sv.link_sync, sv.mark_go]
    * @writes           [skred_global_engine.active_voices_count]
    * @configures       [v, gate, trig, c, C, F, P, A, XM, PW, sync]
    * @consumes         [nvoices]
@@ -330,7 +330,6 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
       m = sv.cz_mod_osc[n];   if (m >= 0 && m < nvoices) voice_active[m] = 1;
     }
     m = sv.freq_mod_osc[n]; if (m >= 0 && m < nvoices) voice_active[m] = 1;
-    m = sv.pan_mod_osc[n];  if (m >= 0 && m < nvoices) voice_active[m] = 1;
     m = sv.amp_mod_osc[n];  if (m >= 0 && m < nvoices) voice_active[m] = 1;
     m = sv.ring_osc[n];     if (m >= 0 && m < nvoices) voice_active[m] = 1;
     m = sv.pwm_mod_osc[n];  if (m >= 0 && m < nvoices) voice_active[m] = 1;

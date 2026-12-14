@@ -115,7 +115,7 @@ int wave_reset(int voice);
 int freq_mod_set(int voice, int o, float f, float a);
 int freq_mod_mode_set(int voice, int mode);
 int freq_feedback_set(int voice, float amount);
-int pan_mod_set(int voice, int o, float f, float a);
+int freq_ratio_set(int voice, float ratio, float offset_hz);
 
 char *voice_format(int v, char *out, size_t out_size, int verbose);
 char *voice_format_gen(int v, char *out, size_t out_size, int verbose);

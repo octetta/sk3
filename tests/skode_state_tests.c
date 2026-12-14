@@ -1875,7 +1875,7 @@ static void test_scalar_voice_opcode_inventory(void) {
     {"i60", SKODE_OP_INST_NOTE},
     {"N-12,5", SKODE_OP_MIDI_DETUNE},
     {"p.25", SKODE_OP_PAN},
-    {"P1,.5,0", SKODE_OP_PAN_MOD},
+    /* pan_mod removed in 6.0.1 */
     {"q8", SKODE_OP_QUANTIZE},
     {"q.7", SKODE_OP_FILTER_RESONANCE},
     {"r2", SKODE_OP_RECORD_TRACK},
@@ -4143,6 +4143,26 @@ static void test_voice_format_envelopes(void) {
   voice_format(0, out, sizeof(out), 0);
   if (strstr(out, "csend") != NULL || strstr(out, "rsend") != NULL) {
     fail(test, "zero csend/rsend should be suppressed in voice format");
+  }
+
+  /* 10. gate_on optional velocity: on [vel] */
+  consume(test, &ctx, "v0 on 0.5");
+  expect_float(test, sv.env_velocity[0], 0.5f, 0.001f, "on 0.5 sets velocity");
+  consume(test, &ctx, "v0 on");
+  expect_float(test, sv.env_velocity[0], 1.0f, 0.001f, "on without arg defaults to 1.0");
+
+  /* 11. freq_ratio (fr) and G-link propagation on f */
+  consume(test, &ctx, "v1 fr 3.5,2.5 v0 G1 f220");
+  expect_float(test, sv.freq[0], 220.0f, 0.001f, "v0 base freq 220");
+  expect_float(test, sv.freq[1], 220.0f, 0.001f, "v1 linked base freq 220");
+  float expected_inc = (772.5f * (float)sv.table_size[1]) / (float)MAIN_SAMPLE_RATE;
+  expect_float(test, sv.phase_inc[1], expected_inc, 0.01f, "v1 scaled phase_inc (220*3.5+2.5)");
+  voice_format(1, out, sizeof(out), 0);
+  expect_substr(test, out, "fr3.5,2.5", "fr formatting with offset");
+  consume(test, &ctx, "v1 fr");
+  voice_format(1, out, sizeof(out), 0);
+  if (strstr(out, "fr") != NULL) {
+    fail(test, "default fr (1,0) should be suppressed in voice format");
   }
 }
 

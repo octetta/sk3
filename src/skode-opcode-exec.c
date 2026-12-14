@@ -474,10 +474,6 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
       return 0;
     case SKODE_OP_PAN:
       return opcode->argc == 1 ? synth_op_pan(voice, opcode->arg[0]) : -1;
-    case SKODE_OP_PAN_MOD:
-      if (opcode->argc < 2) return pan_mod_set(voice, -1, 0, 0);
-      return x_valid ? pan_mod_set(voice, x, opcode->arg[1],
-        opcode->argc > 2 ? opcode->arg[2] : 0) : -1;
     case SKODE_OP_QUANTIZE:
       if (!x_valid) return -1;
       {

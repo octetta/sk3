@@ -746,24 +746,6 @@ static int word_exec_GS(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
       return 0;
 }
 
-static int word_exec_P(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc < 2) {
-        pan_mod_set(voice, -1, 0, 0);
-      } else if (x_valid) {
-        float a = 0;
-        if (argc > 2) a = arg[2];
-        pan_mod_set(voice, x, arg[1], a);
-      }
-      return 0;
-}
-
 static int word_exec_q(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
   uint32_t atom = ands_atom_num(s);
   int voice = ctx->voice;
@@ -1655,8 +1637,9 @@ static int word_exec__slashwex(const skode_word_t *self, skode_t *ctx, ands_t *s
 
 /* 'on' and 'off' are gate-on / gate-off aliases for l1 / l0 */
 static int word_exec_on(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  (void)self; (void)s; (void)arg; (void)argc;
-  skode_linked_velocity(ctx->voice, 1.0, SAMPLE_COUNT_GET());
+  (void)self; (void)s;
+  double vel = (argc > 0 && arg) ? arg[0] : 1.0;
+  skode_linked_velocity(ctx->voice, vel, SAMPLE_COUNT_GET());
   return 0;
 }
 static int word_exec_off(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {

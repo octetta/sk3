@@ -87,8 +87,6 @@ static void remap_dependencies(int voice, const poly_group_t *group,
     sv.amp_mod_osc[voice] = remap_voice(sv.amp_mod_osc[voice], group, dest_base);
   if (sv.freq_mod_osc[voice] >= 0)
     sv.freq_mod_osc[voice] = remap_voice(sv.freq_mod_osc[voice], group, dest_base);
-  if (sv.pan_mod_osc[voice] >= 0)
-    sv.pan_mod_osc[voice] = remap_voice(sv.pan_mod_osc[voice], group, dest_base);
   if (sv.cz_mod_osc[voice] >= 0)
     sv.cz_mod_osc[voice] = remap_voice(sv.cz_mod_osc[voice], group, dest_base);
   if (sv.ring_osc[voice] >= 0)
@@ -650,8 +648,6 @@ static int graph_edges(int voice, graph_edge_t *edge, int max) {
     SKRED_VOICE_EDGE_AMP_MOD, "amp-mod");
   count = graph_add(edge, count, max, sv.freq_mod_osc[voice],
     SKRED_VOICE_EDGE_FREQ_MOD, "freq-mod");
-  count = graph_add(edge, count, max, sv.pan_mod_osc[voice],
-    SKRED_VOICE_EDGE_PAN_MOD, "pan-mod");
   if (sv.cz_mode[voice] != 0 && sv.cz_mod_depth[voice] != 0.0f)
     count = graph_add(edge, count, max, sv.cz_mod_osc[voice],
       SKRED_VOICE_EDGE_PHASE_MOD, "phase-mod");

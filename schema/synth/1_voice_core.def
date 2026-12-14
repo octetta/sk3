@@ -374,3 +374,21 @@
 @copy       true
 @reset      0.0
 @doc        Per-voice send level to shared algorithmic reverb bus (0.0 to 1.0)
+
+@field      freq_ratio
+@type       float
+@default    1.0
+@range      0.001 .. 64.0
+@opcode     fr
+@copy       true
+@reset      1.0
+@doc        Frequency multiplier ratio applied to base frequency (default 1.0)
+
+@field      freq_offset_hz
+@type       float
+@default    0.0
+@range      -20000.0 .. 20000.0
+@opcode     fr
+@copy       true
+@reset      0.0
+@doc        Linear frequency offset in Hertz added after ratio (default 0.0)

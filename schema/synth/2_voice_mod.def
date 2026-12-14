@@ -160,33 +160,6 @@
 @reset      0.0
 @doc        Amplitude modulation DC adder
 
-@field      pan_mod_osc
-@type       int
-@default    -1
-@range      -1 .. 255
-@opcode     P
-@link       voice
-@link_kind  pan_mod
-@copy       true
-@reset      -1
-@doc        Modulator voice for stereo pan auto-panning (-1 = disabled)
-
-@field      pan_mod_depth
-@type       float
-@default    0.0
-@opcode     P
-@copy       true
-@reset      0.0
-@doc        Pan modulation depth
-
-@field      pan_mod_adder
-@type       float
-@default    0.0
-@opcode     P
-@copy       true
-@reset      0.0
-@doc        Pan modulation DC adder
-
 # ------------------------------------------------------------------------------
 # Ring Modulation
 # ------------------------------------------------------------------------------

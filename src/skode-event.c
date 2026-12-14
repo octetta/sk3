@@ -324,6 +324,15 @@ int skode_inst_note(int voice, float note, float velocity, float cents) {
   return 0;
 }
 
+int skode_linked_freq(int voice, float hz) {
+  if (!event_voice_valid(voice)) return -1;
+  int result = freq_set(voice, hz);
+  for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
+    if (sv.link_midi[i][voice] >= 0) freq_set((int)sv.link_midi[i][voice], hz);
+  }
+  return result;
+}
+
 int skode_linked_velocity(int voice, float velocity, uint64_t sample) {
   if (!event_voice_valid(voice)) return -1;
   if (!skode_float_is_tie(velocity) && voice_is_rest[voice]) {

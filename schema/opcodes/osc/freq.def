@@ -11,7 +11,7 @@ Sets the oscillator base frequency in Hertz for the active voice.
 Usage: f hz (or freq hz)
 @code
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
-    return freq_set(voice, args[0]);
+    return skode_linked_freq(voice, args[0]);
 @end
 
 @name     freq
@@ -27,5 +27,5 @@ Resets the oscillator base frequency to default concert A (440 Hz).
 Usage: f - (or freq -)
 @code
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
-    return freq_set(voice, 440.0f);
+    return skode_linked_freq(voice, 440.0f);
 @end
