@@ -58,6 +58,8 @@ int wave_generate_mipmaps_fft(int w);
 void osc_update_wavetable_mip(int voice);
 
 int volume_set(float v);
+extern int chorus_bus_active;
+extern int reverb_bus_active;
 int chorus_bus_set(float rate_hz, float depth_ms, float level, float feedback);
 void chorus_bus_process(float in_l, float in_r, float *out_l, float *out_r);
 void chorus_bus_clear(void);

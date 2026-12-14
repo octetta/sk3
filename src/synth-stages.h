@@ -76,7 +76,7 @@ static inline void stage_master_delay(sk_frame_ctx_t *fc) {
         }
     }
 
-    {
+    if (fc->chorus_input_left != 0.0f || fc->chorus_input_right != 0.0f || chorus_bus_active) {
         float chorus_left = 0.0f, chorus_right = 0.0f;
         chorus_bus_process(fc->chorus_input_left, fc->chorus_input_right,
                            &chorus_left, &chorus_right);
@@ -84,7 +84,7 @@ static inline void stage_master_delay(sk_frame_ctx_t *fc) {
         fc->sample_right += chorus_right;
     }
 
-    {
+    if (fc->reverb_input_left != 0.0f || fc->reverb_input_right != 0.0f || reverb_bus_active) {
         float reverb_left = 0.0f, reverb_right = 0.0f;
         reverb_bus_process(fc->reverb_input_left, fc->reverb_input_right,
                            &reverb_left, &reverb_right);

@@ -417,6 +417,9 @@ typedef struct {
   int   silent_frames;
 } chorus_bus_t;
 
+int chorus_bus_active = 0;
+int reverb_bus_active = 0;
+
 static chorus_bus_t s_chorus_bus = {
   .rate_hz  = 0.65f,
   .depth_ms = 3.5f,
@@ -430,6 +433,7 @@ void chorus_bus_clear(void) {
   s_chorus_bus.write_idx = 0;
   s_chorus_bus.lfo_phase = 0.0f;
   s_chorus_bus.active = 0;
+  chorus_bus_active = 0;
   s_chorus_bus.silent_frames = 0;
 }
 
@@ -462,6 +466,7 @@ static inline float chorus_read_linear(const float *buf, int write_idx, float de
 void chorus_bus_process(float in_l, float in_r, float *out_l, float *out_r) {
   if (in_l != 0.0f || in_r != 0.0f) {
     s_chorus_bus.active = 1;
+    chorus_bus_active = 1;
     s_chorus_bus.silent_frames = 0;
   }
   if (!s_chorus_bus.active || s_chorus_bus.level <= 0.0f) {
@@ -501,6 +506,7 @@ void chorus_bus_process(float in_l, float in_r, float *out_l, float *out_r) {
     s_chorus_bus.silent_frames++;
     if (s_chorus_bus.silent_frames > (int)sr) {
       s_chorus_bus.active = 0;
+      chorus_bus_active = 0;
     }
   } else {
     s_chorus_bus.silent_frames = 0;
@@ -591,6 +597,7 @@ void reverb_bus_clear(void) {
   memset(s_reverb_bus.ap_idx_l, 0, sizeof(s_reverb_bus.ap_idx_l));
   memset(s_reverb_bus.ap_idx_r, 0, sizeof(s_reverb_bus.ap_idx_r));
   s_reverb_bus.active = 0;
+  reverb_bus_active = 0;
   s_reverb_bus.silent_frames = 0;
 }
 
@@ -641,6 +648,7 @@ static inline float reverb_ap_step(float *buf, int len, int *idx, float input) {
 void reverb_bus_process(float in_l, float in_r, float *out_l, float *out_r) {
   if (in_l != 0.0f || in_r != 0.0f) {
     s_reverb_bus.active = 1;
+    reverb_bus_active = 1;
     s_reverb_bus.silent_frames = 0;
   }
   if (!s_reverb_bus.active || s_reverb_bus.level <= 0.0f) {
@@ -679,6 +687,7 @@ void reverb_bus_process(float in_l, float in_r, float *out_l, float *out_r) {
     s_reverb_bus.silent_frames++;
     if (s_reverb_bus.silent_frames > sr * 2) {
       s_reverb_bus.active = 0;
+      reverb_bus_active = 0;
     }
   } else {
     s_reverb_bus.silent_frames = 0;
