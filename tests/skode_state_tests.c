@@ -4805,6 +4805,26 @@ static void test_parameterized_auto_and_leak_free_reattach(void) {
   pattern_reset(-1);
 }
 
+static void test_pattern_queued_api(void) {
+  const char *test = "pattern_queued API";
+  skode_t ctx = new_ctx();
+  seq_init();
+
+  expect_int(test, skred_pattern_queued(-1), -1, "out-of-range low returns -1");
+  expect_int(test, skred_pattern_queued(PATTERNS_MAX), -1, "out-of-range high returns -1");
+  expect_int(test, skred_pattern_queued(0), 0, "pattern 0 starts with queued=0");
+
+  consume(test, &ctx, "y0 %1 yl 4 [#] x3");
+  consume(test, &ctx, "y0 zq1");
+  expect_int(test, skred_pattern_queued(0), 1, "y0 zq1 sets queued=1");
+  consume(test, &ctx, "y0 zq0");
+  expect_int(test, skred_pattern_queued(0), 2, "y0 zq0 sets queued=2");
+  consume(test, &ctx, "y0 zq-1");
+  expect_int(test, skred_pattern_queued(0), 0, "y0 zq-1 clears queued=0");
+
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -4897,6 +4917,7 @@ int main(int argc, char **argv) {
   test_scene_chain_timing_and_high_ids();
   test_parameterized_auto_and_leak_free_reattach();
   test_binary_rejection_and_text_validation();
+  test_pattern_queued_api();
 
   synth_free();
 

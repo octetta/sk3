@@ -440,12 +440,15 @@ void do_pattern(uint64_t now,
               seq_offset[p] = ticks_so_far;
               seq_pointer[p] = 0;
               if (seq_control_events[p]) {
-                skred_control_pattern_event(SKRED_CONTROL_EVENT_PATTERN_DOWNBEAT_SWITCH, now, p, 0);
+                skred_control_pattern_event(SKRED_CONTROL_EVENT_PATTERN_DOWNBEAT_SWITCH, now, p, 1);
               }
             } else if (seq_pending_state[p] == 2) {
               seq_state[p] = SEQ_STOPPED;
               seq_pointer[p] = 0;
               seq_offset[p] = 0;
+              if (seq_control_events[p]) {
+                skred_control_pattern_event(SKRED_CONTROL_EVENT_PATTERN_DOWNBEAT_SWITCH, now, p, 0);
+              }
             }
             seq_pending_state[p] = 0;
           }

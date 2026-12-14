@@ -454,6 +454,8 @@ int skred_scheduled_event_snapshot(skred_scheduled_event_t *events,
  *
  * skred_pattern_state(p)        Returns SEQ_STOPPED(0), SEQ_RUNNING(1), or
  *                               SEQ_PAUSED(2).  Returns -1 if p is out of range.
+ * skred_pattern_queued(p)       Returns 0 (none), 1 (queued start via zq1), or
+ *                               2 (queued stop via zq0).  Returns -1 if p is out of range.
  * skred_pattern_step_count(p)   Returns the number of defined steps in pattern p.
  * skred_pattern_get_step(p,s,buf,size)
  *                               Copies the source text of step s into buf.
@@ -463,6 +465,7 @@ int skred_scheduled_event_snapshot(skred_scheduled_event_t *events,
  * skred_pattern_master(void)    Returns the current master-pattern index (-1 = disabled).
  */
 int skred_pattern_state(int pattern);
+int skred_pattern_queued(int pattern);
 int skred_pattern_step_count(int pattern);
 int skred_pattern_get_step(int pattern, int step, char *buf, int buf_size);
 int skred_pattern_modulo(int pattern);

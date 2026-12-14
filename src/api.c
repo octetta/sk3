@@ -944,6 +944,14 @@ int skred_pattern_state(int pattern) {
   return state;
 }
 
+int skred_pattern_queued(int pattern) {
+  if (pattern < 0 || pattern >= PATTERNS_MAX) return -1;
+  seq_edit_lock();
+  int queued = seq_pending_state[pattern];
+  seq_edit_unlock();
+  return queued;
+}
+
 int skred_pattern_step_count(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return -1;
   seq_edit_lock();
