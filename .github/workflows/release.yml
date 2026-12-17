@@ -4,10 +4,6 @@ on:
   push:
     tags:
       - 'v*'
-    branches:
-      - main
-    paths:
-      - VERSION
   workflow_dispatch:
 
 concurrency:
@@ -272,6 +268,17 @@ jobs:
           path: release-assets/*
           if-no-files-found: error
 
+      - name: Upload macOS asset to existing release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.metadata.outputs.tag }}
+        shell: bash
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          fi
+
   windows:
     needs: metadata
     runs-on: ubuntu-24.04
@@ -386,7 +393,6 @@ jobs:
       - linux
       - linux-armhf
       - linux-aarch64
-      - macos
       - windows
       - wasm
     runs-on: ubuntu-24.04
@@ -415,16 +421,17 @@ jobs:
             "skred-${VERSION}-maxed-linux-x86_64.tar.gz"
             "skred-${VERSION}-maxed-linux-armhf.tar.gz"
             "skred-${VERSION}-maxed-linux-aarch64.tar.gz"
-            "skred-${VERSION}-maxed-macos-universal.tar.gz"
             "skred-${VERSION}-maxed-windows-x86_64.zip"
             "skred-${VERSION}-maxed-wasm.zip"
           )
           for asset in "${expected[@]}"; do
             test -s "release-assets/$asset"
           done
+          if [ -s "release-assets/skred-${VERSION}-maxed-macos-universal.tar.gz" ]; then
+            expected+=("skred-${VERSION}-maxed-macos-universal.tar.gz")
+          fi
           screenshots=(
             "linux-gui-screenshot.png"
-            "macos-gui-screenshot.png"
             "windows-gui-screenshot.png"
           )
           for shot in "${screenshots[@]}"; do
