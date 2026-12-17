@@ -174,6 +174,8 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
           this.writeFile(item.path, item.data, item.cmd);
         }
       }
+      this.pendingSeqSnapshot = false;
+      this.sendSeqSnapshot();
     } catch (err) {
       this.initializing = false;
       console.error("[SkredWorklet] Initialization error:", err);
@@ -242,38 +244,11 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       const text = ptr ? this.module.UTF8ToString(ptr) : "";
       this.port.postMessage({ type: "features", text });
     } else if (data.type === "seq_snapshot") {
-      const m = this.module;
-      const activeScene = (m && typeof m._skred_scene_active === "function") ? m._skred_scene_active() : -1;
-      const queuedScene = (m && typeof m._skred_scene_queued === "function") ? m._skred_scene_queued() : -1;
-      const scenes = [];
-      const patterns = [];
-      if (m) {
-        for (let s = 0; s < 64; s++) {
-          let title = "";
-          if (typeof m._skred_scene_title === "function") {
-            const ptr = m._skred_scene_title(s);
-            title = ptr ? m.UTF8ToString(ptr) : "";
-          }
-          if (title || s === activeScene || s === queuedScene) {
-            scenes.push({ id: s, title });
-          }
-        }
-        for (let p = 0; p < 64; p++) {
-          const steps = (typeof m._skred_pattern_step_count === "function") ? m._skred_pattern_step_count(p) : 0;
-          const state = (typeof m._skred_pattern_state === "function") ? m._skred_pattern_state(p) : 0;
-          const queued = (typeof m._skred_pattern_queued === "function") ? m._skred_pattern_queued(p) : 0;
-          const muted = (typeof m._skred_pattern_muted === "function") ? m._skred_pattern_muted(p) : 0;
-          let title = "";
-          if (typeof m._skred_pattern_title === "function") {
-            const ptr = m._skred_pattern_title(p);
-            title = ptr ? m.UTF8ToString(ptr) : "";
-          }
-          if (steps > 0 || state > 0 || queued > 0 || title) {
-            patterns.push({ id: p, steps, state, queued, muted, title });
-          }
-        }
+      if (!this.ready || !this.module) {
+        this.pendingSeqSnapshot = true;
+      } else {
+        this.sendSeqSnapshot();
       }
-      this.port.postMessage({ type: "seq_snapshot", activeScene, queuedScene, scenes, patterns });
     } else if (data.type === "graph") {
       const ptr = (this.module && typeof this.module._skred_voice_graph === "function")
         ? this.module._skred_voice_graph(data.voice || 0, 1, data.depth || 0) : 0;
@@ -283,6 +258,40 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       if (data.sampleRate) this.sampleRate = data.sampleRate;
       this.init(data.wasmBinary);
     }
+  }
+
+  sendSeqSnapshot() {
+    const m = this.module;
+    if (!m) return;
+    const activeScene = (typeof m._skred_scene_active === "function") ? m._skred_scene_active() : -1;
+    const queuedScene = (typeof m._skred_scene_queued === "function") ? m._skred_scene_queued() : -1;
+    const scenes = [];
+    const patterns = [];
+    for (let s = 0; s < 64; s++) {
+      let title = "";
+      if (typeof m._skred_scene_title === "function") {
+        const ptr = m._skred_scene_title(s);
+        title = ptr ? m.UTF8ToString(ptr) : "";
+      }
+      if (title || s === activeScene || s === queuedScene) {
+        scenes.push({ id: s, title });
+      }
+    }
+    for (let p = 0; p < 64; p++) {
+      const steps = (typeof m._skred_pattern_step_count === "function") ? m._skred_pattern_step_count(p) : 0;
+      const state = (typeof m._skred_pattern_state === "function") ? m._skred_pattern_state(p) : 0;
+      const queued = (typeof m._skred_pattern_queued === "function") ? m._skred_pattern_queued(p) : 0;
+      const muted = (typeof m._skred_pattern_muted === "function") ? m._skred_pattern_muted(p) : 0;
+      let title = "";
+      if (typeof m._skred_pattern_title === "function") {
+        const ptr = m._skred_pattern_title(p);
+        title = ptr ? m.UTF8ToString(ptr) : "";
+      }
+      if (steps > 0 || state > 0 || queued > 0 || title) {
+        patterns.push({ id: p, steps, state, queued, muted, title });
+      }
+    }
+    this.port.postMessage({ type: "seq_snapshot", activeScene, queuedScene, scenes, patterns });
   }
 
   writeFile(filePath, data, followUpCmd) {
