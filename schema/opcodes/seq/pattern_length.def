@@ -1,5 +1,5 @@
 @name     pattern_length
-@alias    yl
+@alias    yl, pat/len
 @group    seq
 @c_name   skode_clause_pattern_length_1
 @type     immediate
@@ -17,7 +17,7 @@ Usage: pattern_length steps (or steps pattern_length, steps yl)
 @end
 
 @name     pattern_length
-@alias    yl
+@alias    yl, pat/len
 @group    seq
 @c_name   skode_clause_pattern_length_2
 @type     immediate

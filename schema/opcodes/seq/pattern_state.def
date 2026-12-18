@@ -1,5 +1,5 @@
 @name     pattern_state
-@alias    z
+@alias    z, pat/run
 @group    seq
 @c_name   skode_clause_pattern_state_0
 @type     immediate
@@ -17,7 +17,7 @@ Usage: z (or pattern_state)
 @end
 
 @name     pattern_state
-@alias    z
+@alias    z, pat/run
 @group    seq
 @c_name   skode_clause_pattern_state_1
 @type     immediate

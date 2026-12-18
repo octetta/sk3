@@ -9,10 +9,10 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 
 ## Architecture & System Overview
 
-- **Total Command Words**: 402
-- **Total Dispatch Clauses**: 800
+- **Total Command Words**: 410
+- **Total Dispatch Clauses**: 809
 - **Real-Time Audio Opcode Handlers**: 205 (audio-thread safe, zero allocation, zero string lookup)
-- **Immediate / Control Plane Clauses**: 595 (REPL / parser / file system / diagnostics)
+- **Immediate / Control Plane Clauses**: 604 (REPL / parser / file system / diagnostics)
 
 ### Functional Command Groups
 
@@ -37,7 +37,7 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 | macro | `macro` | 7 | User macro definition, storage, and execution |
 | data | `data` | 33 | Variables, Forth stack words, data arrays, string slots |
 | vfs | `vfs` | 10 | Virtual file system, ZIP archives, script loading |
-| sys | `sys` | 42 | Hardware audio I/O, engine lifecycle, system diagnostics |
+| sys | `sys` | 50 | Hardware audio I/O, engine lifecycle, system diagnostics |
 
 ---
 
@@ -302,7 +302,7 @@ Usage: on vel (or on)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `320` (`skode_clause_inst_note_c697`)
+- **Discrete Opcode ID**: `320` (`skode_clause_inst_note_c706`)
 - **Summary**: trigger instrument note
 
 **Description & Details**:
@@ -316,7 +316,7 @@ Usage: i note
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `321` (`skode_clause_inst_note_c698`)
+- **Discrete Opcode ID**: `321` (`skode_clause_inst_note_c707`)
 - **Summary**: trigger instrument note with velocity
 
 **Description & Details**:
@@ -330,7 +330,7 @@ Usage: i note velocity
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `322` (`skode_clause_inst_note_c699`)
+- **Discrete Opcode ID**: `322` (`skode_clause_inst_note_c708`)
 - **Summary**: trigger instrument note with velocity and cents
 
 **Description & Details**:
@@ -6633,20 +6633,20 @@ Usage: gr pool key velocity
 | [`scene_active`](#scene_active) | `scene_active` | 1 | 0 | Immediate | query currently active scene index |
 | [`scene_chain`](#scene_chain) | `scene_chain` | 2 | 1..3 | Immediate | configure automated scene progression |
 | [`scene_copy`](#scene_copy) | `scene_copy` | 1 | 2 | Immediate | copy scene definition and chain to another scene slot |
-| [`scene_cue`](#scene_cue) | `scene_cue` | 1 | 1 | Real-Time | queue scene change at next downbeat |
-| [`scene_define`](#scene_define) | `scene_define` | 1 | 1 | Immediate | define or inspect scene pattern assignments |
-| [`scene_now`](#scene_now) | `scene_now` | 1 | 1 | Real-Time | switch scene immediately across all lanes |
+| [`scene_cue`](#scene_cue) | `scene/cue` | 1 | 1 | Real-Time | queue scene change at next downbeat |
+| [`scene_define`](#scene_define) | `scene/def` | 1 | 1 | Immediate | define or inspect scene pattern assignments |
+| [`scene_now`](#scene_now) | `scene/now` | 1 | 1 | Real-Time | switch scene immediately across all lanes |
 | [`scene_pause`](#scene_pause) | `pause` | 1 | 0 | Real-Time | pause playback of active scene in place |
 | [`scene_resume`](#scene_resume) | `resume` | 1 | 0 | Real-Time | resume playback of paused scene |
 | [`scene_show`](#scene_show) | `scene_show` | 1 | 0 | Immediate | display all defined scenes |
 | [`scene_stop`](#scene_stop) | `scene_stop` | 1 | 0 | Real-Time | queue clean musical stop at end of current scene |
 | [`scene_text`](#scene_text) | `st` | 1 | 1 | Immediate | set scene text label from active string |
-| [`song_chain`](#song_chain) | `song_chain` | 1 | 3 | Immediate | configure repeat count and next step for a Song step |
-| [`song_cue`](#song_cue) | `song_cue` | 1 | 1 | Immediate | queue a Song step for the next downbeat |
-| [`song_now`](#song_now) | `song_now` | 1 | 1 | Immediate | activate a Song step immediately across containers |
-| [`song_show`](#song_show) | `song_show` | 1 | 0 | Immediate | display active Song step and defined Song arrangement |
-| [`song_step`](#song_step) | `song_step` | 1 | 3 | Immediate | assign a container scene to a global Song step |
-| [`song_stop`](#song_stop) | `song_stop` | 1 | 0 | Immediate | stop Song playback and all container scenes |
+| [`song_chain`](#song_chain) | `song/chain` | 1 | 3 | Immediate | configure repeat count and next step for a Song step |
+| [`song_cue`](#song_cue) | `song/cue` | 1 | 1 | Immediate | queue a Song step for the next downbeat |
+| [`song_now`](#song_now) | `song/now` | 1 | 1 | Immediate | activate a Song step immediately across containers |
+| [`song_show`](#song_show) | `song/show` | 1 | 0 | Immediate | display active Song step and defined Song arrangement |
+| [`song_step`](#song_step) | `song/step` | 1 | 3 | Immediate | assign a container scene to a global Song step |
+| [`song_stop`](#song_stop) | `song/stop` | 1 | 0 | Immediate | stop Song playback and all container scenes |
 | [`step_all_data`](#step_all_data) | `X>` | 2 | 0..1 | Immediate | assign step program to steps in data array on active pattern |
 | [`step_append`](#step_append) | `xa` | 1 | 0 | Immediate | append bracketed program step to active pattern |
 | [`step_get`](#step_get) | `xg` | 1 | 1 | Immediate | get pattern step source string |
@@ -7452,7 +7452,7 @@ Usage: src dst scene_copy
 
 ### `scene_cue`
 
-- **Alias**: `scene_cue`
+- **Alias**: `scene/cue`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7474,7 +7474,7 @@ Usage: scene_cue scene_id (or scene_id scene_cue)
 
 ### `scene_define`
 
-- **Alias**: `scene_define`
+- **Alias**: `scene/def`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7496,7 +7496,7 @@ Usage: (p0 p1 p2 ...) scene_define scene_id
 
 ### `scene_now`
 
-- **Alias**: `scene_now`
+- **Alias**: `scene/now`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7627,7 +7627,7 @@ Usage: [label] st scene_id
 
 ### `song_chain`
 
-- **Alias**: `song_chain`
+- **Alias**: `song/chain`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7648,7 +7648,7 @@ Usage: song_chain step repeats next_step
 
 ### `song_cue`
 
-- **Alias**: `song_cue`
+- **Alias**: `song/cue`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7669,7 +7669,7 @@ Usage: song_cue step
 
 ### `song_now`
 
-- **Alias**: `song_now`
+- **Alias**: `song/now`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7690,7 +7690,7 @@ Usage: song_now step
 
 ### `song_show`
 
-- **Alias**: `song_show`
+- **Alias**: `song/show`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7711,7 +7711,7 @@ Usage: song_show
 
 ### `song_step`
 
-- **Alias**: `song_step`
+- **Alias**: `song/step`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7732,7 +7732,7 @@ Usage: song_step step ctr_id virt_scene
 
 ### `song_stop`
 
-- **Alias**: `song_stop`
+- **Alias**: `song/stop`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -12885,6 +12885,7 @@ Unmounts active VFS bundle.
 
 | Command | Alias | Clauses | Arity | Execution | Summary |
 |:---|:---|:---:|:---:|:---:|:---|
+| [`alias`](#alias) | `alias` | 1 | 0 | Immediate | define a runtime alias for an existing word |
 | [`audio_input`](#audio_input) | `/ai` | 1 | 1 | Immediate | select audio input device |
 | [`audio_list`](#audio_list) | `/als` | 1 | 0 | Immediate | list audio devices |
 | [`audio_output`](#audio_output) | `/ao` | 1 | 1 | Immediate | select audio output device |
@@ -12892,12 +12893,19 @@ Unmounts active VFS bundle.
 | [`clip_load`](#clip_load) | `/load` | 2 | 0..1 | Immediate | load code from public clipboard via code in string buffer |
 | [`clip_share`](#clip_share) | `/share` | 2 | 0..1 | Immediate | share code in string buffer to public clipboard |
 | [`ctr_alloc`](#ctr_alloc) | `ctr!` | 1 | 3 | Immediate | allocate a container with voice and pattern budgets |
-| [`ctr_free`](#ctr_free) | `ctr_free` | 1 | 1 | Immediate | stop, silence, and release a container |
-| [`ctr_gain`](#ctr_gain) | `ctr_gain` | 1 | 2 | Immediate | set container output gain in dB |
-| [`ctr_mute`](#ctr_mute) | `ctr_mute` | 1 | 2 | Immediate | mute or unmute a container |
+| [`ctr_begin_load`](#ctr_begin_load) | `ctr/begin` | 1 | 3 | Immediate | begin a transactional container load |
+| [`ctr_commit`](#ctr_commit) | `ctr/commit` | 1 | 0 | Immediate | commit container transaction and return to global context |
+| [`ctr_delay`](#ctr_delay) | `ctr/delay` | 1 | 2 | Immediate | claim or release a private delay bus for a container |
+| [`ctr_free`](#ctr_free) | `ctr/free` | 1 | 1 | Immediate | stop, silence, and release a container |
+| [`ctr_gain`](#ctr_gain) | `ctr/gain` | 1 | 2 | Immediate | set container output gain in dB |
+| [`ctr_load`](#ctr_load) | `ctr/load` | 2 | 1..3 | Immediate | transactionally load .sk or .zip into a container |
+| [`ctr_mute`](#ctr_mute) | `ctr/mute` | 1 | 2 | Immediate | mute or unmute a container |
+| [`ctr_rate`](#ctr_rate) | `ctr/rate` | 1 | 2 | Immediate | set container pattern rate multiplier |
+| [`ctr_rollback`](#ctr_rollback) | `ctr/rollback` | 1 | 0 | Immediate | rollback active container transaction and free resources |
 | [`ctr_select`](#ctr_select) | `ctr` | 1 | 1 | Immediate | select active container for the current session context |
 | [`ctr_show`](#ctr_show) | `ctr?` | 1 | 0 | Immediate | list active containers and their resource budgets |
-| [`ctr_stop`](#ctr_stop) | `ctr_stop` | 1 | 1 | Immediate | stop all patterns in a container |
+| [`ctr_stop`](#ctr_stop) | `ctr/stop` | 1 | 1 | Immediate | stop all patterns in a container |
+| [`ctr_track`](#ctr_track) | `ctr/track` | 1 | 2 | Immediate | bind container voices to a record track |
 | [`dictionary_show`](#dictionary_show) | `?M` | 2 | 0..1 | Immediate | show all dictionary words |
 | [`engine_flag`](#engine_flag) | `/f` | 2 | 0..1 | Immediate | query engine flag |
 | [`engine_quit`](#engine_quit) | `/q` | 2 | 0..1 | Immediate | quit engine |
@@ -12927,6 +12935,28 @@ Unmounts active VFS bundle.
 | [`verbose_toggle`](#verbose_toggle) | `/v` | 2 | 0..1 | Immediate | toggle verbose output |
 | [`voice_bench`](#voice_bench) | `/m_` | 2 | 0..1 | Immediate | benchmark synth voice |
 | [`voice_graph`](#voice_graph) | `/vg` | 3 | 1..3 | Immediate | inspect voice routing graph |
+
+### `alias`
+
+- **Alias**: `alias`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `alias()`
+
+- **Arity**: `0`
+- **Execution Model**: `immediate (control plane)`
+- **Parser State Requirements**: `string`
+- **Summary**: define a runtime alias for an existing word
+
+**Description & Details**:
+
+```text
+Defines a runtime alias in the active container (or global) vocabulary.
+Usage: [target] [new_name] alias   or   [new_name target] alias
+```
+
+---
 
 ### `audio_input`
 
@@ -13105,9 +13135,73 @@ Usage: [name] ctr! id voices patterns
 
 ---
 
+### `ctr_begin_load`
+
+- **Alias**: `ctr/begin`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `ctr_begin_load(finite, finite, finite)`
+
+- **Arity**: `3`
+- **Execution Model**: `immediate (control plane)`
+- **Parser State Requirements**: `string`
+- **Summary**: begin a transactional container load
+
+**Description & Details**:
+
+```text
+Allocates container id (with voices, patterns, optional bracketed name) and switches context into it.
+Usage: [name] ctr_begin_load id voices patterns
+```
+
+---
+
+### `ctr_commit`
+
+- **Alias**: `ctr/commit`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `ctr_commit()`
+
+- **Arity**: `0`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: commit container transaction and return to global context
+
+**Description & Details**:
+
+```text
+Commits the active container load and returns context to global (-1).
+Usage: ctr_commit
+```
+
+---
+
+### `ctr_delay`
+
+- **Alias**: `ctr/delay`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `ctr_delay(finite, finite)`
+
+- **Arity**: `2`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: claim or release a private delay bus for a container
+
+**Description & Details**:
+
+```text
+Claims delay bus (0..3) exclusively for container id, or -1 to release.
+Usage: ctr_delay id bus
+```
+
+---
+
 ### `ctr_free`
 
-- **Alias**: `ctr_free`
+- **Alias**: `ctr/free`
 - **Group**: `sys`
 - **Clause Count**: 1
 
@@ -13128,7 +13222,7 @@ Usage: ctr_free id
 
 ### `ctr_gain`
 
-- **Alias**: `ctr_gain`
+- **Alias**: `ctr/gain`
 - **Group**: `sys`
 - **Clause Count**: 1
 
@@ -13147,9 +13241,45 @@ Usage: ctr_gain id db
 
 ---
 
+### `ctr_load`
+
+- **Alias**: `ctr/load`
+- **Group**: `sys`
+- **Clause Count**: 2
+
+#### Clause 1: `ctr_load(finite)`
+
+- **Arity**: `1`
+- **Execution Model**: `immediate (control plane)`
+- **Parser State Requirements**: `string`
+- **Summary**: transactionally load .sk or .zip into a container
+
+**Description & Details**:
+
+```text
+Loads bracketed .sk or .zip file transactionally into container id (using #!ctr manifest or 8,8 default), rolling back on error.
+Usage: [file] ctr_load id
+```
+
+#### Clause 2: `ctr_load(finite, finite, finite)`
+
+- **Arity**: `3`
+- **Execution Model**: `immediate (control plane)`
+- **Parser State Requirements**: `string`
+- **Summary**: transactionally load .sk or .zip into a container with explicit budget
+
+**Description & Details**:
+
+```text
+Loads bracketed .sk or .zip file transactionally into container id with voices and patterns, rolling back on error.
+Usage: [file] ctr_load id voices patterns
+```
+
+---
+
 ### `ctr_mute`
 
-- **Alias**: `ctr_mute`
+- **Alias**: `ctr/mute`
 - **Group**: `sys`
 - **Clause Count**: 1
 
@@ -13164,6 +13294,48 @@ Usage: ctr_gain id db
 ```text
 Sets mute state (0 or 1) for container id.
 Usage: ctr_mute id 0|1
+```
+
+---
+
+### `ctr_rate`
+
+- **Alias**: `ctr/rate`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `ctr_rate(finite, finite)`
+
+- **Arity**: `2`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: set container pattern rate multiplier
+
+**Description & Details**:
+
+```text
+Sets per-container tempo rate multiplier (e.g. 0.5, 1, 1.5, 2) for polymetric decks.
+Usage: ctr_rate id scale
+```
+
+---
+
+### `ctr_rollback`
+
+- **Alias**: `ctr/rollback`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `ctr_rollback()`
+
+- **Arity**: `0`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: rollback active container transaction and free resources
+
+**Description & Details**:
+
+```text
+Frees the active container and returns context to global (-1).
+Usage: ctr_rollback
 ```
 
 ---
@@ -13212,7 +13384,7 @@ Usage: ctr?
 
 ### `ctr_stop`
 
-- **Alias**: `ctr_stop`
+- **Alias**: `ctr/stop`
 - **Group**: `sys`
 - **Clause Count**: 1
 
@@ -13227,6 +13399,27 @@ Usage: ctr?
 ```text
 Stops all patterns owned by container id.
 Usage: ctr_stop id
+```
+
+---
+
+### `ctr_track`
+
+- **Alias**: `ctr/track`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `ctr_track(finite, finite)`
+
+- **Arity**: `2`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: bind container voices to a record track
+
+**Description & Details**:
+
+```text
+Binds all voices in container id to record/stem track (1..4, or 0/-1 to unbind).
+Usage: ctr_track id track
 ```
 
 ---

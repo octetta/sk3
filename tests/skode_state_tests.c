@@ -3431,6 +3431,7 @@ static void test_control_plane_voice_events(void) {
   pattern_reset(14);
   SAMPLE_COUNT_PUT(saved_sample_count);
 
+  skred_control_response_set_enabled(0);
   skred_control_event_reset();
   voice_control_events_set(0, 1);
   amp_set(0, 0.0f);
@@ -5547,6 +5548,55 @@ static void test_runtime_user_alias(void) {
   pattern_reset(-1);
 }
 
+static void test_usability_hints_and_starter_aliases(void) {
+  const char *test = "usability error hints and Starter 20 aliases";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  pattern_reset(-1);
+
+  /* 1. Arity mismatch prints Usage: hint */
+  ctx.log_enable = 1;
+  ctx.log[0] = '\0';
+  ctx.log_len = 0;
+  consume(test, &ctx, "t120");
+  expect_substr(test, ctx.log, "SKODE_NO_MATCHING_CLAUSE", "t120 logs clause mismatch");
+  expect_substr(test, ctx.log, "Usage:", "t120 prints Usage: hint");
+
+  /* 2. Unknown function prints /h 0 tip */
+  ctx.log[0] = '\0';
+  ctx.log_len = 0;
+  (void)skode_consume("totally_unknown_cmd_xyz", &ctx);
+  expect_substr(test, ctx.log, "SKODE_UNKNOWN_FUNCTION", "unknown cmd logged");
+  expect_substr(test, ctx.log, "/h 0", "unknown cmd suggests /h 0");
+
+  /* 3. /h 0 and [starter] /h display Starter 20 */
+  ctx.log[0] = '\0';
+  ctx.log_len = 0;
+  consume(test, &ctx, "/h 0");
+  expect_substr(test, ctx.log, "SK3 Starter 20", "/h 0 prints Starter 20");
+  ctx.log[0] = '\0';
+  ctx.log_len = 0;
+  consume(test, &ctx, "[starter] /h");
+  expect_substr(test, ctx.log, "SK3 Starter 20", "[starter] /h prints Starter 20");
+  ctx.log_enable = 0;
+
+  /* 4. Readable Starter 20 aliases: tempo, pat, pat/len, pat/step, pat/run, note, vel, trig */
+  consume(test, &ctx, "tempo 132");
+  expect_float(test, tempo_bpm_get(), 132.0f, 0.01f, "tempo alias sets BPM to 132");
+
+  consume(test, &ctx, "voice 0; note 69; vel 0.8; trig;");
+  expect_float(test, sv.freq[0], 440.0f, 0.5f, "note 69 sets 440Hz");
+
+  consume(test, &ctx, "pat 5; pat/len 8; [v0 note 60 vel 0.7] pat/step 0; pat/run 1;");
+  expect_int(test, seq_pattern_length_get(5), 8, "pat/len sets length 8");
+  expect_int(test, seq_state[5], SEQ_RUNNING, "pat/run 1 starts pattern 5");
+  consume(test, &ctx, "pat/run 0;");
+  expect_int(test, seq_state[5], SEQ_STOPPED, "pat/run 0 stops pattern 5");
+
+  consume(test, &ctx, "tempo 120");
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5654,6 +5704,7 @@ int main(int argc, char **argv) {
   test_container_rate_scale_and_transactional_load();
   test_embedding_api_inspect_cue_edit();
   test_runtime_user_alias();
+  test_usability_hints_and_starter_aliases();
 
   synth_free();
 

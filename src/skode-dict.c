@@ -246,6 +246,37 @@ void skode_dict_vocab_destroy(skode_vocab_t *vocab) {
  * Dispatch
  * =================================================================== */
 
+static void skode_print_clause_usage(skode_t *ctx, const skode_def_word_t *gw) {
+  if (!ctx || !ctx->printf || !gw) return;
+  const char *seen[4] = {NULL, NULL, NULL, NULL};
+  size_t seen_len[4] = {0, 0, 0, 0};
+  int printed = 0;
+  for (uint8_t i = 0; i < gw->clause_count && printed < 4; i++) {
+    const skode_clause_t *c = &gw->clauses[i];
+    if (!c->doc) continue;
+    const char *u = strstr(c->doc, "Usage:");
+    if (!u) continue;
+    const char *eol = strchr(u, '\n');
+    size_t len = eol ? (size_t)(eol - u) : strlen(u);
+    int dup = 0;
+    for (int j = 0; j < printed; j++) {
+      if (seen_len[j] == len && strncmp(seen[j], u, len) == 0) {
+        dup = 1;
+        break;
+      }
+    }
+    if (!dup && len > 0) {
+      seen[printed] = u;
+      seen_len[printed] = len;
+      printed++;
+      ctx->printf(ctx, "#   %.*s\n", (int)len, u);
+    }
+  }
+  if (printed == 0 && gw->clause_count > 0 && gw->clauses[0].summary) {
+    ctx->printf(ctx, "#   %s: %s\n", gw->name, gw->clauses[0].summary);
+  }
+}
+
 int skode_execute_word(skode_t *ctx, ands_t *s, uint32_t atom, double *arg,
     int argc, int *out_result) {
   const skode_word_t *w = skode_dict_lookup(ctx->vocab, atom);
@@ -345,7 +376,10 @@ int skode_execute_word(skode_t *ctx, ands_t *s, uint32_t atom, double *arg,
     } else {
       char reason[128];
       skode_clause_explain_mismatch(gw, argc, arg, reason, sizeof(reason));
-      if (ctx) ctx->printf(ctx, "# SKODE_NO_MATCHING_CLAUSE %s (argc=%d: %s)\n", name, argc, reason);
+      if (ctx) {
+        ctx->printf(ctx, "# SKODE_NO_MATCHING_CLAUSE %s (argc=%d: %s)\n", name, argc, reason);
+        skode_print_clause_usage(ctx, gw);
+      }
       if (out_result) *out_result = skode_set_error(ctx, SK_ERR_PARSE, "No matching clause for %s: %s", name, reason);
       return 1;
     }
@@ -1318,8 +1352,11 @@ static int user_alias_exec_def(const skode_word_t *self, skode_t *ctx,
   }
   const skode_clause_t *c = skode_clause_match_ex(gw, argc, arg, var_mask);
   if (!c) {
+    char reason[128];
+    skode_clause_explain_mismatch(gw, argc, arg, reason, sizeof(reason));
     if (ctx && ctx->printf) {
-      ctx->printf(ctx, "# SKODE_NO_MATCHING_CLAUSE %s (argc=%d)\n", self->name, argc);
+      ctx->printf(ctx, "# SKODE_NO_MATCHING_CLAUSE %s (argc=%d: %s)\n", self->name, argc, reason);
+      skode_print_clause_usage(ctx, gw);
     }
     return -1;
   }

@@ -513,10 +513,40 @@ static int skode_help_category_command_count(const char *category) {
   return count;
 }
 
+static void skode_help_show_starter(skode_t *ctx) {
+  ctx->puts(ctx, "# === SK3 Starter 20 (readable name | short alias) ===");
+  ctx->puts(ctx, "# Sound:");
+  ctx->puts(ctx, "#   1. voice N        | vN            select voice N");
+  ctx->puts(ctx, "#   2. wave W         | wW            waveform (0=sin 1=saw 2=sqr 3=tri 4=noise)");
+  ctx->puts(ctx, "#   3. note N         | nN            MIDI note (60=C4; NOT m, m is mute!)");
+  ctx->puts(ctx, "#   4. freq HZ        | fHZ           frequency in Hz");
+  ctx->puts(ctx, "#   5. amp DB         | aDB           output level in dB (e.g. a-8)");
+  ctx->puts(ctx, "#   6. env A,D,S,R    | eA,D,S,R      ADSR envelope (seconds, S=0..1)");
+  ctx->puts(ctx, "#   7. vel V          | lV            trigger/gate with velocity 0..1 (l0=off)");
+  ctx->puts(ctx, "#   8. trig           | T             retrigger envelope on current voice");
+  ctx->puts(ctx, "#   9. mute 0|1       | m0|1          mute/unmute voice");
+  ctx->puts(ctx, "# Patterns & Tempo:");
+  ctx->puts(ctx, "#  10. tempo BPM      | bpm / M       set global tempo in BPM (e.g. tempo 120)");
+  ctx->puts(ctx, "#  11. pat P          | pattern / yP  select pattern P");
+  ctx->puts(ctx, "#  12. pat/len N      | yl N          set pattern step length (e.g. pat/len 8)");
+  ctx->puts(ctx, "#  13. [...] pat/step S | [...] xS    set pattern step S program");
+  ctx->puts(ctx, "#  14. pat/run 0|1    | z0|1          stop (0) or start (1) active pattern");
+  ctx->puts(ctx, "# Containers, Scenes & Song:");
+  ctx->puts(ctx, "#  15. [name] ctr! ID V P             create isolated container ID");
+  ctx->puts(ctx, "#  16. ctr ID         | ctr -1        enter container ID (or -1 for global)");
+  ctx->puts(ctx, "#  17. ctr/gain, ctr/mute, ctr/rate, ctr/track, ctr/load, ctr/free");
+  ctx->puts(ctx, "#  18. (p0 p1) scene/def S | scene/now S | scene/cue S");
+  ctx->puts(ctx, "#  19. song/step, song/chain, song/now, song/stop");
+  ctx->puts(ctx, "# Customization & Help:");
+  ctx->puts(ctx, "#  20. [target] [new] alias           define custom alias in current container");
+  ctx->puts(ctx, "# Tip: type /h for all categories, or [word] /h to inspect any command.");
+}
+
 static void skode_help_show_categories(skode_t *ctx) {
   char categories[SKODE_HELP_CATEGORY_MAX][SKODE_HELP_FIELD_MAX];
   int count = skode_help_categories(categories, SKODE_HELP_CATEGORY_MAX);
   ctx->puts(ctx, "# help categories");
+  ctx->puts(ctx, "# 0 starter (Starter 20 everyday commands -- type /h 0)");
   for (int i = 0; i < count; i++) {
     int cmd_count = skode_help_category_command_count(categories[i]);
     ctx->printf(ctx, "# %d %s (%d commands)\n", i + 1, categories[i], cmd_count);
@@ -690,11 +720,20 @@ void skode_help(skode_t *ctx, double *arg, int argc) {
   char categories[SKODE_HELP_CATEGORY_MAX][SKODE_HELP_FIELD_MAX];
   int category_count;
   if (ands_string_fresh(ctx->parse) && strlen(ands_string(ctx->parse)) > 0) {
-    skode_help_lookup_string(ctx, ands_string(ctx->parse));
+    const char *q = ands_string(ctx->parse);
+    if (strcmp(q, "starter") == 0 || strcmp(q, "start") == 0) {
+      skode_help_show_starter(ctx);
+      return;
+    }
+    skode_help_lookup_string(ctx, q);
     return;
   }
   if (argc == 0 || !skode_double_to_int(arg[0], &category_number)) {
     skode_help_show_categories(ctx);
+    return;
+  }
+  if (category_number == 0) {
+    skode_help_show_starter(ctx);
     return;
   }
   if (argc == 1 || !skode_double_to_int(arg[1], &command_number)) {
@@ -2520,6 +2559,7 @@ int skode_function(ands_t *s, int info) {
   }
   skode_set_error(ctx, SK_ERR_NOT_FOUND, "Unknown function %s", name && name[0] ? name : "?");
   ctx->printf(ctx, "# SKODE_UNKNOWN_FUNCTION %s\n", name && name[0] ? name : "?");
+  ctx->puts(ctx, "#   tip: type /h 0 (Starter 20) or /h for all categories");
   return SK_ERR_NOT_FOUND;
 }
 

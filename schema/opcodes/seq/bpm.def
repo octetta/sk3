@@ -1,5 +1,5 @@
 @name     bpm
-@alias    M
+@alias    M, tempo
 @group    seq
 @c_name   skode_clause_tempo_bpm
 @type     realtime
@@ -15,7 +15,7 @@ Usage: M bpm (or bpm bpm)
 @end
 
 @name     bpm
-@alias    M
+@alias    M, tempo
 @group    seq
 @c_name   skode_clause_tempo_bpm_sub
 @type     realtime
