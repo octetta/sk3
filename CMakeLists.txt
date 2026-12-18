@@ -271,6 +271,11 @@ target_compile_definitions(skode_state_tests PRIVATE
 add_test(NAME skode.command-state COMMAND skode_state_tests)
 add_test(NAME skode.session-archive COMMAND skode_state_tests --session-only)
 
+add_executable(container_tests tests/container_tests.c)
+target_link_libraries(container_tests PRIVATE api)
+target_include_directories(container_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+add_test(NAME container.isolation-and-api COMMAND container_tests)
+
 add_executable(skqueue_tests tests/skqueue_tests.c)
 target_link_libraries(skqueue_tests PRIVATE api)
 target_include_directories(skqueue_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")

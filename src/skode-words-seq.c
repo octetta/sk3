@@ -1,52 +1,6 @@
 #include "skode-internal.h"
 #include "recorder.h"
 
-static int word_exec_ce(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc > 0 && argc <= 4) {
-        opcode_event_t opcode = {
-          .code = SKODE_OP_CONTROL_EVENT,
-          .argc = (uint8_t)argc,
-        };
-        for (int i = 0; i < argc; i++) opcode.arg[i] = (float)arg[i];
-        skode_emit_control_event_opcode(&opcode, voice, -1, -1, -1);
-      }
-      return 0;
-}
-
-static int word_exec_R_bang(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc) {
-        int tag = x;
-        seq_kill_by_tag(tag);
-      }
-      return 0;
-}
-
-static int word_exec_R_bang_bang(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      seq_kill_all();
-      return 0;
-}
-
 static int word_exec_DQ(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
   int x = 0;
   if (argc > 0 && skode_double_to_int(arg[0], &x)) {
@@ -55,50 +9,6 @@ static int word_exec_DQ(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
     seq_kill_all();
   }
   return 0;
-}
-
-static int word_exec_RR(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc > 1 && x_valid && x > 0 && x <= QUEUE_SIZE &&
-          isfinite(arg[1]) && arg[1] >= 0.0) {
-        event_program_t program;
-        if (!skode_compile_scheduled(ctx, ands_string(ctx->parse), &program))
-          return 0;
-        int tag = 0;
-        if (argc > 2) skode_double_to_int(arg[2], &tag);
-        double seconds = tempo_step_seconds_get() * 4.0f * arg[1];
-        skode_queue_repeated(&program, ctx->voice, x, seconds, tag);
-      } return 0;
-}
-
-static int word_exec_eRR(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      skode_repeat_macro(ctx, arg, argc, 1);
-      return 0;
-}
-
-static int word_exec_eR(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      skode_repeat_macro(ctx, arg, argc, 0);
-      return 0;
 }
 
 static int word_exec_DO_q(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
@@ -120,25 +30,6 @@ static int word_exec_DO_q(const skode_word_t *self, skode_t *ctx, ands_t *s, dou
       } return 0;
 }
 
-static int word_exec_R(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc > 1 && x_valid && x > 0 && x <= QUEUE_SIZE &&
-          isfinite(arg[1]) && arg[1] >= 0.0) {
-        event_program_t program;
-        if (!skode_compile_scheduled(ctx, ands_string(ctx->parse), &program))
-          return 0;
-        int tag = 0;
-        if (argc > 2) skode_double_to_int(arg[2], &tag);
-        skode_queue_repeated(&program, ctx->voice, x, arg[1], tag);
-      } return 0;
-}
-
 static int word_exec_xg(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
   uint32_t atom = ands_atom_num(s);
   int voice = ctx->voice;
@@ -149,74 +40,6 @@ static int word_exec_xg(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
 
   return 0;
-}
-
-static int word_exec__gtx(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      seq_step_goto(ctx->pattern, x);
-      return 0;
-}
-
-static int word_exec_xa(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      {
-        const char *source = ands_string(ctx->parse);
-        event_program_t program;
-        int source_only = source[0] == '\0' || strcmp(source, "-") == 0;
-        char hint[16] = "";
-        skode_compile_result_t result = source_only ?
-          SKODE_COMPILE_OK :
-          skode_compile_program_describe_ctr(source, &program, ctx->vocab,
-            ctx->container_id, ctx->container_gen, hint, sizeof(hint));
-        if (result == SKODE_COMPILE_OK) {
-          seq_step_append(ctx->pattern, source, source_only ? NULL : &program);
-        } else if (result == SKODE_COMPILE_IMMEDIATE_ONLY) {
-          if (hint[0])
-            ctx->printf(ctx,
-              "# pattern %d step %d: '%s' is immediate-only and cannot be compiled into step [%s]\n"
-              "# use 'ce N' in the step and bind N with '/ceb 4 N'\n", ctx->pattern, ctx->step, hint, source);
-          else
-            ctx->printf(ctx,
-              "# pattern %d step %d: step [%s] contains an immediate-only word\n"
-              "# use 'ce N' in the step and bind N with '/ceb 4 N'\n", ctx->pattern, ctx->step, source);
-          return -1;
-        } else {
-          ctx->printf(ctx, "# pattern %d step %d: step could not be compiled (%d): [%s]\n",
-            ctx->pattern, ctx->step, result, source);
-          return -1;
-        }
-      }
-      return 0;
-}
-
-static int word_exec__ltx(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (arg == 0) {
-      } else {
-        seq_edit_lock();
-        char *s = seq_step_get(ctx->pattern, x);
-        ands_string_from_external(ctx->parse, s, strlen(s));
-        seq_edit_unlock();
-      }
-      return 0;
 }
 
 static int word_exec_y(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
@@ -283,18 +106,6 @@ static int word_exec_ym(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
         seq_mute_set(ctx->pattern, x);
         skred_control_pattern_event(SKRED_CONTROL_EVENT_MUTE_CHANGE, SAMPLE_COUNT_GET(), ctx->pattern, x);
       }
-      return 0;
-}
-
-static int word_exec_yc(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc) seq_control_events_set(ctx->pattern, x);
       return 0;
 }
 

@@ -21,7 +21,7 @@ Rather than hand-maintaining struct layouts, opcode dispatch jump tables, and fo
 ### Key Benefits
 - **Zero Runtime Overhead**: Opcode handlers and state offsets compile directly to native C struct offsets and switch/jump tables.
 - **Automated Boundary Verification**: `mksynth` generates a standalone test binary (`test_schema_bounds`) that validates bitmasks, field sizes, and struct alignment at compile time.
-- **Document Synchronization**: The complete 13,000+ line reference manual ([reference/REFERENCE.md](file:///home/stewartj/book/sk3/reference/REFERENCE.md)) is generated automatically from the opcode definitions, preventing documentation drift.
+- **Document Synchronization**: The complete 13,000+ line reference manual ([reference/REFERENCE.md](../reference/REFERENCE.md)) is generated automatically from the opcode definitions, preventing documentation drift.
 
 ---
 
@@ -72,9 +72,14 @@ word nm {
 
 Running `tools/mkopcodes`:
 1. Generates the numeric opcode constant `SKODE_OP_VOICE_NOISE_MIX`.
-2. Emits the Forth dictionary lookup trie in `src/gen/skode_dict_gen.h`.
-3. Adds the handler dispatch case in `src/gen/skred_opcodes_gen.c`.
-4. Updates [reference/REFERENCE.md](file:///home/stewartj/book/sk3/reference/REFERENCE.md).
+2. Emits the Forth dictionary lookup trie in `src/gen/skode_dict_gen.h` (including any comma-separated `@alias` entries, which share the same clause table with zero code duplication).
+3. Adds the handler dispatch case in `src/gen/skred_opcodes_gen.c` (complex bodies call `skode_exec_*` helpers in `src/skode-words-{dsp,seq,data,system}.c`; there is no separate hand-maintained registration table).
+4. Updates [reference/REFERENCE.md](../reference/REFERENCE.md).
+
+### Naming & Alias Conventions (6.1+)
+- Classic short 1–2 letter commands (`v`, `n`, `a`, `f`, `y`, `x`, `z`, `M`) remain first-class for fast live-coding.
+- Readable compound aliases use `/` as an unshifted separator (`ctr/load`, `ctr/gain`, `scene/now`, `song/step`, `pat/step`, `pat/len`, `pat/run`) and are declared via `@alias` directly in the word's `.def` file.
+- Users can also define container-scoped aliases at runtime with `[target] [new] alias` (or `[new target] alias`).
 
 ---
 

@@ -78,17 +78,46 @@ schema/opcodes/**/*.def ─[ tools/mkopcodes ]─> src/gen/skode_dict_gen.h
 
 ---
 
-## 5. What is Solid vs. What is Still Evolving
+## 5. Maintainer Map: "If You Need to Change X, Open File Y"
+
+When returning to the codebase cold, start here instead of grepping blind:
+
+| Area / Task | Source of Truth | Notes |
+|---|---|---|
+| Add or change a Skode word or alias | `schema/opcodes/**/*.def` then run `make gen` | All words register declaratively here. Complex C bodies live in `skode_exec_*` helpers inside `src/skode-words-{dsp,seq,data,system}.c`. |
+| Change opcode codegen or help output | `tools/mkopcodes.c` | Emits `src/gen/skode_dict_gen.h`, `src/gen/skred_opcodes_gen.c`, `src/gen/skode-doc.inc`, and `reference/REFERENCE.md`. |
+| Change Forth dictionary or runtime `alias` | `src/skode-dict.c`, `src/skode.c` | `skode_vocab_t` supports parent-linked scopes (global + per-container). |
+| Change pattern/macro compile-time relocation | `src/skode-event.c` | Compiles `[...]` step/macro strings into opcodes and translates virtual IDs at compile time. |
+| Change DSP voices, filters, delay, or master limiter | `schema/synth/*.def`, `src/synth.c`, `src/synth-stages.h` | `synth()` renders frames; `synth_master_limiter_*` guards master output (enabled by default in `src/main.c`, off in raw `synth_init()` for A/B tests). |
+| Change sequencer, patterns, scenes, or Song conductor | `src/seq.c`, `src/seq.h` | Lock-free pattern snapshots for audio thread (`do_pattern`); global + `_ctr` per-container scene banks; global Song conductor. |
+| Change container isolation, ownership, or transactional load | `src/container.h`, `src/container.c`, `src/skode-loader.c` | Single module owns all virtual-to-physical maps (`v_map`, `p_map`, `w_map`, `auto_map`, `evt_map`, `pg_map`, `pp_map`, delay/track claims, `#!ctr` manifest). |
+| Change polyphony groups & voice pools | `src/polyphony.c`, `src/polyphony.h` | Global & container-scoped groups/pools (`SKRED_POLY_GROUP_MAX` / `POOL_MAX` = 32). |
+| Change automation definitions & runtime lanes | `src/automation-def.c`, `src/automation-runtime.c` | Parameterized `auto!` defs and sample-accurate `aa` lanes. |
+| Change control events or MIDI routing/bindings | `src/control-events.c`, `src/midi.c` | Tagged with `(container_id, container_gen)` so `ctr_free` cleans up cleanly. |
+| Change C / WASM embedding API | `src/api.h`, `src/api.c`, `wasm/mkwasm` | Exposes `skred_container_*`, `skred_song_*`, and `skred_pattern_edit_*` to hosts and `skred-web`. |
+| Add or run unit tests | `tests/container_tests.c`, `tests/skode_state_tests.c`, `tests/ab_patch_tests.c`, `CMakeLists.txt` | Container isolation & Phase E API live in `tests/container_tests.c`; legacy audio bit-exactness lives in `tests/ab_patch_tests.c`. |
+
+---
+
+## 6. Container Architecture (6.1) in One Paragraph
+
+`sk3` 6.1 lets multiple independent instruments/racks (containers `0..15`) run side-by-side inside one engine without colliding on voices, patterns, user wavetables (`w >= 100`), `$N`/`&N` registers, scenes, `auto!` defs, `e>` macros, polyphony pools, MIDI/control bindings, or delay buses. All isolation is centralized in `src/container.c` using one uniform rule: **when `ctx->container_id < 0` (legacy/global mode), every `sk_container_xlat_*()` call is a direct pass-through**; when `ctx->container_id >= 0`, virtual IDs translate through that container's ownership tables and `ctr_free` atomically reclaims every resource while incrementing the container's generation counter to invalidate stale handles. See [CONTAINER_ARCHITECTURE.md](CONTAINER_ARCHITECTURE.md) for the full design spec and [STARTER_20.md](STARTER_20.md) for the user-facing command subset.
+
+---
+
+## 7. What is Solid vs. What is Still Evolving
 
 ### Solid & Production-Tested
 - Core additive, wavetable, and PolyBLEP oscillator generation (`w0`–`w4`).
 - Intra-voice noise generator (`nm`, `ns`, `nt`) with NES and Game Boy LFSR emulation.
 - State-variable resonant filter with analog saturation drive (`k`, `q`, `m`, `jd`).
+- Master safety limiter (`limit`/`limiter`) with NaN/Inf guard and zero-sample peak catch.
 - Universal Automation Lanes (`auto!`, `aa`, `as`, `ap`, `ad`, `av`) with destination collision protection.
+- Modular Container Architecture (`ctr!`, `ctr/load`, per-container scenes, global Song conductor, C/WASM inspect & edit-apply API).
 - Schema compiler pipeline (`mksynth`, `mkopcodes`) and automated invariance test harness.
 - Polymorphic TCP/HTTP/WebSocket listener and 40-byte Binary Opcode Protocol (BOP).
 
 ### Evolving / Secondary
 - Physical modeling toolkit (`src/sk_dsp.h` waveguides and formant models): fully functional in DSP tests and standalone demos, but exposed primarily through raw sample rendering DSL.
 - Ephemeral clipboard sharing (`/share`, `/load`): depends on external pastebin service availability.
-- Voice-pool allocator (`polyphony.c`): functional for standard voice stealing; advanced multi-timbral dynamic split configurations continue to be refined.
+- Voice-pool allocator (`polyphony.c`): functional for standard voice stealing and container-isolated pools; advanced multi-timbral dynamic split configurations continue to be refined.

@@ -13,193 +13,6 @@ static inline int xlat_dsp_wave(const skode_t *ctx, int w) {
 #include "sk_dsp.h"
 #include "automation-runtime.h"
 
-static int word_exec_ab(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-/* @doc
-
-`ab val` set voice amplitude bend normalized value (-1.0 to 1.0)
-
-@enddoc */
-      if (argc) amp_bend_set(voice, (float)arg[0]);
-      return 0;
-}
-
-static int word_exec_abp(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-/* @doc
-
-`abp range[,offset]` set voice amplitude bend range in dB and optional offset
-
-@enddoc */
-      if (argc) {
-        float range = (float)arg[0];
-        float offset = argc > 1 ? (float)arg[1] : 0.0f;
-        amp_bend_param_set(voice, range, offset);
-      }
-      return 0;
-}
-
-static int word_exec_A(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-/* @doc
-
-`A x,y,z` set voice amplitude modulation (AM) using voice `x`, depth 'y', and offset 'z'
-
-@enddoc */
-      if (argc < 2) {
-        amp_mod_set(voice, -1, 0, 0);
-      } else if (x_valid) {
-        float a = 0;
-        if (argc > 2) a = arg[2];
-        amp_mod_set(voice, xlat_dsp_voice(ctx, x), arg[1], a);
-      }
-      return 0;
-}
-
-static int word_exec_b(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-/* @doc
-
-`b [0|1|2]` set voice waveform playback direction:
-0=forward, 1=backward, 2=ping-pong
-
-@enddoc */
-      if (argc == 0) { wave_dir(voice, -1); } else { wave_dir(voice, x); } return 0;
-}
-
-static int word_exec_B(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-/* @doc
-
-`B [0|1]` set voice waveform looping 0=off, 1=on
-
-@enddoc */
-      if (argc == 0) { wave_loop(voice, -1); } else { wave_loop(voice, x); } return 0;
-}
-
-static int word_exec_BC(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-/* @doc
-
-`BC count` set the number of one-shot loop repeats; 0 means unlimited
-
-@enddoc */
-      if (argc && x_valid) wave_loop_count(voice, x);
-      return 0;
-}
-
-static int word_exec_c(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-/* @doc
-
-`c mode, amount` set voice CZ / phase distortion with `mode` (below) and a
-signed `amount` from -1.0 to 1.0. 0.0 is the undistorted phase for every mode.
-  0 = off
-  1 = saw -> pulse
-  2 = folded sine
-  3 = triangle
-  4 = double sine
-  5 = saw -> triangle
-  6 = resonant 1
-  7 = resonant 2
-
-@enddoc */
-      if (argc == 0) {
-        cz_set(voice, 0, 0);
-      } else if (argc == 1) {
-        cz_set(voice, x, 0);
-      } else {
-        cz_set(voice, x, arg[1]);
-      }
-      return 0;
-}
-
-static int word_exec_C(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc < 2) {
-        cmod_set(voice, -1, 0);
-      } else if (x_valid) {
-        cmod_set(voice, xlat_dsp_voice(ctx, x), arg[1]);
-      }
-      return 0;
-}
-
-static int word_exec_ct(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-/* @doc
-
-`ct attack,decay,sustain,release` sets the phase-distortion envelope. The
-neutral `ct 0 0 1 0` disables it.
-
-@enddoc */
-      if (argc == 0) {
-        sk3_env_adsr_set(voice, 3, SYNTH_OP_CZ_ENV, 0.0f, 0.0f, 1.0f, 0.0f, 0);
-        sv.use_cz_envelope[voice] = 0;
-      } else if (argc >= 2) {
-        float a = (float)arg[0];
-        float d = (float)arg[1];
-        float s = (argc > 2) ? (float)arg[2] : 0.0f;
-        float r = (argc > 3) ? (float)arg[3] : 0.0f;
-        sk3_env_adsr_set(voice, 3, SYNTH_OP_CZ_ENV, a, d, s, r, 0);
-        sv.use_cz_envelope[voice] = !(a == 0 && d == 0 && s == 1 && r == 0);
-      }
-      return 0;
-}
-
 static int word_exec_cte(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
   uint32_t atom = ands_atom_num(s);
   int voice = ctx->voice;
@@ -211,61 +24,6 @@ static int word_exec_cte(const skode_word_t *self, skode_t *ctx, ands_t *s, doub
       sv.use_cz_envelope[voice] = 1;
   }
   return 0;
-}
-
-static int word_exec_cd(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-/* @doc
-
-`cd depth` sets the signed amount added by the phase-distortion envelope.
-
-@enddoc */
-      if (argc) sv.cz_env_depth[voice] = arg[0];
-      return 0;
-}
-
-static int word_exec_fb(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-/* @doc
-
-`fb val` set voice frequency bend normalized value (-1.0 to 1.0)
-
-@enddoc */
-      if (argc) freq_bend_set(voice, (float)arg[0]);
-      return 0;
-}
-
-static int word_exec_fbp(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-/* @doc
-
-`fbp range[,offset]` set voice frequency bend range in semitones and optional offset
-
-@enddoc */
-      if (argc) {
-        float range = (float)arg[0];
-        float offset = argc > 1 ? (float)arg[1] : 0.0f;
-        freq_bend_param_set(voice, range, offset);
-      }
-      return 0;
 }
 
 static int word_exec_ft(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
@@ -312,67 +70,6 @@ static int word_exec_fd(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (argc) sv.filter_env_depth[voice] = arg[0];
-      return 0;
-}
-
-static int word_exec_F(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc <= 1) {
-        freq_mod_set(voice, -1, 0, 0);
-      } else if (x_valid) {
-        float a = 0;
-        if (argc > 2) a = arg[2];
-        freq_mod_set(voice, xlat_dsp_voice(ctx, x), arg[1], a);
-      }
-      return 0;
-}
-
-static int word_exec_FF(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc) freq_mod_mode_set(voice, x);
-      return 0;
-}
-
-static int word_exec_FB(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc) freq_feedback_set(voice, arg[0]);
-      return 0;
-}
-
-static int word_exec_g(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc == 0 || arg[0] <= 0) {
-        sv.glissando_enable[voice] = 0;
-        sv.glissando_time[voice] = 0.0;
-        sv.glissando_mode[voice] = 0;
-      } else {
-        sv.glissando_time[voice] = arg[0];
-        sv.glissando_mode[voice] = (argc > 1) ? (int)arg[1] : 0;
-      }
       return 0;
 }
 
@@ -514,72 +211,6 @@ static int word_exec_O(const skode_word_t *self, skode_t *ctx, ands_t *s, double
     envelope_velocity(i, 0.0);
   }
   return 0;
-}
-
-static int word_exec_l(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-    #if 1
-      if (argc) {
-        float vel = ands_is_tie(arg[0]) ? skode_double_to_float_note(arg[0]) : (float)arg[0];
-        skode_linked_velocity(voice, vel, SAMPLE_COUNT_GET());
-      }
-    #else
-      if (argc) {
-        uint64_t now = SAMPLE_COUNT_GET();
-        double vel = arg[0];
-        skode_envelope_velocity(voice, vel, now);
-        for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
-          if (sv.link_velo[i][voice] >= 0)
-            skode_envelope_velocity((int)sv.link_velo[i][voice], vel, now);
-        }
-      }
-    #endif
-      return 0;
-}
-
-static int word_exec_M(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc) {
-        float bpm = arg[0];
-        float sub = (argc >= 2 && arg[1] > 0.0f) ? arg[1] : 16.0f;
-        if (tempo_set_subdivision(bpm, sub) != 0)
-          ctx->printf(ctx, "# tempo must be between %g and %g BPM\n",
-            (double)SEQ_TEMPO_MIN_BPM, (double)SEQ_TEMPO_MAX_BPM);
-        else
-          skred_control_pattern_event(SKRED_CONTROL_EVENT_TEMPO_CHANGE, SAMPLE_COUNT_GET(), -1, 0);
-      }
-      return 0;
-}
-
-static int word_exec_N(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc) {
-        if (isnan(arg[0])) {
-          // do nothing
-        } else {
-          sv.midi_transpose[voice] = arg[0];
-        }
-        if (argc > 1) sv.midi_cents[voice] = arg[1];
-      }
-      return 0;
 }
 
 static int word_exec_ds(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
@@ -835,61 +466,6 @@ static int word_exec_rv(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
       return 0;
 }
 
-static int word_exec_s(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc) {
-        if (arg[0] <= 0) {
-          sv.smoother_enable[voice] = 0;
-        } else {
-          sv.smoother_enable[voice] = 1;
-          sv.smoother_smoothing[voice] = arg[0];
-          sv.smoother_mode[voice] = (argc > 1) ? (int)arg[1] : 0;
-        }
-      }
-      return 0;
-}
-
-static int word_exec_S(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc && x_valid) {
-        int px = xlat_dsp_voice(ctx, x);
-        if (px >= 0) wave_reset(px);
-      }
-      return 0;
-}
-
-static int word_exec_t(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc == 0) {
-        envelope_set(voice, 0.0f, 0.0f, 1.0f, 0.0f);
-      } else if (argc >= 2) {
-        float a = (float)arg[0];
-        float d = (float)arg[1];
-        float s_val = (argc > 2) ? (float)arg[2] : 0.0f;
-        float r = (argc > 3) ? (float)arg[3] : 0.0f;
-        envelope_set(voice, a, d, s_val, r);
-      }
-      return 0;
-}
-
 static int word_exec_te(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
   uint32_t atom = ands_atom_num(s);
   int voice = ctx->voice;
@@ -902,33 +478,6 @@ static int word_exec_te(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
       auto_lane_set_one_shot(voice, 0, false);
       sv.use_amp_envelope[voice] = 1;
   }
-  return 0;
-}
-
-static int word_exec_T(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  (void)self; (void)s; (void)arg;
-  if (argc != 0) return -1;
-  int voice = ctx->voice;
-  envelope_velocity(voice, 1);
-  for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
-    if (sv.link_velo[i][voice] >= 0) envelope_velocity(sv.link_velo[i][voice], 1);
-  }
-  return 0;
-}
-
-static int word_exec_HS(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  (void)self; (void)s;
-  int voice = ctx->voice;
-  if (argc < 1) return -1;
-  for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
-    int link;
-    if (i < argc && skode_double_to_int(arg[i], &link) &&
-        (link = xlat_dsp_voice(ctx, link)) >= 0 && skode_voice_valid(link))
-      sv.link_sync[i][voice] = (float)link;
-    else
-      sv.link_sync[i][voice] = -1.0f;
-  }
-  osc_hard_sync_sanitize(voice);
   return 0;
 }
 
@@ -1211,27 +760,6 @@ static int word_exec_VW(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
       return 0;
 }
 
-static int word_exec_w(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc && (x = xlat_dsp_wave(ctx, x)) >= 0 && wave_set(voice, x) == 0) {
-        int n;
-        if (argc > 1) {
-          if (skode_double_to_int(arg[1], &n)) sv.interpolate[voice] = n != 0;
-        }
-        if (argc > 2) {
-          if (skode_double_to_int(arg[2], &n)) sv.one_shot[voice] = n != 0;
-        } else sv.one_shot[voice] = sw.one_shot[x];
-        osc_reclassify(&skred_global_engine, voice);
-      }
-      return 0;
-}
-
 static int word_exec_w_gtd(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
   uint32_t atom = ands_atom_num(s);
   int voice = ctx->voice;
@@ -1504,23 +1032,6 @@ static int word_exec_W(const skode_word_t *self, skode_t *ctx, ands_t *s, double
       return 0;
 }
 
-static int word_exec_XM(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc) {
-        int px = x_valid ? xlat_dsp_voice(ctx, x) : -1;
-        sv.ring_osc[voice] = (px >= 0 && skode_voice_valid(px)) ? px : -1;
-        if (argc > 1) sv.ring_amount[voice] = arg[1];
-        else sv.ring_amount[voice] = 0.0;
-      }
-      return 0;
-}
-
 static int word_exec_v_q(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
   uint32_t atom = ands_atom_num(s);
   int voice = ctx->voice;
@@ -1613,21 +1124,6 @@ static int word_exec__qr(const skode_word_t *self, skode_t *ctx, ands_t *s, doub
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       record_tracks_show(ctx); return 0;
-}
-
-static int word_exec__gt(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (x_valid) {
-        int px = xlat_dsp_voice(ctx, x);
-        if (px >= 0 && skode_voice_valid(px)) voice_copy(voice, px);
-      }
-      return 0;
 }
 
 static int word_exec__slash(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
