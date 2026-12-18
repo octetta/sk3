@@ -304,6 +304,8 @@ const skode_word_t *skode_dict_find_by_name(skode_vocab_t *vocab, const char *na
  * is specifically about two threads touching the *same* skode_vocab_t).
  */
 int skode_dict_register(skode_vocab_t *vocab, skode_word_t *word);
+int skode_dict_define_alias(skode_vocab_t *vocab, const char *new_name,
+                            const char *target_name);
 
 /*
  * Registers `word` for its atom in `vocab`, shadowing whatever was

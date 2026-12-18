@@ -231,6 +231,9 @@ void skode_dict_vocab_destroy(skode_vocab_t *vocab) {
         skode_word_t *next_in_chain = chain->shadow;
         if (skode_dict_word_is_promoted_macro(chain)) {
           skode_dict_free_promoted_macro(chain);
+        } else if (chain->category && strcmp(chain->category, "user_alias") == 0) {
+          free((void *)chain->name);
+          free(chain);
         }
         chain = next_in_chain;
       }
@@ -246,10 +249,11 @@ void skode_dict_vocab_destroy(skode_vocab_t *vocab) {
 int skode_execute_word(skode_t *ctx, ands_t *s, uint32_t atom, double *arg,
     int argc, int *out_result) {
   const skode_word_t *w = skode_dict_lookup(ctx->vocab, atom);
-  if (w && skode_dict_word_is_promoted_macro(w)) {
+  if (w && (skode_dict_word_is_promoted_macro(w) ||
+            (w->category && strcmp(w->category, "user_alias") == 0))) {
     const char *atom_name = ands_atom_name(s);
     if (atom_name && atom_name[0] && strcmp(w->name, atom_name) != 0) {
-      w = NULL;
+      w = skode_dict_find_by_name(ctx->vocab ? ctx->vocab : &global_vocab, atom_name);
     }
   }
   if (w && w->execute) {
@@ -358,6 +362,12 @@ int skode_compile_word(ands_t *parser, uint32_t atom, double *arg, int argc,
   }
   if (!w) {
     w = skode_vocab_find(&global_vocab, atom);
+  }
+  if (w && w->category && strcmp(w->category, "user_alias") == 0) {
+    const char *atom_name = ands_atom_name(parser);
+    if (atom_name && atom_name[0] && strcmp(w->name, atom_name) != 0) {
+      w = skode_dict_find_by_name(private_vocab ? private_vocab : &global_vocab, atom_name);
+    }
   }
   if (w) {
     if (w->safety == WORD_IMMEDIATE_ONLY) {
@@ -1285,4 +1295,113 @@ skode_word_t *skode_dict_free_promoted_macro(skode_word_t *word) {
   skode_macro_template_t *tmpl = template_of(word);
   free(tmpl);
   return NULL;
+}
+
+static uint32_t pack_atom4(const char *s) {
+  uint8_t b[4] = {'-', '-', '-', '-'};
+  for (int i = 0; i < 4 && s[i] != '\0'; i++) {
+    b[i] = (uint8_t)s[i];
+  }
+  return ((uint32_t)b[0] << 24) | ((uint32_t)b[1] << 16) |
+         ((uint32_t)b[2] << 8) | (uint32_t)b[3];
+}
+
+static int user_alias_exec_def(const skode_word_t *self, skode_t *ctx,
+                               ands_t *s, double *arg, int argc) {
+  const skode_def_word_t *gw = (const skode_def_word_t *)self->data;
+  if (!gw) return -1;
+  unsigned var_mask = 0;
+  if (s) {
+    for (int i = 0; i < argc && i < SEQ_OPCODE_ARG_MAX; i++) {
+      if (ands_arg_var(s, i) >= 0) var_mask |= (1U << i);
+    }
+  }
+  const skode_clause_t *c = skode_clause_match_ex(gw, argc, arg, var_mask);
+  if (!c) {
+    if (ctx && ctx->printf) {
+      ctx->printf(ctx, "# SKODE_NO_MATCHING_CLAUSE %s (argc=%d)\n", self->name, argc);
+    }
+    return -1;
+  }
+  if (c->imm_handler) {
+    return c->imm_handler(ctx, s, arg, argc);
+  }
+  if (c->opcode_id != 0) {
+    opcode_event_t op;
+    memset(&op, 0, sizeof(op));
+    op.code = c->opcode_id;
+    op.argc = (uint8_t)argc;
+    for (int i = 0; i < argc && i < SEQ_OPCODE_ARG_MAX; i++) {
+      op.arg[i] = ands_is_tie(arg[i]) ? skode_double_to_float_note(arg[i]) : (float)arg[i];
+    }
+    return skode_execute_voice_opcode(&op, ctx ? ctx->voice : 0);
+  }
+  return -1;
+}
+
+static int user_alias_compile_def(const skode_word_t *self, ands_t *parser,
+                                  double *arg, int argc, event_program_t *program) {
+  const skode_def_word_t *gw = (const skode_def_word_t *)self->data;
+  if (!gw) return SKODE_COMPILE_INVALID;
+  unsigned var_mask = 0;
+  if (parser) {
+    for (int i = 0; i < argc && i < SEQ_OPCODE_ARG_MAX; i++) {
+      if (ands_arg_var(parser, i) >= 0) var_mask |= (1U << i);
+    }
+  }
+  const skode_clause_t *c = skode_clause_match_ex(gw, argc, arg, var_mask);
+  if (!c) return SKODE_COMPILE_INVALID;
+  if (!c->rt_handler || c->opcode_id == 0) return SKODE_COMPILE_IMMEDIATE_ONLY;
+  uint8_t dmask = 0;
+  for (int i = 0; i < argc && i < SEQ_OPCODE_ARG_MAX; i++) {
+    if (ands_is_tie(arg[i])) dmask |= (uint8_t)(1U << i);
+  }
+  int rc = skode_program_push_ex(program, (skode_opcode_t)c->opcode_id, parser,
+                                 arg, argc, 0, 0, dmask);
+  return (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
+}
+
+int skode_dict_define_alias(skode_vocab_t *vocab, const char *new_name,
+                            const char *target_name) {
+  if (!new_name || !new_name[0] || !target_name || !target_name[0]) return -1;
+  skode_vocab_t *dest = vocab ? vocab : &global_vocab;
+  const skode_def_word_t *gw = skode_dict_find(target_name);
+  const skode_word_t *tw = NULL;
+  if (!gw) {
+    tw = skode_dict_find_by_name(dest, target_name);
+    if (!tw && dest != &global_vocab) {
+      tw = skode_dict_find_by_name(&global_vocab, target_name);
+    }
+    if (!tw) return -1;
+  }
+  skode_word_t *nw = (skode_word_t *)calloc(1, sizeof(*nw));
+  if (!nw) return -1;
+  size_t nlen = strlen(new_name);
+  char *name_copy = (char *)malloc(nlen + 1);
+  if (!name_copy) { free(nw); return -1; }
+  memcpy(name_copy, new_name, nlen + 1);
+  nw->atom = pack_atom4(new_name);
+  nw->name = name_copy;
+  nw->category = "user_alias";
+  if (gw) {
+    nw->data = (void *)gw;
+    nw->execute = user_alias_exec_def;
+    nw->compile = user_alias_compile_def;
+    nw->safety = WORD_REAL_TIME_SAFE;
+  } else {
+    nw->execute = tw->execute;
+    nw->compile = tw->compile;
+    nw->opcode_id = tw->opcode_id;
+    nw->min_args = tw->min_args;
+    nw->max_args = tw->max_args;
+    nw->default_mask = tw->default_mask;
+    nw->safety = tw->safety;
+    nw->data = tw->data;
+  }
+  if (skode_dict_register(dest, nw) != 0) {
+    free(name_copy);
+    free(nw);
+    return -1;
+  }
+  return 0;
 }

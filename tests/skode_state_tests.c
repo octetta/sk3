@@ -5514,6 +5514,39 @@ static void test_embedding_api_inspect_cue_edit(void) {
   pattern_reset(-1);
 }
 
+static void test_runtime_user_alias(void) {
+  const char *test = "runtime user alias (two-string and single-string forms)";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  pattern_reset(-1);
+
+  consume(test, &ctx, "[a] ctr! 0 4 4; [b] ctr! 1 4 4;");
+  const sk_container_t *c0 = sk_container_get(0);
+  const sk_container_t *c1 = sk_container_get(1);
+
+  /* Two-string form: [target] [new_name] alias */
+  consume(test, &ctx, "ctr 0; [n] [pitch] alias; v0 pitch 60;");
+  expect_float(test, sv.freq[c0->v_map[0]], 261.6256f, 0.5f, "ctr 0 runtime alias pitch 60");
+
+  /* Compiled pattern step using runtime alias */
+  consume(test, &ctx, "y0; [v0 pitch 69] x0;");
+  int pv0 = c0->v_map[0];
+  expect_int(test, skode_execute_program_state(seq_step_program(c0->p_map[0], 0), &pv0,
+             SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "compiled alias step executes");
+  expect_float(test, sv.freq[c0->v_map[0]], 440.0f, 0.5f, "compiled alias pitch 69 sets 440Hz");
+
+  /* Single-string form: [new_name target] alias; container isolation */
+  consume(test, &ctx, "ctr 1; [tune n] alias; v0 tune 72;");
+  expect_float(test, sv.freq[c1->v_map[0]], 523.2511f, 0.5f, "ctr 1 single-string alias tune 72");
+  if (skode_dict_find_by_name(c1->vocab, "pitch") != NULL) {
+    fail(test, "ctr 0 alias pitch should not leak into ctr 1");
+  }
+
+  consume(test, &ctx, "ctr -1; ctr_free 0; ctr_free 1;");
+  sk_containers_free_all();
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5620,6 +5653,7 @@ int main(int argc, char **argv) {
   test_container_track_and_delay_isolation();
   test_container_rate_scale_and_transactional_load();
   test_embedding_api_inspect_cue_edit();
+  test_runtime_user_alias();
 
   synth_free();
 

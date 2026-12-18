@@ -1,0 +1,45 @@
+@name     alias
+@alias    alias
+@group    sys
+@c_name   skode_clause_user_alias
+@type     immediate
+@arity    0
+@match    ()
+@summary  define a runtime alias for an existing word
+@doc
+Defines a runtime alias in the active container (or global) vocabulary.
+Usage: [target] [new_name] alias   or   [new_name target] alias
+@code
+    if (!ctx || !ctx->parse) return -1;
+    (void)s; (void)args; (void)argc;
+    const char *curr = ands_string(ctx->parse);
+    const char *prev = ands_string_prev(ctx->parse);
+    if (!curr || !curr[0]) {
+        ctx->printf(ctx, "# usage: [target] [new_name] alias  or  [new_name target] alias\n");
+        return -1;
+    }
+    char new_name[64] = {0};
+    char target_name[64] = {0};
+    if (prev && prev[0] && strchr(curr, ' ') == NULL && strchr(curr, '\t') == NULL) {
+        snprintf(target_name, sizeof(target_name), "%s", prev);
+        snprintf(new_name, sizeof(new_name), "%s", curr);
+    } else {
+        const char *sp = strpbrk(curr, " \t");
+        if (!sp) {
+            ctx->printf(ctx, "# usage: [target] [new_name] alias  or  [new_name target] alias\n");
+            return -1;
+        }
+        size_t nlen = (size_t)(sp - curr);
+        if (nlen == 0 || nlen >= sizeof(new_name)) return -1;
+        memcpy(new_name, curr, nlen);
+        new_name[nlen] = '\0';
+        while (*sp == ' ' || *sp == '\t') sp++;
+        if (!*sp) return -1;
+        snprintf(target_name, sizeof(target_name), "%s", sp);
+    }
+    if (skode_dict_define_alias(ctx->vocab, new_name, target_name) != 0) {
+        ctx->printf(ctx, "# alias failed: unknown target '%s'\n", target_name);
+        return -1;
+    }
+    return 0;
+@end
