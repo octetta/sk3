@@ -1,6 +1,6 @@
 # SK3 6.1 Modular Multi-Container Demo
 # 3 isolated containers + per-container rate_scale + Scenes + Song Conductor
-T120
+M120
 
 # Container 0: Bass Deck (track 1, private delay bus 0)
 [bass] ctr! 0 4 4
