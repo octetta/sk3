@@ -13,7 +13,8 @@ Usage: /mbC
 @code
     if (!ctx) return -1;
     (void)s; (void)args; (void)argc;
-    skred_midi_binding_clear();
+    if (ctx->container_id >= 0) skred_midi_binding_free_ctr(ctx->container_id);
+    else skred_midi_binding_clear();
     ctx->printf(ctx, "# MIDI Skode bindings cleared\n");
     return 0;
 @end

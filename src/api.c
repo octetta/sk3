@@ -90,6 +90,8 @@ typedef struct {
   int used;
   uint32_t type;
   int key;
+  int container_id;
+  uint32_t container_gen;
   char command[SKRED_CONTROL_RESPONSE_COMMAND_MAX];
 } skred_control_response_binding_t;
 
@@ -206,12 +208,35 @@ static void skred_control_dispatch_metrics_reset(void) {
   atomic_store_uint64(&control_dispatch_ns_worst, 0);
 }
 
-int skred_control_midi_command(const char *command) {
+int skred_control_midi_command_ctr(const char *command, int ctr_id,
+    uint32_t ctr_gen) {
   char copy[SKRED_MIDI_BINDING_COMMAND_MAX];
   if (!command || !command[0] ||
       strlen(command) >= sizeof(copy)) return -1;
   snprintf(copy, sizeof(copy), "%s", command);
-  return skode_consume(copy, &control_dispatch_ctx);
+  int prev_ctr = control_dispatch_ctx.container_id;
+  uint32_t prev_gen = control_dispatch_ctx.container_gen;
+  struct skode_vocab *prev_vocab = control_dispatch_ctx.vocab;
+  if (ctr_id >= 0) {
+    if (!sk_container_valid(ctr_id, ctr_gen)) return -1;
+    const sk_container_t *c = sk_container_get(ctr_id);
+    control_dispatch_ctx.container_id = ctr_id;
+    control_dispatch_ctx.container_gen = ctr_gen;
+    control_dispatch_ctx.vocab = c ? c->vocab : NULL;
+  } else {
+    control_dispatch_ctx.container_id = -1;
+    control_dispatch_ctx.container_gen = 0;
+    control_dispatch_ctx.vocab = NULL;
+  }
+  int rc = skode_consume(copy, &control_dispatch_ctx);
+  control_dispatch_ctx.container_id = prev_ctr;
+  control_dispatch_ctx.container_gen = prev_gen;
+  control_dispatch_ctx.vocab = prev_vocab;
+  return rc;
+}
+
+int skred_control_midi_command(const char *command) {
+  return skred_control_midi_command_ctr(command, -1, 0);
 }
 
 static int skred_control_event_notify_init(void) {
@@ -556,16 +581,18 @@ int skred_control_event_wait(int timeout_ms) {
 #endif
 }
 
-int skred_control_response_bind(uint32_t type, int key,
-    const char *command) {
+int skred_control_response_bind_ctr(uint32_t type, int key,
+    const char *command, int ctr_id, uint32_t ctr_gen) {
   if (!command || command[0] == '\0') return -1;
+  if (ctr_id >= 0 && !sk_container_valid(ctr_id, ctr_gen)) return -1;
   skred_control_dispatch_init();
   simple_mutex_lock(&control_response_mutex);
   int slot = -1;
   for (int i = 0; i < SKRED_CONTROL_RESPONSE_CAPACITY; i++) {
     if (control_response[i].used &&
         control_response[i].type == type &&
-        control_response[i].key == key) {
+        control_response[i].key == key &&
+        control_response[i].container_id == ctr_id) {
       slot = i;
       break;
     }
@@ -578,13 +605,20 @@ int skred_control_response_bind(uint32_t type, int key,
   control_response[slot].used = 1;
   control_response[slot].type = type;
   control_response[slot].key = key;
+  control_response[slot].container_id = ctr_id;
+  control_response[slot].container_gen = (ctr_id >= 0) ? ctr_gen : 0;
   snprintf(control_response[slot].command,
     sizeof(control_response[slot].command), "%s", command);
   simple_mutex_unlock(&control_response_mutex);
   return 0;
 }
 
-int skred_control_response_remove(uint32_t type, int key) {
+int skred_control_response_bind(uint32_t type, int key,
+    const char *command) {
+  return skred_control_response_bind_ctr(type, key, command, -1, 0);
+}
+
+int skred_control_response_remove_ctr(uint32_t type, int key, int ctr_id) {
   skred_control_dispatch_init();
   simple_mutex_lock(&control_response_mutex);
   int removed = 0;
@@ -592,6 +626,7 @@ int skred_control_response_remove(uint32_t type, int key) {
     if (!control_response[i].used || control_response[i].type != type)
       continue;
     if (control_response[i].key != key) continue;
+    if (ctr_id >= 0 && control_response[i].container_id != ctr_id) continue;
     control_response[i].used = 0;
     removed++;
   }
@@ -599,10 +634,26 @@ int skred_control_response_remove(uint32_t type, int key) {
   return removed;
 }
 
+int skred_control_response_remove(uint32_t type, int key) {
+  return skred_control_response_remove_ctr(type, key, -1);
+}
+
 void skred_control_response_clear(void) {
   skred_control_dispatch_init();
   simple_mutex_lock(&control_response_mutex);
   memset(control_response, 0, sizeof(control_response));
+  simple_mutex_unlock(&control_response_mutex);
+}
+
+void skred_control_response_free_ctr(int ctr_id) {
+  if (ctr_id < 0) return;
+  skred_control_dispatch_init();
+  simple_mutex_lock(&control_response_mutex);
+  for (int i = 0; i < SKRED_CONTROL_RESPONSE_CAPACITY; i++) {
+    if (control_response[i].used && control_response[i].container_id == ctr_id) {
+      control_response[i].used = 0;
+    }
+  }
   simple_mutex_unlock(&control_response_mutex);
 }
 
@@ -675,23 +726,51 @@ int skred_control_dispatch_pump(int max_events) {
       if (events[e].type == SKRED_CONTROL_EVENT_MIDI)
         (void)skred_midi_route_event(&events[e]);
       int key = skred_control_event_key(&events[e]);
+      int ev_ctr = -1;
+      if (events[e].voice >= 0) ev_ctr = sk_container_owner_voice(events[e].voice);
+      else if (events[e].pattern >= 0) ev_ctr = sk_container_owner_pattern(events[e].pattern);
+      int cmd_ctr[SKRED_CONTROL_RESPONSE_CAPACITY];
+      uint32_t cmd_gen[SKRED_CONTROL_RESPONSE_CAPACITY];
       int command_count = 0;
       simple_mutex_lock(&control_response_mutex);
       for (int i = 0; i < SKRED_CONTROL_RESPONSE_CAPACITY; i++) {
         skred_control_response_binding_t *binding = &control_response[i];
         if (!binding->used || binding->type != events[e].type) continue;
         if (binding->key != -1 && binding->key != key) continue;
+        if (binding->container_id >= 0) {
+          if (!sk_container_valid(binding->container_id, binding->container_gen)) continue;
+          if (ev_ctr >= 0 && binding->container_id != ev_ctr) continue;
+        }
         snprintf(commands[command_count], sizeof(commands[command_count]),
           "%s", binding->command);
+        cmd_ctr[command_count] = binding->container_id;
+        cmd_gen[command_count] = binding->container_gen;
         command_count++;
       }
       simple_mutex_unlock(&control_response_mutex);
       for (int i = 0; i < command_count; i++) {
+        int prev_ctr = control_dispatch_ctx.container_id;
+        uint32_t prev_gen = control_dispatch_ctx.container_gen;
+        struct skode_vocab *prev_vocab = control_dispatch_ctx.vocab;
         if (events[e].voice >= 0) control_dispatch_ctx.voice = events[e].voice;
         if (events[e].pattern >= 0) control_dispatch_ctx.pattern = events[e].pattern;
         control_dispatch_ctx.step = events[e].step;
+        if (cmd_ctr[i] >= 0) {
+          if (!sk_container_valid(cmd_ctr[i], cmd_gen[i])) continue;
+          const sk_container_t *c = sk_container_get(cmd_ctr[i]);
+          control_dispatch_ctx.container_id = cmd_ctr[i];
+          control_dispatch_ctx.container_gen = cmd_gen[i];
+          control_dispatch_ctx.vocab = c ? c->vocab : NULL;
+        } else {
+          control_dispatch_ctx.container_id = -1;
+          control_dispatch_ctx.container_gen = 0;
+          control_dispatch_ctx.vocab = NULL;
+        }
         if (skode_consume(commands[i], &control_dispatch_ctx) >= 0)
           executed++;
+        control_dispatch_ctx.container_id = prev_ctr;
+        control_dispatch_ctx.container_gen = prev_gen;
+        control_dispatch_ctx.vocab = prev_vocab;
       }
     }
   }

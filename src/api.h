@@ -223,8 +223,12 @@ typedef struct {
  * the symmetric full-scale pitch-bend range and must be finite and >= 0. */
 int skred_midi_route_set(int channel, int target_type, int target,
                          float bend_semitones);
+int skred_midi_route_set_ctr(int channel, int target_type, int target,
+                             float bend_semitones, int ctr_id,
+                             uint32_t ctr_gen);
 int skred_midi_route_remove(int channel, int target_type, int target);
 void skred_midi_route_clear(void);
+void skred_midi_route_free_ctr(int ctr_id);
 int skred_midi_route_count(void);
 const char *skred_midi_route_status(void);
 /* Snapshot returns the total number of entries, even when capacity is
@@ -373,8 +377,12 @@ typedef struct {
 } skred_control_response_snapshot_t;
 
 int skred_control_response_bind(uint32_t type, int key, const char *command);
+int skred_control_response_bind_ctr(uint32_t type, int key, const char *command,
+                                    int ctr_id, uint32_t ctr_gen);
 int skred_control_response_remove(uint32_t type, int key);
+int skred_control_response_remove_ctr(uint32_t type, int key, int ctr_id);
 void skred_control_response_clear(void);
+void skred_control_response_free_ctr(int ctr_id);
 void skred_control_response_set_enabled(int enabled);
 int skred_control_response_enabled(void);
 /* Snapshot returns the total binding count. Restore keeps dispatch stopped

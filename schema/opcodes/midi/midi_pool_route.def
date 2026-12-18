@@ -15,8 +15,10 @@ Usage: /mp channel pool
     (void)s; (void)argc;
     int channel = -1;
     if (isfinite(args[0])) channel = (int)args[0];
-    int target = (int)args[1];
-    if (skred_midi_route_set(channel, SKRED_MIDI_ROUTE_POOL, target, 2.0f) == 0 &&
+    int target = sk_container_xlat_poly_pool(ctx->container_id, (int)args[1], 0);
+    if (target >= 0 &&
+        skred_midi_route_set_ctr(channel, SKRED_MIDI_ROUTE_POOL, target, 2.0f,
+            ctx->container_id, ctx->container_gen) == 0 &&
         skred_control_dispatch_start() == 0)
         ctx->printf(ctx, "# MIDI route installed\n");
     else ctx->printf(ctx, "# MIDI route failed\n");
@@ -39,9 +41,11 @@ Usage: /mp channel pool bend
     (void)s; (void)argc;
     int channel = -1;
     if (isfinite(args[0])) channel = (int)args[0];
-    int target = (int)args[1];
+    int target = sk_container_xlat_poly_pool(ctx->container_id, (int)args[1], 0);
     float bend = (float)args[2];
-    if (skred_midi_route_set(channel, SKRED_MIDI_ROUTE_POOL, target, bend) == 0 &&
+    if (target >= 0 &&
+        skred_midi_route_set_ctr(channel, SKRED_MIDI_ROUTE_POOL, target, bend,
+            ctx->container_id, ctx->container_gen) == 0 &&
         skred_control_dispatch_start() == 0)
         ctx->printf(ctx, "# MIDI route installed\n");
     else ctx->printf(ctx, "# MIDI route failed\n");

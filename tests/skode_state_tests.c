@@ -5251,6 +5251,87 @@ static void test_container_polyphony_isolation(void) {
   pattern_reset(-1);
 }
 
+static void test_container_control_and_midi_isolation(void) {
+  const char *test = "container control responder and MIDI route/binding isolation";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  skred_control_response_set_enabled(0);
+  skred_control_response_clear();
+  skred_midi_route_clear();
+  skred_midi_binding_clear();
+  pattern_reset(-1);
+  skred_control_response_poll();
+
+  consume(test, &ctx, "[a] ctr! 0 4 4; [b] ctr! 1 4 4;");
+  const sk_container_t *c0 = sk_container_get(0);
+  const sk_container_t *c1 = sk_container_get(1);
+  if (!c0 || !c1) {
+    fail(test, "containers 0 and 1 should be active");
+    return;
+  }
+
+  /* 1. Control-event responder isolation (/ceb + ce) */
+  consume(test, &ctx, "ctr 0; v0 f220; [v0 f440] /ceb 4 1; y0; [v0 ce 1] x0;");
+  consume(test, &ctx, "ctr 1; v0 f220; [v0 f880] /ceb 4 1; y0; [v0 ce 1] x0;");
+
+  int pv0 = c0->v_map[0];
+  expect_int(test, skode_execute_program_state(seq_step_program(c0->p_map[0], 0), &pv0,
+             SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "ctr 0 ce 1 executes");
+  skred_control_response_poll();
+  expect_float(test, sv.freq[c0->v_map[0]], 440.0f, 0.5f, "ctr 0 /ceb fired for ctr 0 ce 1");
+  expect_float(test, sv.freq[c1->v_map[0]], 220.0f, 0.5f, "ctr 1 /ceb did not fire for ctr 0 ce 1");
+
+  int pv1 = c1->v_map[0];
+  expect_int(test, skode_execute_program_state(seq_step_program(c1->p_map[0], 0), &pv1,
+             SAMPLE_COUNT_GET(), -1, c1->p_map[0], 0), 0, "ctr 1 ce 1 executes");
+  skred_control_response_poll();
+  expect_float(test, sv.freq[c1->v_map[0]], 880.0f, 0.5f, "ctr 1 /ceb fired for ctr 1 ce 1");
+
+  /* 2. MIDI route & binding isolation (/mv + /mb) */
+  skred_midi_event_mask_set(0xFFFFFFFFu);
+  consume(test, &ctx, "ctr 0; v2 f110; /mv 0 1; [v2 f330] /mb 9 0 60;");
+  consume(test, &ctx, "ctr 1; v2 f110; /mv 1 1; [v2 f660] /mb 9 1 60;");
+  skred_control_response_set_enabled(0);
+  expect_int(test, skred_midi_route_count(), 2, "two MIDI routes installed");
+  expect_int(test, skred_midi_binding_count(), 2, "two MIDI bindings installed");
+
+  skred_midi_test_inject(SKRED_MIDI_NOTE_ON, 0, 60, 100);
+  skred_control_response_poll();
+  expect_float(test, sv.freq[c0->v_map[1]], 261.6256f, 0.5f, "ctr 0 /mv routed ch 0 note 60");
+  expect_float(test, sv.freq[c0->v_map[2]], 330.0f, 0.5f, "ctr 0 /mb fired ch 0 note 60");
+  expect_float(test, sv.freq[c1->v_map[2]], 110.0f, 0.5f, "ctr 1 /mb untouched by ch 0");
+
+  skred_midi_test_inject(SKRED_MIDI_NOTE_ON, 1, 60, 100);
+  skred_control_response_poll();
+  expect_float(test, sv.freq[c1->v_map[1]], 261.6256f, 0.5f, "ctr 1 /mv routed ch 1 note 60");
+  expect_float(test, sv.freq[c1->v_map[2]], 660.0f, 0.5f, "ctr 1 /mb fired ch 1 note 60");
+
+  /* 3. ctr_free 0 cleans up ctr 0 responders, routes, and bindings while keeping ctr 1 */
+  int phys_c0_v2 = c0->v_map[2];
+  consume(test, &ctx, "ctr -1; ctr_free 0;");
+  expect_int(test, skred_midi_route_count(), 1, "ctr_free 0 removed ctr 0 MIDI route");
+  expect_int(test, skred_midi_binding_count(), 1, "ctr_free 0 removed ctr 0 MIDI binding");
+
+  sv.freq[phys_c0_v2] = 110.0f;
+  skred_midi_test_inject(SKRED_MIDI_NOTE_ON, 0, 60, 100);
+  skred_control_response_poll();
+  expect_float(test, sv.freq[phys_c0_v2], 110.0f, 0.5f, "freed ctr 0 /mb no longer fires");
+
+  sv.freq[c1->v_map[2]] = 110.0f;
+  skred_midi_test_inject(SKRED_MIDI_NOTE_ON, 1, 60, 100);
+  skred_control_response_poll();
+  expect_float(test, sv.freq[c1->v_map[2]], 660.0f, 0.5f, "ctr 1 /mb still fires after ctr 0 free");
+
+  skred_midi_event_mask_set(0);
+  consume(test, &ctx, "ctr_free 1;");
+  sk_containers_free_all();
+  skred_control_response_set_enabled(0);
+  skred_control_response_clear();
+  skred_midi_route_clear();
+  skred_midi_binding_clear();
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5353,6 +5434,7 @@ int main(int argc, char **argv) {
   test_container_scenes_and_song();
   test_container_auto_and_macro_isolation();
   test_container_polyphony_isolation();
+  test_container_control_and_midi_isolation();
 
   synth_free();
 

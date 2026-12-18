@@ -19,7 +19,8 @@ Usage: [code] /mb type channel data1
     int data1 = -1;
     if (isfinite(args[2])) data1 = (int)args[2];
     if (ands_string_len(ctx->parse) > 0 &&
-        skred_midi_binding_set(type, channel, data1, ands_string(ctx->parse)) == 0 &&
+        skred_midi_binding_set_ctr(type, channel, data1, ands_string(ctx->parse),
+            ctx->container_id, ctx->container_gen) == 0 &&
         skred_control_dispatch_start() == 0)
         ctx->printf(ctx, "# MIDI Skode binding installed\n");
     else ctx->printf(ctx, "# usage: [skode-command] /mb type channel data1\n");

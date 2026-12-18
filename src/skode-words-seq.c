@@ -720,12 +720,17 @@ static int word_exec__slashce_bang(const skode_word_t *self, skode_t *ctx, ands_
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (argc == 0) {
-        skred_control_response_clear();
+        if (ctx->container_id >= 0) {
+          skred_control_response_free_ctr(ctx->container_id);
+        } else {
+          skred_control_response_clear();
+        }
         ctx->printf(ctx, "# ce bindings cleared\n");
       } else if (argc > 1 && x_valid) {
         int key;
         if (skode_double_to_int(arg[1], &key)) {
-          int removed = skred_control_response_remove((uint32_t)x, key);
+          int removed = skred_control_response_remove_ctr((uint32_t)x, key,
+              ctx->container_id);
           ctx->printf(ctx, "# ce bindings removed %d\n", removed);
         }
       }
@@ -743,8 +748,8 @@ static int word_exec__slashceb(const skode_word_t *self, skode_t *ctx, ands_t *s
       if (argc > 1 && x_valid && ands_string_len(ctx->parse) > 0) {
         int key;
         if (skode_double_to_int(arg[1], &key) &&
-            skred_control_response_bind((uint32_t)x, key,
-              ands_string(ctx->parse)) == 0) {
+            skred_control_response_bind_ctr((uint32_t)x, key,
+              ands_string(ctx->parse), ctx->container_id, ctx->container_gen) == 0) {
           // ctx->printf(ctx, "# ce bound %d,%d -> %s\n", x, key, ands_string(ctx->parse));
         } else {
           ctx->printf(ctx, "# ce binding failed\n");
@@ -771,7 +776,8 @@ static int word_exec__slashcex(const skode_word_t *self, skode_t *ctx, ands_t *s
             skode_double_to_int(arg[2], &key) &&
             sk_container_evt_copy(ctx->container_id, index, command, sizeof(command)) == 0 &&
             command[0] != '\0' &&
-            skred_control_response_bind((uint32_t)type, key, command) == 0) {
+            skred_control_response_bind_ctr((uint32_t)type, key, command,
+              ctx->container_id, ctx->container_gen) == 0) {
           // ctx->printf(ctx, "# ce bound %d,%d -> %s\n", type, key, command);
         } else {
           ctx->printf(ctx, "# ce binding failed\n");

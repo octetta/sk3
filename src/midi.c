@@ -3,6 +3,7 @@
 #endif
 
 #include "api.h"
+#include "container.h"
 #include "midi.h"
 #include "portable_atomic.h"
 #include "skode.h"
@@ -39,6 +40,8 @@ typedef struct {
   int target_type;
   int target;
   float bend_semitones;
+  int container_id;
+  uint32_t container_gen;
   int active_key;
   uint8_t held[16][128];
   float bend_cents[16];
@@ -50,6 +53,8 @@ typedef struct {
   int type;
   int channel;
   int data1;
+  int container_id;
+  uint32_t container_gen;
   char command[SKRED_MIDI_BINDING_COMMAND_MAX];
 } midi_binding_t;
 
@@ -96,17 +101,19 @@ static int midi_message_type_valid(int type) {
   }
 }
 
-int skred_midi_binding_set(int type, int channel, int data1,
-    const char *command) {
+int skred_midi_binding_set_ctr(int type, int channel, int data1,
+    const char *command, int ctr_id, uint32_t ctr_gen) {
   if (!midi_message_type_valid(type) || !midi_route_channel_valid(channel) ||
       data1 < -1 || data1 > 16383 || !command || !command[0] ||
       strlen(command) >= SKRED_MIDI_BINDING_COMMAND_MAX) return -1;
+  if (ctr_id >= 0 && !sk_container_valid(ctr_id, ctr_gen)) return -1;
   midi_route_init();
   simple_mutex_lock(&midi_route_mutex);
   int slot = -1;
   for (int i = 0; i < SKRED_MIDI_BINDING_MAX; i++) {
     if (midi_binding[i].used && midi_binding[i].type == type &&
-        midi_binding[i].channel == channel && midi_binding[i].data1 == data1) {
+        midi_binding[i].channel == channel && midi_binding[i].data1 == data1 &&
+        midi_binding[i].container_id == ctr_id) {
       slot = i;
       break;
     }
@@ -120,13 +127,20 @@ int skred_midi_binding_set(int type, int channel, int data1,
   midi_binding[slot].type = type;
   midi_binding[slot].channel = channel;
   midi_binding[slot].data1 = data1;
+  midi_binding[slot].container_id = ctr_id;
+  midi_binding[slot].container_gen = (ctr_id >= 0) ? ctr_gen : 0;
   snprintf(midi_binding[slot].command, sizeof(midi_binding[slot].command),
     "%s", command);
   simple_mutex_unlock(&midi_route_mutex);
   return 0;
 }
 
-int skred_midi_binding_remove(int type, int channel, int data1) {
+int skred_midi_binding_set(int type, int channel, int data1,
+    const char *command) {
+  return skred_midi_binding_set_ctr(type, channel, data1, command, -1, 0);
+}
+
+int skred_midi_binding_remove_ctr(int type, int channel, int data1, int ctr_id) {
   if (!midi_message_type_valid(type) || !midi_route_channel_valid(channel) ||
       data1 < -1 || data1 > 16383) return -1;
   midi_route_init();
@@ -136,6 +150,7 @@ int skred_midi_binding_remove(int type, int channel, int data1) {
     if (!midi_binding[i].used || midi_binding[i].type != type ||
         midi_binding[i].channel != channel || midi_binding[i].data1 != data1)
       continue;
+    if (ctr_id >= 0 && midi_binding[i].container_id != ctr_id) continue;
     memset(&midi_binding[i], 0, sizeof(midi_binding[i]));
     removed++;
   }
@@ -143,10 +158,26 @@ int skred_midi_binding_remove(int type, int channel, int data1) {
   return removed;
 }
 
+int skred_midi_binding_remove(int type, int channel, int data1) {
+  return skred_midi_binding_remove_ctr(type, channel, data1, -1);
+}
+
 void skred_midi_binding_clear(void) {
   midi_route_init();
   simple_mutex_lock(&midi_route_mutex);
   memset(midi_binding, 0, sizeof(midi_binding));
+  simple_mutex_unlock(&midi_route_mutex);
+}
+
+void skred_midi_binding_free_ctr(int ctr_id) {
+  if (ctr_id < 0) return;
+  midi_route_init();
+  simple_mutex_lock(&midi_route_mutex);
+  for (int i = 0; i < SKRED_MIDI_BINDING_MAX; i++) {
+    if (midi_binding[i].used && midi_binding[i].container_id == ctr_id) {
+      memset(&midi_binding[i], 0, sizeof(midi_binding[i]));
+    }
+  }
   simple_mutex_unlock(&midi_route_mutex);
 }
 
@@ -250,11 +281,12 @@ static void midi_route_release_all(midi_route_t *route) {
   }
 }
 
-int skred_midi_route_set(int channel, int target_type, int target,
-    float bend_semitones) {
+int skred_midi_route_set_ctr(int channel, int target_type, int target,
+    float bend_semitones, int ctr_id, uint32_t ctr_gen) {
   if (!midi_route_channel_valid(channel) ||
       !midi_route_target_valid(target_type, target) ||
       !isfinite(bend_semitones) || bend_semitones < 0.0f) return -1;
+  if (ctr_id >= 0 && !sk_container_valid(ctr_id, ctr_gen)) return -1;
   midi_route_init();
   simple_mutex_lock(&midi_route_mutex);
   int slot = -1;
@@ -278,9 +310,16 @@ int skred_midi_route_set(int channel, int target_type, int target,
   midi_route[slot].target_type = target_type;
   midi_route[slot].target = target;
   midi_route[slot].bend_semitones = bend_semitones;
+  midi_route[slot].container_id = ctr_id;
+  midi_route[slot].container_gen = (ctr_id >= 0) ? ctr_gen : 0;
   midi_route[slot].active_key = -1;
   simple_mutex_unlock(&midi_route_mutex);
   return 0;
+}
+
+int skred_midi_route_set(int channel, int target_type, int target,
+    float bend_semitones) {
+  return skred_midi_route_set_ctr(channel, target_type, target, bend_semitones, -1, 0);
 }
 
 int skred_midi_route_remove(int channel, int target_type, int target) {
@@ -310,6 +349,20 @@ void skred_midi_route_clear(void) {
   memset(midi_route, 0, sizeof(midi_route));
   for (int i = 0; i < SKRED_MIDI_ROUTE_MAX; i++)
     midi_route[i].active_key = -1;
+  simple_mutex_unlock(&midi_route_mutex);
+}
+
+void skred_midi_route_free_ctr(int ctr_id) {
+  if (ctr_id < 0) return;
+  midi_route_init();
+  simple_mutex_lock(&midi_route_mutex);
+  for (int i = 0; i < SKRED_MIDI_ROUTE_MAX; i++) {
+    if (midi_route[i].used && midi_route[i].container_id == ctr_id) {
+      midi_route_release_all(&midi_route[i]);
+      memset(&midi_route[i], 0, sizeof(midi_route[i]));
+      midi_route[i].active_key = -1;
+    }
+  }
   simple_mutex_unlock(&midi_route_mutex);
 }
 
@@ -544,6 +597,8 @@ int skred_midi_route_event(const skred_control_event_t *event) {
       midi_route_t *route = &midi_route[i];
       if (!route->used || (route->channel != -1 &&
           route->channel != channel)) continue;
+      if (route->container_id >= 0 &&
+          !sk_container_valid(route->container_id, route->container_gen)) continue;
       int result = route->target_type == SKRED_MIDI_ROUTE_VOICE ?
         midi_route_voice_event(route, type, channel, data1, data2) :
         midi_route_pool_event(route, type, channel, data1, data2);
@@ -551,21 +606,28 @@ int skred_midi_route_event(const skred_control_event_t *event) {
     }
   }
   char commands[SKRED_MIDI_BINDING_MAX][SKRED_MIDI_BINDING_COMMAND_MAX];
+  int cmd_ctr[SKRED_MIDI_BINDING_MAX];
+  uint32_t cmd_gen[SKRED_MIDI_BINDING_MAX];
   int command_count = 0;
   for (int i = 0; i < SKRED_MIDI_BINDING_MAX; i++) {
     midi_binding_t *binding = &midi_binding[i];
     if (!binding->used || binding->type != type ||
         (binding->channel != -1 && binding->channel != channel) ||
         (binding->data1 != -1 && binding->data1 != data1)) continue;
+    if (binding->container_id >= 0 &&
+        !sk_container_valid(binding->container_id, binding->container_gen)) continue;
     snprintf(commands[command_count], sizeof(commands[command_count]), "%s",
       binding->command);
+    cmd_ctr[command_count] = binding->container_id;
+    cmd_gen[command_count] = binding->container_gen;
     command_count++;
   }
   simple_mutex_unlock(&midi_route_mutex);
   for (int i = 0; i < command_count; i++) {
     char expanded[SKRED_MIDI_BINDING_COMMAND_MAX];
     if (midi_expand_command(commands[i], expanded, sizeof(expanded), channel,
-        data1, data2) == 0 && skred_control_midi_command(expanded) >= 0)
+        data1, data2) == 0 &&
+        skred_control_midi_command_ctr(expanded, cmd_ctr[i], cmd_gen[i]) >= 0)
       handled++;
   }
   if (atomic_load_int(&midi_debug))

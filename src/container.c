@@ -5,6 +5,8 @@
 #include "skode-dict.h"
 #include "skode-internal.h"
 #include "vendor/sk_auto/sk_auto.h"
+#include "api.h"
+#include "midi.h"
 #include "portable_atomic.h"
 
 #include <math.h>
@@ -170,6 +172,13 @@ int sk_container_alloc(int id, int voices, int patterns, const char *name) {
     c->pg_map[vg] = -1;
   }
 
+  /* Clear container-owned control responders and MIDI routes/bindings */
+  skred_control_response_free_ctr(id);
+#ifdef SKRED_MIDI_ENABLED
+  skred_midi_route_free_ctr(id);
+  skred_midi_binding_free_ctr(id);
+#endif
+
   int vi = 0;
   for (int pv = 0; pv < vmax && vi < voices; pv++) {
     if (s_voice_owner[pv] < 0) {
@@ -320,6 +329,13 @@ int sk_container_free(int id) {
     }
     c->pg_map[vg] = -1;
   }
+
+  /* Clear container-owned control responders and MIDI routes/bindings */
+  skred_control_response_free_ctr(id);
+#ifdef SKRED_MIDI_ENABLED
+  skred_midi_route_free_ctr(id);
+  skred_midi_binding_free_ctr(id);
+#endif
 
   if (c->vocab) {
     skode_dict_vocab_destroy(c->vocab);
