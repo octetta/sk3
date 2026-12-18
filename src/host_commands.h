@@ -468,7 +468,6 @@ static inline int skred_host_execute(const char *cmd_line, const skred_host_env_
                          strncmp(cmd_line, "/min", 4) == 0 ||
                          strncmp(cmd_line, "/m?", 3) == 0 ||
                          strcmp(cmd_line, "/?") == 0 ||
-                         strcmp(cmd_line, "/h") == 0 ||
                          strcmp(cmd_line, "/help") == 0 ||
                          strncmp(cmd_line, "/help ", 6) == 0 ||
                          strcmp(cmd_line, "/howto") == 0 ||
