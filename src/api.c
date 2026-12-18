@@ -1093,6 +1093,149 @@ int skred_container_snapshot(sk_container_handle_t handle, sk_container_info_t *
   out->pattern_limit = c->pattern_limit;
   out->gain_db = c->gain_db;
   out->muted = c->muted;
+  out->rate_scale = c->rate_scale;
+  out->track_id = c->track_id;
+  out->active_scene = seq_scene_active_get_ctr(c->id);
+  out->pending_scene = c->pending_scene;
+  return 0;
+}
+
+int skred_container_count(void) {
+  int count = 0;
+  for (int i = 0; i < SK_CONTAINER_MAX; i++) {
+    if (sk_container_get(i) != NULL) count++;
+  }
+  return count;
+}
+
+int skred_container_list(int *out_ids, int capacity) {
+  if (capacity < 0 || (capacity > 0 && !out_ids)) return -1;
+  int total = 0;
+  for (int i = 0; i < SK_CONTAINER_MAX; i++) {
+    if (sk_container_get(i) != NULL) {
+      if (total < capacity) out_ids[total] = i;
+      total++;
+    }
+  }
+  return total;
+}
+
+int skred_container_snapshot_by_id(int id, sk_container_info_t *out) {
+  const sk_container_t *c = sk_container_get(id);
+  if (!c) return -1;
+  sk_container_handle_t h = { .id = (int16_t)id, .generation = c->generation };
+  return skred_container_snapshot(h, out);
+}
+
+int skred_container_pattern_snapshot(int ctr_id, int virt_p, sk_pattern_info_t *out) {
+  if (!out) return -1;
+  memset(out, 0, sizeof(*out));
+  int phys_p = sk_container_xlat_pattern(ctr_id, virt_p);
+  if (phys_p < 0 || phys_p >= PATTERNS_MAX) return -1;
+  out->virt_id = (int16_t)virt_p;
+  out->phys_id = (int16_t)phys_p;
+  out->state = skred_pattern_state(phys_p);
+  out->queued = skred_pattern_queued(phys_p);
+  out->muted = skred_pattern_muted(phys_p);
+  out->step_count = skred_pattern_step_count(phys_p);
+  out->pointer = seq_pointer[phys_p];
+  out->modulo = skred_pattern_modulo(phys_p);
+  out->rate = seq_pattern_rate_get(phys_p);
+  out->hz = seq_pattern_hz_get(phys_p);
+  const char *title = skred_pattern_title(phys_p);
+  if (title) snprintf(out->title, sizeof(out->title), "%s", title);
+  return 0;
+}
+
+int skred_container_pattern_step(int ctr_id, int virt_p, int step, char *buf, int buf_size) {
+  int phys_p = sk_container_xlat_pattern(ctr_id, virt_p);
+  if (phys_p < 0) return -1;
+  return skred_pattern_get_step(phys_p, step, buf, buf_size);
+}
+
+int skred_container_create(int id, int voices, int patterns, const char *name) {
+  return sk_container_alloc(id, voices, patterns, name);
+}
+
+int skred_container_unload(int id) {
+  return sk_container_free(id);
+}
+
+int skred_container_cue_scene(int ctr_id, int virt_scene, int immediate) {
+  if (!sk_container_get(ctr_id)) return -1;
+  if (immediate) seq_scene_now_ctr(ctr_id, virt_scene);
+  else seq_scene_cue_ctr(ctr_id, virt_scene);
+  return 0;
+}
+
+int skred_container_cue_pattern(int ctr_id, int virt_p, int state) {
+  int phys_p = sk_container_xlat_pattern(ctr_id, virt_p);
+  if (phys_p < 0 || phys_p >= PATTERNS_MAX) return -1;
+  seq_state_set(phys_p, state);
+  return 0;
+}
+
+int skred_container_set_gain(int ctr_id, float gain_db) {
+  return sk_container_set_gain(ctr_id, gain_db);
+}
+
+int skred_container_set_mute(int ctr_id, int muted) {
+  return sk_container_set_mute(ctr_id, muted);
+}
+
+int skred_container_set_rate(int ctr_id, float scale) {
+  return sk_container_set_rate_scale(ctr_id, scale);
+}
+
+int skred_container_set_track(int ctr_id, int track_id) {
+  return sk_container_set_track(ctr_id, track_id);
+}
+
+int skred_song_cue(int step, int immediate) {
+  if (immediate) seq_song_now(step);
+  else seq_song_cue(step);
+  return 0;
+}
+
+void skred_song_stop(void) {
+  seq_song_stop();
+}
+
+int skred_song_active(void) {
+  return seq_song_active_get();
+}
+
+int skred_pattern_edit_begin(int ctr_id, int virt_p) {
+  int phys_p = sk_container_xlat_pattern(ctr_id, virt_p);
+  if (phys_p < 0 || phys_p >= PATTERNS_MAX) return -1;
+  return phys_p;
+}
+
+int skred_pattern_edit_step(int ctr_id, int virt_p, int step, const char *text) {
+  const sk_container_t *c = (ctr_id >= 0) ? sk_container_get(ctr_id) : NULL;
+  if (ctr_id >= 0 && !c) return -1;
+  int phys_p = sk_container_xlat_pattern(ctr_id, virt_p);
+  if (phys_p < 0 || phys_p >= PATTERNS_MAX) return -1;
+  if (step < 0 || !text) return -1;
+  event_program_t prog = {0};
+  if (text[0] != '\0') {
+    if (skode_compile_program_ctr(text, &prog, c ? c->vocab : NULL,
+            ctr_id, c ? c->generation : 0) != SKODE_COMPILE_OK) {
+      return -1;
+    }
+  }
+  return seq_step_set(phys_p, step, text, &prog);
+}
+
+int skred_pattern_edit_commit(int ctr_id, int virt_p) {
+  int phys_p = sk_container_xlat_pattern(ctr_id, virt_p);
+  if (phys_p < 0 || phys_p >= PATTERNS_MAX) return -1;
+  return 0;
+}
+
+int skred_pattern_edit_abort(int ctr_id, int virt_p) {
+  int phys_p = sk_container_xlat_pattern(ctr_id, virt_p);
+  if (phys_p < 0 || phys_p >= PATTERNS_MAX) return -1;
   return 0;
 }
 

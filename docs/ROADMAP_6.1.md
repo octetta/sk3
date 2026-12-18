@@ -16,7 +16,7 @@ This roadmap sequences the container architecture from `docs/CONTAINER_ARCHITECT
 - [x] **Phase C6:** Control-Event Responders (`ce`, `/ceb`, `/cex`, `/ce!`) & MIDI Routes (`/mv`, `/mp`, `/mb`, `/mvd`, `/mpd`, `/mC`, `/mbd`, `/mbC`) — container-tagged responder/route/binding tables (`container_id`, `container_gen`), container-scoped `skode_consume` dispatch context, voice/pool target translation on `/mv`/`/mp`, and cleanup on `ctr_free`.
 - [x] **Phase C7:** Delay Buses (`ctr_delay`) & Track Binding (`ctr_track`) — `sk_container_set_track()` routes all container voices (`sv.record[]`) to a stem track `1..4`, `sk_container_claim_delay()` / `s_delay_owner[4]` gives exclusive delay-bus ownership enforced in `stage_voice_delay_send_and_sum()`, and `ctr_free` clears/releases claimed buses.
 - [x] **Phase D:** Transactional `.sk`/`.zip` packages (`ctr_load`, `ctr_begin_load`/`ctr_commit`/`ctr_rollback`, `#!ctr` manifest), `ctr_rate` (`rate_scale`), and modular demo (`demos/modular_ctr_demo.sk`)
-- [ ] **Phase E:** Full C + WASM Inspect/Cue/Edit-Apply API & `skred-web` UI
+- [x] **Phase E:** Full C + WASM Inspect/Cue/Edit-Apply API (`skred_container_*`, `skred_song_*`, `skred_pattern_edit_*` in `src/api.h`/`src/api.c` + `wasm/mkwasm` exports); `skred-web` UI consumes these exports in its separate repo.
 
 ---
 

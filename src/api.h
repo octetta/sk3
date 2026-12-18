@@ -499,9 +499,50 @@ typedef struct {
   uint16_t pattern_limit;
   float gain_db;
   int muted;
+  float rate_scale;
+  int track_id;
+  int active_scene;
+  int pending_scene;
 } sk_container_info_t;
 
+typedef struct {
+  int16_t virt_id;
+  int16_t phys_id;
+  int state;
+  int queued;
+  int muted;
+  int step_count;
+  int pointer;
+  int modulo;
+  float rate;
+  float hz;
+  char title[64];
+} sk_pattern_info_t;
+
+int skred_container_count(void);
+int skred_container_list(int *out_ids, int capacity);
 int skred_container_snapshot(sk_container_handle_t handle, sk_container_info_t *out);
+int skred_container_snapshot_by_id(int id, sk_container_info_t *out);
+int skred_container_pattern_snapshot(int ctr_id, int virt_p, sk_pattern_info_t *out);
+int skred_container_pattern_step(int ctr_id, int virt_p, int step, char *buf, int buf_size);
+
+int skred_container_create(int id, int voices, int patterns, const char *name);
+int skred_container_unload(int id);
+int skred_container_cue_scene(int ctr_id, int virt_scene, int immediate);
+int skred_container_cue_pattern(int ctr_id, int virt_p, int state);
+int skred_container_set_gain(int ctr_id, float gain_db);
+int skred_container_set_mute(int ctr_id, int muted);
+int skred_container_set_rate(int ctr_id, float scale);
+int skred_container_set_track(int ctr_id, int track_id);
+
+int skred_song_cue(int step, int immediate);
+void skred_song_stop(void);
+int skred_song_active(void);
+
+int skred_pattern_edit_begin(int ctr_id, int virt_p);
+int skred_pattern_edit_step(int ctr_id, int virt_p, int step, const char *text);
+int skred_pattern_edit_commit(int ctr_id, int virt_p);
+int skred_pattern_edit_abort(int ctr_id, int virt_p);
 
 // Compatibility enumeration API.
 int skred_devices(int isCapture);

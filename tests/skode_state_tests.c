@@ -5459,6 +5459,61 @@ static void test_container_rate_scale_and_transactional_load(void) {
   pattern_reset(-1);
 }
 
+static void test_embedding_api_inspect_cue_edit(void) {
+  const char *test = "Phase E embedding API inspect, cue, and edit-apply";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  pattern_reset(-1);
+
+  expect_int(test, skred_container_create(0, 4, 4, "deckA"), 0, "create ctr 0");
+  expect_int(test, skred_container_create(1, 4, 4, "deckB"), 0, "create ctr 1");
+  expect_int(test, skred_container_count(), 2, "container count is 2");
+  int ids[4] = {-1, -1, -1, -1};
+  expect_int(test, skred_container_list(ids, 4), 2, "container list returns 2");
+  expect_int(test, ids[0], 0, "first ctr id is 0");
+  expect_int(test, ids[1], 1, "second ctr id is 1");
+
+  /* Context-free mix, rate, track, and scene/pattern cue */
+  expect_int(test, skred_container_set_gain(0, -6.0f), 0, "set gain -6dB");
+  expect_int(test, skred_container_set_mute(0, 1), 0, "set mute 1");
+  expect_int(test, skred_container_set_rate(0, 1.5f), 0, "set rate 1.5");
+  expect_int(test, skred_container_set_track(0, 2), 0, "set track 2");
+
+  consume(test, &ctx, "ctr 0; (0) scene_define 0; (1) scene_define 1; ctr -1;");
+  expect_int(test, skred_container_cue_scene(0, 1, 1), 0, "cue scene 1 immediately");
+  expect_int(test, skred_container_cue_pattern(0, 0, 1), 0, "start pattern 0");
+
+  sk_container_info_t cinfo;
+  expect_int(test, skred_container_snapshot_by_id(0, &cinfo), 0, "snapshot by id");
+  expect_float(test, cinfo.gain_db, -6.0f, 1e-4f, "snapshot gain_db");
+  expect_int(test, cinfo.muted, 1, "snapshot muted");
+  expect_float(test, cinfo.rate_scale, 1.5f, 1e-4f, "snapshot rate_scale");
+  expect_int(test, cinfo.track_id, 2, "snapshot track_id");
+  expect_int(test, cinfo.active_scene, 1, "snapshot active_scene");
+
+  /* Transactional edit-apply: valid step succeeds, invalid step rejects without clobbering */
+  if (skred_pattern_edit_begin(0, 0) < 0) fail(test, "edit begin should succeed");
+  expect_int(test, skred_pattern_edit_step(0, 0, 0, "v0 n60 l1"), 0, "edit step 0 valid");
+  if (skred_pattern_edit_step(0, 0, 0, "v0 /ceb 4 1") == 0) {
+    fail(test, "invalid immediate word in edit_step must fail");
+  }
+  char step_buf[128] = {0};
+  expect_int(test, skred_container_pattern_step(0, 0, 0, step_buf, sizeof(step_buf)), 0,
+             "read back pattern step 0");
+  if (strcmp(step_buf, "v0 n60 l1") != 0) fail(test, "failed edit_step must not clobber step 0");
+  expect_int(test, skred_pattern_edit_commit(0, 0), 0, "edit commit");
+
+  sk_pattern_info_t pinfo;
+  expect_int(test, skred_container_pattern_snapshot(0, 0, &pinfo), 0, "pattern snapshot");
+  expect_int(test, pinfo.state, SEQ_RUNNING, "pattern 0 running");
+  expect_int(test, pinfo.step_count, 1, "pattern 0 step count is 1");
+
+  expect_int(test, skred_container_unload(0), 0, "unload ctr 0");
+  expect_int(test, skred_container_unload(1), 0, "unload ctr 1");
+  expect_int(test, skred_container_count(), 0, "container count is 0 after unload");
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5564,6 +5619,7 @@ int main(int argc, char **argv) {
   test_container_control_and_midi_isolation();
   test_container_track_and_delay_isolation();
   test_container_rate_scale_and_transactional_load();
+  test_embedding_api_inspect_cue_edit();
 
   synth_free();
 
