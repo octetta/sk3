@@ -651,17 +651,20 @@ static inline void stage_voice_delay_send_and_sum(sk_frame_ctx_t *fc, sk_voice_c
             int bus = -1;
             if (track >= 1 && track <= RECORD_TRACK_MAX) bus = track - 1;
             if (bus >= 0 && bus < DELAY_BUS_COUNT) {
-                float send = sv.delay_send[n];
-                float pan = sv.pan ? sv.pan[n] : 0.0f;
-                float pan_l = (1.0f - pan) * 0.5f;
-                float pan_r = (1.0f + pan) * 0.5f;
-                float v_l = sv.sample[n];
-                float v_r = (sv.sample_r && (vc->is_capture || (sv.table_right && sv.table_right[n]) ||
-                              (sv.source_type && sv.source_type[n] == OSC_SOURCE_UTILITY)))
-                              ? sv.sample_r[n] : v_l;
-                float ctr_gain = sk_container_voice_gain(n);
-                fc->delay_input_left[bus]  += v_l * pan_l * send * ctr_gain;
-                fc->delay_input_right[bus] += v_r * pan_r * send * ctr_gain;
+                int d_owner = sk_container_owner_delay(bus);
+                if (d_owner < 0 || d_owner == sk_container_owner_voice(n)) {
+                    float send = sv.delay_send[n];
+                    float pan = sv.pan ? sv.pan[n] : 0.0f;
+                    float pan_l = (1.0f - pan) * 0.5f;
+                    float pan_r = (1.0f + pan) * 0.5f;
+                    float v_l = sv.sample[n];
+                    float v_r = (sv.sample_r && (vc->is_capture || (sv.table_right && sv.table_right[n]) ||
+                                  (sv.source_type && sv.source_type[n] == OSC_SOURCE_UTILITY)))
+                                  ? sv.sample_r[n] : v_l;
+                    float ctr_gain = sk_container_voice_gain(n);
+                    fc->delay_input_left[bus]  += v_l * pan_l * send * ctr_gain;
+                    fc->delay_input_right[bus] += v_r * pan_r * send * ctr_gain;
+                }
             }
         }
         if (sv.chorus_send && sv.chorus_send[n] > 0.0f) {

@@ -18,6 +18,7 @@
 #include "sk_dsp.h"
 #include "synth.h"
 #include "synth-state.h"
+#include "synth-internal.h"
 #include "miniz_zip.h"
 #ifdef SKRED_TEST_KSYNTH
 #include "vendor/ksynth/ksynth.h"
@@ -5332,6 +5333,61 @@ static void test_container_control_and_midi_isolation(void) {
   pattern_reset(-1);
 }
 
+static void test_container_track_and_delay_isolation(void) {
+  const char *test = "container track binding and delay bus claim isolation";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  pattern_reset(-1);
+
+  consume(test, &ctx, "[a] ctr! 0 4 4; [b] ctr! 1 4 4;");
+  const sk_container_t *c0 = sk_container_get(0);
+  const sk_container_t *c1 = sk_container_get(1);
+  if (!c0 || !c1) {
+    fail(test, "containers 0 and 1 should be active");
+    return;
+  }
+
+  /* 1. ctr_track binds all voices of a container to a record track */
+  consume(test, &ctx, "ctr_track 0 2; ctr_track 1 3;");
+  expect_int(test, c0->track_id, 2, "ctr 0 track_id is 2");
+  expect_int(test, c1->track_id, 3, "ctr 1 track_id is 3");
+  expect_int(test, sv.record[c0->v_map[0]], 2, "ctr 0 v0 record track is 2");
+  expect_int(test, sv.record[c0->v_map[3]], 2, "ctr 0 v3 record track is 2");
+  expect_int(test, sv.record[c1->v_map[0]], 3, "ctr 1 v0 record track is 3");
+
+  consume(test, &ctx, "ctr_track 0 -1;");
+  expect_int(test, c0->track_id, -1, "ctr 0 track_id unbound");
+  expect_int(test, sv.record[c0->v_map[0]], 0, "ctr 0 v0 record track cleared");
+  expect_int(test, sv.record[c1->v_map[0]], 3, "ctr 1 v0 record track unaffected");
+
+  /* 2. ctr_delay exclusive bus claim & blocking non-owner sends */
+  consume(test, &ctx, "ctr_delay 0 0;");
+  expect_int(test, sk_container_owner_delay(0), 0, "ctr 0 owns delay bus 0");
+  expect_int(test, sk_container_claim_delay(1, 0), -1, "ctr 1 cannot steal delay bus 0");
+  expect_int(test, sk_container_owner_delay(0), 0, "delay bus 0 owner remains 0");
+  consume(test, &ctx, "ctr_delay 1 1;");
+  expect_int(test, sk_container_owner_delay(1), 1, "ctr 1 owns delay bus 1");
+
+  /* ctr 1 tries to send into bus 0 (track 1) while bus 0 is claimed by ctr 0 */
+  delay_clear(&skred_global_engine);
+  consume(test, &ctx, "ctr 1; ctr_track 1 1; v0 w1 a0 l1 ds 1;");
+  float out[AUDIO_CHANNELS * 32];
+  synth(&skred_global_engine, out, NULL, 32, AUDIO_CHANNELS, NULL);
+  expect_int(test, delay_bus[0].active, 0,
+             "ctr 1 send blocked from ctr 0 private delay bus 0");
+
+  /* ctr_free 0 releases bus 0 so ctr 1 can claim it */
+  consume(test, &ctx, "ctr -1; ctr_free 0;");
+  expect_int(test, sk_container_owner_delay(0), -1, "ctr_free 0 released delay bus 0");
+  consume(test, &ctx, "ctr_delay 1 0;");
+  expect_int(test, sk_container_owner_delay(0), 1, "ctr 1 can claim delay bus 0 after ctr 0 free");
+
+  consume(test, &ctx, "ctr_free 1;");
+  delay_clear(&skred_global_engine);
+  sk_containers_free_all();
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5435,6 +5491,7 @@ int main(int argc, char **argv) {
   test_container_auto_and_macro_isolation();
   test_container_polyphony_isolation();
   test_container_control_and_midi_isolation();
+  test_container_track_and_delay_isolation();
 
   synth_free();
 

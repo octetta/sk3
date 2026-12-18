@@ -1,0 +1,16 @@
+@name     ctr_delay
+@alias    ctr_delay
+@group    sys
+@c_name   skode_clause_ctr_delay
+@type     immediate
+@arity    2
+@match    (finite, finite)
+@summary  claim or release a private delay bus for a container
+@doc
+Claims delay bus (0..3) exclusively for container id, or -1 to release.
+Usage: ctr_delay id bus
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    return sk_container_claim_delay((int)args[0], (int)args[1]);
+@end

@@ -77,6 +77,9 @@ int sk_container_owner_scene(int phys_s);
 
 int sk_container_set_gain(int id, float gain_db);
 int sk_container_set_mute(int id, int muted);
+int sk_container_set_track(int id, int track_id);
+int sk_container_claim_delay(int ctr_id, int bus);
+int sk_container_owner_delay(int bus);
 int sk_container_stop(int id);
 float sk_container_voice_gain(int phys_v);
 int sk_container_state_all_patterns(int ctr_id, int state, int locked);

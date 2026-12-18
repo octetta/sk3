@@ -1,5 +1,6 @@
 #include "container.h"
 #include "synth.h"
+#include "synth-internal.h"
 #include "sk_dsp.h"
 #include "skode.h"
 #include "skode-dict.h"
@@ -31,6 +32,7 @@ static sk_ctr_evt_slot_t s_evt_pool[SK_CTR_EVT_POOL_MAX];
 static int8_t s_evt_owner[SK_CTR_EVT_POOL_MAX];
 static int8_t s_pg_owner[SKRED_POLY_GROUP_MAX];
 static int8_t s_pp_owner[SKRED_POLY_POOL_MAX];
+static int8_t s_delay_owner[DELAY_BUS_COUNT];
 static atomic_int_t s_ctr_init_done = 0;
 
 void sk_containers_init(void) {
@@ -72,6 +74,7 @@ void sk_containers_init(void) {
   }
   for (int g = 0; g < SKRED_POLY_GROUP_MAX; g++) s_pg_owner[g] = -1;
   for (int p = 0; p < SKRED_POLY_POOL_MAX; p++) s_pp_owner[p] = -1;
+  for (int b = 0; b < DELAY_BUS_COUNT; b++) s_delay_owner[b] = -1;
   atomic_store_int(&s_ctr_init_done, 1);
 }
 
@@ -172,12 +175,24 @@ int sk_container_alloc(int id, int voices, int patterns, const char *name) {
     c->pg_map[vg] = -1;
   }
 
-  /* Clear container-owned control responders and MIDI routes/bindings */
+  /* Clear container-owned control responders, MIDI routes/bindings, and delay buses */
   skred_control_response_free_ctr(id);
 #ifdef SKRED_MIDI_ENABLED
   skred_midi_route_free_ctr(id);
   skred_midi_binding_free_ctr(id);
 #endif
+  for (int b = 0; b < DELAY_BUS_COUNT; b++) {
+    if (s_delay_owner[b] == id) {
+      memset(delay_bus[b].buffer, 0, sizeof(delay_bus[b].buffer));
+      memset(delay_bus[b].buffer_r, 0, sizeof(delay_bus[b].buffer_r));
+      delay_bus[b].write = 0;
+      delay_bus[b].write_r = 0;
+      delay_bus[b].active = 0;
+      delay_bus[b].idle_frames = 0;
+      delay_bus[b].level = 0;
+      s_delay_owner[b] = -1;
+    }
+  }
 
   int vi = 0;
   for (int pv = 0; pv < vmax && vi < voices; pv++) {
@@ -242,6 +257,7 @@ int sk_container_free(int id) {
     int pv = c->v_map[vv];
     if (pv >= 0 && pv < VOICE_MAX_HARD_LIMIT) {
       wave_reset(pv);
+      if (sv.record) sv.record[pv] = 0;
       s_voice_owner[pv] = -1;
     }
     c->v_map[vv] = -1;
@@ -330,12 +346,24 @@ int sk_container_free(int id) {
     c->pg_map[vg] = -1;
   }
 
-  /* Clear container-owned control responders and MIDI routes/bindings */
+  /* Clear container-owned control responders, MIDI routes/bindings, and delay buses */
   skred_control_response_free_ctr(id);
 #ifdef SKRED_MIDI_ENABLED
   skred_midi_route_free_ctr(id);
   skred_midi_binding_free_ctr(id);
 #endif
+  for (int b = 0; b < DELAY_BUS_COUNT; b++) {
+    if (s_delay_owner[b] == id) {
+      memset(delay_bus[b].buffer, 0, sizeof(delay_bus[b].buffer));
+      memset(delay_bus[b].buffer_r, 0, sizeof(delay_bus[b].buffer_r));
+      delay_bus[b].write = 0;
+      delay_bus[b].write_r = 0;
+      delay_bus[b].active = 0;
+      delay_bus[b].idle_frames = 0;
+      delay_bus[b].level = 0;
+      s_delay_owner[b] = -1;
+    }
+  }
 
   if (c->vocab) {
     skode_dict_vocab_destroy(c->vocab);
@@ -703,4 +731,41 @@ int sk_container_xlat_poly_pool(int ctr_id, int virt_p, int allocate) {
     }
   }
   return -1;
+}
+
+int sk_container_set_track(int id, int track_id) {
+  sk_container_t *c = sk_container_get_mut(id);
+  if (!c) return -1;
+  if (track_id < -1 || track_id > RECORD_TRACK_MAX) return -1;
+  c->track_id = (track_id > 0) ? track_id : -1;
+  int rec_val = (track_id > 0) ? track_id : 0;
+  if (sv.record) {
+    for (int vv = 0; vv < (int)c->voice_limit; vv++) {
+      int pv = c->v_map[vv];
+      if (pv >= 0 && pv < VOICE_MAX_HARD_LIMIT) {
+        sv.record[pv] = rec_val;
+      }
+    }
+  }
+  return 0;
+}
+
+int sk_container_claim_delay(int ctr_id, int bus) {
+  if (!sk_container_get(ctr_id)) return -1;
+  if (bus == -1) {
+    for (int b = 0; b < DELAY_BUS_COUNT; b++) {
+      if (s_delay_owner[b] == ctr_id) s_delay_owner[b] = -1;
+    }
+    return 0;
+  }
+  if (bus < 0 || bus >= DELAY_BUS_COUNT) return -1;
+  if (s_delay_owner[bus] >= 0 && s_delay_owner[bus] != ctr_id) return -1;
+  s_delay_owner[bus] = (int8_t)ctr_id;
+  return 0;
+}
+
+int sk_container_owner_delay(int bus) {
+  ensure_init();
+  if (bus < 0 || bus >= DELAY_BUS_COUNT) return -1;
+  return (int)s_delay_owner[bus];
 }

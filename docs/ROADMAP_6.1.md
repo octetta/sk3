@@ -14,7 +14,7 @@ This roadmap sequences the container architecture from `docs/CONTAINER_ARCHITECT
 - [x] **Phase C4:** Automation Defs (`auto!`, `aa`, `def?`) & Precompiled Macros (`e>`, `<e`, `e!`, `e?`, `eR`, `eRR`, `/cex`, `>u`) — `auto_map[256]` + `auto_registry_unregister()`, heap-backed `evt_map[128]` / `s_evt_pool[256]` with `sk_container_evt_*`, container-aware `skode_compile_program_ctr()` in `e>`/`e!`/`eR`/`eRR`, and cleanup on `ctr_free`.
 - [x] **Phase C5:** Polyphony Groups & Pools (`/pg`, `/pp`, `pn`, `pr`, `pb`, `/pm`, `/pg!`, `/pp!`, `?pg`, `?pp`) — `pg_map[32]` / `pp_map[32]` (`SKRED_POLY_GROUP_MAX`/`POOL_MAX = 32`), container voice bounds validation on `/pg` & `/pp`, compile-time + runtime relocation of `pn`/`pr`/`pb`, and cleanup via `skred_poly_free_pool()`/`skred_poly_free_group()` on `ctr_free`.
 - [x] **Phase C6:** Control-Event Responders (`ce`, `/ceb`, `/cex`, `/ce!`) & MIDI Routes (`/mv`, `/mp`, `/mb`, `/mvd`, `/mpd`, `/mC`, `/mbd`, `/mbC`) — container-tagged responder/route/binding tables (`container_id`, `container_gen`), container-scoped `skode_consume` dispatch context, voice/pool target translation on `/mv`/`/mp`, and cleanup on `ctr_free`.
-- [ ] **Phase C7:** Delay Buses (optional private claim) & Track Binding (`ctr_track`)
+- [x] **Phase C7:** Delay Buses (`ctr_delay`) & Track Binding (`ctr_track`) — `sk_container_set_track()` routes all container voices (`sv.record[]`) to a stem track `1..4`, `sk_container_claim_delay()` / `s_delay_owner[4]` gives exclusive delay-bus ownership enforced in `stage_voice_delay_send_and_sum()`, and `ctr_free` clears/releases claimed buses.
 - [ ] **Phase D:** Transactional `.sk`/`.zip` packages, `rate_scale`, modular demos
 - [ ] **Phase E:** Full C + WASM Inspect/Cue/Edit-Apply API & `skred-web` UI
 

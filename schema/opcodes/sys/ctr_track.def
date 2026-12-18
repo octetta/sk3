@@ -1,0 +1,16 @@
+@name     ctr_track
+@alias    ctr_track
+@group    sys
+@c_name   skode_clause_ctr_track
+@type     immediate
+@arity    2
+@match    (finite, finite)
+@summary  bind container voices to a record track
+@doc
+Binds all voices in container id to record/stem track (1..4, or 0/-1 to unbind).
+Usage: ctr_track id track
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    return sk_container_set_track((int)args[0], (int)args[1]);
+@end
