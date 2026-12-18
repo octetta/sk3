@@ -1,5 +1,5 @@
 @name     scene_define
-@alias    scene_define
+@alias    scene/def
 @group    seq
 @c_name   skode_clause_scene_define
 @type     immediate

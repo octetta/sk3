@@ -1,5 +1,5 @@
 @name     scene_cue
-@alias    scene_cue
+@alias    scene/cue
 @group    seq
 @type     realtime
 @arity    1

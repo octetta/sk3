@@ -1,5 +1,5 @@
 @name     ctr_rate
-@alias    ctr_rate
+@alias    ctr/rate
 @group    sys
 @c_name   skode_clause_ctr_rate
 @type     immediate

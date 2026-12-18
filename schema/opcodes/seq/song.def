@@ -1,5 +1,5 @@
 @name     song_step
-@alias    song_step
+@alias    song/step
 @group    seq
 @c_name   skode_clause_song_step
 @type     immediate
@@ -16,7 +16,7 @@ Usage: song_step step ctr_id virt_scene
 @end
 
 @name     song_chain
-@alias    song_chain
+@alias    song/chain
 @group    seq
 @c_name   skode_clause_song_chain
 @type     immediate
@@ -33,7 +33,7 @@ Usage: song_chain step repeats next_step
 @end
 
 @name     song_now
-@alias    song_now
+@alias    song/now
 @group    seq
 @c_name   skode_clause_song_now
 @type     immediate
@@ -50,7 +50,7 @@ Usage: song_now step
 @end
 
 @name     song_cue
-@alias    song_cue
+@alias    song/cue
 @group    seq
 @c_name   skode_clause_song_cue
 @type     immediate
@@ -67,7 +67,7 @@ Usage: song_cue step
 @end
 
 @name     song_stop
-@alias    song_stop
+@alias    song/stop
 @group    seq
 @c_name   skode_clause_song_stop
 @type     immediate
@@ -85,7 +85,7 @@ Usage: song_stop
 @end
 
 @name     song_show
-@alias    song_show
+@alias    song/show
 @group    seq
 @c_name   skode_clause_song_show
 @type     immediate

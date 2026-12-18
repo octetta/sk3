@@ -1,5 +1,5 @@
 @name     ctr_free
-@alias    ctr_free
+@alias    ctr/free
 @group    sys
 @c_name   skode_clause_ctr_free
 @type     immediate

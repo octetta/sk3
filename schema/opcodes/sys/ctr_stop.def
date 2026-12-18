@@ -1,5 +1,5 @@
 @name     ctr_stop
-@alias    ctr_stop
+@alias    ctr/stop
 @group    sys
 @c_name   skode_clause_ctr_stop
 @type     immediate

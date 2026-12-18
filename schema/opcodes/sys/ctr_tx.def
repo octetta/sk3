@@ -1,5 +1,5 @@
 @name     ctr_begin_load
-@alias    ctr_begin_load
+@alias    ctr/begin
 @group    sys
 @c_name   skode_clause_ctr_begin_load
 @type     immediate
@@ -26,7 +26,7 @@ Usage: [name] ctr_begin_load id voices patterns
 @end
 
 @name     ctr_commit
-@alias    ctr_commit
+@alias    ctr/commit
 @group    sys
 @c_name   skode_clause_ctr_commit
 @type     immediate
@@ -46,7 +46,7 @@ Usage: ctr_commit
 @end
 
 @name     ctr_rollback
-@alias    ctr_rollback
+@alias    ctr/rollback
 @group    sys
 @c_name   skode_clause_ctr_rollback
 @type     immediate

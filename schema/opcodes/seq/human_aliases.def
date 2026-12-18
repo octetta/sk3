@@ -1,0 +1,44 @@
+@name     pat
+@alias    pat
+@group    seq
+@c_name   skode_clause_pat_select
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  select active pattern (readable alias for y)
+@doc
+Sets active pattern index in context.
+Usage: pat 0
+@code
+    return skode_exec_y(ctx, s, args, argc);
+@end
+
+@name     pat_step
+@alias    pat/step
+@group    seq
+@c_name   skode_clause_pat_step_1
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  set pattern step program (readable alias for x)
+@doc
+Sets program for specified pattern step from string buffer.
+Usage: [v0 n60 l1] pat/step 0
+@code
+    return skode_exec_x(ctx, s, args, argc);
+@end
+
+@name     pat_step
+@alias    pat/step
+@group    seq
+@c_name   skode_clause_pat_step_2
+@type     immediate
+@arity    2
+@match    (finite, finite)
+@summary  set pattern step program for two steps (readable alias for x)
+@doc
+Sets program for specified pattern steps from string buffer.
+Usage: [v0 n60 l1] pat/step 0 4
+@code
+    return skode_exec_x(ctx, s, args, argc);
+@end
