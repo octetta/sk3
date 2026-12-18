@@ -2939,12 +2939,12 @@ void skode_init(skode_t *ctx) {
 
 void skode_free(skode_t *ctx) {
   if (!ctx) return;
-  if (ctx->vocab) {
+  if (ctx->vocab && ctx->container_id < 0) {
     skode_dict_vocab_destroy(ctx->vocab);
-    ctx->vocab = NULL;
+  }
+  ctx->vocab = NULL;
   ctx->container_id = -1;
   ctx->container_gen = 0;
-  }
   if (ctx->upload_buffer) {
     free(ctx->upload_buffer);
     ctx->upload_buffer = NULL;
