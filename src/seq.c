@@ -35,15 +35,88 @@ typedef struct {
     int capacity;
 } seq_pattern_storage_t;
 
+typedef struct {
+    int capacity;
+    seq_step_t steps[];
+} seq_step_snapshot_t;
+
+typedef struct {
+    void *ptr;
+    uint64_t wait_epoch;
+} seq_retire_entry_t;
+
+#define SEQ_RETIRE_CAP (4096)
+
 static seq_pattern_storage_t seq_storage[PATTERNS_MAX];
+static atomic_uint64_t seq_published[PATTERNS_MAX];
+static atomic_uint64_t seq_audio_epoch;
+static seq_retire_entry_t seq_retire_buf[SEQ_RETIRE_CAP];
+static int seq_retire_count = 0;
 static const event_program_t empty_program = {0};
+
+static void seq_reclaim_retired_locked(void) {
+    uint64_t cur = atomic_load_uint64(&seq_audio_epoch);
+    int keep = 0;
+    for (int i = 0; i < seq_retire_count; i++) {
+        if ((cur & 1ULL) == 0 || cur != seq_retire_buf[i].wait_epoch) {
+            free(seq_retire_buf[i].ptr);
+        } else {
+            seq_retire_buf[keep++] = seq_retire_buf[i];
+        }
+    }
+    seq_retire_count = keep;
+}
+
+static void seq_retire_ptr_locked(void *ptr) {
+    if (!ptr) return;
+    uint64_t e = atomic_load_uint64(&seq_audio_epoch);
+    if ((e & 1ULL) == 0) {
+        free(ptr);
+        return;
+    }
+    seq_reclaim_retired_locked();
+    if (seq_retire_count >= SEQ_RETIRE_CAP) {
+        while (atomic_load_uint64(&seq_audio_epoch) == e) {
+            /* wait for current audio callback tick to exit do_pattern */
+        }
+        seq_reclaim_retired_locked();
+    }
+    if (seq_retire_count < SEQ_RETIRE_CAP) {
+        seq_retire_buf[seq_retire_count++] = (seq_retire_entry_t){
+            .ptr = ptr,
+            .wait_epoch = e
+        };
+    } else {
+        free(ptr);
+    }
+}
+
+static void seq_publish_pattern_locked(int pattern) {
+    if (pattern < 0 || pattern >= PATTERNS_MAX) return;
+    seq_pattern_storage_t *st = &seq_storage[pattern];
+    seq_step_snapshot_t *new_snap = NULL;
+    if (st->capacity > 0 && st->steps) {
+        size_t sz = sizeof(seq_step_snapshot_t) + (size_t)st->capacity * sizeof(seq_step_t);
+        new_snap = malloc(sz);
+        if (new_snap) {
+            new_snap->capacity = st->capacity;
+            memcpy(new_snap->steps, st->steps, (size_t)st->capacity * sizeof(seq_step_t));
+        }
+    }
+    seq_step_snapshot_t *old_snap =
+        (seq_step_snapshot_t *)(uintptr_t)atomic_load_uint64(&seq_published[pattern]);
+    atomic_store_uint64(&seq_published[pattern], (uint64_t)(uintptr_t)new_snap);
+    seq_retire_ptr_locked(old_snap);
+}
 
 const char *seq_step_source(int pattern, int step) {
     if (pattern < 0 || pattern >= PATTERNS_MAX || step < 0 || step >= seq_pattern_length[pattern]) {
         return "";
     }
-    if (step >= seq_storage[pattern].capacity) return "";
-    const char *s = seq_storage[pattern].steps[step].source;
+    seq_step_snapshot_t *snap =
+        (seq_step_snapshot_t *)(uintptr_t)atomic_load_uint64(&seq_published[pattern]);
+    if (!snap || step >= snap->capacity) return "";
+    const char *s = snap->steps[step].source;
     return s ? s : "";
 }
 
@@ -51,8 +124,10 @@ const event_program_t *seq_step_program(int pattern, int step) {
     if (pattern < 0 || pattern >= PATTERNS_MAX || step < 0 || step >= seq_pattern_length[pattern]) {
         return &empty_program;
     }
-    if (step >= seq_storage[pattern].capacity) return &empty_program;
-    event_program_t *p = seq_storage[pattern].steps[step].program;
+    seq_step_snapshot_t *snap =
+        (seq_step_snapshot_t *)(uintptr_t)atomic_load_uint64(&seq_published[pattern]);
+    if (!snap || step >= snap->capacity) return &empty_program;
+    event_program_t *p = snap->steps[step].program;
     return p ? p : &empty_program;
 }
 
@@ -308,7 +383,7 @@ static void seq_scene_apply_locked(int scene_id, uint64_t now) {
  */
 void do_pattern(uint64_t now,
     void (*program_fn)(int pattern, int step, const event_program_t *program)) {
-  if (!simple_mutex_trylock(&seq_edit_mutex)) return;
+  atomic_fetch_add_uint64(&seq_audio_epoch, 1);
   // Advance the master clock from the absolute sample timeline rather than
   // callback cadence so larger buffers do not smear beat timing.
   double samples_per_step = tempo_time_per_step * (double)MAIN_SAMPLE_RATE;
@@ -583,7 +658,7 @@ void do_pattern(uint64_t now,
       }
     }
   }
-  seq_edit_unlock();
+  atomic_fetch_add_uint64(&seq_audio_epoch, 1);
 }
 /* @end seq_pattern_clock */
 
@@ -596,7 +671,8 @@ int seq_next_boundary(uint64_t now, uint64_t limit, uint64_t *boundary) {
     else if (queued <= limit) next = queued;
   }
 
-  if (simple_mutex_trylock(&seq_edit_mutex)) {
+  atomic_fetch_add_uint64(&seq_audio_epoch, 1);
+  {
     double samples_per_step = tempo_time_per_step * (double)MAIN_SAMPLE_RATE;
     uint64_t pattern_tick = UINT64_MAX;
     for (int p = 0; p < seq_pattern_limit; p++) {
@@ -636,7 +712,7 @@ int seq_next_boundary(uint64_t now, uint64_t limit, uint64_t *boundary) {
       }
       if (tick_sample <= limit && tick_sample < next) next = tick_sample;
     }
-    simple_mutex_unlock(&seq_edit_mutex);
+    atomic_fetch_add_uint64(&seq_audio_epoch, 1);
   }
 
   if (next == UINT64_MAX) return 0;
@@ -691,15 +767,19 @@ static void pattern_reset_locked(int p) {
   seq_pattern_start_sample[p] = 0;
   seq_pattern_step_count[p] = 0;
   seq_offset[p] = 0;
-  for (int s = 0; s < seq_storage[p].capacity; s++) {
-    free(seq_storage[p].steps[s].source);
-    free(seq_storage[p].steps[s].program);
-  }
-  free(seq_storage[p].steps);
+  seq_step_t *old_steps = seq_storage[p].steps;
+  int old_cap = seq_storage[p].capacity;
   seq_storage[p].steps = NULL;
   seq_storage[p].capacity = 0;
+  seq_publish_pattern_locked(p);
+  for (int s = 0; s < old_cap; s++) {
+    seq_retire_ptr_locked(old_steps[s].source);
+    seq_retire_ptr_locked(old_steps[s].program);
+  }
+  free(old_steps);
   seq_text[p][0] = '\0';
   atomic_fetch_add_int(&seq_generation[p], 1);
+  seq_reclaim_retired_locked();
 }
 
 void pattern_reset(int p) {
@@ -862,10 +942,12 @@ int seq_step_set(int pattern, int step, const char *source,
   } else {
     seq_pattern_length[pattern] = pattern_length_compute(pattern);
   }
+  seq_publish_pattern_locked(pattern);
+  seq_retire_ptr_locked(old_source);
+  seq_retire_ptr_locked(old_program);
+  seq_reclaim_retired_locked();
   seq_edit_unlock();
 
-  free(old_source);
-  free(old_program);
   return 0;
 }
 
@@ -886,11 +968,13 @@ void seq_pattern_length_set(int pattern, int len) {
   if (len > 0) {
     if (len < seq_pattern_length[pattern]) {
       for (int i = len; i < seq_storage[pattern].capacity; i++) {
-        free(seq_storage[pattern].steps[i].source);
+        seq_retire_ptr_locked(seq_storage[pattern].steps[i].source);
         seq_storage[pattern].steps[i].source = NULL;
-        free(seq_storage[pattern].steps[i].program);
+        seq_retire_ptr_locked(seq_storage[pattern].steps[i].program);
         seq_storage[pattern].steps[i].program = NULL;
       }
+      seq_publish_pattern_locked(pattern);
+      seq_reclaim_retired_locked();
     }
     seq_explicit_length[pattern] = len;
     seq_pattern_length[pattern] = len;
@@ -1221,6 +1305,8 @@ int seq_pattern_copy(int src, int dst) {
   seq_pattern_hz[dst] = seq_pattern_hz[src];
   strncpy(seq_text[dst], seq_text[src], sizeof(seq_text[dst]) - 1);
   seq_text[dst][sizeof(seq_text[dst]) - 1] = '\0';
+  seq_publish_pattern_locked(dst);
+  seq_reclaim_retired_locked();
   atomic_fetch_add_int(&seq_generation[dst], 1);
 
   seq_edit_unlock();

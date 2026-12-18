@@ -4825,6 +4825,46 @@ static void test_pattern_queued_api(void) {
   pattern_reset(-1);
 }
 
+static int g_lockfree_program_calls = 0;
+static void lockfree_program_cb(int pattern, int step, const event_program_t *program) {
+  (void)pattern; (void)step;
+  if (program && program->count > 0) g_lockfree_program_calls++;
+}
+
+static void test_poly_pwm_mod_remap(void) {
+  const char *test = "polyphony pwm_mod_osc remap";
+  skode_t ctx = new_ctx();
+  skred_poly_reset();
+  /* Prototype group 0 uses voices 0..1 where voice 0 is PWM-modulated by voice 1 */
+  consume(test, &ctx, "v0 w1 pw0.5 PW 1,0.25; v1 w0 f2;");
+  consume(test, &ctx, "/pg 0,0,2,0; /pp 0,0,2,2,0;");
+  expect_int(test, sv.pwm_mod_osc[2], 3, "instance 0 voice 2 pwm_mod_osc remapped to voice 3");
+  expect_int(test, sv.pwm_mod_osc[4], 5, "instance 1 voice 4 pwm_mod_osc remapped to voice 5");
+  skred_poly_reset();
+}
+
+static void test_lockfree_pattern_publication(void) {
+  extern void do_pattern(uint64_t now,
+      void (*program_fn)(int pattern, int step, const event_program_t *program));
+  const char *test = "lock-free pattern publication";
+  skode_t ctx = new_ctx();
+  seq_init();
+  consume(test, &ctx, "M 120 16");
+  consume(test, &ctx, "y0 %1 yl 4 [v0 a-6] x0,1,2,3 z1");
+
+  g_lockfree_program_calls = 0;
+  uint64_t base = SAMPLE_COUNT_GET();
+  uint64_t sps = (uint64_t)(tempo_step_seconds_get() * (double)MAIN_SAMPLE_RATE + 0.5);
+  /* Hold seq_edit_lock across do_pattern: lock-free snapshot must still dispatch ticks */
+  seq_edit_lock();
+  do_pattern(base, lockfree_program_cb);
+  do_pattern(base + sps, lockfree_program_cb);
+  seq_edit_unlock();
+
+  expect_int(test, g_lockfree_program_calls, 2, "do_pattern dispatches steps while seq_edit_lock is held");
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -4918,6 +4958,8 @@ int main(int argc, char **argv) {
   test_parameterized_auto_and_leak_free_reattach();
   test_binary_rejection_and_text_validation();
   test_pattern_queued_api();
+  test_poly_pwm_mod_remap();
+  test_lockfree_pattern_publication();
 
   synth_free();
 

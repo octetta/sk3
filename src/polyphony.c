@@ -91,6 +91,8 @@ static void remap_dependencies(int voice, const poly_group_t *group,
     sv.cz_mod_osc[voice] = remap_voice(sv.cz_mod_osc[voice], group, dest_base);
   if (sv.ring_osc[voice] >= 0)
     sv.ring_osc[voice] = remap_voice(sv.ring_osc[voice], group, dest_base);
+  if (sv.pwm_mod_osc[voice] >= 0)
+    sv.pwm_mod_osc[voice] = remap_voice(sv.pwm_mod_osc[voice], group, dest_base);
 }
 
 static int clone_voice(const poly_group_t *group, int source, int dest,

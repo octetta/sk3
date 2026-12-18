@@ -938,26 +938,17 @@ int skred_scheduled_event_snapshot(skred_scheduled_event_t *events,
 
 int skred_pattern_state(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return -1;
-  seq_edit_lock();
-  int state = seq_state[pattern];
-  seq_edit_unlock();
-  return state;
+  return atomic_load_int((atomic_int_t *)&seq_state[pattern]);
 }
 
 int skred_pattern_queued(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return -1;
-  seq_edit_lock();
-  int queued = seq_pending_state[pattern];
-  seq_edit_unlock();
-  return queued;
+  return atomic_load_int((atomic_int_t *)&seq_pending_state[pattern]);
 }
 
 int skred_pattern_step_count(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return -1;
-  seq_edit_lock();
-  int count = seq_pattern_length[pattern];
-  seq_edit_unlock();
-  return count;
+  return atomic_load_int((atomic_int_t *)&seq_pattern_length[pattern]);
 }
 
 int skred_pattern_get_step(int pattern, int step, char *buf, int buf_size) {
@@ -978,18 +969,13 @@ int skred_pattern_get_step(int pattern, int step, char *buf, int buf_size) {
 
 int skred_pattern_modulo(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return -1;
-  seq_edit_lock();
-  int mod = seq_modulo[pattern] > 0 ? seq_modulo[pattern] : 1;
-  seq_edit_unlock();
-  return mod;
+  int mod = atomic_load_int((atomic_int_t *)&seq_modulo[pattern]);
+  return mod > 0 ? mod : 1;
 }
 
 int skred_pattern_muted(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return -1;
-  seq_edit_lock();
-  int m = seq_mute[pattern];
-  seq_edit_unlock();
-  return m;
+  return atomic_load_int((atomic_int_t *)&seq_mute[pattern]);
 }
 
 int skred_pattern_master(void) {
