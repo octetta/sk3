@@ -4988,6 +4988,45 @@ static void test_container_wavetable_isolation(void) {
   pattern_reset(-1);
 }
 
+static void test_container_stream_and_var_isolation(void) {
+  const char *test = "container stream and variable isolation";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  seq_init();
+
+  double saved_g0 = global_var[0];
+  global_var[0] = 999.0;
+
+  consume(test, &ctx, "[arpA] ctr! 0 4 4; [arpB] ctr! 1 4 4;");
+  const sk_container_t *c0 = sk_container_get(0);
+  const sk_container_t *c1 = sk_container_get(1);
+
+  consume(test, &ctx, "ctr 0; =0,440; (60 64 67) /SS 0; y0 %1 yl 1; [v0 n&0 l1] x0;");
+  consume(test, &ctx, "ctr 1; =0,110; (36 43) /SS 0; y0 %1 yl 1; [v0 n&0 l1] x0;");
+
+  expect_float(test, (float)sk_container_var_bank(0)[0], 440.0f, 1e-4f, "ctr 0 $0 is 440");
+  expect_float(test, (float)sk_container_var_bank(1)[0], 110.0f, 1e-4f, "ctr 1 $0 is 110");
+  expect_float(test, (float)global_var[0], 999.0f, 1e-4f, "global $0 untouched");
+
+  int v0 = c0->v_map[0];
+  int v1 = c1->v_map[0];
+  expect_int(test, skode_execute_program_state(seq_step_program(c0->p_map[0], 0), &v0,
+             SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "ctr 0 step with &0 executes");
+  expect_int(test, skode_execute_program_state(seq_step_program(c1->p_map[0], 0), &v1,
+             SAMPLE_COUNT_GET(), -1, c1->p_map[0], 0), 0, "ctr 1 step with &0 executes");
+  expect_float(test, sv.freq[c0->v_map[0]], 261.6256f, 0.5f, "ctr 0 &0 pulled MIDI 60 (~261.6 Hz)");
+  expect_float(test, sv.freq[c1->v_map[0]], 65.4064f, 0.5f, "ctr 1 &0 pulled MIDI 36 (~65.4 Hz)");
+
+  consume(test, &ctx, "ctr_free 0");
+  expect_float(test, (float)sk_container_var_bank(1)[0], 110.0f, 1e-4f, "ctr 1 $0 intact after ctr 0 free");
+  expect_float(test, (float)skode_stream_pull_ctr(1, 0), 43.0f, 1e-4f, "ctr 1 &0 next note is 43");
+
+  consume(test, &ctx, "ctr_free 1");
+  global_var[0] = saved_g0;
+  sk_containers_free_all();
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5086,6 +5125,7 @@ int main(int argc, char **argv) {
   test_container_lifecycle_and_vocab();
   test_container_vertical_slice();
   test_container_wavetable_isolation();
+  test_container_stream_and_var_isolation();
 
   synth_free();
 

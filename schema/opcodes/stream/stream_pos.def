@@ -10,6 +10,6 @@ Sets current read position in stream array.
 Usage: /SP stream_idx pos
 @code
     (void)voice;
-    skode_stream_pos(NULL, (int)args[0], (int)args[1]);
+    skode_stream_pos_ctr(sk_container_owner_voice(voice), (int)args[0], (int)args[1]);
     return 0;
 @end

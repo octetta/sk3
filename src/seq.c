@@ -1,10 +1,10 @@
 #include "synth-types.h"
 #include "synth.h"
 #include "seq.h"
+#include "container.h"
 
-#define ANDS_VAR_MAX 128
 extern double global_var[ANDS_VAR_MAX];
-extern double skode_stream_pull(void *ctx, int n);
+extern double skode_stream_pull_ctr(int ctr_id, int n);
 #include "control-events.h"
 
 #include "skqueue.h"
@@ -556,12 +556,13 @@ void do_pattern(uint64_t now,
             if (step_str[2] == '$') {
               int var_id = atoi(&step_str[3]);
               if (var_id >= 0 && var_id < ANDS_VAR_MAX) {
-                jump_step = (int)global_var[var_id];
+                double *vbank = sk_container_var_bank(sk_container_owner_pattern(p));
+                jump_step = (int)vbank[var_id];
               }
             } else if (step_str[2] == '&') {
               int stream_id = atoi(&step_str[3]);
               if (stream_id >= 0 && stream_id < 128) {
-                jump_step = (int)skode_stream_pull(NULL, stream_id);
+                jump_step = (int)skode_stream_pull_ctr(sk_container_owner_pattern(p), stream_id);
               }
             } else {
               jump_step = atoi(&step_str[2]);
@@ -574,12 +575,13 @@ void do_pattern(uint64_t now,
             if (step_str[2] == '$') {
               int var_id = atoi(&step_str[3]);
               if (var_id >= 0 && var_id < ANDS_VAR_MAX) {
-                condition_val = global_var[var_id];
+                double *vbank = sk_container_var_bank(sk_container_owner_pattern(p));
+                condition_val = vbank[var_id];
               }
             } else if (step_str[2] == '&') {
               int stream_id = atoi(&step_str[3]);
               if (stream_id >= 0 && stream_id < 128) {
-                condition_val = skode_stream_pull(NULL, stream_id);
+                condition_val = skode_stream_pull_ctr(sk_container_owner_pattern(p), stream_id);
               }
             } else {
               condition_val = atof(&step_str[2]);

@@ -4,10 +4,13 @@
 #include <stdint.h>
 #include "synth-config.h"
 #include "seq.h"
+#include "ands.h"
 
 #define SK_CONTAINER_MAX 32
 #define SK_CONTAINER_NAME_MAX 32
 #define SK_CTR_USER_WAVE_BASE 100
+#define SK_CTR_STREAM_MAX 128
+#define SK_CTR_STREAM_POOL_MAX 512
 
 typedef enum {
   SK_CTR_FREE = 0,
@@ -31,6 +34,8 @@ typedef struct {
   int16_t v_map[VOICE_MAX_HARD_LIMIT];
   int16_t p_map[PATTERNS_MAX];
   int16_t w_map[WAVE_TABLE_MAX];
+  int16_t s_map[SK_CTR_STREAM_MAX];
+  double var_bank[ANDS_VAR_MAX];
 
   struct skode_vocab *vocab;
 
@@ -60,5 +65,8 @@ int sk_container_state_all_patterns(int ctr_id, int state, int locked);
 int sk_container_xlat_voice(int ctr_id, int virt_v);
 int sk_container_xlat_pattern(int ctr_id, int virt_p);
 int sk_container_xlat_wave(int ctr_id, int virt_w);
+double *sk_container_var_bank(int ctr_id);
+struct skode_stream_s;
+void *sk_container_stream_get(int ctr_id, int virt_s, int allocate);
 
 #endif /* SKRED_CONTAINER_H */

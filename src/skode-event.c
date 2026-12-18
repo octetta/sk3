@@ -316,7 +316,7 @@ static skode_compile_result_t compile_program_inner(const char *text,
   };
   ands_t *parser = ands_new(skode_compile_callback, &compile);
   if (!parser) return SKODE_COMPILE_INVALID;
-  ands_set_global(parser, global_var);
+  ands_set_global(parser, sk_container_var_bank(container_id));
   ands_set_stream_pull(parser, skode_stream_pull);
   int result = ands_consume(parser, input);
   ands_free(parser);
@@ -456,17 +456,19 @@ static int execute_opcode(const event_t *event, int voice) {
   if (!event || !opcode || !event_voice_valid(voice)) return -1;
   
   if (opcode->argc > SEQ_OPCODE_ARG_MAX) return -1;
+  int ctr_id = event->container_id;
+  double *vbank = sk_container_var_bank(ctr_id);
   opcode_event_t resolved = *opcode;
   for (int i = 0; i < opcode->argc; i++) {
     if (opcode->stream_mask & (1U << i)) {
       int stream_idx = (int)opcode->arg[i];
       if (stream_idx >= 0 && stream_idx < ANDS_VAR_MAX) {
-        resolved.arg[i] = skode_double_to_float_note(skode_stream_pull(NULL, stream_idx));
+        resolved.arg[i] = skode_double_to_float_note(skode_stream_pull_ctr(ctr_id, stream_idx));
       }
     } else if (opcode->var_mask & (1U << i)) {
       int variable = (int)opcode->arg[i];
       if (variable < 0 || variable >= ANDS_VAR_MAX) return -1;
-      resolved.arg[i] = skode_double_to_float_note(global_var[variable]);
+      resolved.arg[i] = skode_double_to_float_note(vbank[variable]);
     }
     if (!isfinite(resolved.arg[i]) &&
         !(isnan(resolved.arg[i]) &&
@@ -523,27 +525,58 @@ static int execute_opcode(const event_t *event, int voice) {
         }
       }
       return 0;
+    case SKODE_OP_STREAM_COPY:
+      if (resolved.argc >= 2) skode_stream_copy_ctr(ctr_id, (int)resolved.arg[0], (int)resolved.arg[1]);
+      return 0;
+    case SKODE_OP_STREAM_MODE:
+      if (resolved.argc >= 2) skode_stream_mode_ctr(ctr_id, (int)resolved.arg[0], (int)resolved.arg[1]);
+      return 0;
+    case SKODE_OP_STREAM_POS:
+      if (resolved.argc >= 2) skode_stream_pos_ctr(ctr_id, (int)resolved.arg[0], (int)resolved.arg[1]);
+      return 0;
+    case SKODE_OP_VARIABLE_SET:
+      if (resolved.argc >= 2) {
+        int var_id = (int)resolved.arg[0];
+        if (var_id >= 0 && var_id < ANDS_VAR_MAX) vbank[var_id] = resolved.arg[1];
+      }
+      return 0;
+    case SKODE_OP_PATTERN_LOOP:
+      if (resolved.argc >= 3 && p >= 0 && p < PATTERNS_MAX) {
+        int var_id = (int)resolved.arg[0];
+        int limit = (int)resolved.arg[1];
+        int dest_step = (int)resolved.arg[2];
+        if (var_id >= 0 && var_id < ANDS_VAR_MAX) {
+          if (vbank[var_id] < limit - 1) {
+            vbank[var_id] += 1;
+            seq_step_goto_locked(p, dest_step);
+          } else {
+            vbank[var_id] = 0;
+          }
+        }
+      }
+      return 0;
     default:
       return skode_execute_voice_opcode(&resolved, voice);
   }
 }
 
-int skode_emit_control_event_opcode(const opcode_event_t *opcode, int voice,
-    int pattern, int step, int tag) {
+static int skode_emit_control_event_opcode_ctr(const opcode_event_t *opcode, int voice,
+    int pattern, int step, int tag, int ctr_id) {
   if (!opcode || !event_voice_valid(voice) ||
       opcode->code != SKODE_OP_CONTROL_EVENT ||
       opcode->argc < 1 || opcode->argc > 4) return -1;
+  double *vbank = sk_container_var_bank(ctr_id);
   double arg[4] = {0};
   for (int i = 0; i < opcode->argc; i++) {
     if (opcode->stream_mask & (1U << i)) {
       int stream_idx = (int)opcode->arg[i];
       if (stream_idx >= 0 && stream_idx < ANDS_VAR_MAX) {
-        arg[i] = skode_stream_pull(NULL, stream_idx);
+        arg[i] = skode_stream_pull_ctr(ctr_id, stream_idx);
       }
     } else if (opcode->var_mask & (1U << i)) {
       int variable = (int)opcode->arg[i];
       if (variable < 0 || variable >= ANDS_VAR_MAX) return -1;
-      arg[i] = global_var[variable];
+      arg[i] = vbank[variable];
     } else {
       arg[i] = opcode->arg[i];
     }
@@ -556,6 +589,11 @@ int skode_emit_control_event_opcode(const opcode_event_t *opcode, int voice,
   return 0;
 }
 
+int skode_emit_control_event_opcode(const opcode_event_t *opcode, int voice,
+    int pattern, int step, int tag) {
+  return skode_emit_control_event_opcode_ctr(opcode, voice, pattern, step, tag, -1);
+}
+
 int skode_execute_event(const event_t *event, skode_t *ctx) {
   (void)ctx;
   if (!event) return -1;
@@ -563,7 +601,8 @@ int skode_execute_event(const event_t *event, skode_t *ctx) {
   if (event->voice_var) {
     int variable = event->voice_var - 1;
     if (variable < 0 || variable >= ANDS_VAR_MAX) return -1;
-    double value = global_var[variable];
+    double *vbank = sk_container_var_bank(event->container_id);
+    double value = vbank[variable];
     if (!isfinite(value) || value < 0.0 || floor(value) != value) {
       return -1;
     }
@@ -581,10 +620,11 @@ int skode_execute_event(const event_t *event, skode_t *ctx) {
   else
     skred_control_voice_source(voice, -1, -1, -1, event->opcode.code);
   if (event->opcode.code == SKODE_OP_CONTROL_EVENT) {
-    return skode_emit_control_event_opcode(&event->opcode, voice,
+    return skode_emit_control_event_opcode_ctr(&event->opcode, voice,
       event->source_valid ? event->pattern : -1,
       event->source_valid ? event->step : -1,
-      event->source_valid ? event->tag : -1);
+      event->source_valid ? event->tag : -1,
+      event->container_id);
   }
   return execute_opcode(event, voice);
 }
@@ -604,17 +644,17 @@ static int delay_to_samples(char mode, double delay, uint64_t *samples) {
 }
 
 static int resolve_program_arg(const opcode_event_t *opcode, int n,
-    double *value) {
+    int ctr_id, double *value) {
   if (!opcode || !value || n < 0 || n >= opcode->argc) return -1;
   if (opcode->stream_mask & (1U << n)) {
     int stream_idx = (int)opcode->arg[n];
     if (stream_idx >= 0 && stream_idx < ANDS_VAR_MAX) {
-      *value = skode_stream_pull(NULL, stream_idx);
+      *value = skode_stream_pull_ctr(ctr_id, stream_idx);
     }
   } else if (opcode->var_mask & (1U << n)) {
     int variable = (int)opcode->arg[n];
     if (variable < 0 || variable >= ANDS_VAR_MAX) return -1;
-    *value = global_var[variable];
+    *value = sk_container_var_bank(ctr_id)[variable];
   } else {
     *value = opcode->arg[n];
   }
@@ -635,7 +675,7 @@ static int run_program(const event_program_t *program, int voice,
   for (int i = 0; i < program->count; i++) {
     if (program->op[i].opcode.code == SKODE_OP_RATCHET) {
       double r_val;
-      if (resolve_program_arg(&program->op[i].opcode, 0, &r_val) == 0 && r_val > 1.0) {
+      if (resolve_program_arg(&program->op[i].opcode, 0, program->container_id, &r_val) == 0 && r_val > 1.0) {
         ratchet_count = (int)r_val;
         if (ratchet_count > 16) ratchet_count = 16;
       }
@@ -663,7 +703,7 @@ static int run_program(const event_program_t *program, int voice,
         uint64_t relative;
         double delay;
         if (op->opcode.argc != 1 ||
-            resolve_program_arg(&op->opcode, 0, &delay) != 0)
+            resolve_program_arg(&op->opcode, 0, program->container_id, &delay) != 0)
           return -1;
         if (delay_to_samples(op->opcode.mode, delay, &relative) != 0)
           return -1;
@@ -690,7 +730,7 @@ static int run_program(const event_program_t *program, int voice,
       if (op->opcode.code == SKODE_OP_PATTERN_MODULO) {
         if (r == 0) {
           double mod;
-          if (resolve_program_arg(&op->opcode, 0, &mod) == 0 && mod > 0.0) {
+          if (resolve_program_arg(&op->opcode, 0, program->container_id, &mod) == 0 && mod > 0.0) {
             seq_modulo_set_locked(pattern >= 0 ? pattern : 0, (int)mod);
           }
         }
@@ -701,7 +741,7 @@ static int run_program(const event_program_t *program, int voice,
       }
       if (op->opcode.code == SKODE_OP_PATTERN_SET) {
         double new_p;
-        if (resolve_program_arg(&op->opcode, 0, &new_p) == 0 && new_p >= 0.0) {
+        if (resolve_program_arg(&op->opcode, 0, program->container_id, &new_p) == 0 && new_p >= 0.0) {
           pattern = (int)new_p;
         }
       }
@@ -726,7 +766,7 @@ static int run_program(const event_program_t *program, int voice,
     if (r == 0 && final_voice) {
       if (current_voice_var) {
         int variable = current_voice_var - 1;
-        double value = global_var[variable];
+        double value = sk_container_var_bank(program->container_id)[variable];
         if (!isfinite(value) || value < 0.0 || floor(value) != value) {
           return -1;
         }

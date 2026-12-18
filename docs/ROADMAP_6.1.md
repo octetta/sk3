@@ -9,7 +9,7 @@ This roadmap sequences the container architecture from `docs/CONTAINER_ARCHITECT
   - *Turn 1 done (`865afcf`):* `src/container.h`/`src/container.c`, `skode_t.container_id/gen`, `vocab` macro promotion isolation, and `ctr!`/`ctr`/`ctr?`/`ctr_gain`/`ctr_mute`/`ctr_stop`/`ctr_free` REPL words.
   - *Turn 2 done (`dce2680`):* Voice/pattern ID translation (`v`, links, `y`, `x*`, `z*`, `$N` runtime) + `gain_db`/`muted` in `synth_capture()` + lock-free `skred_container_snapshot()` + dual-container isolation tests.
 - [x] **Phase C1:** User Wavetables (`w >= 100`) — `w_map[]` + `s_wave_owner[]`, ROM `w0..w99` global, `wave.def` + `skode-loader.c` + `skode-words-dsp.c` translation, `wave_free_one` cleanup on `ctr_free`.
-- [ ] **Phase C2:** Streams (`&N`, `/SS`, `/SG`, `/SC`, `/SM`, `/SP`) & Variables (`$N`, `=`, `pattern_loop`)
+- [x] **Phase C2:** Streams (`&N`, `/SS`, `/SG`, `/SC`, `/SM`, `/SP`) & Variables (`$N`, `=`, `pattern_loop`) — per-container `var_bank[128]` + `s_map[128]` into `s_stream_pool[512]`, runtime resolution in `skode-event.c` & `seq.c`, cleanup on `ctr_free`.
 - [ ] **Phase C3:** Per-container Scenes (ESQ-1 Sequence) & Global Song / Conductor
 - [ ] **Phase C4:** Automation Defs (`auto!`, `aa`) & Precompiled Macros (`e>`, `e!`, `eR`, `eRR`)
 - [ ] **Phase C5:** Polyphony Groups & Pools (`/pg`, `/pp`, `pn`, `pr`, `pb`)

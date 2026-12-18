@@ -10,7 +10,7 @@ Configures a virtual stream generator with min and max, using step 1.0.
 Usage: /SG stream_idx min max
 @code
     (void)voice;
-    skode_stream_gen(NULL, (int)args[0], args[1], args[2], 1.0);
+    skode_stream_gen_ctr(sk_container_owner_voice(voice), (int)args[0], args[1], args[2], 1.0);
     return 0;
 @end
 
@@ -26,7 +26,7 @@ Configures a virtual stream generator with min, max, and step values.
 Usage: /SG stream_idx min max step
 @code
     (void)voice;
-    skode_stream_gen(NULL, (int)args[0], args[1], args[2], args[3]);
+    skode_stream_gen_ctr(sk_container_owner_voice(voice), (int)args[0], args[1], args[2], args[3]);
     return 0;
 @end
 
@@ -42,7 +42,8 @@ Configures a virtual stream generator with min, max, step, and playback mode.
 Usage: /SG stream_idx min max step mode
 @code
     (void)voice;
-    skode_stream_gen(NULL, (int)args[0], args[1], args[2], args[3]);
-    skode_stream_mode(NULL, (int)args[0], (int)args[4]);
+    int ctr_id = sk_container_owner_voice(voice);
+    skode_stream_gen_ctr(ctr_id, (int)args[0], args[1], args[2], args[3]);
+    skode_stream_mode_ctr(ctr_id, (int)args[0], (int)args[4]);
     return 0;
 @end

@@ -1,6 +1,7 @@
 #include "container.h"
 #include "synth.h"
 #include "sk_dsp.h"
+#include "skode.h"
 #include "skode-dict.h"
 #include "portable_atomic.h"
 
@@ -12,6 +13,8 @@ static sk_container_t s_containers[SK_CONTAINER_MAX];
 static int8_t s_voice_owner[VOICE_MAX_HARD_LIMIT];
 static int8_t s_pattern_owner[PATTERNS_MAX];
 static int8_t s_wave_owner[WAVE_TABLE_MAX];
+static skode_stream_t s_stream_pool[SK_CTR_STREAM_POOL_MAX];
+static int8_t s_stream_owner[SK_CTR_STREAM_POOL_MAX];
 static atomic_int_t s_ctr_init_done = 0;
 
 void sk_containers_init(void) {
@@ -26,10 +29,13 @@ void sk_containers_init(void) {
     for (int v = 0; v < VOICE_MAX_HARD_LIMIT; v++) s_containers[i].v_map[v] = -1;
     for (int p = 0; p < PATTERNS_MAX; p++) s_containers[i].p_map[p] = -1;
     for (int w = 0; w < WAVE_TABLE_MAX; w++) s_containers[i].w_map[w] = -1;
+    for (int s = 0; s < SK_CTR_STREAM_MAX; s++) s_containers[i].s_map[s] = -1;
   }
   for (int v = 0; v < VOICE_MAX_HARD_LIMIT; v++) s_voice_owner[v] = -1;
   for (int p = 0; p < PATTERNS_MAX; p++) s_pattern_owner[p] = -1;
   for (int w = 0; w < WAVE_TABLE_MAX; w++) s_wave_owner[w] = -1;
+  memset(s_stream_pool, 0, sizeof(s_stream_pool));
+  for (int s = 0; s < SK_CTR_STREAM_POOL_MAX; s++) s_stream_owner[s] = -1;
   atomic_store_int(&s_ctr_init_done, 1);
 }
 
@@ -78,6 +84,8 @@ int sk_container_alloc(int id, int voices, int patterns, const char *name) {
   for (int v = 0; v < VOICE_MAX_HARD_LIMIT; v++) c->v_map[v] = -1;
   for (int p = 0; p < PATTERNS_MAX; p++) c->p_map[p] = -1;
   for (int w = 0; w < WAVE_TABLE_MAX; w++) c->w_map[w] = -1;
+  for (int s = 0; s < SK_CTR_STREAM_MAX; s++) c->s_map[s] = -1;
+  memset(c->var_bank, 0, sizeof(c->var_bank));
 
   int vi = 0;
   for (int pv = 0; pv < vmax && vi < voices; pv++) {
@@ -156,6 +164,18 @@ int sk_container_free(int id) {
     }
     c->w_map[vw] = -1;
   }
+
+  /* Release and free all container-owned streams & variables */
+  for (int vs = 0; vs < SK_CTR_STREAM_MAX; vs++) {
+    int ps = c->s_map[vs];
+    if (ps >= 0 && ps < SK_CTR_STREAM_POOL_MAX) {
+      if (s_stream_pool[ps].data) free(s_stream_pool[ps].data);
+      memset(&s_stream_pool[ps], 0, sizeof(s_stream_pool[ps]));
+      s_stream_owner[ps] = -1;
+    }
+    c->s_map[vs] = -1;
+  }
+  memset(c->var_bank, 0, sizeof(c->var_bank));
 
   if (c->vocab) {
     skode_dict_vocab_destroy(c->vocab);
@@ -300,4 +320,33 @@ int sk_container_xlat_wave(int ctr_id, int virt_w) {
     }
   }
   return -1;
+}
+
+double *sk_container_var_bank(int ctr_id) {
+  if (ctr_id < 0 || ctr_id >= SK_CONTAINER_MAX) return global_var;
+  ensure_init();
+  sk_container_t *c = &s_containers[ctr_id];
+  if (c->state != SK_CTR_ACTIVE) return global_var;
+  return c->var_bank;
+}
+
+void *sk_container_stream_get(int ctr_id, int virt_s, int allocate) {
+  if (virt_s < 0 || virt_s >= SK_CTR_STREAM_MAX) return NULL;
+  if (ctr_id < 0) return &global_stream[virt_s];
+  if (ctr_id >= SK_CONTAINER_MAX) return NULL;
+  ensure_init();
+  sk_container_t *c = &s_containers[ctr_id];
+  if (c->state != SK_CTR_ACTIVE) return NULL;
+  int ps = c->s_map[virt_s];
+  if (ps >= 0 && ps < SK_CTR_STREAM_POOL_MAX) return &s_stream_pool[ps];
+  if (!allocate) return NULL;
+  for (int i = 0; i < SK_CTR_STREAM_POOL_MAX; i++) {
+    if (s_stream_owner[i] < 0) {
+      s_stream_owner[i] = (int8_t)ctr_id;
+      c->s_map[virt_s] = (int16_t)i;
+      memset(&s_stream_pool[i], 0, sizeof(s_stream_pool[i]));
+      return &s_stream_pool[i];
+    }
+  }
+  return NULL;
 }

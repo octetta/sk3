@@ -2648,10 +2648,14 @@ int skode_callback(ands_t *s, int info) {
 double global_var[ANDS_VAR_MAX];
 skode_stream_t global_stream[ANDS_VAR_MAX];
 
+static inline int stream_ctx_ctr(void *ctx) {
+    return ctx ? ((const skode_t *)ctx)->container_id : -1;
+}
+
 void skode_stream_set(void *ctx, int n, const double *data, int len) {
-    (void)ctx;
     if (n < 0 || n >= 128) return;
-    skode_stream_t *s = &global_stream[n];
+    skode_stream_t *s = (skode_stream_t *)sk_container_stream_get(stream_ctx_ctr(ctx), n, 1);
+    if (!s) return;
     if (len <= 0) {
         s->len = 0;
         s->pos = 0;
@@ -2673,11 +2677,11 @@ void skode_stream_set(void *ctx, int n, const double *data, int len) {
     s->dir = 1;
 }
 
-void skode_stream_copy(void *ctx, int dst, int src) {
-    (void)ctx;
+void skode_stream_copy_ctr(int ctr_id, int dst, int src) {
     if (dst < 0 || dst >= 128 || src < 0 || src >= 128) return;
-    skode_stream_t *s_dst = &global_stream[dst];
-    skode_stream_t *s_src = &global_stream[src];
+    skode_stream_t *s_dst = (skode_stream_t *)sk_container_stream_get(ctr_id, dst, 1);
+    skode_stream_t *s_src = (skode_stream_t *)sk_container_stream_get(ctr_id, src, 0);
+    if (!s_dst || !s_src) return;
     s_dst->len = s_src->len;
     s_dst->mode = s_src->mode;
     s_dst->pos = s_src->pos;
@@ -2699,6 +2703,10 @@ void skode_stream_copy(void *ctx, int dst, int src) {
     }
 }
 
+void skode_stream_copy(void *ctx, int dst, int src) {
+    skode_stream_copy_ctr(stream_ctx_ctr(ctx), dst, src);
+}
+
 static inline int skode_stream_step_count(const skode_stream_t *s) {
     double range = fabs(s->max - s->min);
     double step = s->step > 0.0 ? s->step : 1.0;
@@ -2712,15 +2720,20 @@ static inline double skode_stream_step_val(const skode_stream_t *s, int pos) {
     return s->min + (double)pos * step * base_dir;
 }
 
-void skode_stream_mode(void *ctx, int n, int mode) {
-    (void)ctx;
-    if (n >= 0 && n < 128) global_stream[n].mode = mode;
+void skode_stream_mode_ctr(int ctr_id, int n, int mode) {
+    if (n < 0 || n >= 128) return;
+    skode_stream_t *s = (skode_stream_t *)sk_container_stream_get(ctr_id, n, 1);
+    if (s) s->mode = mode;
 }
 
-void skode_stream_pos(void *ctx, int n, int pos) {
-    (void)ctx;
+void skode_stream_mode(void *ctx, int n, int mode) {
+    skode_stream_mode_ctr(stream_ctx_ctr(ctx), n, mode);
+}
+
+void skode_stream_pos_ctr(int ctr_id, int n, int pos) {
     if (n < 0 || n >= 128) return;
-    skode_stream_t *s = &global_stream[n];
+    skode_stream_t *s = (skode_stream_t *)sk_container_stream_get(ctr_id, n, 0);
+    if (!s) return;
     if (s->len == -1) {
         int count = skode_stream_step_count(s);
         if (pos >= 0 && count > 0) {
@@ -2741,10 +2754,14 @@ void skode_stream_pos(void *ctx, int n, int pos) {
     s->dir = 1;
 }
 
-void skode_stream_gen(void *ctx, int n, double min, double max, double step) {
-    (void)ctx;
+void skode_stream_pos(void *ctx, int n, int pos) {
+    skode_stream_pos_ctr(stream_ctx_ctr(ctx), n, pos);
+}
+
+void skode_stream_gen_ctr(int ctr_id, int n, double min, double max, double step) {
     if (n < 0 || n >= 128) return;
-    skode_stream_t *s = &global_stream[n];
+    skode_stream_t *s = (skode_stream_t *)sk_container_stream_get(ctr_id, n, 1);
+    if (!s) return;
     s->len = -1;
     s->min = min;
     s->max = max;
@@ -2754,10 +2771,14 @@ void skode_stream_gen(void *ctx, int n, double min, double max, double step) {
     s->pos = 0;
 }
 
-double skode_stream_pull(void *ctx, int n) {
-    (void)ctx;
+void skode_stream_gen(void *ctx, int n, double min, double max, double step) {
+    skode_stream_gen_ctr(stream_ctx_ctr(ctx), n, min, max, step);
+}
+
+double skode_stream_pull_ctr(int ctr_id, int n) {
     if (n < 0 || n >= 128) return NAN;
-    skode_stream_t *s = &global_stream[n];
+    skode_stream_t *s = (skode_stream_t *)sk_container_stream_get(ctr_id, n, 0);
+    if (!s) return 0.0;
     int count = 0;
     double val = 0.0;
 
@@ -2796,6 +2817,10 @@ double skode_stream_pull(void *ctx, int n) {
     return val;
 }
 
+double skode_stream_pull(void *ctx, int n) {
+    return skode_stream_pull_ctr(stream_ctx_ctr(ctx), n);
+}
+
 
 
 void skode_consume_macro(skode_t *ctx, const char *line) {
@@ -2803,7 +2828,7 @@ void skode_consume_macro(skode_t *ctx, const char *line) {
   ands_t *old_parse = ctx->parse;
   ctx->parse = ands_new(skode_callback, (void *)ctx);
   if (ctx->parse) {
-    ands_set_global(ctx->parse, global_var);
+    ands_set_global(ctx->parse, sk_container_var_bank(ctx->container_id));
     ands_set_stream_pull(ctx->parse, skode_stream_pull);
     ands_consume(ctx->parse, (char *)line);
     ands_free(ctx->parse);
@@ -2822,10 +2847,11 @@ int skode_consume(char *line, skode_t *ctx) {
     // TODO this should live in wire-init or similar
     ctx->parse = ands_new(skode_callback, (void *)ctx);
     if (!ctx->parse) return -1;
-    ands_set_global(ctx->parse, global_var);
+    ands_set_global(ctx->parse, sk_container_var_bank(ctx->container_id));
     ands_set_stream_pull(ctx->parse, skode_stream_pull);
   }
   skode_log_reset(ctx);
+  ands_set_global(ctx->parse, sk_container_var_bank(ctx->container_id));
   skode_ctx[skode_hash(ctx)] = ctx;
   ctx->quit = 0;
 
@@ -2840,7 +2866,7 @@ int skode_set_string(skode_t *ctx, const char *str) {
   if (ctx->parse == NULL) {
     ctx->parse = ands_new(skode_callback, (void *)ctx);
     if (!ctx->parse) return 0;
-    ands_set_global(ctx->parse, global_var);
+    ands_set_global(ctx->parse, sk_container_var_bank(ctx->container_id));
     ands_set_stream_pull(ctx->parse, skode_stream_pull);
   }
   ands_string_from_external(ctx->parse, (char *)str, (int)strlen(str));
