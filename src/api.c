@@ -1647,7 +1647,9 @@ static void pattern_cb(int pattern, int step, const event_program_t *program) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return;
   int generation = seq_pattern_generation(pattern);
   if (pattern_voice_generation[pattern] != generation) {
-    pattern_voice[pattern] = 0;
+    int owner = sk_container_owner_pattern(pattern);
+    int def_v = (owner >= 0) ? sk_container_xlat_voice(owner, 0) : 0;
+    pattern_voice[pattern] = (def_v >= 0) ? def_v : 0;
     pattern_voice_generation[pattern] = generation;
   }
   skode_execute_program_state(program, &pattern_voice[pattern],

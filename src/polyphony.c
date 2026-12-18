@@ -446,6 +446,7 @@ int skred_poly_note(int pool_index, int key, float note, float velocity,
       !poly_pool[pool_index].valid || !poly_note_key_valid(key) ||
       !isfinite(note) || note < 0 || note > 127 || !isfinite(velocity) ||
       velocity <= 0 || !isfinite(cents)) return -1;
+  if (velocity > 1.0f) velocity = 1.0f;
   poly_pool_t *pool = &poly_pool[pool_index];
   uint64_t now = SAMPLE_COUNT_GET();
   if (pool->mode == SKRED_POLY_MODE_MONO)

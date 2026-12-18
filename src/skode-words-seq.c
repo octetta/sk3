@@ -750,6 +750,7 @@ static int word_exec__slashceb(const skode_word_t *self, skode_t *ctx, ands_t *s
         if (skode_double_to_int(arg[1], &key) &&
             skred_control_response_bind_ctr((uint32_t)x, key,
               ands_string(ctx->parse), ctx->container_id, ctx->container_gen) == 0) {
+          (void)skred_control_dispatch_start();
           // ctx->printf(ctx, "# ce bound %d,%d -> %s\n", x, key, ands_string(ctx->parse));
         } else {
           ctx->printf(ctx, "# ce binding failed\n");
@@ -778,6 +779,7 @@ static int word_exec__slashcex(const skode_word_t *self, skode_t *ctx, ands_t *s
             command[0] != '\0' &&
             skred_control_response_bind_ctr((uint32_t)type, key, command,
               ctx->container_id, ctx->container_gen) == 0) {
+          (void)skred_control_dispatch_start();
           // ctx->printf(ctx, "# ce bound %d,%d -> %s\n", type, key, command);
         } else {
           ctx->printf(ctx, "# ce binding failed\n");
