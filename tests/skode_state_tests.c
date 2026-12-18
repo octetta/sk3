@@ -5179,6 +5179,78 @@ static void test_container_auto_and_macro_isolation(void) {
   pattern_reset(-1);
 }
 
+static void test_container_polyphony_isolation(void) {
+  const char *test = "container polyphony group and pool isolation";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  skred_poly_reset();
+  pattern_reset(-1);
+
+  consume(test, &ctx, "[a] ctr! 0 4 4; [b] ctr! 1 4 4;");
+  const sk_container_t *c0 = sk_container_get(0);
+  const sk_container_t *c1 = sk_container_get(1);
+  if (!c0 || !c1) {
+    fail(test, "containers 0 and 1 should be active");
+    return;
+  }
+
+  /* Both containers define virtual group 0 and virtual pool 0 */
+  consume(test, &ctx, "ctr 0; v0 w2 a-6; /pg 0 0 1; /pp 0 0 1 3;");
+  consume(test, &ctx, "ctr 1; v0 w4 a-10; /pg 0 0 1; /pp 0 0 1 3;");
+
+  int pg0 = sk_container_xlat_poly_group(0, 0, 0);
+  int pg1 = sk_container_xlat_poly_group(1, 0, 0);
+  int pp0 = sk_container_xlat_poly_pool(0, 0, 0);
+  int pp1 = sk_container_xlat_poly_pool(1, 0, 0);
+  if (pg0 < 0 || pg1 < 0 || pg0 == pg1) {
+    fail(test, "container poly group 0 should map to distinct physical IDs");
+  }
+  if (pp0 < 0 || pp1 < 0 || pp0 == pp1) {
+    fail(test, "container poly pool 0 should map to distinct physical IDs");
+  }
+  expect_int(test, skred_global_engine.poly_group[pg0].valid, 1, "ctr 0 pg0 valid");
+  expect_int(test, skred_global_engine.poly_group[pg1].valid, 1, "ctr 1 pg0 valid");
+  expect_int(test, skred_global_engine.poly_pool[pp0].valid, 1, "ctr 0 pp0 valid");
+  expect_int(test, skred_global_engine.poly_pool[pp1].valid, 1, "ctr 1 pp0 valid");
+
+  /* Out-of-bounds pool allocation (base=2, count=4 exceeds 4 voices) must be rejected */
+  consume(test, &ctx, "ctr 0; /pp 1 0 2 4;");
+  int pp0_bad = sk_container_xlat_poly_pool(0, 1, 0);
+  if (pp0_bad >= 0 && skred_global_engine.poly_pool[pp0_bad].valid) {
+    fail(test, "out-of-bounds /pp should not succeed");
+  }
+
+  /* Immediate pn isolation */
+  consume(test, &ctx, "ctr 0; v0; pn 0 1 60 100;");
+  consume(test, &ctx, "ctr 1; v0; pn 0 1 72 100;");
+  expect_float(test, sv.freq[c0->v_map[1]], 261.6256f, 0.5f, "ctr 0 immediate pn note 60");
+  expect_float(test, sv.freq[c1->v_map[1]], 523.2511f, 0.5f, "ctr 1 immediate pn note 72");
+
+  /* Compiled pattern step pn isolation */
+  consume(test, &ctx, "ctr 0; y0; [pn 0 2 64 100] x0;");
+  consume(test, &ctx, "ctr 1; y0; [pn 0 2 76 100] x0;");
+  int pv0 = c0->v_map[0];
+  int pv1 = c1->v_map[0];
+  expect_int(test, skode_execute_program_state(seq_step_program(c0->p_map[0], 0), &pv0,
+             SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "ctr 0 compiled pn executes");
+  expect_int(test, skode_execute_program_state(seq_step_program(c1->p_map[0], 0), &pv1,
+             SAMPLE_COUNT_GET(), -1, c1->p_map[0], 0), 0, "ctr 1 compiled pn executes");
+  expect_float(test, sv.freq[c0->v_map[2]], 329.6276f, 0.5f, "ctr 0 compiled pn note 64");
+  expect_float(test, sv.freq[c1->v_map[2]], 659.2551f, 0.5f, "ctr 1 compiled pn note 76");
+
+  /* Freeing ctr 0 cleans up pg0 & pp0 while leaving ctr 1 intact */
+  consume(test, &ctx, "ctr -1; ctr_free 0;");
+  expect_int(test, skred_global_engine.poly_group[pg0].valid, 0, "ctr_free 0 clears pg0");
+  expect_int(test, skred_global_engine.poly_pool[pp0].valid, 0, "ctr_free 0 clears pp0");
+  expect_int(test, skred_global_engine.poly_group[pg1].valid, 1, "ctr 1 pg0 stays valid");
+  expect_int(test, skred_global_engine.poly_pool[pp1].valid, 1, "ctr 1 pp0 stays valid");
+
+  consume(test, &ctx, "ctr_free 1;");
+  sk_containers_free_all();
+  skred_poly_reset();
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5280,6 +5352,7 @@ int main(int argc, char **argv) {
   test_container_stream_and_var_isolation();
   test_container_scenes_and_song();
   test_container_auto_and_macro_isolation();
+  test_container_polyphony_isolation();
 
   synth_free();
 

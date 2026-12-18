@@ -12,8 +12,17 @@ Usage: /pg group source width
 @code
     if (!ctx) return -1;
     (void)s; (void)argc;
-    int group = (int)args[0], source = (int)args[1], width = (int)args[2];
-    if (skred_poly_group_set(group, source, width, 0) != 0)
+    int ctr_id = ctx->container_id;
+    int group = sk_container_xlat_poly_group(ctr_id, (int)args[0], 1);
+    int source = sk_container_xlat_voice(ctr_id, (int)args[1]);
+    int width = (int)args[2];
+    int ok = (group >= 0 && source >= 0 && width > 0);
+    if (ok && ctr_id >= 0) {
+        for (int i = 0; i < width; i++) {
+            if (sk_container_owner_voice(source + i) != ctr_id) { ok = 0; break; }
+        }
+    }
+    if (!ok || skred_poly_group_set(group, source, width, 0) != 0)
         ctx->printf(ctx, "# usage: /pg group,source,width[,root-offset]\n");
     return 0;
 @end
@@ -32,8 +41,17 @@ Usage: /pg group source width root
 @code
     if (!ctx) return -1;
     (void)s; (void)argc;
-    int group = (int)args[0], source = (int)args[1], width = (int)args[2], root = (int)args[3];
-    if (skred_poly_group_set(group, source, width, root) != 0)
+    int ctr_id = ctx->container_id;
+    int group = sk_container_xlat_poly_group(ctr_id, (int)args[0], 1);
+    int source = sk_container_xlat_voice(ctr_id, (int)args[1]);
+    int width = (int)args[2], root = (int)args[3];
+    int ok = (group >= 0 && source >= 0 && width > 0);
+    if (ok && ctr_id >= 0) {
+        for (int i = 0; i < width; i++) {
+            if (sk_container_owner_voice(source + i) != ctr_id) { ok = 0; break; }
+        }
+    }
+    if (!ok || skred_poly_group_set(group, source, width, root) != 0)
         ctx->printf(ctx, "# usage: /pg group,source,width[,root-offset]\n");
     return 0;
 @end

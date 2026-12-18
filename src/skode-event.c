@@ -262,6 +262,16 @@ static int relocate_auto_arg(opcode_event_t *op, int idx, int container_id) {
   return 0;
 }
 
+static int relocate_poly_pool_arg(opcode_event_t *op, int idx, int container_id) {
+  if (idx >= op->argc) return 0;
+  if ((op->var_mask & (1U << idx)) || (op->stream_mask & (1U << idx))) return 0;
+  if (op->arg[idx] < 0.0f) return 0;
+  int pp = sk_container_xlat_poly_pool(container_id, (int)op->arg[idx], 0);
+  if (pp < 0) return -1;
+  op->arg[idx] = (float)pp;
+  return 0;
+}
+
 static int relocate_program_ops(event_program_t *program, int container_id) {
   if (!program || container_id < 0) return 0;
   for (int i = 0; i < (int)program->count; i++) {
@@ -293,6 +303,11 @@ static int relocate_program_ops(event_program_t *program, int container_id) {
         break;
       case SKODE_OP_AUTO_ATTACH:
         if (relocate_auto_arg(op, 1, container_id) != 0) return -1;
+        break;
+      case SKODE_OP_POLY_NOTE:
+      case SKODE_OP_POLY_RELEASE:
+      case SKODE_OP_POLY_BEND:
+        if (relocate_poly_pool_arg(op, 0, container_id) != 0) return -1;
         break;
       case SKODE_OP_PATTERN_SET:
         if (relocate_pattern_arg(op, 0, container_id) != 0) return -1;
@@ -579,6 +594,16 @@ static int execute_opcode(const event_t *event, int voice) {
         int pa = sk_container_xlat_auto(ctr_id, (int)resolved.arg[1], 0);
         if (pa < 0) return -1;
         resolved.arg[1] = (float)pa;
+      }
+      return skode_execute_voice_opcode(&resolved, voice);
+    case SKODE_OP_POLY_NOTE:
+    case SKODE_OP_POLY_RELEASE:
+    case SKODE_OP_POLY_BEND:
+      if (ctr_id >= 0 && resolved.argc >= 1 &&
+          ((opcode->var_mask & 1U) || (opcode->stream_mask & 1U))) {
+        int pp = sk_container_xlat_poly_pool(ctr_id, (int)resolved.arg[0], 0);
+        if (pp < 0) return -1;
+        resolved.arg[0] = (float)pp;
       }
       return skode_execute_voice_opcode(&resolved, voice);
     default:

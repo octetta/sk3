@@ -751,3 +751,22 @@ int skred_poly_voice_group(int voice, int *out_group) {
   return -1;
 }
 
+void skred_poly_free_pool(int pool) {
+  if (!poly_int_valid(pool, SKRED_POLY_POOL_MAX)) return;
+  if (poly_pool[pool].valid) {
+    uint64_t now = SAMPLE_COUNT_GET();
+    for (int i = 0; i < poly_pool[pool].count; i++) {
+      if (poly_pool[pool].instance[i].state != POLY_INSTANCE_FREE) {
+        release_instance(&poly_pool[pool], i, now);
+      }
+    }
+  }
+  memset(&poly_pool[pool], 0, sizeof(poly_pool[pool]));
+  poly_pool[pool].mono_active_key = INT_MIN;
+}
+
+void skred_poly_free_group(int group) {
+  if (!poly_int_valid(group, SKRED_POLY_GROUP_MAX)) return;
+  memset(&poly_group[group], 0, sizeof(poly_group[group]));
+}
+

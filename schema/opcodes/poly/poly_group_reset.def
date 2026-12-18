@@ -12,8 +12,8 @@ Usage: /pg! group
 @code
     if (!ctx) return -1;
     (void)s; (void)argc;
-    int group = (int)args[0];
-    if (skred_poly_group_refresh(group) != 0)
+    int group = sk_container_xlat_poly_group(ctx->container_id, (int)args[0], 0);
+    if (group < 0 || skred_poly_group_refresh(group) != 0)
         ctx->printf(ctx, "# usage: /pg! group\n");
     return 0;
 @end

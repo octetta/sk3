@@ -10,8 +10,9 @@
 Releases active note on pool (gr alias).
 Usage: gr pool key
 @code
-    (void)voice;
-    int pool = (int)args[0], key = (int)args[1];
+    int pool = sk_container_xlat_poly_pool(sk_container_owner_voice(voice), (int)args[0], 0);
+    int key = (int)args[1];
+    if (pool < 0) return -1;
     return skred_poly_release(pool, key, 0);
 @end
 
@@ -27,7 +28,8 @@ Usage: gr pool key
 Releases active note on pool with release velocity (gr alias).
 Usage: gr pool key velocity
 @code
-    (void)voice;
-    int pool = (int)args[0], key = (int)args[1];
+    int pool = sk_container_xlat_poly_pool(sk_container_owner_voice(voice), (int)args[0], 0);
+    int key = (int)args[1];
+    if (pool < 0) return -1;
     return skred_poly_release(pool, key, args[2]);
 @end

@@ -5,6 +5,7 @@
 #include "synth-config.h"
 #include "seq.h"
 #include "ands.h"
+#include "polyphony.h"
 
 #define SK_CONTAINER_MAX 32
 #define SK_CONTAINER_NAME_MAX 32
@@ -42,6 +43,8 @@ typedef struct {
   int16_t scene_map[SK_CTR_SCENE_MAX];
   int16_t auto_map[SK_CTR_AUTO_MAX];
   int16_t evt_map[SK_CTR_EVT_MAX];
+  int16_t pg_map[SKRED_POLY_GROUP_MAX];
+  int16_t pp_map[SKRED_POLY_POOL_MAX];
   double var_bank[ANDS_VAR_MAX];
 
   int active_scene;
@@ -83,6 +86,10 @@ int sk_container_xlat_pattern(int ctr_id, int virt_p);
 int sk_container_xlat_wave(int ctr_id, int virt_w);
 int sk_container_xlat_scene(int ctr_id, int virt_s, int allocate);
 int sk_container_xlat_auto(int ctr_id, int virt_def, int allocate);
+int sk_container_xlat_poly_group(int ctr_id, int virt_g, int allocate);
+int sk_container_xlat_poly_pool(int ctr_id, int virt_p, int allocate);
+int sk_container_owner_poly_group(int phys_g);
+int sk_container_owner_poly_pool(int phys_p);
 double *sk_container_var_bank(int ctr_id);
 struct skode_stream_s;
 void *sk_container_stream_get(int ctr_id, int virt_s, int allocate);

@@ -12,8 +12,9 @@ Usage: /pm pool mode
 @code
     if (!ctx) return -1;
     (void)s; (void)argc;
-    int pool = (int)args[0], mode = (int)args[1];
-    if (skred_poly_pool_mode(pool, mode, SKRED_POLY_PRIORITY_LAST, SKRED_POLY_ARTICULATION_RETRIGGER) != 0)
+    int pool = sk_container_xlat_poly_pool(ctx->container_id, (int)args[0], 0);
+    int mode = (int)args[1];
+    if (pool < 0 || skred_poly_pool_mode(pool, mode, SKRED_POLY_PRIORITY_LAST, SKRED_POLY_ARTICULATION_RETRIGGER) != 0)
         ctx->printf(ctx, "# usage: /pm pool,mode[,priority[,articulation]]\n");
     return 0;
 @end
@@ -32,8 +33,9 @@ Usage: /pm pool mode priority
 @code
     if (!ctx) return -1;
     (void)s; (void)argc;
-    int pool = (int)args[0], mode = (int)args[1], priority = (int)args[2];
-    if (skred_poly_pool_mode(pool, mode, priority, SKRED_POLY_ARTICULATION_RETRIGGER) != 0)
+    int pool = sk_container_xlat_poly_pool(ctx->container_id, (int)args[0], 0);
+    int mode = (int)args[1], priority = (int)args[2];
+    if (pool < 0 || skred_poly_pool_mode(pool, mode, priority, SKRED_POLY_ARTICULATION_RETRIGGER) != 0)
         ctx->printf(ctx, "# usage: /pm pool,mode[,priority[,articulation]]\n");
     return 0;
 @end
@@ -52,8 +54,9 @@ Usage: /pm pool mode priority articulation
 @code
     if (!ctx) return -1;
     (void)s; (void)argc;
-    int pool = (int)args[0], mode = (int)args[1], priority = (int)args[2], articulation = (int)args[3];
-    if (skred_poly_pool_mode(pool, mode, priority, articulation) != 0)
+    int pool = sk_container_xlat_poly_pool(ctx->container_id, (int)args[0], 0);
+    int mode = (int)args[1], priority = (int)args[2], articulation = (int)args[3];
+    if (pool < 0 || skred_poly_pool_mode(pool, mode, priority, articulation) != 0)
         ctx->printf(ctx, "# usage: /pm pool,mode[,priority[,articulation]]\n");
     return 0;
 @end

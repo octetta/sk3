@@ -30,6 +30,7 @@ Usage: ?pg group
 @code
     if (!ctx) return -1;
     (void)s; (void)argc;
-    ctx->printf(ctx, "%s", skred_poly_group_status((int)args[0]));
+    int group = sk_container_xlat_poly_group(ctx->container_id, (int)args[0], 0);
+    if (group >= 0) ctx->printf(ctx, "%s", skred_poly_group_status(group));
     return 0;
 @end

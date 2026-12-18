@@ -10,8 +10,9 @@
 Releases active note on pool by key index.
 Usage: pr pool key
 @code
-    (void)voice;
-    int pool = (int)args[0], key = (int)args[1];
+    int pool = sk_container_xlat_poly_pool(sk_container_owner_voice(voice), (int)args[0], 0);
+    int key = (int)args[1];
+    if (pool < 0) return -1;
     return skred_poly_release(pool, key, 0);
 @end
 
@@ -27,7 +28,8 @@ Usage: pr pool key
 Releases active note on pool with custom note-off velocity.
 Usage: pr pool key velocity
 @code
-    (void)voice;
-    int pool = (int)args[0], key = (int)args[1];
+    int pool = sk_container_xlat_poly_pool(sk_container_owner_voice(voice), (int)args[0], 0);
+    int key = (int)args[1];
+    if (pool < 0) return -1;
     return skred_poly_release(pool, key, args[2]);
 @end

@@ -27,6 +27,8 @@ static int8_t s_scene_owner[SCENE_MAX];
 static int8_t s_auto_owner[SK_CTR_AUTO_MAX];
 static sk_ctr_evt_slot_t s_evt_pool[SK_CTR_EVT_POOL_MAX];
 static int8_t s_evt_owner[SK_CTR_EVT_POOL_MAX];
+static int8_t s_pg_owner[SKRED_POLY_GROUP_MAX];
+static int8_t s_pp_owner[SKRED_POLY_POOL_MAX];
 static atomic_int_t s_ctr_init_done = 0;
 
 void sk_containers_init(void) {
@@ -45,6 +47,8 @@ void sk_containers_init(void) {
     for (int sc = 0; sc < SK_CTR_SCENE_MAX; sc++) s_containers[i].scene_map[sc] = -1;
     for (int a = 0; a < SK_CTR_AUTO_MAX; a++) s_containers[i].auto_map[a] = -1;
     for (int e = 0; e < SK_CTR_EVT_MAX; e++) s_containers[i].evt_map[e] = -1;
+    for (int g = 0; g < SKRED_POLY_GROUP_MAX; g++) s_containers[i].pg_map[g] = -1;
+    for (int p = 0; p < SKRED_POLY_POOL_MAX; p++) s_containers[i].pp_map[p] = -1;
     s_containers[i].active_scene = -1;
     s_containers[i].pending_scene = -1;
     s_containers[i].scene_apply_tick = UINT64_MAX;
@@ -64,6 +68,8 @@ void sk_containers_init(void) {
     s_evt_pool[e].prog = NULL;
     s_evt_owner[e] = -1;
   }
+  for (int g = 0; g < SKRED_POLY_GROUP_MAX; g++) s_pg_owner[g] = -1;
+  for (int p = 0; p < SKRED_POLY_POOL_MAX; p++) s_pp_owner[p] = -1;
   atomic_store_int(&s_ctr_init_done, 1);
 }
 
@@ -144,6 +150,24 @@ int sk_container_alloc(int id, int voices, int patterns, const char *name) {
       s_evt_owner[pe] = -1;
     }
     c->evt_map[ve] = -1;
+  }
+
+  /* Release and free all container-owned poly pools first, then poly groups */
+  for (int vp = 0; vp < SKRED_POLY_POOL_MAX; vp++) {
+    int pp = c->pp_map[vp];
+    if (pp >= 0 && pp < SKRED_POLY_POOL_MAX) {
+      skred_poly_free_pool(pp);
+      s_pp_owner[pp] = -1;
+    }
+    c->pp_map[vp] = -1;
+  }
+  for (int vg = 0; vg < SKRED_POLY_GROUP_MAX; vg++) {
+    int pg = c->pg_map[vg];
+    if (pg >= 0 && pg < SKRED_POLY_GROUP_MAX) {
+      skred_poly_free_group(pg);
+      s_pg_owner[pg] = -1;
+    }
+    c->pg_map[vg] = -1;
   }
 
   int vi = 0;
@@ -277,6 +301,24 @@ int sk_container_free(int id) {
       s_evt_owner[pe] = -1;
     }
     c->evt_map[ve] = -1;
+  }
+
+  /* Release and free all container-owned poly pools first, then poly groups */
+  for (int vp = 0; vp < SKRED_POLY_POOL_MAX; vp++) {
+    int pp = c->pp_map[vp];
+    if (pp >= 0 && pp < SKRED_POLY_POOL_MAX) {
+      skred_poly_free_pool(pp);
+      s_pp_owner[pp] = -1;
+    }
+    c->pp_map[vp] = -1;
+  }
+  for (int vg = 0; vg < SKRED_POLY_GROUP_MAX; vg++) {
+    int pg = c->pg_map[vg];
+    if (pg >= 0 && pg < SKRED_POLY_GROUP_MAX) {
+      skred_poly_free_group(pg);
+      s_pg_owner[pg] = -1;
+    }
+    c->pg_map[vg] = -1;
   }
 
   if (c->vocab) {
@@ -597,4 +639,52 @@ void sk_container_evt_program_set(int ctr_id, int virt_idx, const void *prog) {
     if (!s_evt_pool[pe].prog) return;
   }
   *s_evt_pool[pe].prog = *(const event_program_t *)prog;
+}
+
+int sk_container_owner_poly_group(int phys_g) {
+  ensure_init();
+  if (phys_g < 0 || phys_g >= SKRED_POLY_GROUP_MAX) return -1;
+  return (int)s_pg_owner[phys_g];
+}
+
+int sk_container_owner_poly_pool(int phys_p) {
+  ensure_init();
+  if (phys_p < 0 || phys_p >= SKRED_POLY_POOL_MAX) return -1;
+  return (int)s_pp_owner[phys_p];
+}
+
+int sk_container_xlat_poly_group(int ctr_id, int virt_g, int allocate) {
+  if (ctr_id < 0) return virt_g;
+  if (ctr_id >= SK_CONTAINER_MAX || virt_g < 0 || virt_g >= SKRED_POLY_GROUP_MAX) return -1;
+  ensure_init();
+  sk_container_t *c = &s_containers[ctr_id];
+  if (c->state != SK_CTR_ACTIVE) return -1;
+  if (c->pg_map[virt_g] >= 0) return (int)c->pg_map[virt_g];
+  if (!allocate) return -1;
+  for (int pg = 0; pg < SKRED_POLY_GROUP_MAX; pg++) {
+    if (s_pg_owner[pg] < 0) {
+      s_pg_owner[pg] = (int8_t)ctr_id;
+      c->pg_map[virt_g] = (int16_t)pg;
+      return pg;
+    }
+  }
+  return -1;
+}
+
+int sk_container_xlat_poly_pool(int ctr_id, int virt_p, int allocate) {
+  if (ctr_id < 0) return virt_p;
+  if (ctr_id >= SK_CONTAINER_MAX || virt_p < 0 || virt_p >= SKRED_POLY_POOL_MAX) return -1;
+  ensure_init();
+  sk_container_t *c = &s_containers[ctr_id];
+  if (c->state != SK_CTR_ACTIVE) return -1;
+  if (c->pp_map[virt_p] >= 0) return (int)c->pp_map[virt_p];
+  if (!allocate) return -1;
+  for (int pp = 0; pp < SKRED_POLY_POOL_MAX; pp++) {
+    if (s_pp_owner[pp] < 0) {
+      s_pp_owner[pp] = (int8_t)ctr_id;
+      c->pp_map[virt_p] = (int16_t)pp;
+      return pp;
+    }
+  }
+  return -1;
 }

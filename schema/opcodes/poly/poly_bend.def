@@ -10,8 +10,9 @@
 Bends pitch of active note in pool (pool, key, semitones).
 Usage: pb pool key semitones
 @code
-    (void)voice;
-    int pool = (int)args[0], key = (int)args[1];
+    int pool = sk_container_xlat_poly_pool(sk_container_owner_voice(voice), (int)args[0], 0);
+    int key = (int)args[1];
+    if (pool < 0) return -1;
     return skred_poly_bend(pool, key, args[2], 0);
 @end
 
@@ -27,7 +28,8 @@ Usage: pb pool key semitones
 Bends pitch of active note in pool with semitones and fine cents.
 Usage: pb pool key semitones cents
 @code
-    (void)voice;
-    int pool = (int)args[0], key = (int)args[1];
+    int pool = sk_container_xlat_poly_pool(sk_container_owner_voice(voice), (int)args[0], 0);
+    int key = (int)args[1];
+    if (pool < 0) return -1;
     return skred_poly_bend(pool, key, args[2], args[3]);
 @end

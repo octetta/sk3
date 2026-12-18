@@ -12,8 +12,21 @@ Usage: /pp pool group base count
 @code
     if (!ctx) return -1;
     (void)s; (void)argc;
-    int pool = (int)args[0], group = (int)args[1], base = (int)args[2], count = (int)args[3];
-    if (skred_poly_pool_set(pool, group, base, count, SKRED_POLY_STEAL_RELEASE_OLDEST) != 0)
+    int ctr_id = ctx->container_id;
+    int pool = sk_container_xlat_poly_pool(ctr_id, (int)args[0], 1);
+    int group = sk_container_xlat_poly_group(ctr_id, (int)args[1], 0);
+    int base = sk_container_xlat_voice(ctr_id, (int)args[2]);
+    int count = (int)args[3];
+    int ok = (pool >= 0 && group >= 0 && base >= 0 && count > 0);
+    if (ok && ctr_id >= 0) {
+        int width = skred_global_engine.poly_group[group].valid
+            ? skred_global_engine.poly_group[group].width : 0;
+        if (width <= 0) ok = 0;
+        for (int i = 0; ok && i < count * width; i++) {
+            if (sk_container_owner_voice(base + i) != ctr_id) { ok = 0; break; }
+        }
+    }
+    if (!ok || skred_poly_pool_set(pool, group, base, count, SKRED_POLY_STEAL_RELEASE_OLDEST) != 0)
         ctx->printf(ctx, "# usage: /pp pool,group,base,count[,steal-policy]\n");
     return 0;
 @end
@@ -32,8 +45,21 @@ Usage: /pp pool group base count policy
 @code
     if (!ctx) return -1;
     (void)s; (void)argc;
-    int pool = (int)args[0], group = (int)args[1], base = (int)args[2], count = (int)args[3], policy = (int)args[4];
-    if (skred_poly_pool_set(pool, group, base, count, policy) != 0)
+    int ctr_id = ctx->container_id;
+    int pool = sk_container_xlat_poly_pool(ctr_id, (int)args[0], 1);
+    int group = sk_container_xlat_poly_group(ctr_id, (int)args[1], 0);
+    int base = sk_container_xlat_voice(ctr_id, (int)args[2]);
+    int count = (int)args[3], policy = (int)args[4];
+    int ok = (pool >= 0 && group >= 0 && base >= 0 && count > 0);
+    if (ok && ctr_id >= 0) {
+        int width = skred_global_engine.poly_group[group].valid
+            ? skred_global_engine.poly_group[group].width : 0;
+        if (width <= 0) ok = 0;
+        for (int i = 0; ok && i < count * width; i++) {
+            if (sk_container_owner_voice(base + i) != ctr_id) { ok = 0; break; }
+        }
+    }
+    if (!ok || skred_poly_pool_set(pool, group, base, count, policy) != 0)
         ctx->printf(ctx, "# usage: /pp pool,group,base,count[,steal-policy]\n");
     return 0;
 @end

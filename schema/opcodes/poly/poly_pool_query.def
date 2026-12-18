@@ -30,6 +30,7 @@ Usage: ?pp pool
 @code
     if (!ctx) return -1;
     (void)s; (void)argc;
-    ctx->printf(ctx, "%s", skred_poly_pool_status((int)args[0]));
+    int pool = sk_container_xlat_poly_pool(ctx->container_id, (int)args[0], 0);
+    if (pool >= 0) ctx->printf(ctx, "%s", skred_poly_pool_status(pool));
     return 0;
 @end

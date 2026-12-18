@@ -8,8 +8,8 @@
 extern "C" {
 #endif
 
-#define SKRED_POLY_GROUP_MAX 16
-#define SKRED_POLY_POOL_MAX 16
+#define SKRED_POLY_GROUP_MAX 32
+#define SKRED_POLY_POOL_MAX 32
 #define SKRED_POLY_GROUP_VOICE_MAX 256
 #define SKRED_POLY_HELD_MAX 256
 
@@ -106,11 +106,13 @@ void skred_poly_reset(void);
 int skred_poly_group_set(int group, int source, int width, int root_offset);
 /* Re-copy changed prototype settings into currently free instances only. */
 int skred_poly_group_refresh(int group);
+void skred_poly_free_group(int group);
 
 /* Materialize count copies of a group at base. Policy values are the stable
    numeric skred_poly_steal_policy_t values above. */
 int skred_poly_pool_set(int pool, int group, int base, int count, int policy);
 int skred_poly_pool_refresh(int pool);
+void skred_poly_free_pool(int pool);
 /* Monophonic mode uses the pool's first instance. Mode 2 is reserved and is
    not currently accepted. Changing mode releases allocations and held notes. */
 int skred_poly_pool_mode(int pool, int mode, int priority, int articulation);
