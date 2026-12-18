@@ -1,0 +1,32 @@
+#!ctr voices=2 patterns=4 name=acid
+# Plug-and-play resonant acid bass rack (2 Scenes)
+# Load anywhere with: [demos/racks/acid_bass.sk] ctr/load 1
+
+voice 0 wave 1 amp -8 env 0.004,0.16,0.15,0.06 j1 k900 q0.72
+voice 1 wave 2 amp -13 env 0.004,0.14,0.10,0.05 j1 k500 q0.4
+
+# Pattern 0 (Scene 0): Driving C minor acid line
+pat 0 %1 pat/len 16
+[v0 note 36 vel 0.95 k1600; v1 note 24 vel 0.7] pat/step 0
+[v0 note 36 vel 0.65 k800] pat/step 2
+[v0 note 39 vel 0.85 k1300] pat/step 3
+[v0 note 36 vel 0.75 k900] pat/step 6
+[v0 note 43 vel 0.95 k2100; v1 note 31 vel 0.65] pat/step 8
+[v0 note 41 vel 0.8 k1200] pat/step 10
+[v0 note 39 vel 0.85 k1500] pat/step 12
+[v0 note 43 vel 0.75 k1100] pat/step 14
+[v0 note 48 vel 0.9 k2400] pat/step 15
+
+# Pattern 1 (Scene 1): Bb / F / G octave-jump turnaround
+pat 1 %1 pat/len 16
+[v0 note 34 vel 0.95 k1800; v1 note 22 vel 0.7] pat/step 0
+[v0 note 46 vel 0.8 k2200] pat/step 3
+[v0 note 34 vel 0.7 k900] pat/step 6
+[v0 note 41 vel 0.95 k1900; v1 note 29 vel 0.7] pat/step 8
+[v0 note 41 vel 0.7 k1100] pat/step 10
+[v0 note 43 vel 0.95 k2300; v1 note 31 vel 0.7] pat/step 12
+[v0 note 39 vel 0.8 k1400] pat/step 14
+[v0 note 43 vel 0.85 k1700] pat/step 15
+
+(0) scene/def 0
+(1) scene/def 1

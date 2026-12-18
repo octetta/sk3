@@ -1,0 +1,22 @@
+#!ctr voices=4 patterns=4 name=polypad
+# Plug-and-play 3-voice polyphonic warm pad rack (2 Scenes)
+# Load anywhere with: [demos/racks/poly_pad.sk] ctr/load 2
+
+voice 0 wave 2 amp -9 env 0.06,0.35,0.65,0.45 j1 k1800 q0.25
+/pg 0 0 1
+/pp 0 0 1 3
+
+# Pattern 0 (Scene 0): Sustained C minor chord
+pat 0 %1 pat/len 16
+[pn 0 1 60 0.65; pn 0 2 63 0.65; pn 0 3 67 0.65] pat/step 0
+[pr 0 1; pr 0 2; pr 0 3] pat/step 14
+
+# Pattern 1 (Scene 1): Bb major -> F minor shift
+pat 1 %1 pat/len 16
+[pn 0 1 58 0.65; pn 0 2 62 0.65; pn 0 3 65 0.65] pat/step 0
+[pr 0 1; pr 0 2; pr 0 3] pat/step 7
+[pn 0 1 56 0.65; pn 0 2 60 0.65; pn 0 3 65 0.65] pat/step 8
+[pr 0 1; pr 0 2; pr 0 3] pat/step 15
+
+(0) scene/def 0
+(1) scene/def 1

@@ -1,0 +1,22 @@
+#!ctr voices=2 patterns=4 name=polyarp
+# Plug-and-play polymetric pluck arpeggio rack (3-step & 5-step cycles)
+# Load anywhere with: [demos/racks/polymetric_arp.sk] ctr/load 3
+
+voice 0 wave 3 amp -9 env 0.003,0.11,0,0.05 j1 k3200 q0.35
+
+# Pattern 0 (Scene 0): 3-step shimmering C minor triad
+pat 0 %1 pat/len 3
+[v0 note 72 vel 0.7] pat/step 0
+[v0 note 75 vel 0.6] pat/step 1
+[v0 note 79 vel 0.8] pat/step 2
+
+# Pattern 1 (Scene 1): 5-step polymetric Gm/Cm cascade
+pat 1 %1 pat/len 5
+[v0 note 74 vel 0.75] pat/step 0
+[v0 note 77 vel 0.65] pat/step 1
+[v0 note 79 vel 0.8] pat/step 2
+[v0 note 82 vel 0.7] pat/step 3
+[v0 note 72 vel 0.6] pat/step 4
+
+(0) scene/def 0
+(1) scene/def 1

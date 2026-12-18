@@ -1,0 +1,46 @@
+#!ctr voices=6 patterns=4 name=909kit
+# Plug-and-play synthesized 909 drum kit rack (isolated user waves w100..w105)
+# Load anywhere with: [demos/racks/909_kit.sk] ctr/load 0
+
+[drum:kick f:52 d:0.32 punch:0.85] 100 gen!
+[drum:snare d:0.20 snap:0.75 tone:0.55] 101 gen!
+[drum:hat d:0.055 bright:0.8] 102 gen!
+[drum:hat d:0.24 bright:0.75] 103 gen!
+[drum:clap d:0.22] 104 gen!
+[drum:rim f:1750 d:0.045 click:0.65] 105 gen!
+
+voice 0 w100 amp -5 env 0.001,0.32,0,0.04
+voice 1 w101 amp -7 env 0.001,0.22,0,0.04
+voice 2 w102 amp -11 env 0.001,0.06,0,0.02
+voice 3 w103 amp -12 env 0.001,0.25,0,0.04
+voice 4 w104 amp -9 env 0.001,0.22,0,0.04
+voice 5 w105 amp -10 env 0.001,0.05,0,0.02
+
+# Pattern 0 (Scene 0): Driving four-on-the-floor house/techno beat
+pat 0 %1 pat/len 16
+[v0 vel 1; v2 vel 0.65] pat/step 0
+[v2 vel 0.45] pat/step 2
+[v0 vel 0.95; v1 vel 0.9; v2 vel 0.6] pat/step 4
+[v3 vel 0.65] pat/step 6
+[v0 vel 1; v2 vel 0.65] pat/step 8
+[v2 vel 0.45] pat/step 10
+[v0 vel 0.95; v1 vel 0.9; v4 vel 0.7] pat/step 12
+[v3 vel 0.65] pat/step 14
+[v2 vel 0.5] pat/step 15
+
+# Pattern 1 (Scene 1): Syncopated breakbeat with rim + clap accents
+pat 1 %1 pat/len 16
+[v0 vel 1; v2 vel 0.7] pat/step 0
+[v2 vel 0.5] pat/step 2
+[v5 vel 0.75] pat/step 3
+[v1 vel 0.95; v4 vel 0.8] pat/step 4
+[v2 vel 0.55] pat/step 6
+[v0 vel 0.85] pat/step 7
+[v2 vel 0.7] pat/step 8
+[v0 vel 0.95] pat/step 10
+[v1 vel 0.95; v4 vel 0.85] pat/step 12
+[v3 vel 0.7] pat/step 14
+[v5 vel 0.8] pat/step 15
+
+(0) scene/def 0
+(1) scene/def 1

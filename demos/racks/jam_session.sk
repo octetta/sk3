@@ -1,0 +1,29 @@
+# SK3 6.1 Plug-and-Play Multi-Rack Jam Session
+# Loads 4 completely isolated instrument racks in 4 lines, then arranges them with Song Conductor
+tempo 120
+limit 1 -1
+
+[demos/racks/909_kit.sk] ctr/load 0
+[demos/racks/acid_bass.sk] ctr/load 1
+[demos/racks/poly_pad.sk] ctr/load 2
+[demos/racks/polymetric_arp.sk] ctr/load 3
+
+# Route stems & set polymetric rate on arp
+ctr/track 0 1
+ctr/track 1 2
+ctr/track 2 3
+ctr/track 3 4
+ctr/rate 3 1.5
+
+# Arrange: 2 bars Section A (Scene 0) -> 2 bars Section B (Scene 1), looping
+song/step 0 0 0
+song/step 0 1 0
+song/step 0 2 0
+song/step 0 3 0
+song/step 1 0 1
+song/step 1 1 1
+song/step 1 2 1
+song/step 1 3 1
+song/chain 0 2 1
+song/chain 1 2 0
+song/now 0
