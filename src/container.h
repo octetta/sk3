@@ -7,6 +7,7 @@
 
 #define SK_CONTAINER_MAX 32
 #define SK_CONTAINER_NAME_MAX 32
+#define SK_CTR_USER_WAVE_BASE 100
 
 typedef enum {
   SK_CTR_FREE = 0,
@@ -29,6 +30,7 @@ typedef struct {
 
   int16_t v_map[VOICE_MAX_HARD_LIMIT];
   int16_t p_map[PATTERNS_MAX];
+  int16_t w_map[WAVE_TABLE_MAX];
 
   struct skode_vocab *vocab;
 
@@ -47,6 +49,7 @@ int sk_container_valid(int id, uint32_t gen);
 const sk_container_t *sk_container_get(int id);
 int sk_container_owner_voice(int phys_v);
 int sk_container_owner_pattern(int phys_p);
+int sk_container_owner_wave(int phys_w);
 
 int sk_container_set_gain(int id, float gain_db);
 int sk_container_set_mute(int id, int muted);
@@ -56,5 +59,6 @@ int sk_container_state_all_patterns(int ctr_id, int state, int locked);
 
 int sk_container_xlat_voice(int ctr_id, int virt_v);
 int sk_container_xlat_pattern(int ctr_id, int virt_p);
+int sk_container_xlat_wave(int ctr_id, int virt_w);
 
 #endif /* SKRED_CONTAINER_H */

@@ -4948,6 +4948,46 @@ static void test_container_vertical_slice(void) {
   pattern_reset(-1);
 }
 
+static void test_container_wavetable_isolation(void) {
+  const char *test = "container user wavetable isolation";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  seq_init();
+
+  consume(test, &ctx, "[kitA] ctr! 0 4 4; [kitB] ctr! 1 4 4;");
+  const sk_container_t *c0 = sk_container_get(0);
+  const sk_container_t *c1 = sk_container_get(1);
+
+  consume(test, &ctx, "ctr 0; [drum:kick] 100 gen!; v0 w100;");
+  consume(test, &ctx, "ctr 1; [drum:snare] 100 gen!; v0 w100; y0 %1 yl 2; [v0 w100 l1] x0; [v0 w0 l0] x1;");
+
+  int pw_a = c0->w_map[100];
+  int pw_b = c1->w_map[100];
+  expect_int(test, pw_a >= 100 ? 1 : 0, 1, "kitA w100 mapped >= 100");
+  expect_int(test, pw_b >= 100 ? 1 : 0, 1, "kitB w100 mapped >= 100");
+  expect_int(test, pw_a != pw_b ? 1 : 0, 1, "kitA and kitB w100 use distinct physical slots");
+  expect_int(test, sv.wave_table_index[c0->v_map[0]], pw_a, "kitA v0 plays pw_a");
+  expect_int(test, sv.wave_table_index[c1->v_map[0]], pw_b, "kitB v0 plays pw_b");
+  expect_int(test, sk_container_xlat_wave(0, 0), 0, "ROM w0 stays global in kitA");
+
+  /* Compiled step in kitB y0 step 0 should select pw_b when executed */
+  const event_program_t *prog = seq_step_program(c1->p_map[0], 0);
+  int v_tmp = c1->v_map[0];
+  expect_int(test, skode_execute_program_state(prog, &v_tmp, SAMPLE_COUNT_GET(), -1, c1->p_map[0], 0), 0,
+             "compiled step with w100 executes cleanly");
+  expect_int(test, sv.wave_table_index[c1->v_map[0]], pw_b,
+             "compiled step selected kitB pw_b");
+
+  consume(test, &ctx, "ctr_free 0");
+  expect_int(test, sk_container_owner_wave(pw_a), -1, "kitA wave slot released on ctr_free");
+  expect_int(test, sw.data[pw_a] == NULL ? 1 : 0, 1, "kitA wave buffer freed on ctr_free");
+  expect_int(test, sw.data[pw_b] != NULL ? 1 : 0, 1, "kitB wave buffer intact after kitA free");
+
+  consume(test, &ctx, "ctr_free 1");
+  sk_containers_free_all();
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5045,6 +5085,7 @@ int main(int argc, char **argv) {
   test_lockfree_pattern_publication();
   test_container_lifecycle_and_vocab();
   test_container_vertical_slice();
+  test_container_wavetable_isolation();
 
   synth_free();
 

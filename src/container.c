@@ -11,6 +11,7 @@
 static sk_container_t s_containers[SK_CONTAINER_MAX];
 static int8_t s_voice_owner[VOICE_MAX_HARD_LIMIT];
 static int8_t s_pattern_owner[PATTERNS_MAX];
+static int8_t s_wave_owner[WAVE_TABLE_MAX];
 static atomic_int_t s_ctr_init_done = 0;
 
 void sk_containers_init(void) {
@@ -24,9 +25,11 @@ void sk_containers_init(void) {
     s_containers[i].track_id = -1;
     for (int v = 0; v < VOICE_MAX_HARD_LIMIT; v++) s_containers[i].v_map[v] = -1;
     for (int p = 0; p < PATTERNS_MAX; p++) s_containers[i].p_map[p] = -1;
+    for (int w = 0; w < WAVE_TABLE_MAX; w++) s_containers[i].w_map[w] = -1;
   }
   for (int v = 0; v < VOICE_MAX_HARD_LIMIT; v++) s_voice_owner[v] = -1;
   for (int p = 0; p < PATTERNS_MAX; p++) s_pattern_owner[p] = -1;
+  for (int w = 0; w < WAVE_TABLE_MAX; w++) s_wave_owner[w] = -1;
   atomic_store_int(&s_ctr_init_done, 1);
 }
 
@@ -74,6 +77,7 @@ int sk_container_alloc(int id, int voices, int patterns, const char *name) {
 
   for (int v = 0; v < VOICE_MAX_HARD_LIMIT; v++) c->v_map[v] = -1;
   for (int p = 0; p < PATTERNS_MAX; p++) c->p_map[p] = -1;
+  for (int w = 0; w < WAVE_TABLE_MAX; w++) c->w_map[w] = -1;
 
   int vi = 0;
   for (int pv = 0; pv < vmax && vi < voices; pv++) {
@@ -143,6 +147,16 @@ int sk_container_free(int id) {
     c->v_map[vv] = -1;
   }
 
+  /* Release and free all container-owned user wave slots (>= 100) */
+  for (int vw = SK_CTR_USER_WAVE_BASE; vw < WAVE_TABLE_MAX; vw++) {
+    int pw = c->w_map[vw];
+    if (pw >= SK_CTR_USER_WAVE_BASE && pw < WAVE_TABLE_MAX) {
+      wave_free_one(pw);
+      s_wave_owner[pw] = -1;
+    }
+    c->w_map[vw] = -1;
+  }
+
   if (c->vocab) {
     skode_dict_vocab_destroy(c->vocab);
     c->vocab = NULL;
@@ -185,6 +199,12 @@ int sk_container_owner_pattern(int phys_p) {
   ensure_init();
   if (phys_p < 0 || phys_p >= PATTERNS_MAX) return -1;
   return (int)s_pattern_owner[phys_p];
+}
+
+int sk_container_owner_wave(int phys_w) {
+  ensure_init();
+  if (phys_w < 0 || phys_w >= WAVE_TABLE_MAX) return -1;
+  return (int)s_wave_owner[phys_w];
 }
 
 int sk_container_set_gain(int id, float gain_db) {
@@ -260,4 +280,24 @@ int sk_container_xlat_pattern(int ctr_id, int virt_p) {
   const sk_container_t *c = &s_containers[ctr_id];
   if (c->state != SK_CTR_ACTIVE || virt_p >= (int)c->pattern_limit) return -1;
   return (int)c->p_map[virt_p];
+}
+
+int sk_container_xlat_wave(int ctr_id, int virt_w) {
+  if (ctr_id < 0 || (virt_w >= 0 && virt_w < SK_CTR_USER_WAVE_BASE)) return virt_w;
+  if (ctr_id >= SK_CONTAINER_MAX || virt_w < 0 || virt_w >= WAVE_TABLE_MAX) return -1;
+  sk_container_t *c = &s_containers[ctr_id];
+  if (c->state != SK_CTR_ACTIVE) return -1;
+  if (c->w_map[virt_w] >= SK_CTR_USER_WAVE_BASE) {
+    return (int)c->w_map[virt_w];
+  }
+  int wmax = synth_config.wave_table_max > 0 ? synth_config.wave_table_max : WAVE_TABLE_MAX;
+  if (wmax > WAVE_TABLE_MAX) wmax = WAVE_TABLE_MAX;
+  for (int pw = SK_CTR_USER_WAVE_BASE; pw < wmax; pw++) {
+    if (s_wave_owner[pw] < 0) {
+      s_wave_owner[pw] = (int8_t)ctr_id;
+      c->w_map[virt_w] = (int16_t)pw;
+      return pw;
+    }
+  }
+  return -1;
 }

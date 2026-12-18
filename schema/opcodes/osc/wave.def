@@ -14,6 +14,8 @@ Usage: w index
     int x = (int)args[0];
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
     if ((float)x != args[0]) return -1;
+    x = sk_container_xlat_wave(sk_container_owner_voice(voice), x);
+    if (x < 0) return -1;
     if (wave_set(voice, x) != 0) return -1;
     sv.one_shot[voice] = sw.one_shot[x];
     osc_reclassify(&skred_global_engine, voice);
@@ -36,6 +38,8 @@ Usage: w index, interpolate
     int interp = (int)args[1];
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
     if ((float)x != args[0] || (float)interp != args[1]) return -1;
+    x = sk_container_xlat_wave(sk_container_owner_voice(voice), x);
+    if (x < 0) return -1;
     if (wave_set(voice, x) != 0) return -1;
     sv.interpolate[voice] = interp != 0;
     sv.one_shot[voice] = sw.one_shot[x];
@@ -61,6 +65,8 @@ Usage: w index, interpolate, one_shot
     int shot = (int)args[2];
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
     if ((float)x != args[0] || (float)interp != args[1] || (float)shot != args[2]) return -1;
+    x = sk_container_xlat_wave(sk_container_owner_voice(voice), x);
+    if (x < 0) return -1;
     if (wave_set(voice, x) != 0) return -1;
     sv.interpolate[voice] = interp != 0;
     sv.one_shot[voice] = shot != 0;

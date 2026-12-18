@@ -4,6 +4,11 @@ static inline int xlat_dsp_voice(const skode_t *ctx, int v) {
   if (v < 0) return v;
   return sk_container_xlat_voice(ctx ? ctx->container_id : -1, v);
 }
+
+static inline int xlat_dsp_wave(const skode_t *ctx, int w) {
+  if (w < 0) return w;
+  return sk_container_xlat_wave(ctx ? ctx->container_id : -1, w);
+}
 #include "scope-ipc.h"
 #include "sk_dsp.h"
 #include "automation-runtime.h"
@@ -977,7 +982,7 @@ static int word_exec_WL(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc > 2 && x_valid && skode_wave_valid(x)) {
+      if (argc > 2 && x_valid && (x = xlat_dsp_wave(ctx, x)) >= 0 && skode_wave_valid(x)) {
         int start, end;
         if (skode_double_to_int(arg[1], &start) &&
             skode_double_to_int(arg[2], &end)) {
@@ -1214,7 +1219,7 @@ static int word_exec_w(const skode_word_t *self, skode_t *ctx, ands_t *s, double
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc && wave_set(voice, x) == 0) {
+      if (argc && (x = xlat_dsp_wave(ctx, x)) >= 0 && wave_set(voice, x) == 0) {
         int n;
         if (argc > 1) {
           if (skode_double_to_int(arg[1], &n)) sv.interpolate[voice] = n != 0;
@@ -1235,7 +1240,7 @@ static int word_exec_w_gtd(const skode_word_t *self, skode_t *ctx, ands_t *s, do
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (x_valid && skode_wave_valid(x) && sw.data[x] && sw.size[x] > 0) {
+      if (x_valid && (x = xlat_dsp_wave(ctx, x)) >= 0 && skode_wave_valid(x) && sw.data[x] && sw.size[x] > 0) {
         if (sw.size[x] > ands_data_cap(ctx->parse)) ands_data_resize(ctx->parse, sw.size[x]);
         double *data = ands_data(ctx->parse);
         if (!data || sw.size[x] > ands_data_cap(ctx->parse)) return 0;
@@ -1253,7 +1258,7 @@ static int word_exec_w_gtr(const skode_word_t *self, skode_t *ctx, ands_t *s, do
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (x_valid && skode_wave_valid(x) && sw.data[x] && sw.size[x] > 0) {
+      if (x_valid && (x = xlat_dsp_wave(ctx, x)) >= 0 && skode_wave_valid(x) && sw.data[x] && sw.size[x] > 0) {
         int valid = 1;
         int sample_state = atomic_load_int(&sampling.state);
         if (sample_state == SAMPLE_STATE_ARMED ||
@@ -1286,7 +1291,7 @@ static int word_exec_w_gtw(const skode_word_t *self, skode_t *ctx, ands_t *s, do
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (!ands_string(ctx->parse) || !ands_string(ctx->parse)[0]) {
         ctx->printf(ctx, "# w>w requires [filename]\n");
-      } else if (!x_valid || !skode_wave_valid(x) ||
+      } else if (!x_valid || (x = xlat_dsp_wave(ctx, x)) < 0 || !skode_wave_valid(x) ||
                  !sw.data[x] || sw.size[x] <= 0) {
         ctx->printf(ctx, "# invalid wavetable for w>w\n");
       } else {

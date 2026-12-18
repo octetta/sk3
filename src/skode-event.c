@@ -239,6 +239,16 @@ static int relocate_pattern_arg(opcode_event_t *op, int idx, int container_id) {
   return 0;
 }
 
+static int relocate_wave_arg(opcode_event_t *op, int idx, int container_id) {
+  if (idx >= op->argc) return 0;
+  if ((op->var_mask & (1U << idx)) || (op->stream_mask & (1U << idx))) return 0;
+  if (op->arg[idx] < 0.0f) return 0;
+  int pw = sk_container_xlat_wave(container_id, (int)op->arg[idx]);
+  if (pw < 0) return -1;
+  op->arg[idx] = (float)pw;
+  return 0;
+}
+
 static int relocate_program_ops(event_program_t *program, int container_id) {
   if (!program || container_id < 0) return 0;
   for (int i = 0; i < (int)program->count; i++) {
@@ -264,6 +274,9 @@ static int relocate_program_ops(event_program_t *program, int container_id) {
         if (op->code != SKODE_OP_JUMP_TO_CUE || op->argc >= 2) {
           if (relocate_voice_arg(op, 0, container_id) != 0) return -1;
         }
+        break;
+      case SKODE_OP_WAVE:
+        if (relocate_wave_arg(op, 0, container_id) != 0) return -1;
         break;
       case SKODE_OP_PATTERN_SET:
         if (relocate_pattern_arg(op, 0, container_id) != 0) return -1;

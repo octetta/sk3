@@ -653,6 +653,7 @@ void wave_install_memory(int wave_slot, float *table, int len,
 }
 
 int rec_load(skode_t *ctx, int wave_slot, int one_shot, int channel, int verbose) {
+  wave_slot = sk_container_xlat_wave(ctx ? ctx->container_id : -1, wave_slot);
   if (verbose) ctx->printf(ctx, "# rec_load(ctx, %d, %d, %d, %d)\n", wave_slot, one_shot, channel, verbose);
   if (!skode_wave_valid(wave_slot)) {
     ctx->printf(ctx, "# invalid slot %d\n", wave_slot);
@@ -725,6 +726,7 @@ int rec_load(skode_t *ctx, int wave_slot, int one_shot, int channel, int verbose
 
 int data_load(skode_t *ctx, int wave_slot, int one_shot, float rate, float offset) {
   if (ctx == NULL) return SK_ERR_INVALID_PARAM;
+  wave_slot = sk_container_xlat_wave(ctx->container_id, wave_slot);
   if (0) ctx->printf(ctx, "# data_load(ctx, %d, %d, %g, %g)\n", wave_slot, one_shot, rate, offset);
   if (!skode_wave_valid(wave_slot)) {
     ctx->printf(ctx, "# invalid slot %d\n", wave_slot);
@@ -1030,6 +1032,7 @@ static void wave_load_apply_smpl_loop(skode_t *ctx, const char *name,
 int wave_load_string(skode_t *ctx, char *name, int wave_index, int ch, int normalize) {
   (void)normalize;
   if (ctx == NULL) return SK_ERR_INVALID_PARAM;
+  wave_index = sk_container_xlat_wave(ctx->container_id, wave_index);
   if (!skode_wave_valid(wave_index)) {
     ctx->printf(ctx, "# invalid slot %d\n", wave_index);
     return -1;
@@ -1129,6 +1132,7 @@ int wave_try_open_number(int file_num, char *name, int len) {
 int wave_load(skode_t *ctx, int file_num, int wave_index, int ch, int normalize) {
   (void)normalize;
   if (ctx == NULL) return SK_ERR_INVALID_PARAM;
+  wave_index = sk_container_xlat_wave(ctx->container_id, wave_index);
   if (!skode_wave_valid(wave_index)) {
     ctx->printf(ctx, "# invalid slot %d\n", wave_index);
     return -1;

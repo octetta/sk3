@@ -114,6 +114,7 @@ int amp_bend_param_set(int voice, float range, float offset);
 
 int amp_mod_set(int voice, int o, float f, float a);
 int wave_reset(int voice);
+void wave_free_one(int i);
 int freq_mod_set(int voice, int o, float f, float a);
 int freq_mod_mode_set(int voice, int mode);
 int freq_feedback_set(int voice, float amount);
