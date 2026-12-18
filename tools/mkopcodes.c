@@ -78,6 +78,8 @@ static const char *group_enum_names[] = {
 typedef struct {
     char name[STR_MAX];
     char alias[STR_MAX];
+    char extra_aliases[8][STR_MAX];
+    int extra_alias_count;
     group_id_t group;
     int group_explicit;
     char c_name[STR_MAX];
@@ -104,6 +106,8 @@ typedef struct {
 typedef struct {
     char name[STR_MAX];
     char alias[STR_MAX];
+    char extra_aliases[8][STR_MAX];
+    int extra_alias_count;
     group_id_t group;
     int clauses[64];
     int clause_count;
@@ -416,7 +420,29 @@ static void parse_def_file(const char *filepath) {
         } else if (strncmp(trimmed, "@alias", 6) == 0) {
             char *val = trimmed + 6;
             trim(val);
-            safe_strcpy(cur.alias, val, sizeof(cur.alias));
+            cur.extra_alias_count = 0;
+            if (strcmp(val, ",") != 0 && strchr(val, ',') != NULL) {
+                char buf[STR_MAX];
+                safe_strcpy(buf, val, sizeof(buf));
+                char *tok = buf;
+                int first = 1;
+                while (tok && *tok) {
+                    char *comma = strchr(tok, ',');
+                    if (comma) *comma = '\0';
+                    trim(tok);
+                    if (*tok) {
+                        if (first) {
+                            safe_strcpy(cur.alias, tok, sizeof(cur.alias));
+                            first = 0;
+                        } else if (cur.extra_alias_count < 8) {
+                            safe_strcpy(cur.extra_aliases[cur.extra_alias_count++], tok, STR_MAX);
+                        }
+                    }
+                    tok = comma ? (comma + 1) : NULL;
+                }
+            } else {
+                safe_strcpy(cur.alias, val, sizeof(cur.alias));
+            }
             cur.defined = 1;
         } else if (strncmp(trimmed, "@group", 6) == 0) {
             char *val = trimmed + 6;
@@ -688,6 +714,7 @@ static void build_words(void) {
             found = g_word_count++;
             safe_strcpy(g_words[found].name, c->name, STR_MAX);
             safe_strcpy(g_words[found].alias, c->alias, STR_MAX);
+            g_words[found].extra_alias_count = 0;
             g_words[found].group = c->group;
             g_words[found].clause_count = 0;
         }
@@ -699,6 +726,17 @@ static void build_words(void) {
         g_words[found].clauses[g_words[found].clause_count++] = i;
         if (g_words[found].alias[0] == '\0' && c->alias[0] != '\0') {
             safe_strcpy(g_words[found].alias, c->alias, STR_MAX);
+        }
+        for (int ea = 0; ea < c->extra_alias_count; ea++) {
+            int dup = (strcmp(c->extra_aliases[ea], g_words[found].name) == 0 ||
+                       strcmp(c->extra_aliases[ea], g_words[found].alias) == 0);
+            for (int k = 0; !dup && k < g_words[found].extra_alias_count; k++) {
+                if (strcmp(c->extra_aliases[ea], g_words[found].extra_aliases[k]) == 0) dup = 1;
+            }
+            if (!dup && g_words[found].extra_alias_count < 8) {
+                safe_strcpy(g_words[found].extra_aliases[g_words[found].extra_alias_count++],
+                            c->extra_aliases[ea], STR_MAX);
+            }
         }
     }
 
@@ -1105,7 +1143,30 @@ static void emit_c_source(const char *out_path) {
             while (hash_tab[pos] != 0xFFFF) pos = (pos + 1) & (DICT_HASH_SIZE - 1);
             hash_tab[pos] = (uint16_t)i;
         }
+        for (int ea = 0; ea < g_words[i].extra_alias_count; ea++) {
+            const char *alias = g_words[i].extra_aliases[ea];
+            h = 5381;
+            p = (const unsigned char *)alias;
+            while (*p) h = ((h << 5) + h) + *p++;
+            pos = h & (DICT_HASH_SIZE - 1);
+            while (hash_tab[pos] != 0xFFFF) pos = (pos + 1) & (DICT_HASH_SIZE - 1);
+            hash_tab[pos] = (uint16_t)i;
+        }
     }
+
+    fprintf(f, "typedef struct { const char *alias; uint16_t word_idx; } skode_extra_alias_t;\n");
+    fprintf(f, "static const skode_extra_alias_t s_dict_extra_aliases[] = {\n");
+    int extra_total = 0;
+    for (i = 0; i < g_word_count; i++) {
+        for (int ea = 0; ea < g_words[i].extra_alias_count; ea++) {
+            char esc_ea[STR_MAX * 2];
+            escape_c_string(g_words[i].extra_aliases[ea], esc_ea, sizeof(esc_ea));
+            fprintf(f, "    { \"%s\", %d },\n", esc_ea, i);
+            extra_total++;
+        }
+    }
+    fprintf(f, "    { NULL, 0 }\n};\n");
+    fprintf(f, "static const int s_dict_extra_alias_count = %d;\n\n", extra_total);
 
     fprintf(f, "static const uint16_t s_dict_hash_table[%d] = {\n", DICT_HASH_SIZE);
     for (i = 0; i < DICT_HASH_SIZE; i++) {
@@ -1127,6 +1188,12 @@ static void emit_c_source(const char *out_path) {
     fprintf(f, "        const skode_def_word_t *w = &g_skode_words[w_idx];\n");
     fprintf(f, "        if (strcmp(w->name, name_or_alias) == 0) return w;\n");
     fprintf(f, "        if (w->alias && strcmp(w->alias, name_or_alias) == 0) return w;\n");
+    fprintf(f, "        for (int ea = 0; ea < s_dict_extra_alias_count; ea++) {\n");
+    fprintf(f, "            if (s_dict_extra_aliases[ea].word_idx == w_idx &&\n");
+    fprintf(f, "                strcmp(s_dict_extra_aliases[ea].alias, name_or_alias) == 0) {\n");
+    fprintf(f, "                return w;\n");
+    fprintf(f, "            }\n");
+    fprintf(f, "        }\n");
     fprintf(f, "    }\n");
     fprintf(f, "    return NULL;\n");
     fprintf(f, "}\n\n");

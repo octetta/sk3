@@ -1,5 +1,5 @@
 @name     velocity
-@alias    l
+@alias    l, vel
 @group    voice
 @c_name   skode_clause_velocity
 @type     realtime

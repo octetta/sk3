@@ -1,5 +1,5 @@
 @name     midi_note
-@alias    n
+@alias    n, note
 @group    osc
 @c_name   skode_clause_midi_note_1
 @type     realtime
@@ -15,7 +15,7 @@ Usage: n note (or midi_note note)
 @end
 
 @name     midi_note
-@alias    n
+@alias    n, note
 @group    osc
 @c_name   skode_clause_midi_note_2
 @type     realtime
@@ -31,7 +31,7 @@ Usage: n note cents (or midi_note note cents)
 @end
 
 @name     midi_note
-@alias    n
+@alias    n, note
 @group    osc
 @c_name   skode_clause_midi_note_nan
 @type     realtime
