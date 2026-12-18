@@ -226,8 +226,15 @@ skode_compile_result_t skode_compile_program(const char *text,
 struct skode_vocab;
 skode_compile_result_t skode_compile_program_ex(const char *text,
   event_program_t *program, struct skode_vocab *vocab);
+skode_compile_result_t skode_compile_program_ctr(const char *text,
+  event_program_t *program, struct skode_vocab *vocab,
+  int container_id, uint32_t container_gen);
 skode_compile_result_t skode_compile_program_describe(const char *text,
   event_program_t *program, char *hint_buf, size_t hint_size);
+skode_compile_result_t skode_compile_program_describe_ctr(const char *text,
+  event_program_t *program, struct skode_vocab *vocab,
+  int container_id, uint32_t container_gen,
+  char *hint_buf, size_t hint_size);
 int skode_extra_copy(int index, char *dst, size_t dst_size);
 void skode_extra_program_set(int index, const event_program_t *prog);
 const event_program_t *skode_extra_program_get(int index);

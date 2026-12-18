@@ -17,6 +17,8 @@ Usage: ctr id (or id ctr)
         ctx->container_id = -1;
         ctx->container_gen = 0;
         ctx->vocab = NULL;
+        ctx->voice = 0;
+        ctx->pattern = 0;
         return 0;
     }
     const sk_container_t *c = sk_container_get(id);
@@ -27,5 +29,11 @@ Usage: ctr id (or id ctr)
     ctx->container_id = c->id;
     ctx->container_gen = c->generation;
     ctx->vocab = c->vocab;
+    {
+        int pv = sk_container_xlat_voice(c->id, 0);
+        int pp = sk_container_xlat_pattern(c->id, 0);
+        ctx->voice = (pv >= 0) ? pv : 0;
+        ctx->pattern = (pp >= 0) ? pp : 0;
+    }
     return 0;
 @end

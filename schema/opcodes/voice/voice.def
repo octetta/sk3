@@ -13,7 +13,9 @@ Usage: v 0 (selects voice 0)
     (void)s;
     int x;
     if (argc && skode_double_to_int(args[0], &x) && ctx) {
-        voice_set(x, &ctx->voice);
+        int px = sk_container_xlat_voice(ctx->container_id, x);
+        if (px < 0) return -1;
+        voice_set(px, &ctx->voice);
     }
     return 0;
 @end
@@ -50,7 +52,9 @@ Selects active voice index ignoring extra stack arguments.
     (void)s;
     int x;
     if (argc && skode_double_to_int(args[0], &x) && ctx) {
-        voice_set(x, &ctx->voice);
+        int px = sk_container_xlat_voice(ctx->container_id, x);
+        if (px < 0) return -1;
+        voice_set(px, &ctx->voice);
     }
     return 0;
 @end
@@ -69,7 +73,9 @@ Selects active voice index ignoring extra stack arguments.
     (void)s;
     int x;
     if (argc && skode_double_to_int(args[0], &x) && ctx) {
-        voice_set(x, &ctx->voice);
+        int px = sk_container_xlat_voice(ctx->container_id, x);
+        if (px < 0) return -1;
+        voice_set(px, &ctx->voice);
     }
     return 0;
 @end

@@ -51,6 +51,8 @@ int sk_container_owner_pattern(int phys_p);
 int sk_container_set_gain(int id, float gain_db);
 int sk_container_set_mute(int id, int muted);
 int sk_container_stop(int id);
+float sk_container_voice_gain(int phys_v);
+int sk_container_state_all_patterns(int ctr_id, int state, int locked);
 
 int sk_container_xlat_voice(int ctr_id, int virt_v);
 int sk_container_xlat_pattern(int ctr_id, int virt_p);

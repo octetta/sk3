@@ -9,6 +9,7 @@
 #include "synth.h"
 #include "control-events.h"
 #include "skode-dict.h"
+#include "container.h"
 
 _Static_assert(SKODE_OP_FREQ_FEEDBACK <= UINT16_MAX,
   "Skode opcodes must fit in opcode_event_t.code");
@@ -100,7 +101,8 @@ int skode_program_push(event_program_t *program, skode_opcode_t code,
 
 static skode_compile_result_t compile_program_inner(const char *text,
   event_program_t *program, int depth, uint64_t *macro_active,
-  skode_vocab_t *vocab, char *offending_name_out, size_t offending_name_size);
+  skode_vocab_t *vocab, int container_id, uint32_t container_gen,
+  char *offending_name_out, size_t offending_name_size);
 
 static int program_append(event_program_t *program,
     const event_program_t *nested) {
@@ -150,7 +152,7 @@ static int skode_compile_callback(ands_t *s, int info) {
     event_program_t nested = {0};
     compile->result = compile_program_inner(ands_defer_string(s), &nested,
       compile->depth + 1, compile->macro_active, compile->private_vocab,
-      compile->offending_name, sizeof(compile->offending_name));
+      -1, 0, compile->offending_name, sizeof(compile->offending_name));
     if (compile->result != SKODE_COMPILE_OK) return 0;
     if (program_append(compile->program, &nested) != 0)
       compile->result = SKODE_COMPILE_TOO_LARGE;
@@ -191,7 +193,7 @@ static int skode_compile_callback(ands_t *s, int info) {
     event_program_t nested = {0};
     compile->result = compile_program_inner(macro, &nested,
       compile->depth + 1, compile->macro_active, compile->private_vocab,
-      compile->offending_name, sizeof(compile->offending_name));
+      -1, 0, compile->offending_name, sizeof(compile->offending_name));
     *active &= ~bit;
     if (compile->result == SKODE_COMPILE_OK &&
         program_append(compile->program, &nested) != 0) {
@@ -217,9 +219,73 @@ static int skode_compile_callback(ands_t *s, int info) {
   return 0;
 }
 
+static int relocate_voice_arg(opcode_event_t *op, int idx, int container_id) {
+  if (idx >= op->argc) return 0;
+  if ((op->var_mask & (1U << idx)) || (op->stream_mask & (1U << idx))) return 0;
+  if (op->arg[idx] < 0.0f) return 0; /* -1 disables link */
+  int pv = sk_container_xlat_voice(container_id, (int)op->arg[idx]);
+  if (pv < 0) return -1;
+  op->arg[idx] = (float)pv;
+  return 0;
+}
+
+static int relocate_pattern_arg(opcode_event_t *op, int idx, int container_id) {
+  if (idx >= op->argc) return 0;
+  if ((op->var_mask & (1U << idx)) || (op->stream_mask & (1U << idx))) return 0;
+  if (op->arg[idx] < 0.0f) return 0;
+  int pp = sk_container_xlat_pattern(container_id, (int)op->arg[idx]);
+  if (pp < 0) return -1;
+  op->arg[idx] = (float)pp;
+  return 0;
+}
+
+static int relocate_program_ops(event_program_t *program, int container_id) {
+  if (!program || container_id < 0) return 0;
+  for (int i = 0; i < (int)program->count; i++) {
+    opcode_event_t *op = &program->op[i].opcode;
+    switch (op->code) {
+      case SKODE_OP_VOICE:
+        if (relocate_voice_arg(op, 0, container_id) != 0) return -1;
+        break;
+      case SKODE_OP_LINK_MIDI:
+      case SKODE_OP_LINK_VELOCITY:
+      case SKODE_OP_LINK_SYNC:
+        for (int a = 0; a < (int)op->argc; a++) {
+          if (relocate_voice_arg(op, a, container_id) != 0) return -1;
+        }
+        break;
+      case SKODE_OP_AMP_MOD:
+      case SKODE_OP_FREQ_MOD:
+      case SKODE_OP_PHASE_MOD:
+      case SKODE_OP_RING_MOD:
+      case SKODE_OP_VOICE_COPY:
+      case SKODE_OP_VOICE_RESET:
+      case SKODE_OP_JUMP_TO_CUE:
+        if (op->code != SKODE_OP_JUMP_TO_CUE || op->argc >= 2) {
+          if (relocate_voice_arg(op, 0, container_id) != 0) return -1;
+        }
+        break;
+      case SKODE_OP_PATTERN_SET:
+        if (relocate_pattern_arg(op, 0, container_id) != 0) return -1;
+        break;
+      case SKODE_OP_PATTERN_STATE:
+      case SKODE_OP_PATTERN_MUTE:
+      case SKODE_OP_PATTERN_QUEUE:
+        if (op->argc >= 2) {
+          if (relocate_pattern_arg(op, 0, container_id) != 0) return -1;
+        }
+        break;
+      default:
+        break;
+    }
+  }
+  return 0;
+}
+
 static skode_compile_result_t compile_program_inner(const char *text,
     event_program_t *program, int depth, uint64_t *macro_active,
-    skode_vocab_t *vocab, char *offending_name_out, size_t offending_name_size) {
+    skode_vocab_t *vocab, int container_id, uint32_t container_gen,
+    char *offending_name_out, size_t offending_name_size) {
   if (!text || !program || depth > SKODE_COMPILE_DEPTH_MAX)
     return SKODE_COMPILE_INVALID;
   size_t len = strnlen(text, STEP_MAX);
@@ -251,20 +317,36 @@ static skode_compile_result_t compile_program_inner(const char *text,
       snprintf(offending_name_out, offending_name_size, "%s", compile.offending_name);
     }
   }
+  if (depth == 0) {
+    program->container_id = (int16_t)container_id;
+    program->container_gen = container_gen;
+    if (compile.result == SKODE_COMPILE_OK && container_id >= 0) {
+      if (relocate_program_ops(program, container_id) != 0) {
+        return SKODE_COMPILE_INVALID;
+      }
+    }
+  }
   return compile.result;
 }
 
 skode_compile_result_t skode_compile_program(const char *text,
     event_program_t *program) {
-  return skode_compile_program_ex(text, program, NULL);
+  return skode_compile_program_ctr(text, program, NULL, -1, 0);
 }
 
 skode_compile_result_t skode_compile_program_ex(const char *text,
     event_program_t *program, skode_vocab_t *vocab) {
+  return skode_compile_program_ctr(text, program, vocab, -1, 0);
+}
+
+skode_compile_result_t skode_compile_program_ctr(const char *text,
+    event_program_t *program, skode_vocab_t *vocab,
+    int container_id, uint32_t container_gen) {
   if (!program) return SKODE_COMPILE_INVALID;
   memset(program, 0, sizeof(*program));
   uint64_t macro_active[(SKODE_EXTRA_MAX + 63) / 64] = {0};
-  return compile_program_inner(text, program, 0, macro_active, vocab, NULL, 0);
+  return compile_program_inner(text, program, 0, macro_active, vocab,
+    container_id, container_gen, NULL, 0);
 }
 
 /* Like skode_compile_program but, on SKODE_COMPILE_IMMEDIATE_ONLY, writes the
@@ -272,11 +354,20 @@ skode_compile_result_t skode_compile_program_ex(const char *text,
  * Returns the same result code as skode_compile_program. */
 skode_compile_result_t skode_compile_program_describe(const char *text,
     event_program_t *program, char *hint_buf, size_t hint_size) {
+  return skode_compile_program_describe_ctr(text, program, NULL, -1, 0,
+    hint_buf, hint_size);
+}
+
+skode_compile_result_t skode_compile_program_describe_ctr(const char *text,
+    event_program_t *program, skode_vocab_t *vocab,
+    int container_id, uint32_t container_gen,
+    char *hint_buf, size_t hint_size) {
   if (!program) return SKODE_COMPILE_INVALID;
   memset(program, 0, sizeof(*program));
   if (hint_buf && hint_size > 0) hint_buf[0] = '\0';
   uint64_t macro_active[(SKODE_EXTRA_MAX + 63) / 64] = {0};
-  return compile_program_inner(text, program, 0, macro_active, NULL, hint_buf, hint_size);
+  return compile_program_inner(text, program, 0, macro_active, vocab,
+    container_id, container_gen, hint_buf, hint_size);
 }
 
 static uint8_t voice_is_rest[VOICE_MAX];
@@ -410,8 +501,12 @@ static int execute_opcode(const event_t *event, int voice) {
       return 0;
     case SKODE_OP_PATTERN_STATE_ALL:
       if (resolved.argc >= 1) {
-        for (int i = 0; i < PATTERNS_MAX; i++) {
-          seq_state_set_locked(i, (int)resolved.arg[0]);
+        if (event->container_id >= 0) {
+          sk_container_state_all_patterns(event->container_id, (int)resolved.arg[0], 1);
+        } else {
+          for (int i = 0; i < PATTERNS_MAX; i++) {
+            seq_state_set_locked(i, (int)resolved.arg[0]);
+          }
         }
       }
       return 0;
@@ -456,11 +551,16 @@ int skode_execute_event(const event_t *event, skode_t *ctx) {
     int variable = event->voice_var - 1;
     if (variable < 0 || variable >= ANDS_VAR_MAX) return -1;
     double value = global_var[variable];
-    if (!isfinite(value) || value < 0.0 ||
-        value >= synth_config.voice_max || floor(value) != value) {
+    if (!isfinite(value) || value < 0.0 || floor(value) != value) {
       return -1;
     }
-    voice = (int)value;
+    int raw_v = (int)value;
+    if (event->container_id >= 0) {
+      if (!sk_container_valid(event->container_id, event->container_gen)) return -1;
+      raw_v = sk_container_xlat_voice(event->container_id, raw_v);
+    }
+    if (raw_v < 0 || raw_v >= synth_config.voice_max) return -1;
+    voice = raw_v;
   }
   if (event->source_valid)
     skred_control_voice_source(voice, event->pattern, event->step, event->tag,
@@ -513,6 +613,10 @@ static int run_program(const event_program_t *program, int voice,
     int *final_voice, int pattern, int step) {
   if (!program || !event_voice_valid(voice)) return -1;
   if (program->count > SEQ_PROGRAM_OP_MAX) return -1;
+  if (program->container_id >= 0 &&
+      !sk_container_valid(program->container_id, program->container_gen)) {
+    return -1;
+  }
 
   int ratchet_count = 1;
   for (int i = 0; i < program->count; i++) {
@@ -593,6 +697,8 @@ static int run_program(const event_program_t *program, int voice,
         .voice = current_voice,
         .voice_var = current_voice_var,
         .source_valid = (pattern >= 0 || step >= 0 || tag >= 0),
+        .container_id = program->container_id,
+        .container_gen = program->container_gen,
         .pattern = pattern,
         .step = step,
         .tag = tag,
@@ -608,11 +714,15 @@ static int run_program(const event_program_t *program, int voice,
       if (current_voice_var) {
         int variable = current_voice_var - 1;
         double value = global_var[variable];
-        if (!isfinite(value) || value < 0.0 ||
-            value >= synth_config.voice_max || floor(value) != value) {
+        if (!isfinite(value) || value < 0.0 || floor(value) != value) {
           return -1;
         }
-        *final_voice = (int)value;
+        int raw_v = (int)value;
+        if (program->container_id >= 0) {
+          raw_v = sk_container_xlat_voice(program->container_id, raw_v);
+        }
+        if (raw_v < 0 || raw_v >= synth_config.voice_max) return -1;
+        *final_voice = raw_v;
       } else {
         *final_voice = current_voice;
       }

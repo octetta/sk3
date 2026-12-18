@@ -178,7 +178,8 @@ static int word_exec_xa(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
         char hint[16] = "";
         skode_compile_result_t result = source_only ?
           SKODE_COMPILE_OK :
-          skode_compile_program_describe(source, &program, hint, sizeof(hint));
+          skode_compile_program_describe_ctr(source, &program, ctx->vocab,
+            ctx->container_id, ctx->container_gen, hint, sizeof(hint));
         if (result == SKODE_COMPILE_OK) {
           seq_step_append(ctx->pattern, source, source_only ? NULL : &program);
         } else if (result == SKODE_COMPILE_IMMEDIATE_ONLY) {
@@ -227,11 +228,13 @@ static int word_exec_y(const skode_word_t *self, skode_t *ctx, ands_t *s, double
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (argc && x >= 0 && x < PATTERNS_MAX) {
+        int px = sk_container_xlat_pattern(ctx->container_id, x);
+        if (px < 0) return -1;
         int old_p = ctx->pattern;
-        ctx->pattern = x;
-        scope_pattern_pointer = x;
-        if (old_p != x && old_p >= 0 && seq_control_events[x]) {
-          skred_control_pattern_event(SKRED_CONTROL_EVENT_PATTERN_CHANGE, SAMPLE_COUNT_GET(), x, 0);
+        ctx->pattern = px;
+        scope_pattern_pointer = px;
+        if (old_p != px && old_p >= 0 && seq_control_events[px]) {
+          skred_control_pattern_event(SKRED_CONTROL_EVENT_PATTERN_CHANGE, SAMPLE_COUNT_GET(), px, 0);
         }
       }
       return 0;
@@ -327,7 +330,22 @@ static int word_exec_Y(const skode_word_t *self, skode_t *ctx, ands_t *s, double
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (argc && x_valid && (x < 0 || x < PATTERNS_MAX)) {
-        pattern_reset(x);
+        if (ctx->container_id >= 0) {
+          if (x < 0) {
+            const sk_container_t *c = sk_container_get(ctx->container_id);
+            if (c) {
+              for (int vp = 0; vp < (int)c->pattern_limit; vp++) {
+                if (c->p_map[vp] >= 0) pattern_reset(c->p_map[vp]);
+              }
+            }
+          } else {
+            int px = sk_container_xlat_pattern(ctx->container_id, x);
+            if (px < 0) return -1;
+            pattern_reset(px);
+          }
+        } else {
+          pattern_reset(x);
+        }
       }
       return 0;
 }
@@ -396,7 +414,11 @@ static int word_exec_Z(const skode_word_t *self, skode_t *ctx, ands_t *s, double
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (argc) {
-        seq_state_all(x);
+        if (ctx->container_id >= 0) {
+          sk_container_state_all_patterns(ctx->container_id, x, 0);
+        } else {
+          seq_state_all(x);
+        }
       } else {
         ctx->printf(ctx, "M%g %g\n", tempo_bpm_get(), tempo_subdivision_get());
         for (int p = 0; p < PATTERNS_MAX; p++) {

@@ -615,6 +615,9 @@ static inline void stage_voice_pan(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
                   ? sv.sample_r[n] : left;
     vc->left  = left  * sv.pan_left[n];
     vc->right = right * sv.pan_right[n];
+    float ctr_gain = sk_container_voice_gain(n);
+    vc->left  *= ctr_gain;
+    vc->right *= ctr_gain;
 }
 
 static inline void stage_voice_sample_tap(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
@@ -656,8 +659,9 @@ static inline void stage_voice_delay_send_and_sum(sk_frame_ctx_t *fc, sk_voice_c
                 float v_r = (sv.sample_r && (vc->is_capture || (sv.table_right && sv.table_right[n]) ||
                               (sv.source_type && sv.source_type[n] == OSC_SOURCE_UTILITY)))
                               ? sv.sample_r[n] : v_l;
-                fc->delay_input_left[bus]  += v_l * pan_l * send;
-                fc->delay_input_right[bus] += v_r * pan_r * send;
+                float ctr_gain = sk_container_voice_gain(n);
+                fc->delay_input_left[bus]  += v_l * pan_l * send * ctr_gain;
+                fc->delay_input_right[bus] += v_r * pan_r * send * ctr_gain;
             }
         }
         if (sv.chorus_send && sv.chorus_send[n] > 0.0f) {

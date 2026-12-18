@@ -4902,6 +4902,52 @@ static void test_container_lifecycle_and_vocab(void) {
   sk_containers_free_all();
 }
 
+static void test_container_vertical_slice(void) {
+  const char *test = "container vertical slice (voice/pattern isolation + gain/mute + snapshot)";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  seq_init();
+
+  consume(test, &ctx, "[deckA] ctr! 0 4 4; [deckB] ctr! 1 4 4;");
+  const sk_container_t *c0 = sk_container_get(0);
+  const sk_container_t *c1 = sk_container_get(1);
+  expect_int(test, (c0 && c1) ? 1 : 0, 1, "both containers active");
+  int pv0_a = c0->v_map[0], pv1_a = c0->v_map[1], pp0_a = c0->p_map[0];
+  int pv0_b = c1->v_map[0], pp0_b = c1->p_map[0];
+
+  /* Load independent v0/y0 and cross-voice link in deckA */
+  consume(test, &ctx, "ctr 0; v1 w0 f220; v0 w0 f440 a-6 F 1,100; y0 %1 yl 2 [v0 n60 l1] x0 [v0 l0] x1 z1;");
+  /* Load independent v0/y0 in deckB */
+  consume(test, &ctx, "ctr 1; v0 w2 f110 a-6; y0 %1 yl 2 [v0 n48 l1] x0 [v0 l0] x1 z1;");
+
+  expect_int(test, sv.wave_table_index[pv0_a], 0, "deckA v0 keeps wave 0");
+  expect_int(test, sv.wave_table_index[pv0_b], 2, "deckB v0 has independent wave 2");
+  expect_int(test, sv.freq_mod_osc[pv0_a], pv1_a, "deckA F link translated to deckA physical v1");
+  expect_int(test, seq_state[pp0_a], SEQ_RUNNING, "deckA y0 running");
+  expect_int(test, seq_state[pp0_b], SEQ_RUNNING, "deckB y0 running");
+
+  /* Lock-free snapshot */
+  sk_container_handle_t h0 = { .id = 0, .generation = c0->generation };
+  sk_container_info_t info;
+  expect_int(test, skred_container_snapshot(h0, &info), 0, "snapshot succeeds for valid handle");
+  expect_int(test, info.voice_limit, 4, "snapshot voice_limit=4");
+
+  /* Gain & mute isolation */
+  consume(test, &ctx, "ctr_mute 0 1; ctr_gain 1 -6;");
+  expect_float(test, sk_container_voice_gain(pv0_a), 0.0f, 1e-6f, "muted deckA voice gain is 0");
+  expect_float(test, sk_container_voice_gain(pv0_b), c1->gain_linear, 1e-5f, "deckB gain unaffected by deckA mute");
+
+  /* Free deckA: deckB must continue running untouched; stale handle must fail */
+  consume(test, &ctx, "ctr_free 0");
+  expect_int(test, seq_state[pp0_a], SEQ_STOPPED, "deckA y0 stopped on ctr_free");
+  expect_int(test, seq_state[pp0_b], SEQ_RUNNING, "deckB y0 still running after deckA free");
+  expect_int(test, skred_container_snapshot(h0, &info), -1, "stale handle rejected after ctr_free");
+
+  consume(test, &ctx, "ctr_free 1");
+  sk_containers_free_all();
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -4998,6 +5044,7 @@ int main(int argc, char **argv) {
   test_poly_pwm_mod_remap();
   test_lockfree_pattern_publication();
   test_container_lifecycle_and_vocab();
+  test_container_vertical_slice();
 
   synth_free();
 

@@ -35,6 +35,8 @@ typedef struct {
   int voice;
   uint8_t voice_var;
   uint8_t source_valid;
+  int16_t container_id;
+  uint32_t container_gen;
   int pattern;
   int step;
   int tag;
@@ -47,6 +49,8 @@ typedef struct {
 
 typedef struct {
   uint16_t count;
+  int16_t container_id;
+  uint32_t container_gen;
   program_op_t op[SEQ_PROGRAM_OP_MAX];
 } event_program_t;
 

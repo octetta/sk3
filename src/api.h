@@ -476,6 +476,25 @@ int skred_scene_queued(void);
 const char *skred_pattern_title(int pattern);
 const char *skred_scene_title(int scene_id);
 
+/* --- Container inspection API (lock-free) --- */
+typedef struct {
+  int16_t id;
+  uint32_t generation;
+} sk_container_handle_t;
+
+typedef struct {
+  int16_t id;
+  uint32_t generation;
+  int state;
+  char name[32];
+  uint16_t voice_limit;
+  uint16_t pattern_limit;
+  float gain_db;
+  int muted;
+} sk_container_info_t;
+
+int skred_container_snapshot(sk_container_handle_t handle, sk_container_info_t *out);
+
 // Compatibility enumeration API.
 int skred_devices(int isCapture);
 int skred_device_idx(int isCapture, int idx);

@@ -222,6 +222,30 @@ int sk_container_stop(int id) {
   return 0;
 }
 
+float sk_container_voice_gain(int phys_v) {
+  if (phys_v < 0 || phys_v >= VOICE_MAX_HARD_LIMIT) return 1.0f;
+  int owner = (int)s_voice_owner[phys_v];
+  if (owner < 0 || owner >= SK_CONTAINER_MAX) return 1.0f;
+  const sk_container_t *c = &s_containers[owner];
+  if (c->state != SK_CTR_ACTIVE) return 0.0f;
+  return c->muted ? 0.0f : c->gain_linear;
+}
+
+int sk_container_state_all_patterns(int ctr_id, int state, int locked) {
+  ensure_init();
+  if (ctr_id < 0 || ctr_id >= SK_CONTAINER_MAX) return -1;
+  const sk_container_t *c = &s_containers[ctr_id];
+  if (c->state != SK_CTR_ACTIVE) return -1;
+  for (int vp = 0; vp < (int)c->pattern_limit; vp++) {
+    int pp = c->p_map[vp];
+    if (pp >= 0 && pp < PATTERNS_MAX) {
+      if (locked) seq_state_set_locked(pp, state);
+      else seq_state_set(pp, state);
+    }
+  }
+  return 0;
+}
+
 int sk_container_xlat_voice(int ctr_id, int virt_v) {
   if (ctr_id < 0) return virt_v;
   if (ctr_id >= SK_CONTAINER_MAX || virt_v < 0 || virt_v >= VOICE_MAX_HARD_LIMIT) return -1;

@@ -1,4 +1,5 @@
 #include "api.h"
+#include "container.h"
 #include "automation-runtime.h"
 #include "synth-state.h"
 #include "sk_thread.h"
@@ -997,6 +998,23 @@ const char *skred_pattern_title(int pattern) {
 
 const char *skred_scene_title(int scene_id) {
   return seq_scene_text_get(scene_id);
+}
+
+int skred_container_snapshot(sk_container_handle_t handle, sk_container_info_t *out) {
+  if (!out) return -1;
+  memset(out, 0, sizeof(*out));
+  if (!sk_container_valid(handle.id, handle.generation)) return -1;
+  const sk_container_t *c = sk_container_get(handle.id);
+  if (!c || c->generation != handle.generation) return -1;
+  out->id = (int16_t)c->id;
+  out->generation = c->generation;
+  out->state = (int)c->state;
+  memcpy(out->name, c->name, sizeof(out->name));
+  out->voice_limit = c->voice_limit;
+  out->pattern_limit = c->pattern_limit;
+  out->gain_db = c->gain_db;
+  out->muted = c->muted;
+  return 0;
 }
 
 static atomic_uint64_t perf_callbacks;

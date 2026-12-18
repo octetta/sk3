@@ -1,4 +1,9 @@
 #include "skode-internal.h"
+
+static inline int xlat_dsp_voice(const skode_t *ctx, int v) {
+  if (v < 0) return v;
+  return sk_container_xlat_voice(ctx ? ctx->container_id : -1, v);
+}
 #include "scope-ipc.h"
 #include "sk_dsp.h"
 #include "automation-runtime.h"
@@ -59,7 +64,7 @@ static int word_exec_A(const skode_word_t *self, skode_t *ctx, ands_t *s, double
       } else if (x_valid) {
         float a = 0;
         if (argc > 2) a = arg[2];
-        amp_mod_set(voice, x, arg[1], a);
+        amp_mod_set(voice, xlat_dsp_voice(ctx, x), arg[1], a);
       }
       return 0;
 }
@@ -157,7 +162,7 @@ static int word_exec_C(const skode_word_t *self, skode_t *ctx, ands_t *s, double
       if (argc < 2) {
         cmod_set(voice, -1, 0);
       } else if (x_valid) {
-        cmod_set(voice, x, arg[1]);
+        cmod_set(voice, xlat_dsp_voice(ctx, x), arg[1]);
       }
       return 0;
 }
@@ -318,7 +323,7 @@ static int word_exec_F(const skode_word_t *self, skode_t *ctx, ands_t *s, double
       } else if (x_valid) {
         float a = 0;
         if (argc > 2) a = arg[2];
-        freq_mod_set(voice, x, arg[1], a);
+        freq_mod_set(voice, xlat_dsp_voice(ctx, x), arg[1], a);
       }
       return 0;
 }
@@ -377,7 +382,8 @@ static int word_exec_G(const skode_word_t *self, skode_t *ctx, ands_t *s, double
       if (argc) {
         for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
           int link;
-          if (i < argc && skode_double_to_int(arg[i], &link) && skode_voice_valid(link))
+          if (i < argc && skode_double_to_int(arg[i], &link) &&
+              (link = xlat_dsp_voice(ctx, link)) >= 0 && skode_voice_valid(link))
             sv.link_midi[i][voice] = (float)link;
           else
             sv.link_midi[i][voice] = -1.0f;
@@ -415,7 +421,8 @@ static int word_exec_H(const skode_word_t *self, skode_t *ctx, ands_t *s, double
       if (argc) {
         for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
           int link;
-          if (i < argc && skode_double_to_int(arg[i], &link) && skode_voice_valid(link))
+          if (i < argc && skode_double_to_int(arg[i], &link) &&
+              (link = xlat_dsp_voice(ctx, link)) >= 0 && skode_voice_valid(link))
             sv.link_velo[i][voice] = (float)link;
           else
             sv.link_velo[i][voice] = -1.0f;
@@ -851,7 +858,10 @@ static int word_exec_S(const skode_word_t *self, skode_t *ctx, ands_t *s, double
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc && x_valid) wave_reset(x);
+      if (argc && x_valid) {
+        int px = xlat_dsp_voice(ctx, x);
+        if (px >= 0) wave_reset(px);
+      }
       return 0;
 }
 
@@ -907,7 +917,8 @@ static int word_exec_HS(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   if (argc < 1) return -1;
   for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
     int link;
-    if (i < argc && skode_double_to_int(arg[i], &link) && skode_voice_valid(link))
+    if (i < argc && skode_double_to_int(arg[i], &link) &&
+        (link = xlat_dsp_voice(ctx, link)) >= 0 && skode_voice_valid(link))
       sv.link_sync[i][voice] = (float)link;
     else
       sv.link_sync[i][voice] = -1.0f;
@@ -1497,7 +1508,8 @@ static int word_exec_XM(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (argc) {
-        sv.ring_osc[voice] = x_valid && skode_voice_valid(x) ? x : -1;
+        int px = x_valid ? xlat_dsp_voice(ctx, x) : -1;
+        sv.ring_osc[voice] = (px >= 0 && skode_voice_valid(px)) ? px : -1;
         if (argc > 1) sv.ring_amount[voice] = arg[1];
         else sv.ring_amount[voice] = 0.0;
       }
@@ -1606,7 +1618,10 @@ static int word_exec__gt(const skode_word_t *self, skode_t *ctx, ands_t *s, doub
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (x_valid && skode_voice_valid(x)) voice_copy(voice, x);
+      if (x_valid) {
+        int px = xlat_dsp_voice(ctx, x);
+        if (px >= 0 && skode_voice_valid(px)) voice_copy(voice, px);
+      }
       return 0;
 }
 

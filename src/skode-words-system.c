@@ -124,7 +124,8 @@ int skode_exec_x(skode_t *ctx, ands_t *s, const double *arg, int argc) {
     char hint[16] = "";
     skode_compile_result_t result = source_only ?
       SKODE_COMPILE_OK :
-      skode_compile_program_describe(source, &program, hint, sizeof(hint));
+      skode_compile_program_describe_ctr(source, &program, ctx->vocab,
+        ctx->container_id, ctx->container_gen, hint, sizeof(hint));
     if (result == SKODE_COMPILE_OK) {
       for (int i = 0; i < argc; i++) {
         int x = 0;
@@ -166,7 +167,9 @@ int skode_exec_x_data(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   if (argc > 0) {
     int p = 0;
     if (skode_double_to_int(arg[0], &p) && p >= 0 && p < PATTERNS_MAX) {
-      target_pattern = p;
+      int pp = sk_container_xlat_pattern(ctx->container_id, p);
+      if (pp < 0) return -1;
+      target_pattern = pp;
     }
   }
 
@@ -180,7 +183,8 @@ int skode_exec_x_data(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   char hint[16] = "";
   skode_compile_result_t result = source_only ?
     SKODE_COMPILE_OK :
-    skode_compile_program_describe(source, &program, hint, sizeof(hint));
+    skode_compile_program_describe_ctr(source, &program, ctx->vocab,
+      ctx->container_id, ctx->container_gen, hint, sizeof(hint));
   if (result == SKODE_COMPILE_OK) {
     for (int i = 0; i < data_len; i++) {
       int step = 0;
@@ -223,7 +227,9 @@ int skode_exec_x_range(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   if (argc > 2) {
     int p = 0;
     if (skode_double_to_int(arg[2], &p) && p >= 0 && p < PATTERNS_MAX) {
-      target_pattern = p;
+      int pp = sk_container_xlat_pattern(ctx->container_id, p);
+      if (pp < 0) return -1;
+      target_pattern = pp;
     }
   }
   const char *source = ands_string(ctx->parse);
@@ -233,7 +239,8 @@ int skode_exec_x_range(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   char hint[16] = "";
   skode_compile_result_t result = source_only ?
     SKODE_COMPILE_OK :
-    skode_compile_program_describe(source, &program, hint, sizeof(hint));
+    skode_compile_program_describe_ctr(source, &program, ctx->vocab,
+      ctx->container_id, ctx->container_gen, hint, sizeof(hint));
   if (result != SKODE_COMPILE_OK) return -1;
 
   int step_dir = (start <= end) ? 1 : -1;
