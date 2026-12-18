@@ -81,6 +81,7 @@ set(API_SOURCES
     src/skode-words-system.c
     src/polyphony.c
     src/synth-alloc.c
+    src/container.c
     src/synth-ops.c
     src/automation-def.c
     src/automation-runtime.c

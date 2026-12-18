@@ -6,6 +6,7 @@
 #include "skred.h"
 #include "api.h"
 #include "skode.h"
+#include "container.h"
 #include "seq.h"
 
 typedef struct {

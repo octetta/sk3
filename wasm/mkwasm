@@ -52,6 +52,7 @@ emcc -I"${ROOT_DIR}/src" \
     "${ROOT_DIR}/src/skode-words-system.c" \
     "${ROOT_DIR}/src/polyphony.c" \
     "${ROOT_DIR}/src/synth-alloc.c" \
+    "${ROOT_DIR}/src/container.c" \
     "${ROOT_DIR}/src/synth-ops.c" \
     "${ROOT_DIR}/src/automation-def.c" \
     "${ROOT_DIR}/src/automation-runtime.c" \
@@ -115,6 +116,7 @@ emcc -I"${ROOT_DIR}/src" \
     "${ROOT_DIR}/src/skode-words-system.c" \
     "${ROOT_DIR}/src/polyphony.c" \
     "${ROOT_DIR}/src/synth-alloc.c" \
+    "${ROOT_DIR}/src/container.c" \
     "${ROOT_DIR}/src/synth-ops.c" \
     "${ROOT_DIR}/src/automation-def.c" \
     "${ROOT_DIR}/src/automation-runtime.c" \

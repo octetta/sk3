@@ -1,0 +1,31 @@
+@name     ctr_select
+@alias    ctr
+@group    sys
+@c_name   skode_clause_ctr_select
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  select active container for the current session context
+@doc
+Switches ctx to container id (or -1 for legacy global physical mode).
+Usage: ctr id (or id ctr)
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    int id = (int)args[0];
+    if (id < 0) {
+        ctx->container_id = -1;
+        ctx->container_gen = 0;
+        ctx->vocab = NULL;
+        return 0;
+    }
+    const sk_container_t *c = sk_container_get(id);
+    if (!c) {
+        ctx->printf(ctx, "# ctr %d is not active\n", id);
+        return -1;
+    }
+    ctx->container_id = c->id;
+    ctx->container_gen = c->generation;
+    ctx->vocab = c->vocab;
+    return 0;
+@end

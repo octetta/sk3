@@ -1,0 +1,23 @@
+@name     ctr_free
+@alias    ctr_free
+@group    sys
+@c_name   skode_clause_ctr_free
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  stop, silence, and release a container
+@doc
+Unloads container id, stops its patterns, silences its voices, and reclaims its slots.
+Usage: ctr_free id
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    int id = (int)args[0];
+    if (sk_container_free(id) != 0) return -1;
+    if (ctx->container_id == id) {
+        ctx->container_id = -1;
+        ctx->container_gen = 0;
+        ctx->vocab = NULL;
+    }
+    return 0;
+@end

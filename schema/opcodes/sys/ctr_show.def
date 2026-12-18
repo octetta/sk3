@@ -1,0 +1,27 @@
+@name     ctr_show
+@alias    ctr?
+@group    sys
+@c_name   skode_clause_ctr_show
+@type     immediate
+@arity    0
+@match    ()
+@summary  list active containers and their resource budgets
+@doc
+Prints active containers, generations, voice/pattern allocations, and mixer state.
+Usage: ctr?
+@code
+    if (!ctx) return -1;
+    (void)s; (void)args; (void)argc;
+    ctx->printf(ctx, "# current ctr=%d (gen=%u)\n", ctx->container_id, ctx->container_gen);
+    int count = 0;
+    for (int i = 0; i < SK_CONTAINER_MAX; i++) {
+        const sk_container_t *c = sk_container_get(i);
+        if (!c) continue;
+        count++;
+        ctx->printf(ctx, "# ctr %d [%s] gen=%u v=%u p=%u gain=%.1fdB mute=%d\n",
+                    c->id, c->name, c->generation, c->voice_limit,
+                    c->pattern_limit, c->gain_db, c->muted);
+    }
+    if (!count) ctx->printf(ctx, "# no active containers\n");
+    return 0;
+@end

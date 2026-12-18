@@ -1,0 +1,16 @@
+@name     ctr_mute
+@alias    ctr_mute
+@group    sys
+@c_name   skode_clause_ctr_mute
+@type     immediate
+@arity    2
+@match    (finite, finite)
+@summary  mute or unmute a container
+@doc
+Sets mute state (0 or 1) for container id.
+Usage: ctr_mute id 0|1
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    return sk_container_set_mute((int)args[0], (int)args[1]);
+@end

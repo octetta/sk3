@@ -11,6 +11,7 @@
 #include "synth.h"
 #include "synth-internal.h"
 #include "synth-alloc.h"
+#include "container.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -101,10 +102,12 @@ void synth_init(int vc) {
     delay_bus[bus].base_frames = delay_bus[bus].base_frames_target;
   }
   synth_track_defaults();
+  sk_containers_init();
 }
 
 
 void synth_free(void) {
+  sk_containers_free_all();
   auto_runtime_free();
   synth_free_voices();
   synth_free_waves();

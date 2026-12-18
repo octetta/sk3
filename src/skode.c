@@ -2602,7 +2602,7 @@ int skode_callback(ands_t *s, int info) {
       int argc = 0;
       if (index >= 0 && ands_macro_get(s, index, name, sizeof(name),
           body, sizeof(body), &argc)) {
-        skode_vocab_t *vocab = skode_dict_global_vocab();
+        skode_vocab_t *vocab = (ctx && ctx->vocab) ? ctx->vocab : skode_dict_global_vocab();
         const skode_word_t *builtin = skode_dict_find_by_name(vocab, name);
         if (builtin && !skode_dict_word_is_promoted_macro(builtin)) {
           ctx->printf(ctx, "# WARNING: macro [%s] shadows built-in word '%s'%s%s\n",
@@ -2905,6 +2905,8 @@ void skode_init(skode_t *ctx) {
   skode_global_init();
   skode_dict_init();
   ctx->vocab = NULL;
+  ctx->container_id = -1;
+  ctx->container_gen = 0;
   ctx->voice = 0;
   memset(&ctx->stack, 0, sizeof(ctx->stack));
   ctx->defer_sample_time = 0;
@@ -2940,6 +2942,8 @@ void skode_free(skode_t *ctx) {
   if (ctx->vocab) {
     skode_dict_vocab_destroy(ctx->vocab);
     ctx->vocab = NULL;
+  ctx->container_id = -1;
+  ctx->container_gen = 0;
   }
   if (ctx->upload_buffer) {
     free(ctx->upload_buffer);

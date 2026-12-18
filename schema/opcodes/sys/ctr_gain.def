@@ -1,0 +1,16 @@
+@name     ctr_gain
+@alias    ctr_gain
+@group    sys
+@c_name   skode_clause_ctr_gain
+@type     immediate
+@arity    2
+@match    (finite, finite)
+@summary  set container output gain in dB
+@doc
+Sets the output gain trim in dB for container id.
+Usage: ctr_gain id db
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    return sk_container_set_gain((int)args[0], (float)args[1]);
+@end

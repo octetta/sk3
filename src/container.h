@@ -1,0 +1,58 @@
+#ifndef SKRED_CONTAINER_H
+#define SKRED_CONTAINER_H
+
+#include <stdint.h>
+#include "synth-config.h"
+#include "seq.h"
+
+#define SK_CONTAINER_MAX 32
+#define SK_CONTAINER_NAME_MAX 32
+
+typedef enum {
+  SK_CTR_FREE = 0,
+  SK_CTR_ACTIVE = 1,
+  SK_CTR_UNLOADING = 2
+} sk_container_state_t;
+
+struct skode_vocab;
+
+typedef struct {
+  int id;
+  uint32_t generation;
+  sk_container_state_t state;
+  char name[SK_CONTAINER_NAME_MAX];
+
+  uint16_t voice_limit;
+  uint16_t voice_count;
+  uint16_t pattern_limit;
+  uint16_t pattern_count;
+
+  int16_t v_map[VOICE_MAX_HARD_LIMIT];
+  int16_t p_map[PATTERNS_MAX];
+
+  struct skode_vocab *vocab;
+
+  float gain_db;
+  float gain_linear;
+  int muted;
+  int track_id;
+} sk_container_t;
+
+void sk_containers_init(void);
+void sk_containers_free_all(void);
+
+int sk_container_alloc(int id, int voices, int patterns, const char *name);
+int sk_container_free(int id);
+int sk_container_valid(int id, uint32_t gen);
+const sk_container_t *sk_container_get(int id);
+int sk_container_owner_voice(int phys_v);
+int sk_container_owner_pattern(int phys_p);
+
+int sk_container_set_gain(int id, float gain_db);
+int sk_container_set_mute(int id, int muted);
+int sk_container_stop(int id);
+
+int sk_container_xlat_voice(int ctr_id, int virt_v);
+int sk_container_xlat_pattern(int ctr_id, int virt_p);
+
+#endif /* SKRED_CONTAINER_H */

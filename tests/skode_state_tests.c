@@ -4865,6 +4865,43 @@ static void test_lockfree_pattern_publication(void) {
   pattern_reset(-1);
 }
 
+static void test_container_lifecycle_and_vocab(void) {
+  const char *test = "container lifecycle and vocab isolation";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+
+  consume(test, &ctx, "[drums] ctr! 0 4 4");
+  consume(test, &ctx, "[bass] ctr! 1 4 4");
+  const sk_container_t *c0 = sk_container_get(0);
+  const sk_container_t *c1 = sk_container_get(1);
+  expect_int(test, c0 != NULL ? 1 : 0, 1, "container 0 allocated");
+  expect_int(test, c1 != NULL ? 1 : 0, 1, "container 1 allocated");
+  expect_int(test, c0->v_map[0] != c1->v_map[0] ? 1 : 0, 1, "containers claim distinct physical voices");
+  expect_int(test, c0->p_map[0] != c1->p_map[0] ? 1 : 0, 1, "containers claim distinct physical patterns");
+
+  consume(test, &ctx, "ctr 0");
+  expect_int(test, ctx.container_id, 0, "ctx selected container 0");
+  consume(test, &ctx, "[zht]: n60 ;");
+  expect_int(test, skode_dict_find_by_name(c0->vocab, "zht") != NULL ? 1 : 0, 1, "macro exists in ctr 0 vocab");
+  expect_int(test, skode_vocab_find(c1->vocab, SKODE_DICT_ATOM("zht")) != NULL ? 1 : 0, 0, "macro isolated from ctr 1 vocab");
+
+  consume(test, &ctx, "ctr_gain 0 -6; ctr_mute 0 1; ctr_stop 0");
+  expect_float(test, c0->gain_db, -6.0f, 0.01f, "ctr_gain updated gain_db");
+  expect_int(test, c0->muted, 1, "ctr_mute updated muted");
+
+  expect_int(test, sk_container_alloc(2, 999, 4, "too_big"), -1, "oversized container rejected");
+  expect_int(test, sk_container_get(2) == NULL ? 1 : 0, 1, "failed alloc leaves container 2 free");
+
+  uint32_t old_gen = c0->generation;
+  consume(test, &ctx, "ctr_free 0");
+  expect_int(test, ctx.container_id, -1, "freeing active container resets ctx to -1");
+  expect_int(test, sk_container_valid(0, old_gen), 0, "old generation invalidated after ctr_free");
+  expect_int(test, sk_container_owner_voice(0), -1, "voice ownership released on ctr_free");
+
+  consume(test, &ctx, "ctr_free 1");
+  sk_containers_free_all();
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -4960,6 +4997,7 @@ int main(int argc, char **argv) {
   test_pattern_queued_api();
   test_poly_pwm_mod_remap();
   test_lockfree_pattern_publication();
+  test_container_lifecycle_and_vocab();
 
   synth_free();
 

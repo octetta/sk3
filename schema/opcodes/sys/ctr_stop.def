@@ -1,0 +1,16 @@
+@name     ctr_stop
+@alias    ctr_stop
+@group    sys
+@c_name   skode_clause_ctr_stop
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  stop all patterns in a container
+@doc
+Stops all patterns owned by container id.
+Usage: ctr_stop id
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    return sk_container_stop((int)args[0]);
+@end

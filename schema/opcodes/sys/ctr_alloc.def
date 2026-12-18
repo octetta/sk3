@@ -1,0 +1,29 @@
+@name     ctr_alloc
+@alias    ctr!
+@group    sys
+@c_name   skode_clause_ctr_alloc
+@type     immediate
+@arity    3
+@match    (finite, finite, finite)
+@summary  allocate a container with voice and pattern budgets
+@doc
+Allocates container id with isolated voice and pattern budgets and an optional string name.
+Usage: [name] ctr! id voices patterns
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    int id = (int)args[0];
+    int voices = (int)args[1];
+    int patterns = (int)args[2];
+    const char *name = ctx->parse ? ands_string(ctx->parse) : NULL;
+    if (sk_container_alloc(id, voices, patterns, name) != 0) {
+        ctx->printf(ctx, "# ctr! %d failed (capacity or already active)\n", id);
+        return -1;
+    }
+    const sk_container_t *c = sk_container_get(id);
+    if (c) {
+        ctx->printf(ctx, "# ctr %d [%s] gen=%u voices=%u patterns=%u\n",
+                    c->id, c->name, c->generation, c->voice_limit, c->pattern_limit);
+    }
+    return 0;
+@end

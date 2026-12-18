@@ -164,6 +164,8 @@ typedef struct skode_s {
   int verbose;
   ands_t *parse;
   struct skode_vocab *vocab;
+  int container_id;
+  uint32_t container_gen;
   int quit;
   int (*puts)(struct skode_s *w, const char *s);
   int (*printf)(struct skode_s *w, const char *fmt, ...);
@@ -265,6 +267,9 @@ int null_printf(const char *fmt, ...);
   .trace = 0, \
   .verbose = 0, \
   .parse = NULL, \
+  .vocab = NULL, \
+  .container_id = -1, \
+  .container_gen = 0, \
   .quit = 0, \
   .puts = skode_puts, \
   .printf = skode_printf, \

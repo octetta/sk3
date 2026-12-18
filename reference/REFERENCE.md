@@ -9,10 +9,10 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 
 ## Architecture & System Overview
 
-- **Total Command Words**: 389
-- **Total Dispatch Clauses**: 787
+- **Total Command Words**: 396
+- **Total Dispatch Clauses**: 794
 - **Real-Time Audio Opcode Handlers**: 205 (audio-thread safe, zero allocation, zero string lookup)
-- **Immediate / Control Plane Clauses**: 582 (REPL / parser / file system / diagnostics)
+- **Immediate / Control Plane Clauses**: 589 (REPL / parser / file system / diagnostics)
 
 ### Functional Command Groups
 
@@ -37,7 +37,7 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 | macro | `macro` | 7 | User macro definition, storage, and execution |
 | data | `data` | 33 | Variables, Forth stack words, data arrays, string slots |
 | vfs | `vfs` | 10 | Virtual file system, ZIP archives, script loading |
-| sys | `sys` | 35 | Hardware audio I/O, engine lifecycle, system diagnostics |
+| sys | `sys` | 42 | Hardware audio I/O, engine lifecycle, system diagnostics |
 
 ---
 
@@ -302,7 +302,7 @@ Usage: on vel (or on)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `320` (`skode_clause_inst_note_c684`)
+- **Discrete Opcode ID**: `320` (`skode_clause_inst_note_c691`)
 - **Summary**: trigger instrument note
 
 **Description & Details**:
@@ -316,7 +316,7 @@ Usage: i note
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `321` (`skode_clause_inst_note_c685`)
+- **Discrete Opcode ID**: `321` (`skode_clause_inst_note_c692`)
 - **Summary**: trigger instrument note with velocity
 
 **Description & Details**:
@@ -330,7 +330,7 @@ Usage: i note velocity
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `322` (`skode_clause_inst_note_c686`)
+- **Discrete Opcode ID**: `322` (`skode_clause_inst_note_c693`)
 - **Summary**: trigger instrument note with velocity and cents
 
 **Description & Details**:
@@ -12759,6 +12759,13 @@ Unmounts active VFS bundle.
 | [`audio_query`](#audio_query) | `/a?` | 1 | 0 | Immediate | query audio device status |
 | [`clip_load`](#clip_load) | `/load` | 2 | 0..1 | Immediate | load code from public clipboard via code in string buffer |
 | [`clip_share`](#clip_share) | `/share` | 2 | 0..1 | Immediate | share code in string buffer to public clipboard |
+| [`ctr_alloc`](#ctr_alloc) | `ctr!` | 1 | 3 | Immediate | allocate a container with voice and pattern budgets |
+| [`ctr_free`](#ctr_free) | `ctr_free` | 1 | 1 | Immediate | stop, silence, and release a container |
+| [`ctr_gain`](#ctr_gain) | `ctr_gain` | 1 | 2 | Immediate | set container output gain in dB |
+| [`ctr_mute`](#ctr_mute) | `ctr_mute` | 1 | 2 | Immediate | mute or unmute a container |
+| [`ctr_select`](#ctr_select) | `ctr` | 1 | 1 | Immediate | select active container for the current session context |
+| [`ctr_show`](#ctr_show) | `ctr?` | 1 | 0 | Immediate | list active containers and their resource budgets |
+| [`ctr_stop`](#ctr_stop) | `ctr_stop` | 1 | 1 | Immediate | stop all patterns in a container |
 | [`dictionary_show`](#dictionary_show) | `?M` | 2 | 0..1 | Immediate | show all dictionary words |
 | [`engine_flag`](#engine_flag) | `/f` | 2 | 0..1 | Immediate | query engine flag |
 | [`engine_quit`](#engine_quit) | `/q` | 2 | 0..1 | Immediate | quit engine |
@@ -12940,6 +12947,154 @@ Usage: [v0 w301 f440 a-6 l1] /share
 ```text
 Shares the code from the string buffer to the specified numeric channel.
 Usage: [v0 w301 f440] 1234 /share
+```
+
+---
+
+### `ctr_alloc`
+
+- **Alias**: `ctr!`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `ctr_alloc(finite, finite, finite)`
+
+- **Arity**: `3`
+- **Execution Model**: `immediate (control plane)`
+- **Parser State Requirements**: `string`
+- **Summary**: allocate a container with voice and pattern budgets
+
+**Description & Details**:
+
+```text
+Allocates container id with isolated voice and pattern budgets and an optional string name.
+Usage: [name] ctr! id voices patterns
+```
+
+---
+
+### `ctr_free`
+
+- **Alias**: `ctr_free`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `ctr_free(finite)`
+
+- **Arity**: `1`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: stop, silence, and release a container
+
+**Description & Details**:
+
+```text
+Unloads container id, stops its patterns, silences its voices, and reclaims its slots.
+Usage: ctr_free id
+```
+
+---
+
+### `ctr_gain`
+
+- **Alias**: `ctr_gain`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `ctr_gain(finite, finite)`
+
+- **Arity**: `2`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: set container output gain in dB
+
+**Description & Details**:
+
+```text
+Sets the output gain trim in dB for container id.
+Usage: ctr_gain id db
+```
+
+---
+
+### `ctr_mute`
+
+- **Alias**: `ctr_mute`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `ctr_mute(finite, finite)`
+
+- **Arity**: `2`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: mute or unmute a container
+
+**Description & Details**:
+
+```text
+Sets mute state (0 or 1) for container id.
+Usage: ctr_mute id 0|1
+```
+
+---
+
+### `ctr_select`
+
+- **Alias**: `ctr`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `ctr_select(finite)`
+
+- **Arity**: `1`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: select active container for the current session context
+
+**Description & Details**:
+
+```text
+Switches ctx to container id (or -1 for legacy global physical mode).
+Usage: ctr id (or id ctr)
+```
+
+---
+
+### `ctr_show`
+
+- **Alias**: `ctr?`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `ctr_show()`
+
+- **Arity**: `0`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: list active containers and their resource budgets
+
+**Description & Details**:
+
+```text
+Prints active containers, generations, voice/pattern allocations, and mixer state.
+Usage: ctr?
+```
+
+---
+
+### `ctr_stop`
+
+- **Alias**: `ctr_stop`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `ctr_stop(finite)`
+
+- **Arity**: `1`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: stop all patterns in a container
+
+**Description & Details**:
+
+```text
+Stops all patterns owned by container id.
+Usage: ctr_stop id
 ```
 
 ---

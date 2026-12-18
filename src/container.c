@@ -1,0 +1,239 @@
+#include "container.h"
+#include "synth.h"
+#include "sk_dsp.h"
+#include "skode-dict.h"
+#include "portable_atomic.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+static sk_container_t s_containers[SK_CONTAINER_MAX];
+static int8_t s_voice_owner[VOICE_MAX_HARD_LIMIT];
+static int8_t s_pattern_owner[PATTERNS_MAX];
+static atomic_int_t s_ctr_init_done = 0;
+
+void sk_containers_init(void) {
+  memset(s_containers, 0, sizeof(s_containers));
+  for (int i = 0; i < SK_CONTAINER_MAX; i++) {
+    s_containers[i].id = i;
+    s_containers[i].generation = 1;
+    s_containers[i].state = SK_CTR_FREE;
+    s_containers[i].gain_db = 0.0f;
+    s_containers[i].gain_linear = 1.0f;
+    s_containers[i].track_id = -1;
+    for (int v = 0; v < VOICE_MAX_HARD_LIMIT; v++) s_containers[i].v_map[v] = -1;
+    for (int p = 0; p < PATTERNS_MAX; p++) s_containers[i].p_map[p] = -1;
+  }
+  for (int v = 0; v < VOICE_MAX_HARD_LIMIT; v++) s_voice_owner[v] = -1;
+  for (int p = 0; p < PATTERNS_MAX; p++) s_pattern_owner[p] = -1;
+  atomic_store_int(&s_ctr_init_done, 1);
+}
+
+static void ensure_init(void) {
+  if (!atomic_load_int(&s_ctr_init_done)) {
+    sk_containers_init();
+  }
+}
+
+void sk_containers_free_all(void) {
+  if (!atomic_load_int(&s_ctr_init_done)) return;
+  for (int i = 0; i < SK_CONTAINER_MAX; i++) {
+    if (s_containers[i].state != SK_CTR_FREE) {
+      sk_container_free(i);
+    }
+  }
+}
+
+int sk_container_alloc(int id, int voices, int patterns, const char *name) {
+  ensure_init();
+  if (id < 0 || id >= SK_CONTAINER_MAX) return -1;
+  if (voices < 0 || patterns < 0) return -1;
+  int vmax = synth_config.voice_max > 0 ? synth_config.voice_max : VOICE_MAX_DEFAULT;
+  if (vmax > VOICE_MAX_HARD_LIMIT) vmax = VOICE_MAX_HARD_LIMIT;
+  if (voices > vmax || patterns > PATTERNS_MAX) return -1;
+
+  sk_container_t *c = &s_containers[id];
+  if (c->state != SK_CTR_FREE) return -1;
+
+  /* Scan availability before claiming anything (transactional) */
+  int v_found = 0;
+  for (int pv = 0; pv < vmax && v_found < voices; pv++) {
+    if (s_voice_owner[pv] < 0) v_found++;
+  }
+  if (v_found < voices) return -1;
+
+  int p_found = 0;
+  for (int pp = 0; pp < PATTERNS_MAX && p_found < patterns; pp++) {
+    if (s_pattern_owner[pp] < 0) p_found++;
+  }
+  if (p_found < patterns) return -1;
+
+  struct skode_vocab *vocab = skode_dict_vocab_create();
+  if (!vocab) return -1;
+
+  for (int v = 0; v < VOICE_MAX_HARD_LIMIT; v++) c->v_map[v] = -1;
+  for (int p = 0; p < PATTERNS_MAX; p++) c->p_map[p] = -1;
+
+  int vi = 0;
+  for (int pv = 0; pv < vmax && vi < voices; pv++) {
+    if (s_voice_owner[pv] < 0) {
+      s_voice_owner[pv] = (int8_t)id;
+      c->v_map[vi++] = (int16_t)pv;
+    }
+  }
+
+  int pi = 0;
+  for (int pp = 0; pp < PATTERNS_MAX && pi < patterns; pp++) {
+    if (s_pattern_owner[pp] < 0) {
+      s_pattern_owner[pp] = (int8_t)id;
+      c->p_map[pi++] = (int16_t)pp;
+    }
+  }
+
+  c->id = id;
+  c->generation++;
+  if (c->generation == 0) c->generation = 1;
+  c->voice_limit = (uint16_t)voices;
+  c->voice_count = (uint16_t)voices;
+  c->pattern_limit = (uint16_t)patterns;
+  c->pattern_count = (uint16_t)patterns;
+  c->vocab = vocab;
+  c->gain_db = 0.0f;
+  c->gain_linear = 1.0f;
+  c->muted = 0;
+  c->track_id = -1;
+  if (name && name[0] != '\0') {
+    snprintf(c->name, sizeof(c->name), "%s", name);
+  } else {
+    snprintf(c->name, sizeof(c->name), "ctr%d", id);
+  }
+  c->state = SK_CTR_ACTIVE;
+  return 0;
+}
+
+int sk_container_free(int id) {
+  ensure_init();
+  if (id < 0 || id >= SK_CONTAINER_MAX) return -1;
+  sk_container_t *c = &s_containers[id];
+  if (c->state == SK_CTR_FREE) return -1;
+
+  c->state = SK_CTR_UNLOADING;
+  c->generation++;
+  if (c->generation == 0) c->generation = 1;
+
+  /* Stop and reset all container-owned patterns */
+  for (int vp = 0; vp < (int)c->pattern_limit; vp++) {
+    int pp = c->p_map[vp];
+    if (pp >= 0 && pp < PATTERNS_MAX) {
+      seq_state_set(pp, SEQ_STOPPED);
+      pattern_reset(pp);
+      s_pattern_owner[pp] = -1;
+    }
+    c->p_map[vp] = -1;
+  }
+
+  /* Silence and reset all container-owned voices */
+  for (int vv = 0; vv < (int)c->voice_limit; vv++) {
+    int pv = c->v_map[vv];
+    if (pv >= 0 && pv < VOICE_MAX_HARD_LIMIT) {
+      wave_reset(pv);
+      s_voice_owner[pv] = -1;
+    }
+    c->v_map[vv] = -1;
+  }
+
+  if (c->vocab) {
+    skode_dict_vocab_destroy(c->vocab);
+    c->vocab = NULL;
+  }
+
+  c->voice_limit = 0;
+  c->voice_count = 0;
+  c->pattern_limit = 0;
+  c->pattern_count = 0;
+  c->name[0] = '\0';
+  c->gain_db = 0.0f;
+  c->gain_linear = 1.0f;
+  c->muted = 0;
+  c->track_id = -1;
+  c->state = SK_CTR_FREE;
+  return 0;
+}
+
+int sk_container_valid(int id, uint32_t gen) {
+  ensure_init();
+  if (id < 0 || id >= SK_CONTAINER_MAX) return 0;
+  const sk_container_t *c = &s_containers[id];
+  return c->state == SK_CTR_ACTIVE && c->generation == gen;
+}
+
+const sk_container_t *sk_container_get(int id) {
+  ensure_init();
+  if (id < 0 || id >= SK_CONTAINER_MAX) return NULL;
+  if (s_containers[id].state != SK_CTR_ACTIVE) return NULL;
+  return &s_containers[id];
+}
+
+int sk_container_owner_voice(int phys_v) {
+  ensure_init();
+  if (phys_v < 0 || phys_v >= VOICE_MAX_HARD_LIMIT) return -1;
+  return (int)s_voice_owner[phys_v];
+}
+
+int sk_container_owner_pattern(int phys_p) {
+  ensure_init();
+  if (phys_p < 0 || phys_p >= PATTERNS_MAX) return -1;
+  return (int)s_pattern_owner[phys_p];
+}
+
+int sk_container_set_gain(int id, float gain_db) {
+  ensure_init();
+  if (id < 0 || id >= SK_CONTAINER_MAX) return -1;
+  sk_container_t *c = &s_containers[id];
+  if (c->state != SK_CTR_ACTIVE || !isfinite(gain_db)) return -1;
+  if (gain_db < -60.0f) gain_db = -60.0f;
+  if (gain_db > 12.0f) gain_db = 12.0f;
+  c->gain_db = gain_db;
+  c->gain_linear = (gain_db <= -60.0f) ? 0.0f : sk_db_to_linear(gain_db);
+  return 0;
+}
+
+int sk_container_set_mute(int id, int muted) {
+  ensure_init();
+  if (id < 0 || id >= SK_CONTAINER_MAX) return -1;
+  sk_container_t *c = &s_containers[id];
+  if (c->state != SK_CTR_ACTIVE) return -1;
+  c->muted = muted ? 1 : 0;
+  return 0;
+}
+
+int sk_container_stop(int id) {
+  ensure_init();
+  if (id < 0 || id >= SK_CONTAINER_MAX) return -1;
+  sk_container_t *c = &s_containers[id];
+  if (c->state != SK_CTR_ACTIVE) return -1;
+  for (int vp = 0; vp < (int)c->pattern_limit; vp++) {
+    int pp = c->p_map[vp];
+    if (pp >= 0 && pp < PATTERNS_MAX) {
+      seq_state_set(pp, SEQ_STOPPED);
+    }
+  }
+  return 0;
+}
+
+int sk_container_xlat_voice(int ctr_id, int virt_v) {
+  if (ctr_id < 0) return virt_v;
+  if (ctr_id >= SK_CONTAINER_MAX || virt_v < 0 || virt_v >= VOICE_MAX_HARD_LIMIT) return -1;
+  const sk_container_t *c = &s_containers[ctr_id];
+  if (c->state != SK_CTR_ACTIVE || virt_v >= (int)c->voice_limit) return -1;
+  return (int)c->v_map[virt_v];
+}
+
+int sk_container_xlat_pattern(int ctr_id, int virt_p) {
+  if (ctr_id < 0) return virt_p;
+  if (ctr_id >= SK_CONTAINER_MAX || virt_p < 0 || virt_p >= PATTERNS_MAX) return -1;
+  const sk_container_t *c = &s_containers[ctr_id];
+  if (c->state != SK_CTR_ACTIVE || virt_p >= (int)c->pattern_limit) return -1;
+  return (int)c->p_map[virt_p];
+}
