@@ -5027,6 +5027,60 @@ static void test_container_stream_and_var_isolation(void) {
   pattern_reset(-1);
 }
 
+static void test_container_scenes_and_song(void) {
+  extern void do_pattern(uint64_t now,
+      void (*program_fn)(int pattern, int step, const event_program_t *program));
+  const char *test = "container scenes and global Song conductor";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  seq_init();
+
+  consume(test, &ctx, "M 120 16");
+  consume(test, &ctx, "[drums] ctr! 0 4 4; [bass] ctr! 1 4 4;");
+  const sk_container_t *c0 = sk_container_get(0);
+  const sk_container_t *c1 = sk_container_get(1);
+
+  consume(test, &ctx, "ctr 0; y0 %1 yl 4; [v0 n60 l1] x0; y1 %1 yl 4; [v0 n62 l1] x0; (0) scene_define 0; (1) scene_define 1;");
+  consume(test, &ctx, "ctr 1; y0 %1 yl 4; [v0 n36 l1] x0; y1 %1 yl 4; [v0 n38 l1] x0; (0) scene_define 0; (1) scene_define 1;");
+
+  consume(test, &ctx, "ctr 0; scene_now 0;");
+  consume(test, &ctx, "ctr 1; scene_now 0;");
+  expect_int(test, seq_scene_active_get_ctr(0), 0, "ctr 0 active scene is 0");
+  expect_int(test, seq_scene_active_get_ctr(1), 0, "ctr 1 active scene is 0");
+  expect_int(test, seq_state[c0->p_map[0]], SEQ_RUNNING, "ctr 0 y0 running");
+  expect_int(test, seq_state[c1->p_map[0]], SEQ_RUNNING, "ctr 1 y0 running");
+
+  /* Switch ctr 0 to scene 1: ctr 1 must remain untouched in scene 0 */
+  consume(test, &ctx, "ctr 0; scene_now 1;");
+  expect_int(test, seq_scene_active_get_ctr(0), 1, "ctr 0 switched to scene 1");
+  expect_int(test, seq_scene_active_get_ctr(1), 0, "ctr 1 stayed in scene 0");
+  expect_int(test, seq_state[c0->p_map[0]], SEQ_STOPPED, "ctr 0 y0 stopped");
+  expect_int(test, seq_state[c0->p_map[1]], SEQ_RUNNING, "ctr 0 y1 running");
+  expect_int(test, seq_state[c1->p_map[0]], SEQ_RUNNING, "ctr 1 y0 still running");
+
+  /* Global Song / Conductor coordinating both containers */
+  consume(test, &ctx, "ctr -1;");
+  consume(test, &ctx, "song_step 0 0 0; song_step 0 1 0; song_step 1 0 1; song_step 1 1 1;");
+  consume(test, &ctx, "song_chain 0 1 1; song_now 0;");
+  expect_int(test, seq_song_active_get(), 0, "song step 0 active");
+  expect_int(test, seq_scene_active_get_ctr(0), 0, "song step 0 put ctr 0 in scene 0");
+  expect_int(test, seq_scene_active_get_ctr(1), 0, "song step 0 put ctr 1 in scene 0");
+
+  /* Advance 16 steps (1 bar at %1) so Song step 0 repeats=1 advances to Song step 1 */
+  uint64_t base = SAMPLE_COUNT_GET();
+  uint64_t sps = (uint64_t)(tempo_step_seconds_get() * (double)MAIN_SAMPLE_RATE + 0.5);
+  for (int st = 0; st <= 16; st++) {
+    do_pattern(base + (uint64_t)st * sps, NULL);
+  }
+  expect_int(test, seq_song_active_get(), 1, "song advanced to step 1 at downbeat");
+  expect_int(test, seq_scene_active_get_ctr(0), 1, "song step 1 put ctr 0 in scene 1");
+  expect_int(test, seq_scene_active_get_ctr(1), 1, "song step 1 put ctr 1 in scene 1");
+
+  consume(test, &ctx, "song_stop; ctr_free 0; ctr_free 1;");
+  sk_containers_free_all();
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5126,6 +5180,7 @@ int main(int argc, char **argv) {
   test_container_vertical_slice();
   test_container_wavetable_isolation();
   test_container_stream_and_var_isolation();
+  test_container_scenes_and_song();
 
   synth_free();
 

@@ -1,0 +1,117 @@
+@name     song_step
+@alias    song_step
+@group    seq
+@c_name   skode_clause_song_step
+@type     immediate
+@arity    3
+@match    (finite, finite, finite)
+@summary  assign a container scene to a global Song step
+@doc
+Sets the virtual scene (-1=unchanged, -2=stop) for container ctr_id at Song step.
+Usage: song_step step ctr_id virt_scene
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    return seq_song_step_set((int)args[0], (int)args[1], (int)args[2]);
+@end
+
+@name     song_chain
+@alias    song_chain
+@group    seq
+@c_name   skode_clause_song_chain
+@type     immediate
+@arity    3
+@match    (finite, finite, finite)
+@summary  configure repeat count and next step for a Song step
+@doc
+Sets loop repeats and next_step (-1=stop) for a Song step.
+Usage: song_chain step repeats next_step
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    return seq_song_chain((int)args[0], (int)args[1], (int)args[2]);
+@end
+
+@name     song_now
+@alias    song_now
+@group    seq
+@c_name   skode_clause_song_now
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  activate a Song step immediately across containers
+@doc
+Immediately applies all container scene assignments for Song step.
+Usage: song_now step
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    return seq_song_now((int)args[0]);
+@end
+
+@name     song_cue
+@alias    song_cue
+@group    seq
+@c_name   skode_clause_song_cue
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  queue a Song step for the next downbeat
+@doc
+Queues Song step to trigger at the next global downbeat.
+Usage: song_cue step
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    return seq_song_cue((int)args[0]);
+@end
+
+@name     song_stop
+@alias    song_stop
+@group    seq
+@c_name   skode_clause_song_stop
+@type     immediate
+@arity    0
+@match    ()
+@summary  stop Song playback and all container scenes
+@doc
+Stops the global Song conductor and all active container scenes.
+Usage: song_stop
+@code
+    if (!ctx) return -1;
+    (void)s; (void)args; (void)argc;
+    seq_song_stop();
+    return 0;
+@end
+
+@name     song_show
+@alias    song_show
+@group    seq
+@c_name   skode_clause_song_show
+@type     immediate
+@arity    0
+@match    ()
+@summary  display active Song step and defined Song arrangement
+@doc
+Prints active/pending Song step and configured container scene mappings.
+Usage: song_show
+@code
+    if (!ctx) return -1;
+    (void)s; (void)args; (void)argc;
+    ctx->printf(ctx, "# song active=%d pending=%d\n", seq_song_active_get(), seq_song_pending_get());
+    for (int st = 0; st < SK_SONG_STEPS_MAX; st++) {
+        int any = 0;
+        for (int c = 0; c < SK_SONG_CTRS_MAX; c++) {
+            if (seq_song_step_scene_get(st, c) != -1) { any = 1; break; }
+        }
+        if (!any) continue;
+        ctx->printf(ctx, "# song step %d (repeats=%d next=%d):",
+                    st, seq_song_step_repeats_get(st), seq_song_step_next_get(st));
+        for (int c = 0; c < SK_SONG_CTRS_MAX; c++) {
+            int sc = seq_song_step_scene_get(st, c);
+            if (sc != -1) ctx->printf(ctx, " ctr%d->S%d", c, sc);
+        }
+        ctx->printf(ctx, "\n");
+    }
+    return 0;
+@end

@@ -10,7 +10,7 @@
 Freezes active scene playback and pattern steps in place without resetting positions.
 Usage: scene_pause (or pause)
 @code
-    (void)voice; (void)args; (void)argc;
-    seq_scene_pause();
+    (void)args; (void)argc;
+    seq_scene_pause_ctr(sk_container_owner_voice(voice));
     return 0;
 @end

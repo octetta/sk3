@@ -167,6 +167,37 @@ int seq_scene_pattern_get(int scene_id, int lane);
 void seq_scene_text_set(int scene_id, const char *text);
 const char *seq_scene_text_get(int scene_id);
 
+void seq_scene_define_ctr(int ctr_id, int scene_id, const int *patterns, int count);
+void seq_scene_cue_ctr(int ctr_id, int scene_id);
+void seq_scene_now_ctr(int ctr_id, int scene_id);
+void seq_scene_stop_ctr(int ctr_id);
+void seq_scene_stop_cue_ctr(int ctr_id);
+void seq_scene_pause_ctr(int ctr_id);
+void seq_scene_resume_ctr(int ctr_id);
+void seq_scene_copy_ctr(int ctr_id, int src, int dst);
+void seq_scene_chain_ctr(int ctr_id, int scene_id, int repeats, int next_scene_id);
+int seq_scene_next_get_ctr(int ctr_id, int scene_id);
+int seq_scene_loops_get_ctr(int ctr_id, int scene_id);
+int seq_scene_active_get_ctr(int ctr_id);
+int seq_scene_pending_get_ctr(int ctr_id);
+int seq_scene_pattern_get_ctr(int ctr_id, int scene_id, int lane);
+void seq_scene_text_set_ctr(int ctr_id, int scene_id, const char *text);
+const char *seq_scene_text_get_ctr(int ctr_id, int scene_id);
+
+#define SK_SONG_STEPS_MAX (128)
+#define SK_SONG_CTRS_MAX (32)
+void seq_song_reset(void);
+int seq_song_step_set(int step, int ctr_id, int virt_scene);
+int seq_song_chain(int step, int repeats, int next_step);
+int seq_song_now(int step);
+int seq_song_cue(int step);
+void seq_song_stop(void);
+int seq_song_active_get(void);
+int seq_song_pending_get(void);
+int seq_song_step_scene_get(int step, int ctr_id);
+int seq_song_step_repeats_get(int step);
+int seq_song_step_next_get(int step);
+
 const char *seq_step_source(int pattern, int step);
 const event_program_t *seq_step_program(int pattern, int step);
 

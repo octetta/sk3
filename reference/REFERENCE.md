@@ -9,10 +9,10 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 
 ## Architecture & System Overview
 
-- **Total Command Words**: 396
-- **Total Dispatch Clauses**: 794
+- **Total Command Words**: 402
+- **Total Dispatch Clauses**: 800
 - **Real-Time Audio Opcode Handlers**: 205 (audio-thread safe, zero allocation, zero string lookup)
-- **Immediate / Control Plane Clauses**: 589 (REPL / parser / file system / diagnostics)
+- **Immediate / Control Plane Clauses**: 595 (REPL / parser / file system / diagnostics)
 
 ### Functional Command Groups
 
@@ -26,7 +26,7 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 | mod | `mod` | 28 | Cross-modulation, FM, AM, ring mod, sample & hold, glissando |
 | delay | `delay` | 13 | Stereo delay engine, feedback, pingpong, damping, grit |
 | poly | `poly` | 13 | Polyphonic voice pools, voice allocation, prototype groups |
-| seq | `seq` | 45 | Sequencer patterns, steps, tempo, ratchets, loop modulo |
+| seq | `seq` | 51 | Sequencer patterns, steps, tempo, ratchets, loop modulo |
 | ctrl | `ctrl` | 9 | Control plane events, event bus, responder bindings |
 | repeat | `repeat` | 11 | Scheduled repeats, tick loops, and deferred queues |
 | stream | `stream` | 6 | Step data streams and stream cursors |
@@ -302,7 +302,7 @@ Usage: on vel (or on)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `320` (`skode_clause_inst_note_c691`)
+- **Discrete Opcode ID**: `320` (`skode_clause_inst_note_c697`)
 - **Summary**: trigger instrument note
 
 **Description & Details**:
@@ -316,7 +316,7 @@ Usage: i note
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `321` (`skode_clause_inst_note_c692`)
+- **Discrete Opcode ID**: `321` (`skode_clause_inst_note_c698`)
 - **Summary**: trigger instrument note with velocity
 
 **Description & Details**:
@@ -330,7 +330,7 @@ Usage: i note velocity
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `322` (`skode_clause_inst_note_c693`)
+- **Discrete Opcode ID**: `322` (`skode_clause_inst_note_c699`)
 - **Summary**: trigger instrument note with velocity and cents
 
 **Description & Details**:
@@ -6641,6 +6641,12 @@ Usage: gr pool key velocity
 | [`scene_show`](#scene_show) | `scene_show` | 1 | 0 | Immediate | display all defined scenes |
 | [`scene_stop`](#scene_stop) | `scene_stop` | 1 | 0 | Real-Time | queue clean musical stop at end of current scene |
 | [`scene_text`](#scene_text) | `st` | 1 | 1 | Immediate | set scene text label from active string |
+| [`song_chain`](#song_chain) | `song_chain` | 1 | 3 | Immediate | configure repeat count and next step for a Song step |
+| [`song_cue`](#song_cue) | `song_cue` | 1 | 1 | Immediate | queue a Song step for the next downbeat |
+| [`song_now`](#song_now) | `song_now` | 1 | 1 | Immediate | activate a Song step immediately across containers |
+| [`song_show`](#song_show) | `song_show` | 1 | 0 | Immediate | display active Song step and defined Song arrangement |
+| [`song_step`](#song_step) | `song_step` | 1 | 3 | Immediate | assign a container scene to a global Song step |
+| [`song_stop`](#song_stop) | `song_stop` | 1 | 0 | Immediate | stop Song playback and all container scenes |
 | [`step_all_data`](#step_all_data) | `X>` | 2 | 0..1 | Immediate | assign step program to steps in data array on active pattern |
 | [`step_append`](#step_append) | `xa` | 1 | 0 | Immediate | append bracketed program step to active pattern |
 | [`step_get`](#step_get) | `xg` | 1 | 1 | Immediate | get pattern step source string |
@@ -7619,6 +7625,132 @@ Usage: [label] st scene_id
 
 ---
 
+### `song_chain`
+
+- **Alias**: `song_chain`
+- **Group**: `seq`
+- **Clause Count**: 1
+
+#### Clause 1: `song_chain(finite, finite, finite)`
+
+- **Arity**: `3`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: configure repeat count and next step for a Song step
+
+**Description & Details**:
+
+```text
+Sets loop repeats and next_step (-1=stop) for a Song step.
+Usage: song_chain step repeats next_step
+```
+
+---
+
+### `song_cue`
+
+- **Alias**: `song_cue`
+- **Group**: `seq`
+- **Clause Count**: 1
+
+#### Clause 1: `song_cue(finite)`
+
+- **Arity**: `1`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: queue a Song step for the next downbeat
+
+**Description & Details**:
+
+```text
+Queues Song step to trigger at the next global downbeat.
+Usage: song_cue step
+```
+
+---
+
+### `song_now`
+
+- **Alias**: `song_now`
+- **Group**: `seq`
+- **Clause Count**: 1
+
+#### Clause 1: `song_now(finite)`
+
+- **Arity**: `1`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: activate a Song step immediately across containers
+
+**Description & Details**:
+
+```text
+Immediately applies all container scene assignments for Song step.
+Usage: song_now step
+```
+
+---
+
+### `song_show`
+
+- **Alias**: `song_show`
+- **Group**: `seq`
+- **Clause Count**: 1
+
+#### Clause 1: `song_show()`
+
+- **Arity**: `0`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: display active Song step and defined Song arrangement
+
+**Description & Details**:
+
+```text
+Prints active/pending Song step and configured container scene mappings.
+Usage: song_show
+```
+
+---
+
+### `song_step`
+
+- **Alias**: `song_step`
+- **Group**: `seq`
+- **Clause Count**: 1
+
+#### Clause 1: `song_step(finite, finite, finite)`
+
+- **Arity**: `3`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: assign a container scene to a global Song step
+
+**Description & Details**:
+
+```text
+Sets the virtual scene (-1=unchanged, -2=stop) for container ctr_id at Song step.
+Usage: song_step step ctr_id virt_scene
+```
+
+---
+
+### `song_stop`
+
+- **Alias**: `song_stop`
+- **Group**: `seq`
+- **Clause Count**: 1
+
+#### Clause 1: `song_stop()`
+
+- **Arity**: `0`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: stop Song playback and all container scenes
+
+**Description & Details**:
+
+```text
+Stops the global Song conductor and all active container scenes.
+Usage: song_stop
+```
+
+---
+
 ### `step_all_data`
 
 - **Alias**: `X>`
@@ -8507,7 +8639,7 @@ Usage: DO?
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `302` (`skode_clause_stream_copy_c535`)
+- **Discrete Opcode ID**: `302` (`skode_clause_stream_copy_c541`)
 - **Summary**: copy stream contents
 
 **Description & Details**:
@@ -8529,7 +8661,7 @@ Usage: /SC dst src
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `305` (`skode_clause_stream_gen_c538`)
+- **Discrete Opcode ID**: `305` (`skode_clause_stream_gen_c544`)
 - **Summary**: configure virtual stream generator with default step 1.0
 
 **Description & Details**:
@@ -8543,7 +8675,7 @@ Usage: /SG stream_idx min max
 
 - **Arity**: `4`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `306` (`skode_clause_stream_gen_c539`)
+- **Discrete Opcode ID**: `306` (`skode_clause_stream_gen_c545`)
 - **Summary**: configure virtual stream generator with step
 
 **Description & Details**:
@@ -8557,7 +8689,7 @@ Usage: /SG stream_idx min max step
 
 - **Arity**: `5`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `307` (`skode_clause_stream_gen_c540`)
+- **Discrete Opcode ID**: `307` (`skode_clause_stream_gen_c546`)
 - **Summary**: configure virtual stream generator with step and mode
 
 **Description & Details**:
@@ -8579,7 +8711,7 @@ Usage: /SG stream_idx min max step mode
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `303` (`skode_clause_stream_mode_c536`)
+- **Discrete Opcode ID**: `303` (`skode_clause_stream_mode_c542`)
 - **Summary**: set stream playback mode
 
 **Description & Details**:
@@ -8601,7 +8733,7 @@ Usage: /SM stream_idx mode
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `304` (`skode_clause_stream_pos_c537`)
+- **Discrete Opcode ID**: `304` (`skode_clause_stream_pos_c543`)
 - **Summary**: set stream read position
 
 **Description & Details**:

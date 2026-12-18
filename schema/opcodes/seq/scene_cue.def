@@ -9,7 +9,6 @@
 Queues scene change across all 8 lanes at next downbeat. Pass -1 to queue a clean musical stop (same as scene_stop).
 Usage: scene_cue scene_id (or scene_id scene_cue)
 @code
-    (void)voice;
-    seq_scene_cue((int)args[0]);
+    seq_scene_cue_ctr(sk_container_owner_voice(voice), (int)args[0]);
     return 0;
 @end

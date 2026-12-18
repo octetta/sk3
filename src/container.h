@@ -11,6 +11,7 @@
 #define SK_CTR_USER_WAVE_BASE 100
 #define SK_CTR_STREAM_MAX 128
 #define SK_CTR_STREAM_POOL_MAX 512
+#define SK_CTR_SCENE_MAX 128
 
 typedef enum {
   SK_CTR_FREE = 0,
@@ -35,7 +36,15 @@ typedef struct {
   int16_t p_map[PATTERNS_MAX];
   int16_t w_map[WAVE_TABLE_MAX];
   int16_t s_map[SK_CTR_STREAM_MAX];
+  int16_t scene_map[SK_CTR_SCENE_MAX];
   double var_bank[ANDS_VAR_MAX];
+
+  int active_scene;
+  int pending_scene;
+  int scene_stop_pending;
+  int scene_loop_counter;
+  uint64_t scene_apply_tick;
+  int lane_pattern[SCENE_LANES];
 
   struct skode_vocab *vocab;
 
@@ -52,9 +61,11 @@ int sk_container_alloc(int id, int voices, int patterns, const char *name);
 int sk_container_free(int id);
 int sk_container_valid(int id, uint32_t gen);
 const sk_container_t *sk_container_get(int id);
+sk_container_t *sk_container_get_mut(int id);
 int sk_container_owner_voice(int phys_v);
 int sk_container_owner_pattern(int phys_p);
 int sk_container_owner_wave(int phys_w);
+int sk_container_owner_scene(int phys_s);
 
 int sk_container_set_gain(int id, float gain_db);
 int sk_container_set_mute(int id, int muted);
@@ -65,6 +76,7 @@ int sk_container_state_all_patterns(int ctr_id, int state, int locked);
 int sk_container_xlat_voice(int ctr_id, int virt_v);
 int sk_container_xlat_pattern(int ctr_id, int virt_p);
 int sk_container_xlat_wave(int ctr_id, int virt_w);
+int sk_container_xlat_scene(int ctr_id, int virt_s, int allocate);
 double *sk_container_var_bank(int ctr_id);
 struct skode_stream_s;
 void *sk_container_stream_get(int ctr_id, int virt_s, int allocate);

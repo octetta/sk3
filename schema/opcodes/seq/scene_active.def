@@ -12,6 +12,6 @@ Usage: scene_active
 @code
     if (!ctx) return -1;
     (void)s; (void)args; (void)argc;
-    ctx->printf(ctx, "# active scene: %d\n", seq_scene_active_get());
+    ctx->printf(ctx, "# active scene: %d\n", seq_scene_active_get_ctr(ctx->container_id));
     return 0;
 @end

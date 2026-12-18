@@ -15,6 +15,6 @@ Usage: [label] st scene_id
     (void)s; (void)argc;
     int scene_id = (int)args[0];
     if (scene_id < 0 || scene_id >= SCENE_MAX) return -1;
-    seq_scene_text_set(scene_id, ands_string(ctx->parse));
+    seq_scene_text_set_ctr(ctx->container_id, scene_id, ands_string(ctx->parse));
     return 0;
 @end

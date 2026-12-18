@@ -10,7 +10,7 @@
 Resumes playback of paused scene from frozen steps with automatic downbeat alignment.
 Usage: scene_resume (or resume)
 @code
-    (void)voice; (void)args; (void)argc;
-    seq_scene_resume();
+    (void)args; (void)argc;
+    seq_scene_resume_ctr(sk_container_owner_voice(voice));
     return 0;
 @end

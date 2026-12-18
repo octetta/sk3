@@ -15,6 +15,7 @@ static int8_t s_pattern_owner[PATTERNS_MAX];
 static int8_t s_wave_owner[WAVE_TABLE_MAX];
 static skode_stream_t s_stream_pool[SK_CTR_STREAM_POOL_MAX];
 static int8_t s_stream_owner[SK_CTR_STREAM_POOL_MAX];
+static int8_t s_scene_owner[SCENE_MAX];
 static atomic_int_t s_ctr_init_done = 0;
 
 void sk_containers_init(void) {
@@ -30,12 +31,18 @@ void sk_containers_init(void) {
     for (int p = 0; p < PATTERNS_MAX; p++) s_containers[i].p_map[p] = -1;
     for (int w = 0; w < WAVE_TABLE_MAX; w++) s_containers[i].w_map[w] = -1;
     for (int s = 0; s < SK_CTR_STREAM_MAX; s++) s_containers[i].s_map[s] = -1;
+    for (int sc = 0; sc < SK_CTR_SCENE_MAX; sc++) s_containers[i].scene_map[sc] = -1;
+    s_containers[i].active_scene = -1;
+    s_containers[i].pending_scene = -1;
+    s_containers[i].scene_apply_tick = UINT64_MAX;
+    for (int l = 0; l < SCENE_LANES; l++) s_containers[i].lane_pattern[l] = -1;
   }
   for (int v = 0; v < VOICE_MAX_HARD_LIMIT; v++) s_voice_owner[v] = -1;
   for (int p = 0; p < PATTERNS_MAX; p++) s_pattern_owner[p] = -1;
   for (int w = 0; w < WAVE_TABLE_MAX; w++) s_wave_owner[w] = -1;
   memset(s_stream_pool, 0, sizeof(s_stream_pool));
   for (int s = 0; s < SK_CTR_STREAM_POOL_MAX; s++) s_stream_owner[s] = -1;
+  for (int sc = 0; sc < SCENE_MAX; sc++) s_scene_owner[sc] = -1;
   atomic_store_int(&s_ctr_init_done, 1);
 }
 
@@ -85,7 +92,14 @@ int sk_container_alloc(int id, int voices, int patterns, const char *name) {
   for (int p = 0; p < PATTERNS_MAX; p++) c->p_map[p] = -1;
   for (int w = 0; w < WAVE_TABLE_MAX; w++) c->w_map[w] = -1;
   for (int s = 0; s < SK_CTR_STREAM_MAX; s++) c->s_map[s] = -1;
+  for (int sc = 0; sc < SK_CTR_SCENE_MAX; sc++) c->scene_map[sc] = -1;
   memset(c->var_bank, 0, sizeof(c->var_bank));
+  c->active_scene = -1;
+  c->pending_scene = -1;
+  c->scene_stop_pending = 0;
+  c->scene_loop_counter = 0;
+  c->scene_apply_tick = UINT64_MAX;
+  for (int l = 0; l < SCENE_LANES; l++) c->lane_pattern[l] = -1;
 
   int vi = 0;
   for (int pv = 0; pv < vmax && vi < voices; pv++) {
@@ -177,6 +191,25 @@ int sk_container_free(int id) {
   }
   memset(c->var_bank, 0, sizeof(c->var_bank));
 
+  /* Release and clear all container-owned scenes */
+  for (int vs = 0; vs < SK_CTR_SCENE_MAX; vs++) {
+    int ps = c->scene_map[vs];
+    if (ps >= 0 && ps < SCENE_MAX) {
+      for (int l = 0; l < SCENE_LANES; l++) seq_scenes[ps].pattern[l] = -1;
+      seq_scenes[ps].next_scene = -1;
+      seq_scenes[ps].loop_count = 0;
+      seq_scenes[ps].text[0] = '\0';
+      s_scene_owner[ps] = -1;
+    }
+    c->scene_map[vs] = -1;
+  }
+  c->active_scene = -1;
+  c->pending_scene = -1;
+  c->scene_stop_pending = 0;
+  c->scene_loop_counter = 0;
+  c->scene_apply_tick = UINT64_MAX;
+  for (int l = 0; l < SCENE_LANES; l++) c->lane_pattern[l] = -1;
+
   if (c->vocab) {
     skode_dict_vocab_destroy(c->vocab);
     c->vocab = NULL;
@@ -209,6 +242,13 @@ const sk_container_t *sk_container_get(int id) {
   return &s_containers[id];
 }
 
+sk_container_t *sk_container_get_mut(int id) {
+  ensure_init();
+  if (id < 0 || id >= SK_CONTAINER_MAX) return NULL;
+  if (s_containers[id].state != SK_CTR_ACTIVE) return NULL;
+  return &s_containers[id];
+}
+
 int sk_container_owner_voice(int phys_v) {
   ensure_init();
   if (phys_v < 0 || phys_v >= VOICE_MAX_HARD_LIMIT) return -1;
@@ -225,6 +265,12 @@ int sk_container_owner_wave(int phys_w) {
   ensure_init();
   if (phys_w < 0 || phys_w >= WAVE_TABLE_MAX) return -1;
   return (int)s_wave_owner[phys_w];
+}
+
+int sk_container_owner_scene(int phys_s) {
+  ensure_init();
+  if (phys_s < 0 || phys_s >= SCENE_MAX) return -1;
+  return (int)s_scene_owner[phys_s];
 }
 
 int sk_container_set_gain(int id, float gain_db) {
@@ -317,6 +363,24 @@ int sk_container_xlat_wave(int ctr_id, int virt_w) {
       s_wave_owner[pw] = (int8_t)ctr_id;
       c->w_map[virt_w] = (int16_t)pw;
       return pw;
+    }
+  }
+  return -1;
+}
+
+int sk_container_xlat_scene(int ctr_id, int virt_s, int allocate) {
+  if (ctr_id < 0) return virt_s;
+  if (ctr_id >= SK_CONTAINER_MAX || virt_s < 0 || virt_s >= SK_CTR_SCENE_MAX) return -1;
+  ensure_init();
+  sk_container_t *c = &s_containers[ctr_id];
+  if (c->state != SK_CTR_ACTIVE) return -1;
+  if (c->scene_map[virt_s] >= 0) return (int)c->scene_map[virt_s];
+  if (!allocate) return -1;
+  for (int ps = 0; ps < SCENE_MAX; ps++) {
+    if (s_scene_owner[ps] < 0) {
+      s_scene_owner[ps] = (int8_t)ctr_id;
+      c->scene_map[virt_s] = (int16_t)ps;
+      return ps;
     }
   }
   return -1;

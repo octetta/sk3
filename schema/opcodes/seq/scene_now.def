@@ -9,7 +9,6 @@
 Switches active scene immediately without downbeat quantization.
 Usage: scene_now scene_id (or scene_id scene_now)
 @code
-    (void)voice;
-    seq_scene_now((int)args[0]);
+    seq_scene_now_ctr(sk_container_owner_voice(voice), (int)args[0]);
     return 0;
 @end
