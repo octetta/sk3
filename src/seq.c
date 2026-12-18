@@ -698,6 +698,8 @@ void do_pattern(uint64_t now,
       for (int p = 0; p < seq_pattern_limit; p++) {
         if (seq_state[p] != SEQ_RUNNING) continue;
         if (seq_pattern_rate[p] > 0.0f || seq_pattern_hz[p] > 0.0f) continue;
+      int p_ctr_m = sk_container_owner_pattern(p);
+      if (p_ctr_m >= 0 && sk_container_rate_scale(p_ctr_m) != 1.0f) continue;
         if ((master_tick % (uint64_t)seq_modulo[p]) != 0) continue;
 
         int len = seq_pattern_length[p];
@@ -795,16 +797,22 @@ void do_pattern(uint64_t now,
     }
     for (int p = 0; p < seq_pattern_limit; p++) {
       if (seq_state[p] != SEQ_RUNNING || seq_pattern_length[p] == 0) continue;
-      if (seq_pattern_rate[p] <= 0.0f && seq_pattern_hz[p] <= 0.0f) continue;
+      int p_ctr = sk_container_owner_pattern(p);
+      float rs = (p_ctr >= 0) ? sk_container_rate_scale(p_ctr) : 1.0f;
+      if (seq_pattern_rate[p] <= 0.0f && seq_pattern_hz[p] <= 0.0f && rs == 1.0f) continue;
 
       double sps = 0.0;
       if (seq_pattern_hz[p] > 0.0f) {
-        sps = (double)MAIN_SAMPLE_RATE / (double)seq_pattern_hz[p];
-      } else {
+        sps = ((double)MAIN_SAMPLE_RATE / (double)seq_pattern_hz[p]) / (double)rs;
+      } else if (seq_pattern_rate[p] > 0.0f) {
         double bpm = (double)tempo_bpm_get();
         if (bpm <= 0.0) bpm = 120.0;
         double seconds_per_bar = 240.0 / bpm;
-        sps = (seconds_per_bar / (double)seq_pattern_rate[p]) * (double)MAIN_SAMPLE_RATE;
+        sps = ((seconds_per_bar / (double)seq_pattern_rate[p]) * (double)MAIN_SAMPLE_RATE) / (double)rs;
+      } else {
+        double samples_per_step = tempo_time_per_step * (double)MAIN_SAMPLE_RATE;
+        double mod = (double)(seq_modulo[p] > 0 ? seq_modulo[p] : 1);
+        sps = (samples_per_step * mod) / (double)rs;
       }
       if (sps <= 0.0 || now < seq_pattern_start_sample[p]) continue;
 
@@ -845,15 +853,20 @@ int seq_next_boundary(uint64_t now, uint64_t limit, uint64_t *boundary) {
     uint64_t pattern_tick = UINT64_MAX;
     for (int p = 0; p < seq_pattern_limit; p++) {
       if (seq_state[p] != SEQ_RUNNING || seq_pattern_length[p] == 0) continue;
-      if (seq_pattern_rate[p] > 0.0f || seq_pattern_hz[p] > 0.0f) {
+      int p_ctr = sk_container_owner_pattern(p);
+      float rs = (p_ctr >= 0) ? sk_container_rate_scale(p_ctr) : 1.0f;
+      if (seq_pattern_rate[p] > 0.0f || seq_pattern_hz[p] > 0.0f || rs != 1.0f) {
         double sps = 0.0;
         if (seq_pattern_hz[p] > 0.0f) {
-          sps = (double)MAIN_SAMPLE_RATE / (double)seq_pattern_hz[p];
-        } else {
+          sps = ((double)MAIN_SAMPLE_RATE / (double)seq_pattern_hz[p]) / (double)rs;
+        } else if (seq_pattern_rate[p] > 0.0f) {
           double bpm = (double)tempo_bpm_get();
           if (bpm <= 0.0) bpm = 120.0;
           double seconds_per_bar = 240.0 / bpm;
-          sps = (seconds_per_bar / (double)seq_pattern_rate[p]) * (double)MAIN_SAMPLE_RATE;
+          sps = ((seconds_per_bar / (double)seq_pattern_rate[p]) * (double)MAIN_SAMPLE_RATE) / (double)rs;
+        } else {
+          double mod = (double)(seq_modulo[p] > 0 ? seq_modulo[p] : 1);
+          sps = (samples_per_step * mod) / (double)rs;
         }
         if (sps > 0.0) {
           uint64_t cand = seq_pattern_start_sample[p] + (uint64_t)((double)seq_pattern_step_count[p] * sps);
@@ -1187,9 +1200,9 @@ void seq_state_set_locked(int p, int state) {
       break;
     case 1: // start
       seq_state[p] = SEQ_RUNNING;
+      seq_pattern_start_sample[p] = SAMPLE_COUNT_GET();
+      seq_pattern_step_count[p] = 0;
       if (seq_pattern_rate[p] > 0.0f || seq_pattern_hz[p] > 0.0f) {
-        seq_pattern_start_sample[p] = SAMPLE_COUNT_GET();
-        seq_pattern_step_count[p] = 0;
         seq_pointer[p] = 0;
       } else {
         int modulo = seq_modulo[p] > 0 ? seq_modulo[p] : 1;

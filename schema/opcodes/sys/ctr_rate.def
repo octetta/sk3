@@ -1,0 +1,16 @@
+@name     ctr_rate
+@alias    ctr_rate
+@group    sys
+@c_name   skode_clause_ctr_rate
+@type     immediate
+@arity    2
+@match    (finite, finite)
+@summary  set container pattern rate multiplier
+@doc
+Sets per-container tempo rate multiplier (e.g. 0.5, 1, 1.5, 2) for polymetric decks.
+Usage: ctr_rate id scale
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    return sk_container_set_rate_scale((int)args[0], (float)args[1]);
+@end

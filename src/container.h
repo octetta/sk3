@@ -58,6 +58,7 @@ typedef struct {
 
   float gain_db;
   float gain_linear;
+  float rate_scale;
   int muted;
   int track_id;
 } sk_container_t;
@@ -77,7 +78,15 @@ int sk_container_owner_scene(int phys_s);
 
 int sk_container_set_gain(int id, float gain_db);
 int sk_container_set_mute(int id, int muted);
+int sk_container_set_rate_scale(int id, float scale);
+float sk_container_rate_scale(int id);
 int sk_container_set_track(int id, int track_id);
+struct skode_s;
+int sk_container_load_buffer(struct skode_s *ctx, int id, int voices, int patterns,
+                             const char *name, const char *text, size_t len,
+                             const char *label, int verbose);
+int sk_container_load_file(struct skode_s *ctx, int id, int voices, int patterns,
+                           const char *name, const char *path, int verbose);
 int sk_container_claim_delay(int ctr_id, int bus);
 int sk_container_owner_delay(int bus);
 int sk_container_stop(int id);

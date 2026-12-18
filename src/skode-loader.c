@@ -454,6 +454,13 @@ int skode_load_buffer(skode_t *ctx, const char *text, size_t text_len,
   }
   skode_init(loader);
   loader->log_enable = 1;
+  if (ctx->container_id >= 0) {
+    loader->container_id = ctx->container_id;
+    loader->container_gen = ctx->container_gen;
+    loader->vocab = ctx->vocab;
+    loader->voice = ctx->voice;
+    loader->pattern = ctx->pattern;
+  }
   if (text) {
     int line_no = 1;
     size_t pos = 0;
@@ -501,7 +508,8 @@ int skode_load_buffer(skode_t *ctx, const char *text, size_t text_len,
       
       if (loader->log_len > 0) {
         if (strstr(loader->log, "contains an immediate-only word") ||
-            strstr(loader->log, "could not be compiled")) {
+            strstr(loader->log, "could not be compiled") ||
+            (loader->container_id >= 0 && strstr(loader->log, "SKODE_"))) {
           r = -1;
         }
         ctx->printf(ctx, "%s", loader->log);
@@ -572,6 +580,117 @@ int skode_load_name(skode_t *ctx, const char *name, int verbose) {
   }
   int r = skode_load_buffer(ctx, (const char *)data, size,
     resolved[0] ? resolved : file, verbose);
+  skred_vfs_free_file(data);
+  return r;
+}
+
+static void parse_ctr_manifest(const char *text, size_t len, int *voices_io,
+                               int *patterns_io, char *name_out, size_t name_size) {
+  if (!text || len == 0) return;
+  size_t line_end = 0;
+  while (line_end < len && text[line_end] != '\n' && text[line_end] != '\r') line_end++;
+  if (line_end < 5 || strncmp(text, "#!ctr", 5) != 0) return;
+  char line[256];
+  size_t copy_len = line_end < sizeof(line) - 1 ? line_end : sizeof(line) - 1;
+  memcpy(line, text, copy_len);
+  line[copy_len] = '\0';
+  const char *vp = strstr(line, "voices=");
+  if (vp && *voices_io <= 0) {
+    int v = atoi(vp + 7);
+    if (v > 0) *voices_io = v;
+  }
+  const char *pp = strstr(line, "patterns=");
+  if (pp && *patterns_io <= 0) {
+    int p = atoi(pp + 9);
+    if (p > 0) *patterns_io = p;
+  }
+  const char *np = strstr(line, "name=");
+  if (np && name_out && name_size > 0 && name_out[0] == '\0') {
+    np += 5;
+    size_t i = 0;
+    while (np[i] && np[i] != ' ' && np[i] != '\t' && i + 1 < name_size) {
+      name_out[i] = np[i];
+      i++;
+    }
+    name_out[i] = '\0';
+  }
+}
+
+int sk_container_load_buffer(skode_t *ctx, int id, int voices, int patterns,
+                             const char *name, const char *text, size_t len,
+                             const char *label, int verbose) {
+  if (!ctx || !text || len == 0) return SK_ERR_INVALID_PARAM;
+  int req_v = voices;
+  int req_p = patterns;
+  char req_name[SK_CONTAINER_NAME_MAX] = {0};
+  if (name && name[0]) snprintf(req_name, sizeof(req_name), "%s", name);
+  parse_ctr_manifest(text, len, &req_v, &req_p, req_name, sizeof(req_name));
+  if (req_v <= 0) req_v = 8;
+  if (req_p <= 0) req_p = 8;
+
+  if (sk_container_alloc(id, req_v, req_p, req_name[0] ? req_name : NULL) != 0) {
+    ctx->printf(ctx, "# ctr_load: cannot allocate container %d (v=%d p=%d)\n",
+                id, req_v, req_p);
+    return -1;
+  }
+  const sk_container_t *c = sk_container_get(id);
+  if (!c) return -1;
+
+  int prev_ctr = ctx->container_id;
+  uint32_t prev_gen = ctx->container_gen;
+  struct skode_vocab *prev_vocab = ctx->vocab;
+  int prev_voice = ctx->voice;
+  int prev_pattern = ctx->pattern;
+
+  ctx->container_id = id;
+  ctx->container_gen = c->generation;
+  ctx->vocab = c->vocab;
+  ctx->voice = (c->voice_limit > 0) ? c->v_map[0] : prev_voice;
+  ctx->pattern = (c->pattern_limit > 0) ? c->p_map[0] : prev_pattern;
+
+  int r = skode_load_buffer(ctx, text, len, label, verbose);
+
+  ctx->container_id = prev_ctr;
+  ctx->container_gen = prev_gen;
+  ctx->vocab = prev_vocab;
+  ctx->voice = prev_voice;
+  ctx->pattern = prev_pattern;
+
+  if (r != 0) {
+    sk_container_free(id);
+    ctx->printf(ctx, "# ctr_load: rolled back container %d\n", id);
+    return r;
+  }
+  return 0;
+}
+
+int sk_container_load_file(skode_t *ctx, int id, int voices, int patterns,
+                           const char *name, const char *path, int verbose) {
+  if (!ctx || !path || !path[0]) return SK_ERR_INVALID_PARAM;
+  void *data = NULL;
+  size_t size = 0;
+  char resolved[1024] = {0};
+  size_t plen = strlen(path);
+  if (plen > 4 && strcmp(path + plen - 4, ".zip") == 0) {
+    if (!skred_vfs_mount(path)) {
+      ctx->printf(ctx, "# ctr_load: cannot mount %s\n", path);
+      return SK_ERR_NOT_FOUND;
+    }
+    if (!skode_asset_read("main.sk", SKODE_ASSET_SKODE, &data, &size,
+                          resolved, sizeof(resolved))) {
+      ctx->printf(ctx, "# ctr_load: main.sk not found in %s\n", path);
+      return SK_ERR_NOT_FOUND;
+    }
+  } else {
+    if (!skode_asset_read(path, SKODE_ASSET_SKODE, &data, &size,
+                          resolved, sizeof(resolved))) {
+      ctx->printf(ctx, "# ctr_load: cannot read %s\n", path);
+      return SK_ERR_NOT_FOUND;
+    }
+  }
+  int r = sk_container_load_buffer(ctx, id, voices, patterns, name,
+                                   (const char *)data, size,
+                                   resolved[0] ? resolved : path, verbose);
   skred_vfs_free_file(data);
   return r;
 }

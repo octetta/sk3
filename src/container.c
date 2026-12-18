@@ -43,6 +43,7 @@ void sk_containers_init(void) {
     s_containers[i].state = SK_CTR_FREE;
     s_containers[i].gain_db = 0.0f;
     s_containers[i].gain_linear = 1.0f;
+    s_containers[i].rate_scale = 1.0f;
     s_containers[i].track_id = -1;
     for (int v = 0; v < VOICE_MAX_HARD_LIMIT; v++) s_containers[i].v_map[v] = -1;
     for (int p = 0; p < PATTERNS_MAX; p++) s_containers[i].p_map[p] = -1;
@@ -220,6 +221,7 @@ int sk_container_alloc(int id, int voices, int patterns, const char *name) {
   c->vocab = vocab;
   c->gain_db = 0.0f;
   c->gain_linear = 1.0f;
+  c->rate_scale = 1.0f;
   c->muted = 0;
   c->track_id = -1;
   if (name && name[0] != '\0') {
@@ -377,6 +379,7 @@ int sk_container_free(int id) {
   c->name[0] = '\0';
   c->gain_db = 0.0f;
   c->gain_linear = 1.0f;
+  c->rate_scale = 1.0f;
   c->muted = 0;
   c->track_id = -1;
   c->state = SK_CTR_FREE;
@@ -768,4 +771,18 @@ int sk_container_owner_delay(int bus) {
   ensure_init();
   if (bus < 0 || bus >= DELAY_BUS_COUNT) return -1;
   return (int)s_delay_owner[bus];
+}
+
+int sk_container_set_rate_scale(int id, float scale) {
+  sk_container_t *c = sk_container_get_mut(id);
+  if (!c || !isfinite(scale) || scale <= 0.0f) return -1;
+  c->rate_scale = scale;
+  return 0;
+}
+
+float sk_container_rate_scale(int id) {
+  if (id < 0 || id >= SK_CONTAINER_MAX) return 1.0f;
+  const sk_container_t *c = &s_containers[id];
+  if (c->state != SK_CTR_ACTIVE || c->rate_scale <= 0.0f) return 1.0f;
+  return c->rate_scale;
 }

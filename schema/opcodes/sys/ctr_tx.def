@@ -1,0 +1,68 @@
+@name     ctr_begin_load
+@alias    ctr_begin_load
+@group    sys
+@c_name   skode_clause_ctr_begin_load
+@type     immediate
+@arity    3
+@match    (finite, finite, finite)
+@summary  begin a transactional container load
+@doc
+Allocates container id (with voices, patterns, optional bracketed name) and switches context into it.
+Usage: [name] ctr_begin_load id voices patterns
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    int id = (int)args[0];
+    const char *name = (ctx->parse && ands_string_len(ctx->parse) > 0) ? ands_string(ctx->parse) : NULL;
+    if (sk_container_alloc(id, (int)args[1], (int)args[2], name) != 0) return -1;
+    const sk_container_t *c = sk_container_get(id);
+    if (!c) return -1;
+    ctx->container_id = id;
+    ctx->container_gen = c->generation;
+    ctx->vocab = c->vocab;
+    if (c->voice_limit > 0) ctx->voice = c->v_map[0];
+    if (c->pattern_limit > 0) ctx->pattern = c->p_map[0];
+    return 0;
+@end
+
+@name     ctr_commit
+@alias    ctr_commit
+@group    sys
+@c_name   skode_clause_ctr_commit
+@type     immediate
+@arity    0
+@match    ()
+@summary  commit container transaction and return to global context
+@doc
+Commits the active container load and returns context to global (-1).
+Usage: ctr_commit
+@code
+    if (!ctx) return -1;
+    (void)s; (void)args; (void)argc;
+    ctx->container_id = -1;
+    ctx->container_gen = 0;
+    ctx->vocab = NULL;
+    return 0;
+@end
+
+@name     ctr_rollback
+@alias    ctr_rollback
+@group    sys
+@c_name   skode_clause_ctr_rollback
+@type     immediate
+@arity    0
+@match    ()
+@summary  rollback active container transaction and free resources
+@doc
+Frees the active container and returns context to global (-1).
+Usage: ctr_rollback
+@code
+    if (!ctx) return -1;
+    (void)s; (void)args; (void)argc;
+    int id = ctx->container_id;
+    ctx->container_id = -1;
+    ctx->container_gen = 0;
+    ctx->vocab = NULL;
+    if (id >= 0) sk_container_free(id);
+    return 0;
+@end

@@ -5388,6 +5388,77 @@ static void test_container_track_and_delay_isolation(void) {
   pattern_reset(-1);
 }
 
+static void test_container_rate_scale_and_transactional_load(void) {
+  extern void do_pattern(uint64_t now,
+      void (*program_fn)(int pattern, int step, const event_program_t *program));
+  const char *test = "container rate_scale and transactional load/rollback";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  pattern_reset(-1);
+
+  /* 1. Per-container rate_scale (2.0x vs 0.5x) */
+  consume(test, &ctx, "[fast] ctr! 0 4 4; [slow] ctr! 1 4 4;");
+  const sk_container_t *c0 = sk_container_get(0);
+  const sk_container_t *c1 = sk_container_get(1);
+  consume(test, &ctx, "ctr 0; ctr_rate 0 2; y0 %1 yl 8; [v0 f220] x0; [v0 f330] x1; z1;");
+  consume(test, &ctx, "ctr 1; ctr_rate 1 0.5; y0 %1 yl 8; [v0 f220] x0; [v0 f330] x1; z1;");
+  expect_float(test, sk_container_rate_scale(0), 2.0f, 1e-4f, "ctr 0 rate_scale is 2.0");
+  expect_float(test, sk_container_rate_scale(1), 0.5f, 1e-4f, "ctr 1 rate_scale is 0.5");
+
+  uint64_t base = SAMPLE_COUNT_GET();
+  uint64_t sps = (uint64_t)(tempo_step_seconds_get() * (double)MAIN_SAMPLE_RATE + 0.5);
+  /* Advance 2 normal steps: fast (2x) has run 4+ steps, slow (0.5x) has run 1 step */
+  for (int st = 0; st <= 2; st++) {
+    do_pattern(base + (uint64_t)st * sps, NULL);
+  }
+  if (seq_pointer[c0->p_map[0]] <= seq_pointer[c1->p_map[0]]) {
+    fail(test, "ctr 0 (rate_scale 2.0) should advance faster than ctr 1 (rate_scale 0.5)");
+  }
+
+  consume(test, &ctx, "ctr -1; ctr_free 0; ctr_free 1;");
+
+  /* 2. Transactional load with #!ctr manifest */
+  const char *good_sk =
+      "#!ctr voices=3 patterns=2 name=modA\n"
+      "v0 w2 a-6\n"
+      "=0,440\n"
+      "y0 %1 yl 2\n"
+      "[v0 f$0 l1] x0\n";
+  expect_int(test, sk_container_load_buffer(&ctx, 0, 0, 0, NULL, good_sk, strlen(good_sk),
+             "good.sk", 0), 0, "transactional load succeeds with manifest");
+  c0 = sk_container_get(0);
+  if (!c0) fail(test, "ctr 0 should be active after good load");
+  else {
+    expect_int(test, (int)c0->voice_limit, 3, "manifest set voices=3");
+    expect_int(test, (int)c0->pattern_limit, 2, "manifest set patterns=2");
+    if (strcmp(c0->name, "modA") != 0) fail(test, "manifest set name=modA");
+    expect_float(test, (float)sk_container_var_bank(0)[0], 440.0f, 1e-4f, "loaded var $0=440");
+  }
+  expect_int(test, ctx.container_id, -1, "caller container_id restored after load");
+
+  /* 3. Transactional rollback on parse/load error leaves zero leaked resources */
+  const char *bad_sk =
+      "#!ctr voices=2 patterns=2 name=badMod\n"
+      "v0 w2 a-6\n"
+      "nonexistent_bad_word_xyz\n";
+  int rc_bad = sk_container_load_buffer(&ctx, 1, 0, 0, NULL, bad_sk, strlen(bad_sk),
+                                        "bad.sk", 0);
+  if (rc_bad == 0) fail(test, "bad.sk should fail transactional load");
+  if (sk_container_get(1) != NULL) fail(test, "failed load must roll back container 1");
+  expect_int(test, ctx.container_id, -1, "caller container_id restored after rollback");
+
+  /* 4. Manual ctr_begin_load / ctr_rollback / ctr_commit */
+  consume(test, &ctx, "[tx] ctr_begin_load 1 2 2;");
+  expect_int(test, ctx.container_id, 1, "ctr_begin_load switched ctx to 1");
+  consume(test, &ctx, "ctr_rollback;");
+  expect_int(test, ctx.container_id, -1, "ctr_rollback restored ctx to -1");
+  if (sk_container_get(1) != NULL) fail(test, "ctr_rollback must free container 1");
+
+  consume(test, &ctx, "ctr_free 0;");
+  sk_containers_free_all();
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5492,6 +5563,7 @@ int main(int argc, char **argv) {
   test_container_polyphony_isolation();
   test_container_control_and_midi_isolation();
   test_container_track_and_delay_isolation();
+  test_container_rate_scale_and_transactional_load();
 
   synth_free();
 

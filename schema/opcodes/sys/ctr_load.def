@@ -1,0 +1,35 @@
+@name     ctr_load
+@alias    ctr_load
+@group    sys
+@c_name   skode_clause_ctr_load_1
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  transactionally load .sk or .zip into a container
+@doc
+Loads bracketed .sk or .zip file transactionally into container id (using #!ctr manifest or 8,8 default), rolling back on error.
+Usage: [file] ctr_load id
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    const char *path = ctx->parse ? ands_string(ctx->parse) : NULL;
+    return sk_container_load_file(ctx, (int)args[0], 0, 0, NULL, path, 0);
+@end
+
+@name     ctr_load
+@alias    ctr_load
+@group    sys
+@c_name   skode_clause_ctr_load_3
+@type     immediate
+@arity    3
+@match    (finite, finite, finite)
+@summary  transactionally load .sk or .zip into a container with explicit budget
+@doc
+Loads bracketed .sk or .zip file transactionally into container id with voices and patterns, rolling back on error.
+Usage: [file] ctr_load id voices patterns
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    const char *path = ctx->parse ? ands_string(ctx->parse) : NULL;
+    return sk_container_load_file(ctx, (int)args[0], (int)args[1], (int)args[2], NULL, path, 0);
+@end
