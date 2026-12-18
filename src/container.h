@@ -12,6 +12,9 @@
 #define SK_CTR_STREAM_MAX 128
 #define SK_CTR_STREAM_POOL_MAX 512
 #define SK_CTR_SCENE_MAX 128
+#define SK_CTR_AUTO_MAX 256
+#define SK_CTR_EVT_MAX 128
+#define SK_CTR_EVT_POOL_MAX 256
 
 typedef enum {
   SK_CTR_FREE = 0,
@@ -37,6 +40,8 @@ typedef struct {
   int16_t w_map[WAVE_TABLE_MAX];
   int16_t s_map[SK_CTR_STREAM_MAX];
   int16_t scene_map[SK_CTR_SCENE_MAX];
+  int16_t auto_map[SK_CTR_AUTO_MAX];
+  int16_t evt_map[SK_CTR_EVT_MAX];
   double var_bank[ANDS_VAR_MAX];
 
   int active_scene;
@@ -77,8 +82,14 @@ int sk_container_xlat_voice(int ctr_id, int virt_v);
 int sk_container_xlat_pattern(int ctr_id, int virt_p);
 int sk_container_xlat_wave(int ctr_id, int virt_w);
 int sk_container_xlat_scene(int ctr_id, int virt_s, int allocate);
+int sk_container_xlat_auto(int ctr_id, int virt_def, int allocate);
 double *sk_container_var_bank(int ctr_id);
 struct skode_stream_s;
 void *sk_container_stream_get(int ctr_id, int virt_s, int allocate);
+struct event_program_s;
+int sk_container_evt_set(int ctr_id, int virt_idx, const char *text);
+int sk_container_evt_copy(int ctr_id, int virt_idx, char *dst, size_t dst_size);
+const void *sk_container_evt_program_get(int ctr_id, int virt_idx);
+void sk_container_evt_program_set(int ctr_id, int virt_idx, const void *prog);
 
 #endif /* SKRED_CONTAINER_H */

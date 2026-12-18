@@ -53,6 +53,8 @@ typedef struct {
   uint64_t *macro_active;
   int accepts_empty;
   skode_vocab_t *private_vocab;
+  int container_id;
+  uint32_t container_gen;
   char offending_name[32];
 } skode_compile_t;
 
@@ -178,7 +180,7 @@ static int skode_compile_callback(ands_t *s, int info) {
     }
     int index = (int)arg[0];
     char macro[STEP_MAX];
-    if (skode_extra_copy(index, macro, sizeof(macro)) != 0 ||
+    if (sk_container_evt_copy(compile->container_id, index, macro, sizeof(macro)) != 0 ||
         macro[0] == '\0') {
       compile->result = SKODE_COMPILE_INVALID;
       return 0;
@@ -193,7 +195,8 @@ static int skode_compile_callback(ands_t *s, int info) {
     event_program_t nested = {0};
     compile->result = compile_program_inner(macro, &nested,
       compile->depth + 1, compile->macro_active, compile->private_vocab,
-      -1, 0, compile->offending_name, sizeof(compile->offending_name));
+      compile->container_id, compile->container_gen,
+      compile->offending_name, sizeof(compile->offending_name));
     *active &= ~bit;
     if (compile->result == SKODE_COMPILE_OK &&
         program_append(compile->program, &nested) != 0) {
@@ -249,6 +252,16 @@ static int relocate_wave_arg(opcode_event_t *op, int idx, int container_id) {
   return 0;
 }
 
+static int relocate_auto_arg(opcode_event_t *op, int idx, int container_id) {
+  if (idx >= op->argc) return 0;
+  if ((op->var_mask & (1U << idx)) || (op->stream_mask & (1U << idx))) return 0;
+  if (op->arg[idx] < 0.0f) return 0;
+  int pa = sk_container_xlat_auto(container_id, (int)op->arg[idx], 0);
+  if (pa < 0) return -1;
+  op->arg[idx] = (float)pa;
+  return 0;
+}
+
 static int relocate_program_ops(event_program_t *program, int container_id) {
   if (!program || container_id < 0) return 0;
   for (int i = 0; i < (int)program->count; i++) {
@@ -277,6 +290,9 @@ static int relocate_program_ops(event_program_t *program, int container_id) {
         break;
       case SKODE_OP_WAVE:
         if (relocate_wave_arg(op, 0, container_id) != 0) return -1;
+        break;
+      case SKODE_OP_AUTO_ATTACH:
+        if (relocate_auto_arg(op, 1, container_id) != 0) return -1;
         break;
       case SKODE_OP_PATTERN_SET:
         if (relocate_pattern_arg(op, 0, container_id) != 0) return -1;
@@ -313,6 +329,8 @@ static skode_compile_result_t compile_program_inner(const char *text,
     .depth = depth,
     .macro_active = macro_active,
     .private_vocab = vocab,
+    .container_id = container_id,
+    .container_gen = container_gen,
   };
   ands_t *parser = ands_new(skode_compile_callback, &compile);
   if (!parser) return SKODE_COMPILE_INVALID;
@@ -555,6 +573,14 @@ static int execute_opcode(const event_t *event, int voice) {
         }
       }
       return 0;
+    case SKODE_OP_AUTO_ATTACH:
+      if (ctr_id >= 0 && resolved.argc >= 2 &&
+          ((opcode->var_mask & (1U << 1)) || (opcode->stream_mask & (1U << 1)))) {
+        int pa = sk_container_xlat_auto(ctr_id, (int)resolved.arg[1], 0);
+        if (pa < 0) return -1;
+        resolved.arg[1] = (float)pa;
+      }
+      return skode_execute_voice_opcode(&resolved, voice);
     default:
       return skode_execute_voice_opcode(&resolved, voice);
   }

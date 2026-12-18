@@ -14,7 +14,7 @@ Usage: <e slot (or macro_load slot)
     (void)s; (void)argc;
     int slot = (int)args[0];
     char macro[STRING_BUF_LEN] = "";
-    if (skode_extra_copy(slot, macro, sizeof(macro)) == 0) {
+    if (sk_container_evt_copy(ctx->container_id, slot, macro, sizeof(macro)) == 0) {
         ands_string_from_external(ctx->parse, macro, strlen(macro));
     }
     return 0;

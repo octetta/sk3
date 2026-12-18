@@ -16,7 +16,11 @@ Usage: [set pitch 440, ramp filter 1500 0.5] 1 auto!
         if (ctx->printf) ctx->printf(ctx, "# auto!: requires bracketed DSL string, e.g. [set pitch 440] 1 auto!\n");
         return -1;
     }
-    uint16_t def_id = (uint16_t)args[0];
+    uint16_t virt_id = (uint16_t)args[0];
+    int ctr_id = ctx ? ctx->container_id : -1;
+    int phys_id = sk_container_xlat_auto(ctr_id, (int)virt_id, 1);
+    if (phys_id < 0) return -1;
+    uint16_t def_id = (uint16_t)phys_id;
     auto_def_t def;
     char err[256];
     int res = auto_compile_dsl(&def, def_id, NULL, dsl, err, sizeof(err));
@@ -25,7 +29,7 @@ Usage: [set pitch 440, ramp filter 1500 0.5] 1 auto!
         return res;
     }
     int reg = auto_registry_register(&def);
-    if (reg == AUTO_OK) skode_auto_source_set(def_id, dsl);
+    if (reg >= 0) skode_auto_source_set(def_id, dsl);
     return reg;
 @end
 
@@ -44,15 +48,19 @@ Usage: [set pitch 440] auto!
     if (!ctx || !ctx->parse) return -1;
     const char *dsl = ands_string(ctx->parse);
     if (!dsl || !dsl[0]) return -1;
+    int ctr_id = ctx ? ctx->container_id : -1;
+    int phys_id = sk_container_xlat_auto(ctr_id, 1, 1);
+    if (phys_id < 0) return -1;
+    uint16_t def_id = (uint16_t)phys_id;
     auto_def_t def;
     char err[256];
-    int res = auto_compile_dsl(&def, 1, NULL, dsl, err, sizeof(err));
+    int res = auto_compile_dsl(&def, def_id, NULL, dsl, err, sizeof(err));
     if (res != AUTO_OK) {
         if (ctx->printf) ctx->printf(ctx, "# auto!: compilation error: %s (code %d)\n", err, res);
         return res;
     }
     int reg = auto_registry_register(&def);
-    if (reg == AUTO_OK) skode_auto_source_set(1, dsl);
+    if (reg >= 0) skode_auto_source_set(def_id, dsl);
     return reg;
 @end
 
@@ -69,7 +77,10 @@ Attaches an automation definition to a lane on the active voice. Can be schedule
 Usage: <lane> <def_id> aa
 @code
     int lane = (int)args[0];
-    uint16_t def_id = (uint16_t)args[1];
+    int ctr_id = sk_container_owner_voice(voice);
+    int phys_id = sk_container_xlat_auto(ctr_id, (int)args[1], 0);
+    if (phys_id < 0) return -1;
+    uint16_t def_id = (uint16_t)phys_id;
     const auto_def_t *def = auto_registry_find(def_id);
     if (!def) return -1;
     const auto_lane_t *prev = auto_lane_get(voice, lane);
@@ -458,8 +469,10 @@ Usage: defs? (or auto_defs)
 Displays the disassembled instructions, parameter definitions, and reconstructed DSL source for definition 1 or last registered definition.
 Usage: def?
 @code
-    const auto_def_t *d = auto_registry_find(1);
-    if (!d && auto_registry_count() > 0) d = auto_registry_get(0);
+    int ctr_id = ctx ? ctx->container_id : -1;
+    int phys_id = sk_container_xlat_auto(ctr_id, 1, 0);
+    const auto_def_t *d = phys_id >= 0 ? auto_registry_find((uint16_t)phys_id) : NULL;
+    if (!d && ctr_id < 0 && auto_registry_count() > 0) d = auto_registry_get(0);
     if (!d) {
         if (ctx && ctx->printf) ctx->printf(ctx, "# No automation definitions registered. Use '[...] N auto!' to define.\n");
         return -1;
@@ -484,8 +497,10 @@ Usage: def?
 Displays the disassembled instructions, parameter definitions, and reconstructed DSL source for the specified definition ID.
 Usage: <def_id> def?
 @code
+    int ctr_id = ctx ? ctx->container_id : -1;
+    int phys_id = sk_container_xlat_auto(ctr_id, (int)args[0], 0);
     uint16_t def_id = (uint16_t)args[0];
-    const auto_def_t *d = auto_registry_find(def_id);
+    const auto_def_t *d = phys_id >= 0 ? auto_registry_find((uint16_t)phys_id) : NULL;
     if (!d) {
         if (ctx && ctx->printf) ctx->printf(ctx, "# Automation definition %u not found in registry. Use 'defs?' to list.\n", def_id);
         return -1;

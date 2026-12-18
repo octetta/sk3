@@ -769,7 +769,7 @@ static int word_exec__slashcex(const skode_word_t *self, skode_t *ctx, ands_t *s
         if (skode_double_to_int(arg[0], &index) &&
             skode_double_to_int(arg[1], &type) &&
             skode_double_to_int(arg[2], &key) &&
-            skode_extra_copy(index, command, sizeof(command)) == 0 &&
+            sk_container_evt_copy(ctx->container_id, index, command, sizeof(command)) == 0 &&
             command[0] != '\0' &&
             skred_control_response_bind((uint32_t)type, key, command) == 0) {
           // ctx->printf(ctx, "# ce bound %d,%d -> %s\n", type, key, command);

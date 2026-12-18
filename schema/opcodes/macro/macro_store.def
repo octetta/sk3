@@ -15,15 +15,14 @@ Usage: [program] e>slot (or [program] macro_store slot)
     int slot = (int)args[0];
     if (skode_extra_valid(slot)) {
         char *str = ands_string(ctx->parse);
-        simple_mutex_lock(&skode_extra_mutex);
-        skode_copy_string(EXTRA_PTR(slot), STRING_BUF_LEN, str);
-        simple_mutex_unlock(&skode_extra_mutex);
+        sk_container_evt_set(ctx->container_id, slot, str ? str : "");
         event_program_t prog;
         if (str && str[0] != '\0' &&
-            skode_compile_program_ex(str, &prog, ctx->vocab) == SKODE_COMPILE_OK) {
-            skode_extra_program_set(slot, &prog);
+            skode_compile_program_ctr(str, &prog, ctx->vocab,
+                ctx->container_id, ctx->container_gen) == SKODE_COMPILE_OK) {
+            sk_container_evt_program_set(ctx->container_id, slot, &prog);
         } else {
-            skode_extra_program_set(slot, NULL);
+            sk_container_evt_program_set(ctx->container_id, slot, NULL);
         }
     }
     return 0;

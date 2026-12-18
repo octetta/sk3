@@ -35,16 +35,18 @@ Usage: e! slot (or macro_exec slot)
     if (!ctx) return -1;
     (void)s; (void)argc;
     int slot = (int)args[0];
-    const event_program_t *cached = skode_extra_program_get(slot);
+    const event_program_t *cached =
+        (const event_program_t *)sk_container_evt_program_get(ctx->container_id, slot);
     if (cached && cached->count > 0) {
         uint64_t now = SAMPLE_COUNT_GET();
         skode_queue_program(cached, ctx->voice, now, 0);
         return 0;
     }
     char macro[STRING_BUF_LEN] = "";
-    if (skode_extra_copy(slot, macro, sizeof(macro)) == 0 && macro[0] != '\0') {
+    if (sk_container_evt_copy(ctx->container_id, slot, macro, sizeof(macro)) == 0 && macro[0] != '\0') {
         event_program_t program;
-        if (skode_compile_program_ex(macro, &program, ctx->vocab) == SKODE_COMPILE_OK) {
+        if (skode_compile_program_ctr(macro, &program, ctx->vocab,
+                ctx->container_id, ctx->container_gen) == SKODE_COMPILE_OK) {
             uint64_t now = SAMPLE_COUNT_GET();
             skode_queue_program(&program, ctx->voice, now, 0);
         } else {

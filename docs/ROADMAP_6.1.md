@@ -11,7 +11,7 @@ This roadmap sequences the container architecture from `docs/CONTAINER_ARCHITECT
 - [x] **Phase C1:** User Wavetables (`w >= 100`) — `w_map[]` + `s_wave_owner[]`, ROM `w0..w99` global, `wave.def` + `skode-loader.c` + `skode-words-dsp.c` translation, `wave_free_one` cleanup on `ctr_free`.
 - [x] **Phase C2:** Streams (`&N`, `/SS`, `/SG`, `/SC`, `/SM`, `/SP`) & Variables (`$N`, `=`, `pattern_loop`) — per-container `var_bank[128]` + `s_map[128]` into `s_stream_pool[512]`, runtime resolution in `skode-event.c` & `seq.c`, cleanup on `ctr_free`.
 - [x] **Phase C3:** Per-container Scenes (ESQ-1 Sequence) & Global Song / Conductor — `scene_map[128]`, per-container `active_scene`/`pending_scene`/`lane_pattern[8]`, `seq_scene_*_ctr`, and global `song_step`/`song_chain`/`song_now`/`song_cue`/`song_stop`/`song_show`.
-- [ ] **Phase C4:** Automation Defs (`auto!`, `aa`) & Precompiled Macros (`e>`, `e!`, `eR`, `eRR`)
+- [x] **Phase C4:** Automation Defs (`auto!`, `aa`, `def?`) & Precompiled Macros (`e>`, `<e`, `e!`, `e?`, `eR`, `eRR`, `/cex`, `>u`) — `auto_map[256]` + `auto_registry_unregister()`, heap-backed `evt_map[128]` / `s_evt_pool[256]` with `sk_container_evt_*`, container-aware `skode_compile_program_ctr()` in `e>`/`e!`/`eR`/`eRR`, and cleanup on `ctr_free`.
 - [ ] **Phase C5:** Polyphony Groups & Pools (`/pg`, `/pp`, `pn`, `pr`, `pb`)
 - [ ] **Phase C6:** Control-Event Responders (`ce`, `/ceb`, `/cex`) & MIDI Routes (`/mv`, `/mp`, `/mb`)
 - [ ] **Phase C7:** Delay Buses (optional private claim) & Track Binding (`ctr_track`)

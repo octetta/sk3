@@ -28,7 +28,8 @@ void skode_envelope_velocity(int voice, float x, uint64_t now) {
 int skode_compile_scheduled(skode_t *ctx, const char *text,
     event_program_t *program) {
   skode_compile_result_t result =
-    skode_compile_program_ex(text, program, ctx ? ctx->vocab : NULL);
+    skode_compile_program_ctr(text, program, ctx ? ctx->vocab : NULL,
+      ctx ? ctx->container_id : -1, ctx ? ctx->container_gen : 0);
   if (result == SKODE_COMPILE_OK) return 1;
   ctx->printf(ctx, "# command is not schedulable (%d)\n", result);
   return 0;
@@ -64,7 +65,8 @@ void skode_repeat_macro(skode_t *ctx, const double *arg, int argc,
   int tag = 0;
   if (argc > 3 && !skode_double_to_int(arg[3], &tag)) return;
 
-  const event_program_t *cached = skode_extra_program_get(macro_index);
+  const event_program_t *cached =
+    (const event_program_t *)sk_container_evt_program_get(ctx->container_id, macro_index);
   if (cached && cached->count > 0) {
     double seconds = arg[2];
     if (tempo_relative) seconds *= tempo_step_seconds_get() * 4.0f;
@@ -73,7 +75,7 @@ void skode_repeat_macro(skode_t *ctx, const double *arg, int argc,
   }
 
   char macro[STRING_BUF_LEN];
-  if (skode_extra_copy(macro_index, macro, sizeof(macro)) != 0 ||
+  if (sk_container_evt_copy(ctx->container_id, macro_index, macro, sizeof(macro)) != 0 ||
       macro[0] == '\0') {
     return;
   }

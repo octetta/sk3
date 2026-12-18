@@ -912,7 +912,7 @@ static int word_exec__lte(const skode_word_t *self, skode_t *ctx, ands_t *s, dou
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (argc && skode_extra_valid(x)) {
         char macro[STRING_BUF_LEN];
-        if (skode_extra_copy(x, macro, sizeof(macro)) == 0)
+        if (sk_container_evt_copy(ctx->container_id, x, macro, sizeof(macro)) == 0)
           ands_string_from_external(ctx->parse, macro, strlen(macro));
       }
       return 0;
@@ -927,10 +927,8 @@ static int word_exec_e_gt(const skode_word_t *self, skode_t *ctx, ands_t *s, dou
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (argc && skode_extra_valid(x)) {
-        char *s = ands_string(ctx->parse);
-        simple_mutex_lock(&skode_extra_mutex);
-        skode_copy_string(EXTRA_PTR(x), STRING_BUF_LEN, s);
-        simple_mutex_unlock(&skode_extra_mutex);
+        char *str = ands_string(ctx->parse);
+        sk_container_evt_set(ctx->container_id, x, str ? str : "");
       }
       return 0;
 }
@@ -948,12 +946,13 @@ static int word_exec_e_bang(const skode_word_t *self, skode_t *ctx, ands_t *s_in
         const char *s = "";
         if (argc == 0) {
           s = ands_string(ctx->parse);
-        } else if (skode_extra_copy(x, macro, sizeof(macro)) == 0) {
+        } else if (sk_container_evt_copy(ctx->container_id, x, macro, sizeof(macro)) == 0) {
           s = macro;
         }
         if (s[0] != '\0') {
           event_program_t program;
-          if (skode_compile_program_ex(s, &program, ctx->vocab) == SKODE_COMPILE_OK) {
+          if (skode_compile_program_ctr(s, &program, ctx->vocab,
+              ctx->container_id, ctx->container_gen) == SKODE_COMPILE_OK) {
             uint64_t now = SAMPLE_COUNT_GET();
             int tag = 0;
             skode_queue_program(&program, voice, now, tag);
@@ -977,16 +976,20 @@ static int word_exec_e_q(const skode_word_t *self, skode_t *ctx, ands_t *s, doub
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      simple_mutex_lock(&skode_extra_mutex);
       if (argc) {
-        if (skode_extra_valid(x)) ctx->printf(ctx, "# [%s] e>%d\n", EXTRA_PTR(x), x);
+        if (skode_extra_valid(x)) {
+          char macro[STRING_BUF_LEN];
+          if (sk_container_evt_copy(ctx->container_id, x, macro, sizeof(macro)) == 0) {
+            ctx->printf(ctx, "# [%s] e>%d\n", macro, x);
+          }
+        }
       } else {
+        char macro[STRING_BUF_LEN];
         for (int i=0; i<STRING_BUF_IDX_MAX; i++) {
-          if (strlen(EXTRA_PTR(i)))
-            ctx->printf(ctx, "# [%s] e>%d\n", EXTRA_PTR(i), i);
+          if (sk_container_evt_copy(ctx->container_id, i, macro, sizeof(macro)) == 0 && macro[0] != '\0')
+            ctx->printf(ctx, "# [%s] e>%d\n", macro, i);
         }
       }
-      simple_mutex_unlock(&skode_extra_mutex);
       return 0;
 }
 

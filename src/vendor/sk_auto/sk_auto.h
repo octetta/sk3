@@ -218,6 +218,7 @@ const auto_def_t *auto_registry_find_by_name(const char *name);
 const auto_def_t *auto_registry_get(int index);
 int auto_registry_count(void);
 void auto_registry_clear(void);
+void auto_registry_unregister(uint16_t def_id);
 void auto_print_registry(void (*print_fn)(void *user, const char *fmt, ...), void *user);
 void auto_format_instruction(const auto_def_t *d, const auto_instr_t *in, char *buf, size_t sz);
 void auto_decompile_dsl(const auto_def_t *d, char *buf, size_t sz);
@@ -810,6 +811,19 @@ const auto_def_t *auto_registry_get(int index) {
 void auto_registry_clear(void) {
     memset(s_auto_registry, 0, sizeof(s_auto_registry));
     s_auto_registry_count = 0;
+}
+
+void auto_registry_unregister(uint16_t def_id) {
+    for (int i = 0; i < s_auto_registry_count; i++) {
+        if (s_auto_registry[i].def_id == def_id) {
+            for (int j = i; j < s_auto_registry_count - 1; j++) {
+                s_auto_registry[j] = s_auto_registry[j + 1];
+            }
+            memset(&s_auto_registry[s_auto_registry_count - 1], 0, sizeof(s_auto_registry[0]));
+            s_auto_registry_count--;
+            return;
+        }
+    }
 }
 
 static void auto_format_operand(const auto_def_t *d, const auto_operand_t *op, char *buf, size_t sz) {

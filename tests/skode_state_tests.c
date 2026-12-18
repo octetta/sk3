@@ -5081,6 +5081,104 @@ static void test_container_scenes_and_song(void) {
   pattern_reset(-1);
 }
 
+static void test_container_auto_and_macro_isolation(void) {
+  const char *test = "container auto defs and macro isolation";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  pattern_reset(-1);
+  auto_registry_clear();
+
+  consume(test, &ctx, "[a] ctr! 0 4 4; [b] ctr! 1 4 4;");
+  const sk_container_t *c0 = sk_container_get(0);
+  const sk_container_t *c1 = sk_container_get(1);
+  if (!c0 || !c1) fail(test, "containers 0 and 1 should be active");
+
+  /* Both containers define virtual auto! ID 1 and virtual macros e>0, e>1 */
+  consume(test, &ctx, "ctr 0;");
+  consume(test, &ctx, "[set pitch 220] 1 auto!;");
+  consume(test, &ctx, "[v0 f440] e>0;");
+  consume(test, &ctx, "[v0 f330] e>1;");
+
+  consume(test, &ctx, "ctr 1;");
+  consume(test, &ctx, "[set pitch 660] 1 auto!;");
+  consume(test, &ctx, "[v0 f880] e>0;");
+  consume(test, &ctx, "[v0 f550] e>1;");
+
+  int pa0 = sk_container_xlat_auto(0, 1, 0);
+  int pa1 = sk_container_xlat_auto(1, 1, 0);
+  if (pa0 < 0 || pa1 < 0 || pa0 == pa1) {
+    fail(test, "container auto def 1 should map to distinct physical IDs");
+  }
+
+  /* Verify immediate aa uses each container's own auto definition */
+  consume(test, &ctx, "ctr 0; v0; 0 1 aa;");
+  consume(test, &ctx, "ctr 1; v0; 0 1 aa;");
+  const auto_lane_t *l0 = auto_lane_get(c0->v_map[0], 0);
+  const auto_lane_t *l1 = auto_lane_get(c1->v_map[0], 0);
+  if (!l0 || !l0->instance || !l0->instance->def ||
+      l0->instance->def->def_id != (uint16_t)pa0) {
+    fail(test, "ctr 0 aa did not attach ctr 0 physical auto def");
+  }
+  if (!l1 || !l1->instance || !l1->instance->def ||
+      l1->instance->def->def_id != (uint16_t)pa1) {
+    fail(test, "ctr 1 aa did not attach ctr 1 physical auto def");
+  }
+
+  /* Verify macro e>0 isolation via e!0 */
+  consume(test, &ctx, "ctr 0; e!0;");
+  consume(test, &ctx, "ctr 1; e!0;");
+  seq(SAMPLE_COUNT_GET(), (void (*)(const event_t *))skode_execute_event, NULL);
+  expect_float(test, sv.freq[c0->v_map[0]], 440.0f, 0.1f, "ctr 0 e!0 set 440");
+  expect_float(test, sv.freq[c1->v_map[0]], 880.0f, 0.1f, "ctr 1 e!0 set 880");
+
+  /* Verify compiled pattern step with inline e!1 and aa uses container slots */
+  consume(test, &ctx, "ctr 0; y0; [e!1] x0; [v1 aa 1 1] x1;");
+  consume(test, &ctx, "ctr 1; y0; [e!1] x0; [v1 aa 1 1] x1;");
+  int pv0 = c0->v_map[0];
+  int pv1 = c1->v_map[0];
+  expect_int(test, skode_execute_program_state(seq_step_program(c0->p_map[0], 0), &pv0,
+             SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "ctr 0 step 0 executes");
+  expect_int(test, skode_execute_program_state(seq_step_program(c1->p_map[0], 0), &pv1,
+             SAMPLE_COUNT_GET(), -1, c1->p_map[0], 0), 0, "ctr 1 step 0 executes");
+  expect_float(test, sv.freq[c0->v_map[0]], 330.0f, 0.1f, "ctr 0 compiled e!1 set 330");
+  expect_float(test, sv.freq[c1->v_map[0]], 550.0f, 0.1f, "ctr 1 compiled e!1 set 550");
+
+  expect_int(test, skode_execute_program_state(seq_step_program(c0->p_map[0], 1), &pv0,
+             SAMPLE_COUNT_GET(), -1, c0->p_map[0], 1), 0, "ctr 0 step 1 executes");
+  expect_int(test, skode_execute_program_state(seq_step_program(c1->p_map[0], 1), &pv1,
+             SAMPLE_COUNT_GET(), -1, c1->p_map[0], 1), 0, "ctr 1 step 1 executes");
+  const auto_lane_t *l0_1 = auto_lane_get(c0->v_map[1], 1);
+  const auto_lane_t *l1_1 = auto_lane_get(c1->v_map[1], 1);
+  if (!l0_1 || !l0_1->instance || !l0_1->instance->def ||
+      l0_1->instance->def->def_id != (uint16_t)pa0) {
+    fail(test, "ctr 0 compiled aa did not attach ctr 0 physical auto def");
+  }
+  if (!l1_1 || !l1_1->instance || !l1_1->instance->def ||
+      l1_1->instance->def->def_id != (uint16_t)pa1) {
+    fail(test, "ctr 1 compiled aa did not attach ctr 1 physical auto def");
+  }
+
+  /* Verify ctr_free 0 unregisters pa0 and frees e>0, leaving ctr 1 intact */
+  consume(test, &ctx, "ctr -1; ctr_free 0;");
+  if (auto_registry_find((uint16_t)pa0) != NULL) {
+    fail(test, "ctr_free 0 should unregister ctr 0 auto def");
+  }
+  if (auto_registry_find((uint16_t)pa1) == NULL) {
+    fail(test, "ctr_free 0 should not affect ctr 1 auto def");
+  }
+  char buf[64];
+  if (sk_container_evt_copy(0, 0, buf, sizeof(buf)) == 0) {
+    fail(test, "ctr_free 0 should free ctr 0 event macros");
+  }
+  if (sk_container_evt_copy(1, 0, buf, sizeof(buf)) != 0 || strcmp(buf, "v0 f880") != 0) {
+    fail(test, "ctr 1 event macro e>0 should remain intact");
+  }
+
+  consume(test, &ctx, "ctr_free 1;");
+  sk_containers_free_all();
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5181,6 +5279,7 @@ int main(int argc, char **argv) {
   test_container_wavetable_isolation();
   test_container_stream_and_var_isolation();
   test_container_scenes_and_song();
+  test_container_auto_and_macro_isolation();
 
   synth_free();
 

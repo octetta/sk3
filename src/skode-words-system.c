@@ -330,14 +330,14 @@ int skode_exec_slashs(skode_t *ctx, ands_t *s, const double *arg, int argc) {
       case 2: audio_show(ctx); break;
       case 3: ctx->printf(ctx, "%s", synth_stats()); break;
       case 5: skode_show(ctx); break;
-      case 7:
-        simple_mutex_lock(&skode_extra_mutex);
+      case 7: {
+        char macro[STRING_BUF_LEN];
         for (int i=0; i<STRING_BUF_IDX_MAX; i++) {
-          if (strlen(EXTRA_PTR(i)))
-            ctx->printf(ctx, "# [%s] e>%d\n", EXTRA_PTR(i), i);
+          if (sk_container_evt_copy(ctx->container_id, i, macro, sizeof(macro)) == 0 && macro[0] != '\0')
+            ctx->printf(ctx, "# [%s] e>%d\n", macro, i);
         }
-        simple_mutex_unlock(&skode_extra_mutex);
         break;
+      }
       case 1: show_threads(ctx); break;
       case 4: show_stats(ctx); break;
       case 6: ctx->printf(ctx, "%s", seq_stats()); break;
@@ -385,7 +385,8 @@ int skode_exec_gt_u(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   
   if (strlen(fmt) == 0 && argc > 0) {
       int macro_idx = (int)arg[argc - 1];
-      if (macro_idx >= 0 && macro_idx < 128 && skode_extra_copy(macro_idx, fallback_fmt, sizeof(fallback_fmt)) == 0) {
+      if (macro_idx >= 0 && macro_idx < 128 &&
+          sk_container_evt_copy(ctx->container_id, macro_idx, fallback_fmt, sizeof(fallback_fmt)) == 0) {
           fmt = fallback_fmt;
           argc--; // Consume the last argument so it isn't formatted
       }
