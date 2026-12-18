@@ -1,0 +1,61 @@
+@name     master_limiter
+@alias    limit, limiter
+@group    sys
+@c_name   skode_clause_master_limiter_0
+@type     immediate
+@arity    0
+@match    ()
+@summary  query master safety limiter status
+@doc
+Prints master safety limiter state, ceiling in dBFS, and current gain reduction.
+Usage: limit
+@code
+    if (!ctx) return -1;
+    (void)s; (void)args; (void)argc;
+    ctx->printf(ctx, "# master limiter: %s ceiling=%.1fdB gr=%.1fdB\n",
+                synth_master_limiter_enabled() ? "on" : "off",
+                synth_master_limiter_ceiling_db(),
+                synth_master_limiter_gr_db());
+    return 0;
+@end
+
+@name     master_limiter
+@alias    limit, limiter
+@group    sys
+@c_name   skode_clause_master_limiter_1
+@type     immediate
+@arity    1
+@match    (finite)
+@summary  toggle master safety limiter or set ceiling in dB
+@doc
+0 disables, 1 enables with current ceiling, or a negative value (e.g. -3) enables with that dBFS ceiling.
+Usage: limit 0|1|-db
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    float v = (float)args[0];
+    if (v < 0.0f) {
+        synth_master_limiter_set(1, v);
+    } else {
+        synth_master_limiter_set(v != 0.0f, synth_master_limiter_ceiling_db());
+    }
+    return 0;
+@end
+
+@name     master_limiter
+@alias    limit, limiter
+@group    sys
+@c_name   skode_clause_master_limiter_2
+@type     immediate
+@arity    2
+@match    (finite, finite)
+@summary  set master safety limiter state and ceiling in dB
+@doc
+Sets master safety limiter enabled (0|1) and ceiling in dBFS (-24..0).
+Usage: limit 0|1 ceiling_db
+@code
+    if (!ctx) return -1;
+    (void)s; (void)argc;
+    synth_master_limiter_set(args[0] != 0.0, (float)args[1]);
+    return 0;
+@end

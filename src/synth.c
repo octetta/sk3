@@ -96,6 +96,7 @@ void synth_init(int vc) {
   if (verbose) printf("# synth_config.wave_table_max = %d\n", synth_config.wave_table_max);
 
   volume_set(VOLUME_DEFAULT);
+  synth_master_limiter_set(0, -1.0f);
   memset(delay_bus, 0, sizeof(delay_bus));
   for (int bus = 0; bus < DELAY_BUS_COUNT; bus++) {
     delay_cache_params(&skred_global_engine, &delay_bus[bus]);
@@ -246,6 +247,67 @@ synth_sample_t sampling = {
 #define volume_threshold (engine->volume_threshold)
 #undef volume_smoother_higher_smoothing
 #define volume_smoother_higher_smoothing (engine->volume_smoother_higher_smoothing)
+static int   s_master_limiter_enabled    = 0;
+static float s_master_limiter_ceiling_db = -1.0f;
+static float s_master_limiter_ceiling    = 0.8912509f;
+static float s_master_limiter_env        = 0.0f;
+static float s_master_limiter_gr_db      = 0.0f;
+
+void synth_master_limiter_set(int enabled, float ceiling_db) {
+  if (!isfinite(ceiling_db)) ceiling_db = -1.0f;
+  if (ceiling_db > 0.0f) ceiling_db = 0.0f;
+  if (ceiling_db < -24.0f) ceiling_db = -24.0f;
+  s_master_limiter_enabled = enabled ? 1 : 0;
+  s_master_limiter_ceiling_db = ceiling_db;
+  s_master_limiter_ceiling = powf(10.0f, ceiling_db / 20.0f);
+  s_master_limiter_env = 0.0f;
+  s_master_limiter_gr_db = 0.0f;
+}
+
+int synth_master_limiter_enabled(void) {
+  return s_master_limiter_enabled;
+}
+
+float synth_master_limiter_ceiling_db(void) {
+  return s_master_limiter_ceiling_db;
+}
+
+float synth_master_limiter_gr_db(void) {
+  return s_master_limiter_gr_db;
+}
+
+static inline void master_safety_limit(skred_engine_t *engine, float *l, float *r) {
+  float lv = *l;
+  float rv = *r;
+  if (!isfinite(lv)) lv = 0.0f;
+  if (!isfinite(rv)) rv = 0.0f;
+  if (s_master_limiter_enabled) {
+    float pk = fabsf(lv);
+    float pkr = fabsf(rv);
+    if (pkr > pk) pk = pkr;
+    float env = s_master_limiter_env;
+    if (pk > env) {
+      env = pk;
+    } else {
+      /* ~80ms release at 44.1/48kHz */
+      float rel = 1.0f / (0.080f * (float)(MAIN_SAMPLE_RATE > 0 ? MAIN_SAMPLE_RATE : 44100));
+      env += rel * (pk - env);
+    }
+    s_master_limiter_env = env;
+    float ceil = s_master_limiter_ceiling;
+    if (env > ceil && env > 1e-9f) {
+      float g = ceil / env;
+      lv *= g;
+      rv *= g;
+      s_master_limiter_gr_db = 20.0f * log10f(g);
+    } else {
+      s_master_limiter_gr_db = 0.0f;
+    }
+  }
+  *l = lv;
+  *r = rv;
+}
+
 static inline float master_soft_clip(float x) {
   // Cubic soft-clip: transparent near zero, rounds peaks, hard clips at 1.5
   if (x < -1.5f) return -1.0f;

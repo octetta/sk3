@@ -1,5 +1,6 @@
 #include "api.h"
 #include "skred.h"
+#include "synth.h"
 #include "synth-state.h"
 #include "host_commands.h"
 #include "skode.h"
@@ -280,6 +281,8 @@ int main(int argc, char **argv) {
   if (skred_start(requested_frames, voice_count, udp_port) != 0) {
     return 1;
   }
+
+  synth_master_limiter_set(1, -1.0f);
 
   if (quit_silence_sec > 0.0) {
     skred_set_quit_on_silence(quit_silence_sec, quit_silence_db);

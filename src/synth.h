@@ -67,6 +67,10 @@ int reverb_bus_set(int type, float level, float damp, float room);
 void reverb_bus_process(float in_l, float in_r, float *out_l, float *out_r);
 void reverb_bus_clear(void);
 float volume_get(void);
+void synth_master_limiter_set(int enabled, float ceiling_db);
+int synth_master_limiter_enabled(void);
+float synth_master_limiter_ceiling_db(void);
+float synth_master_limiter_gr_db(void);
 
 int synth_record_track_set(int voice, int track);
 int synth_record_track_get(int voice);

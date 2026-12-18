@@ -5597,6 +5597,47 @@ static void test_usability_hints_and_starter_aliases(void) {
   pattern_reset(-1);
 }
 
+static void test_master_safety_limiter(void) {
+  const char *test = "master safety limiter";
+  skode_t ctx = new_ctx();
+  voice_init();
+  pattern_reset(-1);
+
+  /* Stack 4 full-scale voices so sum exceeds 1.0 */
+  consume(test, &ctx, "v0 w1 f220 a0 l1; v1 w1 f221 a0 l1; v2 w1 f222 a0 l1; v3 w1 f223 a0 l1;");
+
+  /* Enable limiter at -6 dBFS (~0.5012 linear) */
+  consume(test, &ctx, "limit 1 -6");
+  expect_int(test, synth_master_limiter_enabled(), 1, "limiter enabled");
+  expect_float(test, synth_master_limiter_ceiling_db(), -6.0f, 0.01f, "limiter ceiling -6dB");
+
+  float out[AUDIO_CHANNELS * 128];
+  float peak = 0.0f;
+  for (int blk = 0; blk < 4; blk++) {
+    synth(&skred_global_engine, out, NULL, 128, AUDIO_CHANNELS, NULL);
+    for (int i = 0; i < 128 * AUDIO_CHANNELS; i++) {
+      float a = fabsf(out[i]);
+      if (a > peak) peak = a;
+    }
+  }
+  if (peak <= 0.1f) fail(test, "limited output should still be audible");
+  if (peak > 0.52f) fail(test, "limited output exceeded -6dBFS ceiling");
+  if (synth_master_limiter_gr_db() >= 0.0f) {
+    fail(test, "limiter should report negative gain reduction on hot stack");
+  }
+
+  /* Shorthand negative dB sets enabled=1 and ceiling */
+  consume(test, &ctx, "limit -3");
+  expect_int(test, synth_master_limiter_enabled(), 1, "limit -3 enables limiter");
+  expect_float(test, synth_master_limiter_ceiling_db(), -3.0f, 0.01f, "limit -3 sets -3dB");
+
+  /* Disable limiter */
+  consume(test, &ctx, "limit 0");
+  expect_int(test, synth_master_limiter_enabled(), 0, "limit 0 disables limiter");
+
+  voice_init();
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5705,6 +5746,7 @@ int main(int argc, char **argv) {
   test_embedding_api_inspect_cue_edit();
   test_runtime_user_alias();
   test_usability_hints_and_starter_aliases();
+  test_master_safety_limiter();
 
   synth_free();
 

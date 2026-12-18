@@ -9,10 +9,10 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 
 ## Architecture & System Overview
 
-- **Total Command Words**: 410
-- **Total Dispatch Clauses**: 809
+- **Total Command Words**: 411
+- **Total Dispatch Clauses**: 812
 - **Real-Time Audio Opcode Handlers**: 205 (audio-thread safe, zero allocation, zero string lookup)
-- **Immediate / Control Plane Clauses**: 604 (REPL / parser / file system / diagnostics)
+- **Immediate / Control Plane Clauses**: 607 (REPL / parser / file system / diagnostics)
 
 ### Functional Command Groups
 
@@ -37,7 +37,7 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 | macro | `macro` | 7 | User macro definition, storage, and execution |
 | data | `data` | 33 | Variables, Forth stack words, data arrays, string slots |
 | vfs | `vfs` | 10 | Virtual file system, ZIP archives, script loading |
-| sys | `sys` | 50 | Hardware audio I/O, engine lifecycle, system diagnostics |
+| sys | `sys` | 51 | Hardware audio I/O, engine lifecycle, system diagnostics |
 
 ---
 
@@ -302,7 +302,7 @@ Usage: on vel (or on)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `320` (`skode_clause_inst_note_c706`)
+- **Discrete Opcode ID**: `320` (`skode_clause_inst_note_c709`)
 - **Summary**: trigger instrument note
 
 **Description & Details**:
@@ -316,7 +316,7 @@ Usage: i note
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `321` (`skode_clause_inst_note_c707`)
+- **Discrete Opcode ID**: `321` (`skode_clause_inst_note_c710`)
 - **Summary**: trigger instrument note with velocity
 
 **Description & Details**:
@@ -330,7 +330,7 @@ Usage: i note velocity
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `322` (`skode_clause_inst_note_c708`)
+- **Discrete Opcode ID**: `322` (`skode_clause_inst_note_c711`)
 - **Summary**: trigger instrument note with velocity and cents
 
 **Description & Details**:
@@ -12914,6 +12914,7 @@ Unmounts active VFS bundle.
 | [`help_system`](#help_system) | `/h` | 3 | 0..2 | Immediate | display help |
 | [`log_enable`](#log_enable) | `log` | 2 | 0..1 | Immediate | enable or disable logging |
 | [`map_exec`](#map_exec) | `map!` | 3 | 1..3 | Immediate | map iteration over range 0..count-1 |
+| [`master_limiter`](#master_limiter) | `limit` | 3 | 0..2 | Immediate | query master safety limiter status |
 | [`opcode_exec`](#opcode_exec) | `EXEC` | 5 | 1..5 | Immediate | numeric opcode escape |
 | [`performance_reset`](#performance_reset) | `/th!` | 2 | 0..1 | Immediate | reset performance counters |
 | [`query_error`](#query_error) | `?e` | 2 | 0..1 | Immediate | query last execution error code |
@@ -13741,6 +13742,53 @@ Usage: [template] start end map!
 ```text
 Executes template command string iterating from start to end with step size.
 Usage: [template] start end step map!
+```
+
+---
+
+### `master_limiter`
+
+- **Alias**: `limit`
+- **Group**: `sys`
+- **Clause Count**: 3
+
+#### Clause 1: `master_limiter()`
+
+- **Arity**: `0`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: query master safety limiter status
+
+**Description & Details**:
+
+```text
+Prints master safety limiter state, ceiling in dBFS, and current gain reduction.
+Usage: limit
+```
+
+#### Clause 2: `master_limiter(finite)`
+
+- **Arity**: `1`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: toggle master safety limiter or set ceiling in dB
+
+**Description & Details**:
+
+```text
+0 disables, 1 enables with current ceiling, or a negative value (e.g. -3) enables with that dBFS ceiling.
+Usage: limit 0|1|-db
+```
+
+#### Clause 3: `master_limiter(finite, finite)`
+
+- **Arity**: `2`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: set master safety limiter state and ceiling in dB
+
+**Description & Details**:
+
+```text
+Sets master safety limiter enabled (0|1) and ceiling in dBFS (-24..0).
+Usage: limit 0|1 ceiling_db
 ```
 
 ---

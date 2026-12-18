@@ -97,8 +97,11 @@ static inline void stage_master_volume_clip(sk_frame_ctx_t *fc) {
     skred_engine_t *engine = fc->engine;
     volume_smoother_gain += volume_smoother_smoothing * (volume_final - volume_smoother_gain);
     float volume_adjusted = volume_smoother_gain;
-    fc->sample_left  = master_soft_clip(fc->sample_left * volume_adjusted);
-    fc->sample_right = master_soft_clip(fc->sample_right * volume_adjusted);
+    float out_l = fc->sample_left * volume_adjusted;
+    float out_r = fc->sample_right * volume_adjusted;
+    master_safety_limit(engine, &out_l, &out_r);
+    fc->sample_left  = master_soft_clip(out_l);
+    fc->sample_right = master_soft_clip(out_r);
 }
 
 static inline void stage_master_record_bus(sk_frame_ctx_t *fc) {
