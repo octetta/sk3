@@ -359,6 +359,71 @@ int skode_help_categories(char categories[][96],
   return count;
 }
 
+static int skode_ascii_strncasecmp(const char *a, const char *b, size_t n) {
+  for (size_t i = 0; i < n; i++) {
+    unsigned char ca = (unsigned char)a[i];
+    unsigned char cb = (unsigned char)b[i];
+    int da = tolower(ca);
+    int db = tolower(cb);
+    if (da != db || ca == '\0') return da - db;
+  }
+  return 0;
+}
+
+int skode_command_summary(const char *name, char *summary_out, size_t summary_cap) {
+  if (!name || !name[0] || !summary_out || summary_cap == 0) return 0;
+  summary_out[0] = '\0';
+  for (int i = 0; skode_doc_entries[i].key; i++) {
+    const skode_doc_entry_t *doc = &skode_doc_entries[i];
+    if (!skode_help_is_command_doc(doc)) continue;
+    const char *doc_name = doc->key + 8;
+    if (strcmp(doc_name, name) == 0) {
+      if (skode_help_field(doc, "summary", summary_out, summary_cap)) return 1;
+      return 0;
+    }
+  }
+  return 0;
+}
+
+int skode_command_enumerate(const char *prefix, skode_suggest_cb cb, void *user) {
+  if (!cb) return 0;
+  size_t plen = prefix ? strlen(prefix) : 0;
+  int count = 0;
+  /* Pass 1: exact-case prefix match */
+  for (int i = 0; skode_doc_entries[i].key; i++) {
+    const skode_doc_entry_t *doc = &skode_doc_entries[i];
+    if (!skode_help_is_command_doc(doc)) continue;
+    const char *name = doc->key + 8;
+    if (plen > 0 && strncmp(name, prefix, plen) != 0) continue;
+    char summary[SKODE_HELP_FIELD_MAX];
+    char alias_of[SKODE_HELP_FIELD_MAX];
+    summary[0] = '\0';
+    alias_of[0] = '\0';
+    skode_help_field(doc, "summary", summary, sizeof(summary));
+    int is_alias = skode_help_field(doc, "alias_of", alias_of, sizeof(alias_of));
+    count++;
+    if (cb(name, summary, is_alias, user) != 0) return count;
+  }
+  /* Pass 2: case-insensitive fallback for multi-char prefixes if no exact-case hit */
+  if (count == 0 && plen >= 2) {
+    for (int i = 0; skode_doc_entries[i].key; i++) {
+      const skode_doc_entry_t *doc = &skode_doc_entries[i];
+      if (!skode_help_is_command_doc(doc)) continue;
+      const char *name = doc->key + 8;
+      if (skode_ascii_strncasecmp(name, prefix, plen) != 0) continue;
+      char summary[SKODE_HELP_FIELD_MAX];
+      char alias_of[SKODE_HELP_FIELD_MAX];
+      summary[0] = '\0';
+      alias_of[0] = '\0';
+      skode_help_field(doc, "summary", summary, sizeof(summary));
+      int is_alias = skode_help_field(doc, "alias_of", alias_of, sizeof(alias_of));
+      count++;
+      if (cb(name, summary, is_alias, user) != 0) return count;
+    }
+  }
+  return count;
+}
+
 static const skode_doc_entry_t *skode_help_doc_for_category_command(
     const char *category, int command_number) {
   int n = 0;

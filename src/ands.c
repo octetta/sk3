@@ -192,6 +192,27 @@ static int sk3_ands_const_resolve(int scope, const char *atom, double *out_val) 
     return 0;
 }
 
+int skode_const_enumerate(int scope,
+                          int (*cb)(const char *name, double value, void *user),
+                          void *user) {
+    if (!cb) return 0;
+    int n = 0;
+    for (int i = 0; s_sk3_consts[i].name != NULL; i++) {
+        n++;
+        if (cb(s_sk3_consts[i].name, s_sk3_consts[i].value, user) != 0) return n;
+    }
+    if (s_user_const_count > 0) {
+        for (int i = 0; i < SK3_USER_CONST_MAX; i++) {
+            if (!s_user_consts[i].in_use) continue;
+            if (s_user_consts[i].scope == scope || s_user_consts[i].scope == -1) {
+                n++;
+                if (cb(s_user_consts[i].name, s_user_consts[i].value, user) != 0) return n;
+            }
+        }
+    }
+    return n;
+}
+
 static int sk3_ands_builtin_lookup(const char *atom) {
     const skode_word_t *w = skode_dict_find_by_name(skode_dict_global_vocab(), atom);
     return (w && strcmp(w->name, atom) == 0);

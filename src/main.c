@@ -11,6 +11,8 @@
 
 #include "vendor/uedit/uedit.h"
 #include "miniz.h"
+#include <ctype.h>
+#include <sys/stat.h>
 
 static void usage(void) {
   printf("Usage: sk3 [options] [file.sk | file.zip]\n");
@@ -128,9 +130,456 @@ static void cli_host_quit(void *userdata) {
   exit(0);
 }
 
+typedef struct {
+  int show_events;
+} cli_repl_state_t;
+
+static cli_repl_state_t s_cli_repl = {0};
+
+static const char *cli_event_type_name(uint32_t type) {
+  switch (type) {
+    case SKRED_CONTROL_EVENT_VOICE_TRIGGER:         return "VOICE_TRIG";
+    case SKRED_CONTROL_EVENT_VOICE_RELEASE:         return "VOICE_REL";
+    case SKRED_CONTROL_EVENT_VOICE_FINISHED:        return "VOICE_END";
+    case SKRED_CONTROL_EVENT_USER:                  return "USER";
+    case SKRED_CONTROL_EVENT_PATTERN_START:         return "PAT_START";
+    case SKRED_CONTROL_EVENT_PATTERN_END:           return "PAT_END";
+    case SKRED_CONTROL_EVENT_MIDI:                  return "MIDI";
+    case SKRED_CONTROL_EVENT_PATTERN_WAIT:          return "PAT_WAIT";
+    case SKRED_CONTROL_EVENT_PATTERN_STEP:          return "PAT_STEP";
+    case SKRED_CONTROL_EVENT_PATTERN_CHANGE:        return "PAT_CHANGE";
+    case SKRED_CONTROL_EVENT_TEMPO_CHANGE:          return "TEMPO";
+    case SKRED_CONTROL_EVENT_PATTERN_QUEUE:         return "PAT_QUEUE";
+    case SKRED_CONTROL_EVENT_MUTE_CHANGE:           return "MUTE";
+    case SKRED_CONTROL_EVENT_ERROR:                 return "ERROR";
+    case SKRED_CONTROL_EVENT_PATTERN_DOWNBEAT_SWITCH: return "PAT_SWITCH";
+    case SKRED_CONTROL_EVENT_CUE:                   return "CUE";
+    case SKRED_CONTROL_EVENT_SCENE_CHANGE:          return "SCENE";
+    case SKRED_CONTROL_EVENT_SCENE_CUE:             return "SCENE_CUE";
+    case SKRED_CONTROL_EVENT_RACK_CHANGE:           return "RACK";
+    case SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE:     return "RACK_SCENE";
+    case SKRED_CONTROL_EVENT_RACK_SCENE_CUE:        return "RACK_CUE";
+    case SKRED_CONTROL_EVENT_SONG_CHANGE:           return "SONG";
+    case SKRED_CONTROL_EVENT_SONG_CUE:              return "SONG_CUE";
+    default:                                        return "EVT";
+  }
+}
+
+static void cli_format_event(const skred_control_event_t *ev, char *out, size_t cap) {
+  const char *tname = cli_event_type_name(ev->type);
+  switch (ev->type) {
+    case SKRED_CONTROL_EVENT_TEMPO_CHANGE:
+      snprintf(out, cap, "# [evt] %s bpm=%.1f", tname, ev->value_count > 0 ? ev->value[0] : (double)tempo_bpm_get());
+      break;
+    case SKRED_CONTROL_EVENT_SCENE_CHANGE:
+    case SKRED_CONTROL_EVENT_SCENE_CUE:
+    case SKRED_CONTROL_EVENT_SONG_CHANGE:
+    case SKRED_CONTROL_EVENT_SONG_CUE:
+      snprintf(out, cap, "# [evt] %s id=%d", tname, ev->id);
+      break;
+    case SKRED_CONTROL_EVENT_RACK_CHANGE:
+      snprintf(out, cap, "# [evt] %s rack=%d tag=%d val=%.2f",
+               tname, ev->id, ev->tag, ev->value_count > 0 ? ev->value[0] : 0.0);
+      break;
+    case SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE:
+    case SKRED_CONTROL_EVENT_RACK_SCENE_CUE:
+      snprintf(out, cap, "# [evt] %s rack=%d scene=%d", tname, ev->id, ev->tag);
+      break;
+    case SKRED_CONTROL_EVENT_PATTERN_STEP:
+    case SKRED_CONTROL_EVENT_PATTERN_START:
+    case SKRED_CONTROL_EVENT_PATTERN_END:
+      snprintf(out, cap, "# [evt] %s pat=%d step=%d", tname, ev->pattern, ev->step);
+      break;
+    case SKRED_CONTROL_EVENT_VOICE_TRIGGER:
+    case SKRED_CONTROL_EVENT_VOICE_RELEASE:
+    case SKRED_CONTROL_EVENT_VOICE_FINISHED:
+      snprintf(out, cap, "# [evt] %s v=%d", tname, ev->voice);
+      break;
+    case SKRED_CONTROL_EVENT_USER:
+      if (ev->value_count > 0) {
+        snprintf(out, cap, "# [evt] %s id=%d val=%.3g", tname, ev->id, ev->value[0]);
+      } else {
+        snprintf(out, cap, "# [evt] %s id=%d", tname, ev->id);
+      }
+      break;
+    default:
+      snprintf(out, cap, "# [evt] %s id=%d v=%d p=%d s=%d", tname, ev->id, ev->voice, ev->pattern, ev->step);
+      break;
+  }
+}
+
+static void cli_rprompt_cb(char *out, size_t cap, void *user) {
+  cli_repl_state_t *st = (cli_repl_state_t *)user;
+  float bpm = tempo_bpm_get();
+  int racks = skred_container_count();
+  int scene = skred_scene_active();
+  int song = skred_song_active();
+  char buf[128];
+  int pos = snprintf(buf, sizeof(buf), "[%.0fbpm", bpm > 0.0f ? bpm : 120.0f);
+  if (racks > 0 && pos < (int)sizeof(buf) - 1) {
+    pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | %d rack%s", racks, racks == 1 ? "" : "s");
+  }
+  if (song >= 0 && pos < (int)sizeof(buf) - 1) {
+    pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | song S%d", song);
+  } else if (scene >= 0 && pos < (int)sizeof(buf) - 1) {
+    pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | S%d", scene);
+  }
+  if (st && st->show_events && pos < (int)sizeof(buf) - 1) {
+    pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | evt");
+  }
+  snprintf(out, cap, "%s]", buf);
+}
+
+static uedit_event_action_t cli_on_event(uedit_ctx_t *ctx, void *user) {
+  cli_repl_state_t *st = (cli_repl_state_t *)user;
+  if (!skred_control_dispatch_running()) {
+    skred_control_event_t evs[32];
+    int n = skred_control_event_poll(evs, 32);
+    if (st && st->show_events) {
+      for (int i = 0; i < n; i++) {
+        char line[192];
+        cli_format_event(&evs[i], line, sizeof(line));
+        uedit_println(ctx, line);
+      }
+    }
+    if (skred_control_response_enabled()) {
+      skred_control_response_poll();
+    }
+  }
+  char *log = skred_log();
+  if (log && log[0]) {
+    uedit_println(ctx, log);
+  }
+  return UEDIT_EV_REDRAW;
+}
+
+typedef struct {
+  const char *name;
+  const char *desc;
+} cli_host_cmd_t;
+
+static const cli_host_cmd_t s_cli_host_cmds[] = {
+  { "-help",    "show host / shell commands" },
+  { "-events",  "toggle live control-plane event stream" },
+  { "-status",  "display engine & audio telemetry" },
+  { "-panic",   "silence all active voices" },
+  { "-clear",   "clear terminal screen" },
+  { "-restart", "restart audio engine [voices] [bufsize]" },
+  { "-stop",    "halt audio output" },
+  { "-start",   "resume audio output" },
+  { "-als",     "list audio devices" },
+  { "-aout",    "select output audio device" },
+  { "-ain",     "select input audio device" },
+  { "-mls",     "list MIDI ports" },
+  { "-min",     "open MIDI input port" },
+  { "-mout",    "open MIDI output port" },
+  { "-mstatus", "show MIDI status" },
+  { "-ls",      "browse disk files [filter]" },
+  { "-tray",    "view session staging tray" },
+  { "-files",   "view session staging tray" },
+  { "-add",     "stage file(s) into tray" },
+  { "-del",     "remove file(s) from tray" },
+  { "-pick",    "load file into string buffer" },
+  { "-zip",     "pack staging tray into .zip" },
+  { "-cd",      "change working directory" },
+  { "-pwd",     "print working directory" },
+  { "-wave",    "dump wavetable base64" },
+  { "-quit",    "exit sk3" },
+  { NULL,       NULL }
+};
+
+/* Returns 1 if cursor is inside an unclosed '[...]' bracketed string. */
+static int cli_find_bracket_start(const char *buf, int cur, int *start_out) {
+  int open = -1;
+  for (int i = 0; i < cur; i++) {
+    if (buf[i] == '[') open = i;
+    else if (buf[i] == ']') open = -1;
+  }
+  if (open >= 0) {
+    if (start_out) *start_out = open + 1;
+    return 1;
+  }
+  return 0;
+}
+
+static int cli_complete_path(const char *prefix, int replace_start, uedit_completions_t *out) {
+  char dir_path[512];
+  const char *slash = strrchr(prefix, '/');
+  const char *bslash = strrchr(prefix, '\\');
+  if (bslash && (!slash || bslash > slash)) slash = bslash;
+  const char *base = prefix;
+  size_t dir_len = 0;
+  if (slash) {
+    dir_len = (size_t)(slash - prefix + 1);
+    if (dir_len >= sizeof(dir_path)) dir_len = sizeof(dir_path) - 1;
+    memcpy(dir_path, prefix, dir_len);
+    dir_path[dir_len] = '\0';
+    base = slash + 1;
+  } else {
+    snprintf(dir_path, sizeof(dir_path), ".");
+  }
+
+  DIR *d = opendir(dir_path[0] ? dir_path : ".");
+  if (!d) return 0;
+  size_t blen = strlen(base);
+  out->replace_start = replace_start;
+  out->append_space = 0;
+
+  struct dirent *ent;
+  while ((ent = readdir(d)) != NULL && out->count < UEDIT_MAX_COMPLETIONS) {
+    const char *name = ent->d_name;
+    if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+    if (blen == 0 && name[0] == '.') continue;
+    if (blen > 0 && strncmp(name, base, blen) != 0) continue;
+
+    char full[640];
+    if (slash) snprintf(full, sizeof(full), "%.*s%s", (int)dir_len, prefix, name);
+    else snprintf(full, sizeof(full), "%s", name);
+
+    struct stat st;
+    int is_dir = (stat(full, &st) == 0 && S_ISDIR(st.st_mode));
+    char cand[128];
+    if (is_dir) snprintf(cand, sizeof(cand), "%s/", full);
+    else snprintf(cand, sizeof(cand), "%s]", full);
+    uedit_completions_add(out, cand, is_dir ? "dir" : "file");
+  }
+  closedir(d);
+  return out->count;
+}
+
+typedef struct {
+  uedit_completions_t *comp;
+} cli_comp_sink_t;
+
+static int cli_cmd_comp_cb(const char *name, const char *summary, int is_alias, void *user) {
+  (void)is_alias;
+  cli_comp_sink_t *sink = (cli_comp_sink_t *)user;
+  uedit_completions_add(sink->comp, name, summary);
+  return sink->comp->count >= UEDIT_MAX_COMPLETIONS ? 1 : 0;
+}
+
+typedef struct {
+  uedit_completions_t *comp;
+  const char *prefix;
+  size_t plen;
+} cli_const_sink_t;
+
+static int cli_const_comp_cb(const char *name, double value, void *user) {
+  cli_const_sink_t *sink = (cli_const_sink_t *)user;
+  if (sink->plen > 0 && strncmp(name, sink->prefix, sink->plen) != 0) return 0;
+  char desc[48];
+  snprintf(desc, sizeof(desc), "= %g", value);
+  uedit_completions_add(sink->comp, name, desc);
+  return sink->comp->count >= UEDIT_MAX_COMPLETIONS ? 1 : 0;
+}
+
+static int cli_find_token_start(const char *buf, int cur) {
+  int s = cur;
+  while (s > 0) {
+    char ch = buf[s - 1];
+    if (ch == ' ' || ch == '\t' || ch == ';' || ch == ',' ||
+        ch == '[' || ch == ']' || ch == '(' || ch == ')') break;
+    s--;
+  }
+  return s;
+}
+
+static int cli_complete_cb(const char *buf, int cur, uedit_completions_t *out, void *user) {
+  (void)user;
+  int bstart = 0;
+  if (cli_find_bracket_start(buf, cur, &bstart)) {
+    char path_prefix[512];
+    int plen = cur - bstart;
+    if (plen < 0) plen = 0;
+    if (plen >= (int)sizeof(path_prefix)) plen = (int)sizeof(path_prefix) - 1;
+    memcpy(path_prefix, buf + bstart, (size_t)plen);
+    path_prefix[plen] = '\0';
+    return cli_complete_path(path_prefix, bstart, out);
+  }
+
+  int tstart = cli_find_token_start(buf, cur);
+  int tlen = cur - tstart;
+  if (tlen <= 0) return 0;
+
+  char tok[128];
+  if (tlen >= (int)sizeof(tok)) tlen = (int)sizeof(tok) - 1;
+  memcpy(tok, buf + tstart, (size_t)tlen);
+  tok[tlen] = '\0';
+
+  out->replace_start = tstart;
+  out->append_space = 1;
+
+  if (tok[0] == '-' && tstart == 0) {
+    for (int i = 0; s_cli_host_cmds[i].name; i++) {
+      if (strncmp(s_cli_host_cmds[i].name, tok, (size_t)tlen) == 0) {
+        uedit_completions_add(out, s_cli_host_cmds[i].name, s_cli_host_cmds[i].desc);
+      }
+    }
+    return out->count;
+  }
+
+  cli_comp_sink_t sink = { out };
+  skode_command_enumerate(tok, cli_cmd_comp_cb, &sink);
+
+  if (isupper((unsigned char)tok[0])) {
+    cli_const_sink_t csink = { out, tok, (size_t)tlen };
+    skode_const_enumerate(-1, cli_const_comp_cb, &csink);
+  }
+  return out->count;
+}
+
+typedef struct {
+  const char *tok;
+  size_t tlen;
+  char best_name[128];
+  char best_desc[128];
+  int best_score;
+} cli_hint_pick_t;
+
+static int cli_hint_cmd_cb(const char *name, const char *summary, int is_alias, void *user) {
+  cli_hint_pick_t *p = (cli_hint_pick_t *)user;
+  size_t nlen = strlen(name);
+  if (nlen <= p->tlen) return 0;
+  /* Prefer concise readable names; boost namespace/verb once '/' is typed */
+  int score = 60 - (int)nlen * 3;
+  int tok_has_slash = (strchr(p->tok, '/') != NULL);
+  int name_has_slash = (strchr(name, '/') != NULL);
+  if (!is_alias) score += 6;
+  if (tok_has_slash && name_has_slash) score += 15;
+  else if (!tok_has_slash && name_has_slash) score -= 8;
+  if (strchr(name, '_')) score -= 12;
+  if (!p->best_name[0] || score > p->best_score) {
+    p->best_score = score;
+    snprintf(p->best_name, sizeof(p->best_name), "%s", name);
+    snprintf(p->best_desc, sizeof(p->best_desc), "%s", summary ? summary : "");
+  }
+  return 0;
+}
+
+static int cli_hint_const_cb(const char *name, double value, void *user) {
+  cli_hint_pick_t *p = (cli_hint_pick_t *)user;
+  size_t nlen = strlen(name);
+  if (nlen <= p->tlen || strncmp(name, p->tok, p->tlen) != 0) return 0;
+  int score = 40 - (int)nlen;
+  if (!p->best_name[0] || score > p->best_score) {
+    p->best_score = score;
+    snprintf(p->best_name, sizeof(p->best_name), "%s", name);
+    snprintf(p->best_desc, sizeof(p->best_desc), "= %g", value);
+  }
+  return 0;
+}
+
+static int cli_hint_cb(const char *buf, int cur,
+                       char *accept_out, size_t accept_cap,
+                       char *desc_out, size_t desc_cap, void *user) {
+  (void)user;
+  int bstart = 0;
+  if (cli_find_bracket_start(buf, cur, &bstart)) {
+    char path_prefix[512];
+    int plen = cur - bstart;
+    if (plen <= 0) return 0;
+    if (plen >= (int)sizeof(path_prefix)) plen = (int)sizeof(path_prefix) - 1;
+    memcpy(path_prefix, buf + bstart, (size_t)plen);
+    path_prefix[plen] = '\0';
+    uedit_completions_t comp;
+    memset(&comp, 0, sizeof(comp));
+    if (cli_complete_path(path_prefix, bstart, &comp) > 0) {
+      size_t flen = strlen(comp.items[0].text);
+      if ((int)flen > plen) {
+        snprintf(accept_out, accept_cap, "%s", comp.items[0].text + plen);
+        snprintf(desc_out, desc_cap, "(%s)", comp.items[0].desc);
+        return 1;
+      }
+    }
+    return 0;
+  }
+
+  /* Trailing space after a command -> show inline command summary without inserting */
+  if (cur > 0 && buf[cur - 1] == ' ') {
+    int end = cur - 1;
+    while (end > 0 && buf[end - 1] == ' ') end--;
+    int start = cli_find_token_start(buf, end);
+    int wlen = end - start;
+    if (wlen > 0 && wlen < 64) {
+      char word[64];
+      memcpy(word, buf + start, (size_t)wlen);
+      word[wlen] = '\0';
+      char summary[160];
+      if (skode_command_summary(word, summary, sizeof(summary))) {
+        accept_out[0] = '\0';
+        snprintf(desc_out, desc_cap, "-- %s", summary);
+        return 1;
+      }
+    }
+    return 0;
+  }
+
+  int tstart = cli_find_token_start(buf, cur);
+  int tlen = cur - tstart;
+  if (tlen < 2 && !(tlen == 1 && buf[tstart] == '/')) return 0;
+
+  char tok[128];
+  if (tlen >= (int)sizeof(tok)) tlen = (int)sizeof(tok) - 1;
+  memcpy(tok, buf + tstart, (size_t)tlen);
+  tok[tlen] = '\0';
+
+  if (tok[0] == '-' && tstart == 0) {
+    for (int i = 0; s_cli_host_cmds[i].name; i++) {
+      if (strncmp(s_cli_host_cmds[i].name, tok, (size_t)tlen) == 0 &&
+          (int)strlen(s_cli_host_cmds[i].name) > tlen) {
+        snprintf(accept_out, accept_cap, "%s", s_cli_host_cmds[i].name + tlen);
+        snprintf(desc_out, desc_cap, "-- %s", s_cli_host_cmds[i].desc);
+        return 1;
+      }
+    }
+    return 0;
+  }
+
+  /* If token is already an exact command, show its summary instead of extending */
+  char exact_sum[160];
+  if (skode_command_summary(tok, exact_sum, sizeof(exact_sum)) && !strchr(tok, '/')) {
+    accept_out[0] = '\0';
+    snprintf(desc_out, desc_cap, "-- %s", exact_sum);
+    return 1;
+  }
+
+  cli_hint_pick_t pick;
+  memset(&pick, 0, sizeof(pick));
+  pick.tok = tok;
+  pick.tlen = (size_t)tlen;
+  pick.best_score = -9999;
+
+  skode_command_enumerate(tok, cli_hint_cmd_cb, &pick);
+  if (isupper((unsigned char)tok[0])) {
+    skode_const_enumerate(-1, cli_hint_const_cb, &pick);
+  }
+  if (pick.best_name[0] && (int)strlen(pick.best_name) > tlen) {
+    snprintf(accept_out, accept_cap, "%s", pick.best_name + tlen);
+    if (pick.best_desc[0]) snprintf(desc_out, desc_cap, "-- %s", pick.best_desc);
+    return 1;
+  }
+  return 0;
+}
+
 static int run_command(const char *line) {
   if (strncmp(line, "-wave", 5) == 0) {
     return handle_wave_command(line);
+  }
+  if (strcmp(line, "-events") == 0 || strncmp(line, "-events ", 8) == 0) {
+    const char *arg = (line[7] == ' ') ? line + 8 : "";
+    while (*arg == ' ') arg++;
+    if (!*arg) {
+      s_cli_repl.show_events = !s_cli_repl.show_events;
+    } else if (strcmp(arg, "1") == 0 || strcasecmp(arg, "on") == 0) {
+      s_cli_repl.show_events = 1;
+    } else if (strcmp(arg, "0") == 0 || strcasecmp(arg, "off") == 0) {
+      s_cli_repl.show_events = 0;
+    } else {
+      printf("# usage: -events [on|off|1|0]\n");
+      return 0;
+    }
+    printf("# CLI control-plane event logging: %s\n", s_cli_repl.show_events ? "ON" : "OFF");
+    return 0;
   }
 
   skred_host_env_t env = {0};
@@ -335,11 +784,22 @@ int main(int argc, char **argv) {
       sk_sleep(20);
     }
   } else {
+    uedit_opts_t uopts;
+    uedit_opts_init(&uopts, "# ");
+    uopts.rprompt_cb = cli_rprompt_cb;
+    uopts.event_fd = skred_control_event_wait_fd();
+    uopts.event_handle = skred_control_event_wait_handle();
+    uopts.on_event = cli_on_event;
+    uopts.hint_cb = cli_hint_cb;
+    uopts.complete_cb = cli_complete_cb;
+    uopts.history_hints = 1;
+    uopts.user = &s_cli_repl;
+
     while (1) {
       char line[8192];
       char *out = NULL;
       if (use_editor) {
-        int r = uedit("# ", line, sizeof(line) - 1);
+        int r = uedit_read(&uopts, line, sizeof(line) - 1);
         if (r == 0) continue;
         if (r < 0) break;
         out = line;

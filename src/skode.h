@@ -298,6 +298,14 @@ int null_printf(const char *fmt, ...);
 int skode_double_to_int(double value, int *out);
 void sk_sleep(int milliseconds);
 
+typedef int (*skode_suggest_cb)(const char *name, const char *summary,
+                                int is_alias, void *user);
+int skode_command_enumerate(const char *prefix, skode_suggest_cb cb, void *user);
+int skode_command_summary(const char *name, char *summary_out, size_t summary_cap);
+int skode_const_enumerate(int scope,
+                          int (*cb)(const char *name, double value, void *user),
+                          void *user);
+
 void skode_init(skode_t *w);
 void skode_free(skode_t *w);
 
