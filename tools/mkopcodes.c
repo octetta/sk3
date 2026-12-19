@@ -940,15 +940,6 @@ static void emit_c_source(const char *out_path) {
                 fprintf(f, "#endif\n");
             }
             fprintf(f, "}\n\n");
-
-            /* Generate immediate bridge */
-            fprintf(f, "static int %s_imm_bridge(skode_t *ctx, ands_t *s, const double *args, int argc) {\n", c->c_name);
-            fprintf(f, "    float fargs[SKODE_CLAUSE_MAX_ARGS];\n");
-            fprintf(f, "    int i;\n");
-            fprintf(f, "    (void)s;\n");
-            fprintf(f, "    for (i = 0; i < argc && i < SKODE_CLAUSE_MAX_ARGS; i++) fargs[i] = skode_double_to_float_note(args[i]);\n");
-            fprintf(f, "    return %s(ctx ? ctx->voice : 0, fargs, argc);\n", c->c_name);
-            fprintf(f, "}\n\n");
         } else {
             fprintf(f, "int %s(skode_t *ctx, ands_t *s, const double *args, int argc) {\n", c->c_name);
             int g;
@@ -1037,7 +1028,7 @@ static void emit_c_source(const char *out_path) {
             }
             if (c->is_realtime) {
                 fprintf(f, "        .rt_handler = %s,\n", c->c_name);
-                fprintf(f, "        .imm_handler = %s_imm_bridge,\n", c->c_name);
+                fprintf(f, "        .imm_handler = NULL,\n");
             } else {
                 fprintf(f, "        .rt_handler = NULL,\n");
                 fprintf(f, "        .imm_handler = %s,\n", c->c_name);
