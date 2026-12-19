@@ -112,6 +112,11 @@ float *skred_wave_data(int wave_idx);
 int skred_wave_size(int wave_idx);
 float skred_wave_eval_ms(int wave_idx);
 const char *skred_wave_source(int wave_idx);
+const char *skred_wave_name(int wave_idx);
+int skred_wave_one_shot(int wave_idx);
+int skred_wave_loop_enabled(int wave_idx);
+int skred_wave_loop_start(int wave_idx);
+int skred_wave_loop_end(int wave_idx);
 
 // enable / disable logging
 void skred_logger(int f);

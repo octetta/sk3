@@ -276,6 +276,10 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
         console.warn("[SkredWorklet] rack_action error:", err);
       }
       if (data.refresh !== false) this.sendSeqSnapshot();
+    } else if (data.type === "wave_preview") {
+      this.sendWavePreview(data.id | 0, data.points | 0);
+    } else if (data.type === "wave_list_user") {
+      this.sendWaveListUser();
     } else if (data.type === "graph") {
       const ptr = (this.module && typeof this.module._skred_voice_graph === "function")
         ? this.module._skred_voice_graph(data.voice || 0, 1, data.depth || 0) : 0;
@@ -285,6 +289,85 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       if (data.sampleRate) this.sampleRate = data.sampleRate;
       this.init(data.wasmBinary);
     }
+  }
+
+  sendWavePreview(id, points) {
+    const m = this.module;
+    if (!m || !this.ready || typeof m._skred_wave_size !== "function" || typeof m._skred_wave_data !== "function") {
+      this.port.postMessage({ type: "wave_preview", id, size: 0, mode: "empty" });
+      return;
+    }
+    const maxPts = Math.max(64, Math.min(1024, points || 320));
+    const size = m._skred_wave_size(id) | 0;
+    const ptr = size > 0 ? m._skred_wave_data(id) : 0;
+    const namePtr = (typeof m._skred_wave_name === "function") ? m._skred_wave_name(id) : 0;
+    const srcPtr = (typeof m._skred_wave_source === "function") ? m._skred_wave_source(id) : 0;
+    const name = namePtr ? m.UTF8ToString(namePtr) : "";
+    const source = srcPtr ? m.UTF8ToString(srcPtr) : "";
+    const oneShot = (typeof m._skred_wave_one_shot === "function") ? (m._skred_wave_one_shot(id) | 0) : 0;
+    const loopEnabled = (typeof m._skred_wave_loop_enabled === "function") ? (m._skred_wave_loop_enabled(id) | 0) : 0;
+    const loopStart = (typeof m._skred_wave_loop_start === "function") ? (m._skred_wave_loop_start(id) | 0) : 0;
+    const loopEnd = (typeof m._skred_wave_loop_end === "function") ? (m._skred_wave_loop_end(id) | 0) : 0;
+    if (size <= 0 || !ptr) {
+      this.port.postMessage({
+        type: "wave_preview", id, size, mode: "empty",
+        name, source, oneShot, loopEnabled, loopStart, loopEnd,
+      });
+      return;
+    }
+    const base = ptr >>> 2;
+    const heap = m.HEAPF32;
+    if (size <= maxPts) {
+      const samples = new Float32Array(size);
+      for (let i = 0; i < size; i++) samples[i] = heap[base + i];
+      this.port.postMessage({
+        type: "wave_preview", id, size, mode: "line", samples,
+        name, source, oneShot, loopEnabled, loopStart, loopEnd,
+      }, [samples.buffer]);
+    } else {
+      const mins = new Float32Array(maxPts);
+      const maxs = new Float32Array(maxPts);
+      for (let b = 0; b < maxPts; b++) {
+        const s0 = Math.floor((b * size) / maxPts);
+        const s1 = Math.max(s0 + 1, Math.floor(((b + 1) * size) / maxPts));
+        let lo = heap[base + s0];
+        let hi = lo;
+        for (let i = s0 + 1; i < s1; i++) {
+          const v = heap[base + i];
+          if (v < lo) lo = v;
+          if (v > hi) hi = v;
+        }
+        mins[b] = lo;
+        maxs[b] = hi;
+      }
+      this.port.postMessage({
+        type: "wave_preview", id, size, mode: "minmax", mins, maxs,
+        name, source, oneShot, loopEnabled, loopStart, loopEnd,
+      }, [mins.buffer, maxs.buffer]);
+    }
+  }
+
+  sendWaveListUser() {
+    const m = this.module;
+    const items = [];
+    if (m && this.ready && typeof m._skred_wave_size === "function") {
+      for (let id = 300; id <= 1299; id++) {
+        const size = m._skred_wave_size(id) | 0;
+        if (size > 0) {
+          const namePtr = (typeof m._skred_wave_name === "function") ? m._skred_wave_name(id) : 0;
+          const srcPtr = (typeof m._skred_wave_source === "function") ? m._skred_wave_source(id) : 0;
+          const oneShot = (typeof m._skred_wave_one_shot === "function") ? (m._skred_wave_one_shot(id) | 0) : 0;
+          items.push({
+            id,
+            size,
+            name: namePtr ? m.UTF8ToString(namePtr) : "",
+            source: srcPtr ? m.UTF8ToString(srcPtr) : "",
+            oneShot: oneShot !== 0,
+          });
+        }
+      }
+    }
+    this.port.postMessage({ type: "wave_list_user", items });
   }
 
   sendSeqSnapshot() {

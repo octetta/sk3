@@ -2993,3 +2993,28 @@ const char *skred_wave_source(int wave_idx) {
     if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max || !sw.source) return NULL;
     return sw.source[wave_idx];
 }
+
+const char *skred_wave_name(int wave_idx) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max || !sw.name) return NULL;
+    return sw.name[wave_idx];
+}
+
+int skred_wave_one_shot(int wave_idx) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max || !sw.one_shot) return 0;
+    return sw.one_shot[wave_idx];
+}
+
+int skred_wave_loop_enabled(int wave_idx) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max || !sw.loop_enabled) return 0;
+    return sw.loop_enabled[wave_idx];
+}
+
+int skred_wave_loop_start(int wave_idx) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max || !sw.loop_start) return 0;
+    return sw.loop_start[wave_idx];
+}
+
+int skred_wave_loop_end(int wave_idx) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max || !sw.loop_end) return 0;
+    return sw.loop_end[wave_idx];
+}
