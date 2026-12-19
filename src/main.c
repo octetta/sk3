@@ -132,9 +132,10 @@ static void cli_host_quit(void *userdata) {
 
 typedef struct {
   int show_events;
+  int show_status;
 } cli_repl_state_t;
 
-static cli_repl_state_t s_cli_repl = {0};
+static cli_repl_state_t s_cli_repl = { 0, 1 };
 
 static const char *cli_event_type_name(uint32_t type) {
   switch (type) {
@@ -208,26 +209,43 @@ static void cli_format_event(const skred_control_event_t *ev, char *out, size_t 
   }
 }
 
-static void cli_rprompt_cb(char *out, size_t cap, void *user) {
+static void cli_status_cb(char *out, size_t cap, void *user) {
   cli_repl_state_t *st = (cli_repl_state_t *)user;
+  if (st && !st->show_status) {
+    out[0] = '\0';
+    return;
+  }
   float bpm = tempo_bpm_get();
   int racks = skred_container_count();
   int scene = skred_scene_active();
   int song = skred_song_active();
-  char buf[128];
-  int pos = snprintf(buf, sizeof(buf), "[%.0fbpm", bpm > 0.0f ? bpm : 120.0f);
+  int audio_on = skred_audio_running();
+  float load_pct = skred_render_load() * 100.0f;
+  if (load_pct < 0.0f) load_pct = 0.0f;
+
+  char buf[256];
+  int pos = snprintf(buf, sizeof(buf), "sk3 %s | %s | %.0fbpm",
+                     skred_version(), audio_on ? "ON" : "OFF",
+                     bpm > 0.0f ? bpm : 120.0f);
   if (racks > 0 && pos < (int)sizeof(buf) - 1) {
-    pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | %d rack%s", racks, racks == 1 ? "" : "s");
+    pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | %d rack%s",
+                    racks, racks == 1 ? "" : "s");
   }
   if (song >= 0 && pos < (int)sizeof(buf) - 1) {
     pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | song S%d", song);
   } else if (scene >= 0 && pos < (int)sizeof(buf) - 1) {
     pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | S%d", scene);
   }
-  if (st && st->show_events && pos < (int)sizeof(buf) - 1) {
-    pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | evt");
+  if (audio_on && pos < (int)sizeof(buf) - 1) {
+    pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | cpu %.0f%%", load_pct);
   }
-  snprintf(out, cap, "%s]", buf);
+  if (st && st->show_events && pos < (int)sizeof(buf) - 1) {
+    pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | evt:on");
+  }
+  if (pos < (int)sizeof(buf) - 1) {
+    snprintf(buf + pos, sizeof(buf) - (size_t)pos, "   [Tab: complete | ->: accept | -help]");
+  }
+  snprintf(out, cap, "%s", buf);
 }
 
 static uedit_event_action_t cli_on_event(uedit_ctx_t *ctx, void *user) {
@@ -261,6 +279,7 @@ typedef struct {
 static const cli_host_cmd_t s_cli_host_cmds[] = {
   { "-help",    "show host / shell commands" },
   { "-events",  "toggle live control-plane event stream" },
+  { "-bar",     "toggle bottom status line [on|off]" },
   { "-status",  "display engine & audio telemetry" },
   { "-panic",   "silence all active voices" },
   { "-clear",   "clear terminal screen" },
@@ -581,6 +600,22 @@ static int run_command(const char *line) {
     printf("# CLI control-plane event logging: %s\n", s_cli_repl.show_events ? "ON" : "OFF");
     return 0;
   }
+  if (strcmp(line, "-bar") == 0 || strncmp(line, "-bar ", 5) == 0) {
+    const char *arg = (line[4] == ' ') ? line + 5 : "";
+    while (*arg == ' ') arg++;
+    if (!*arg) {
+      s_cli_repl.show_status = !s_cli_repl.show_status;
+    } else if (strcmp(arg, "1") == 0 || strcasecmp(arg, "on") == 0) {
+      s_cli_repl.show_status = 1;
+    } else if (strcmp(arg, "0") == 0 || strcasecmp(arg, "off") == 0) {
+      s_cli_repl.show_status = 0;
+    } else {
+      printf("# usage: -bar [on|off|1|0]\n");
+      return 0;
+    }
+    printf("# CLI status bar: %s\n", s_cli_repl.show_status ? "ON" : "OFF");
+    return 0;
+  }
 
   skred_host_env_t env = {0};
   env.print = cli_host_print;
@@ -786,7 +821,7 @@ int main(int argc, char **argv) {
   } else {
     uedit_opts_t uopts;
     uedit_opts_init(&uopts, "# ");
-    uopts.rprompt_cb = cli_rprompt_cb;
+    uopts.status_cb = cli_status_cb;
     uopts.event_fd = skred_control_event_wait_fd();
     uopts.event_handle = skred_control_event_wait_handle();
     uopts.on_event = cli_on_event;

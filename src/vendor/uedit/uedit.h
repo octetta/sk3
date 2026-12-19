@@ -621,7 +621,11 @@ static int uedit_read(const uedit_opts_t *opts_in, char *buf, int max_line) {
             }
             continue;
         }
-        if (c == EOF) { len = -1; break; }
+        if (c == EOF) {
+            if (opts.status_cb) { printf("\n\r\033[K\033[1A\r"); fflush(stdout); }
+            len = -1;
+            break;
+        }
 
         if (c == '\t') {
             uedit_handle_tab(&opts, buf, &len, &cur, max_line, last_was_tab);
@@ -781,6 +785,7 @@ static int uedit_read(const uedit_opts_t *opts_in, char *buf, int max_line) {
                             }
                             buf[len] = '\0';
                             if (has_nl) {
+                                uedit_refresh_line_ex(&opts, buf, cur, 0);
                                 putchar('\n');
                                 uedit_add_history(buf);
                                 break;
@@ -817,7 +822,11 @@ static int uedit_read(const uedit_opts_t *opts_in, char *buf, int max_line) {
             if (len > 0 && cur < len) {
                 memmove(&buf[cur], &buf[cur + 1], (size_t)(len - cur - 1));
                 len--; buf[len] = '\0';
-            } else if (len == 0) { len = -1; break; }
+            } else if (len == 0) {
+                if (opts.status_cb) { printf("\n\r\033[K\033[1A\r"); fflush(stdout); }
+                len = -1;
+                break;
+            }
         } else if (c >= 32 && c <= 126 && len < max_line - 1) {
             memmove(&buf[cur + 1], &buf[cur], (size_t)(len - cur));
             buf[cur] = (char)c; len++; cur++;

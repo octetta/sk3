@@ -420,6 +420,7 @@ static inline void skred_host_cmd_help(const skred_host_env_t *env, const char *
         "  -stop / -start               Halt or resume audio output\n"
         "  -status                      Display engine & audio telemetry\n"
         "  -events [on|off]             Toggle live control-plane event logging in CLI\n"
+        "  -bar [on|off]                Toggle bottom status bar below prompt\n"
         "  -panic                       Silence all active voices\n"
         "  -clear                       Clear terminal screen\n"
         "  -als / -aout <i> / -ain <i>  List or select audio devices\n"
