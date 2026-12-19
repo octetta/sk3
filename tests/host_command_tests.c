@@ -71,10 +71,24 @@ int main(void) {
         .userdata = NULL
     };
 
-    /* 1. Baseline Rule: Non-host commands return 0 */
+    /* 1. Baseline Rule: Non-host commands (including negative numbers, decimals, -j, and Skode help) return 0 */
     assert(skred_host_execute("v0n60l1", &env) == 0);
     assert(skred_host_execute("10 20 +", &env) == 0);
     assert(skred_host_execute("/w 0", &env) == 0);
+    assert(skred_host_execute("-6 a", &env) == 0);
+    assert(skred_host_execute("-1 rack", &env) == 0);
+    assert(skred_host_execute(".5 p", &env) == 0);
+    assert(skred_host_execute(".", &env) == 0);
+    assert(skred_host_execute("-j 0", &env) == 0);
+    assert(skred_host_execute("/h", &env) == 0);
+    assert(skred_host_execute("/h 0", &env) == 0);
+    assert(skred_host_execute("help", &env) == 0);
+    assert(skred_host_execute("help 0", &env) == 0);
+    assert(skred_host_execute("help 1 2", &env) == 0);
+
+    reset_test_state();
+    assert(skred_host_execute("help host", &env) == 1);
+    assert(strstr(g_last_output, "HOST ENVIRONMENT COMMANDS") != NULL);
 
     /* 2. Leading . and - are caught locally */
     reset_test_state();

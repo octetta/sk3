@@ -394,11 +394,11 @@ static inline void skred_host_cmd_help_midi(const skred_host_env_t *env) {
         "   - Configure voice 0 with saw wave and ADSR envelope (Attack, Decay, Sustain, Release):\n"
         "       v0 w1 a-6 t 0.02 0.2 0.7 0.3\n"
         "   - Route incoming MIDI (. = any channel) to voice 0:\n"
-        "       /mv . 0\n"
+        "       /mv . 0    (or: midi/voice . 0)\n"
         "4. Play:\n"
         "   - Play keys in VMPK: Note-on triggers attack/decay/sustain at note velocity\n"
         "   - Note-off sets velocity to 0 and enters release (0.3s)\n"
-        "   - Use '/mR' to view routes, '/mC' to clear, '-panic' to silence all\n");
+        "   - Use 'midi/routes?' (/mR) to view routes, 'midi/routes/clear' (/mC) to clear, '-panic' to silence all\n");
 }
 
 static inline void skred_host_cmd_help(const skred_host_env_t *env, const char *topic) {
@@ -407,42 +407,47 @@ static inline void skred_host_cmd_help(const skred_host_env_t *env, const char *
             skred_host_cmd_help_midi(env);
             return;
         }
-        char msg[128];
-        snprintf(msg, sizeof(msg), "Unknown help topic: \"%s\". Try: -help, -help midi\n", topic);
-        env->print(env->userdata, msg);
+        char msg[192];
+        snprintf(msg, sizeof(msg),
+                 "Unknown help topic: \"%s\". Try: -help, -help midi, or 'help %s' for Skode commands.\n",
+                 topic, topic);
+        env->print(env->userdata, "%s", msg);
         return;
     }
     env->print(env->userdata,
         "HOST ENVIRONMENT COMMANDS:\n"
         "  -restart [voices] [bufsize]  Restart audio engine (e.g. -restart 32 256)\n"
-        "  -stop                        Halt audio output\n"
-        "  -start                       Resume audio output\n"
+        "  -stop / -start               Halt or resume audio output\n"
         "  -status                      Display engine & audio telemetry\n"
         "  -panic                       Silence all active voices\n"
         "  -clear                       Clear terminal screen\n"
-        "  -als                         List audio output and input devices\n"
-        "  -aout <index>                Select audio output device\n"
-        "  -ain <index|off>             Select audio input device (-ain off to disable)\n"
-        "  -mls                         List MIDI input and output ports\n"
-        "  -min <index|off>             Open MIDI input port (-min off to close)\n"
-        "  -mout <index|off>            Open MIDI output port (-mout off to close)\n"
-        "  -mstatus                     Display active MIDI port connections\n"
-        "  /mv <ch> <voice> [bend]      Route MIDI channel (. = any) to voice (e.g. /mv . 0)\n"
-        "  /mvd <ch> <voice>            Remove MIDI voice route\n"
-        "  /mR                          Display active MIDI routes (/mC to clear)\n"
+        "  -als / -aout <i> / -ain <i>  List or select audio devices\n"
+        "  -mls / -min <i> / -mout <i>  List or open MIDI ports (-mstatus to check)\n"
         "  -ls [filter]                 Browse disk files (e.g. -ls audio, -ls wav, -ls ks)\n"
         "  -tray                        View session staging tray (aliased: -crate, -files)\n"
-        "  -add <path|indices|all>      Stage file(s) into tray (e.g. -add 0, -add 0 1, -add all)\n"
+        "  -add <path|indices|all>      Stage file(s) into tray (e.g. -add 0, -add all)\n"
         "  -del <name|index|all>        Remove file(s) from staging tray\n"
         "  -pick <idx|?|rand> [flt] [c] Load file into string buffer and optionally run cmd\n"
         "  -zip <archive.zip>           Pack current staging tray into zip (aliased: -pack)\n"
-        "  -cd [dir]                    Change directory (defaults to home ~; supports spaces)\n"
-        "  -pwd                         Display current working directory\n"
-        "  -help [topic]                Show cheat sheet or topic guide (e.g. -help midi)\n"
-        "  -howto <topic>               Step-by-step how-to guide (e.g. -howto midi)\n"
+        "  -cd [dir] / -pwd             Change or print working directory\n"
+        "  -help [midi] / -howto midi   Show host commands or VMPK MIDI setup guide\n"
         "  -quit (or exit)              Exit application\n"
-        "\nHOW-TO GUIDES:\n"
-        "  Type '-help midi' (or -howto midi) for VMPK keyboard setup & ADSR routing guide.\n");
+        "\nSKODE LANGUAGE HELP:\n"
+        "  help          Show all Skode command categories (same as /h)\n"
+        "  help 0        Starter 20 everyday commands (voices, patterns, racks, scenes)\n"
+        "  help <word>   Search Skode commands (e.g. help rack, help cut, help poly)\n"
+        "  const?        List built-in & user constants (AMP, SAW, LP, EVT_*, POLY...)\n");
+}
+
+static inline bool skred_host_is_number_token(const char *s) {
+    if (!s || !*s) return false;
+    if (*s == '-' || *s == '+') s++;
+    if (!isdigit((unsigned char)*s)) return false;
+    while (*s && !isspace((unsigned char)*s)) {
+        if (!isdigit((unsigned char)*s)) return false;
+        s++;
+    }
+    return true;
 }
 
 /*
@@ -453,10 +458,53 @@ static inline int skred_host_execute(const char *cmd_line, const skred_host_env_
     while (isspace((unsigned char)*cmd_line)) cmd_line++;
     if (!*cmd_line) return 0;
 
-    /* Baseline rule: strings starting with . or - are host commands */
-    bool is_dot_or_dash = (*cmd_line == '.' || *cmd_line == '-');
+    /* Baseline rule: strings starting with . or - followed by a letter, ?, or - are host commands.
+     * Negative numbers (-6 a, -1 rack), decimals (.5 p), and Skode '-j' go straight to Skode. */
+    bool is_skode_dash_j = (cmd_line[0] == '-' && cmd_line[1] == 'j' &&
+                            (cmd_line[2] == '\0' || isspace((unsigned char)cmd_line[2]) ||
+                             isdigit((unsigned char)cmd_line[2])));
+    bool is_dot_or_dash = !is_skode_dash_j &&
+                          (*cmd_line == '.' || *cmd_line == '-') &&
+                          (isalpha((unsigned char)cmd_line[1]) || cmd_line[1] == '?' || cmd_line[1] == '-');
+
+    /* Plain 'help' with no args or numeric args (help, help 0, help 3 2) belongs to Skode (/h).
+     * Plain 'help <word>' bridges to Skode's [word] /h (or host help for 'help host'). */
+    if (strcmp(cmd_line, "help") == 0) {
+        return 0;
+    }
+    if (strncmp(cmd_line, "help ", 5) == 0 || strncmp(cmd_line, "/help ", 6) == 0) {
+        const char *q = (cmd_line[0] == '/') ? cmd_line + 6 : cmd_line + 5;
+        while (isspace((unsigned char)*q)) q++;
+        if (!*q || *q == '[' || skred_host_is_number_token(q)) {
+            if (cmd_line[0] == '/') {
+                char buf[256];
+                snprintf(buf, sizeof(buf), "/h %s", q);
+                skred_command(buf);
+                char *log = skred_log();
+                if (log && log[0]) env->print(env->userdata, "%s", log);
+                return 1;
+            }
+            return 0;
+        }
+        if (strcasecmp(q, "host") == 0 || strcasecmp(q, "shell") == 0) {
+            skred_host_cmd_help(env, NULL);
+            return 1;
+        }
+        char qword[128];
+        size_t qi = 0;
+        while (*q && !isspace((unsigned char)*q) && qi < sizeof(qword) - 1) {
+            qword[qi++] = *q++;
+        }
+        qword[qi] = '\0';
+        char buf[192];
+        snprintf(buf, sizeof(buf), "[%s] /h", qword);
+        skred_command(buf);
+        char *log = skred_log();
+        if (log && log[0]) env->print(env->userdata, "%s", log);
+        return 1;
+    }
+
     bool is_exit = (strcmp(cmd_line, "exit") == 0 || strcmp(cmd_line, "quit") == 0 || strcmp(cmd_line, "pwd") == 0 ||
-                    strcmp(cmd_line, "help") == 0 || strncmp(cmd_line, "help ", 5) == 0 ||
                     strcmp(cmd_line, "howto") == 0 || strncmp(cmd_line, "howto ", 6) == 0 ||
                     strcmp(cmd_line, "how-to") == 0 || strncmp(cmd_line, "how-to ", 7) == 0);
     bool is_slash_dev = (strncmp(cmd_line, "/als", 4) == 0 ||
@@ -469,7 +517,6 @@ static inline int skred_host_execute(const char *cmd_line, const skred_host_env_
                          strncmp(cmd_line, "/m?", 3) == 0 ||
                          strcmp(cmd_line, "/?") == 0 ||
                          strcmp(cmd_line, "/help") == 0 ||
-                         strncmp(cmd_line, "/help ", 6) == 0 ||
                          strcmp(cmd_line, "/howto") == 0 ||
                          strncmp(cmd_line, "/howto ", 7) == 0 ||
                          strcmp(cmd_line, "/how-to") == 0 ||

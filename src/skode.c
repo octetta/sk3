@@ -396,6 +396,7 @@ static void skode_help_show_doc(skode_t *ctx, const skode_doc_entry_t *doc) {
   char name[SKODE_HELP_FIELD_MAX] = "";
   char category[SKODE_HELP_FIELD_MAX] = "";
   char summary[SKODE_HELP_FIELD_MAX] = "";
+  char aliases[SKODE_HELP_FIELD_MAX] = "";
   if (!ctx) return;
   if (!doc) {
     ctx->puts(ctx, "# help command not found");
@@ -404,6 +405,7 @@ static void skode_help_show_doc(skode_t *ctx, const skode_doc_entry_t *doc) {
   skode_help_field(doc, "name", name, sizeof(name));
   skode_help_field(doc, "category", category, sizeof(category));
   skode_help_field(doc, "summary", summary, sizeof(summary));
+  skode_help_field(doc, "aliases", aliases, sizeof(aliases));
 
   const char *lookup_name = name[0] ? name : doc->key;
   if (strncmp(lookup_name, "command.", 8) == 0) lookup_name += 8;
@@ -414,6 +416,7 @@ static void skode_help_show_doc(skode_t *ctx, const skode_doc_entry_t *doc) {
     ctx->printf(ctx, "# help %s", name[0] ? name : doc->key);
     if (category[0]) ctx->printf(ctx, " [%s]", category);
     ctx->printf(ctx, " [%d clauses]:\n", gw->clause_count);
+    if (aliases[0]) ctx->printf(ctx, "#   aliases: %s\n", aliases);
     for (int c = 0; c < gw->clause_count; c++) {
       const skode_clause_t *cl = &gw->clauses[c];
       if (cl->min_arity == cl->max_arity) {
@@ -459,6 +462,7 @@ static void skode_help_show_doc(skode_t *ctx, const skode_doc_entry_t *doc) {
       }
     }
     ctx->puts(ctx, "");
+    if (aliases[0]) ctx->printf(ctx, "#   aliases: %s\n", aliases);
     const char *sum = (gw && gw->clause_count == 1 && gw->clauses[0].summary && gw->clauses[0].summary[0])
                       ? gw->clauses[0].summary : summary;
     if (sum[0]) ctx->printf(ctx, "#   %s\n", sum);
@@ -544,19 +548,20 @@ static void skode_help_show_starter(skode_t *ctx) {
   ctx->puts(ctx, "# Named constants (work prefix or postfix, e.g. w SAW, j LP, lfo FILT 2 500 TRI):");
   ctx->puts(ctx, "#   Targets: AMP=0 FILT=1 PITCH=2 CZ=3 PWM=4 PAN=5 RES=6 NMIX=7 DELAY=8");
   ctx->puts(ctx, "#   Waves/LFO: SIN=0 SQR=1 SAW=2 SAW_UP=3 TRI=4 NOISE=5 | Filter: LP=1 HP=2 BP=3 NOTCH=4");
-  ctx->puts(ctx, "# Tip: type /h for all categories, or [word] /h to inspect any command.");
+  ctx->puts(ctx, "# Tip: help (categories), help 0 (Starter 20), help <word> (search, e.g. help rack), const? (constants), -help (host/shell).");
 }
 
 static void skode_help_show_categories(skode_t *ctx) {
   char categories[SKODE_HELP_CATEGORY_MAX][SKODE_HELP_FIELD_MAX];
   int count = skode_help_categories(categories, SKODE_HELP_CATEGORY_MAX);
   ctx->puts(ctx, "# help categories");
-  ctx->puts(ctx, "# 0 starter (Starter 20 everyday commands -- type /h 0)");
+  ctx->puts(ctx, "# 0 starter (Starter 20 everyday commands -- type: help 0)");
   for (int i = 0; i < count; i++) {
     int cmd_count = skode_help_category_command_count(categories[i]);
     ctx->printf(ctx, "# %d %s (%d commands)\n", i + 1, categories[i], cmd_count);
   }
   if (count == 0) ctx->puts(ctx, "# no embedded command docs");
+  ctx->puts(ctx, "# Tip: help <num> (category), help <word> (search, e.g. help rack), -help (host/shell commands)");
 }
 
 static void skode_help_show_category(skode_t *ctx, int category_number) {
@@ -574,6 +579,7 @@ static void skode_help_show_category(skode_t *ctx, int category_number) {
     char doc_category[SKODE_HELP_FIELD_MAX];
     char name[SKODE_HELP_FIELD_MAX] = "";
     char long_name[SKODE_HELP_FIELD_MAX] = "";
+    char aliases[SKODE_HELP_FIELD_MAX] = "";
     char alias_of[SKODE_HELP_FIELD_MAX] = "";
     char summary[SKODE_HELP_FIELD_MAX] = "";
     if (!skode_help_is_command_doc(&skode_doc_entries[i])) continue;
@@ -584,10 +590,12 @@ static void skode_help_show_category(skode_t *ctx, int category_number) {
     command_number++;
     skode_help_field(&skode_doc_entries[i], "name", name, sizeof(name));
     skode_help_field(&skode_doc_entries[i], "long_name", long_name, sizeof(long_name));
+    skode_help_field(&skode_doc_entries[i], "aliases", aliases, sizeof(aliases));
     skode_help_field(&skode_doc_entries[i], "summary", summary, sizeof(summary));
     const char *disp_name = name[0] ? name : skode_doc_entries[i].key;
-    if (long_name[0]) {
-      ctx->printf(ctx, "# %d %s (%s)", command_number, disp_name, long_name);
+    const char *extra = aliases[0] ? aliases : long_name;
+    if (extra[0]) {
+      ctx->printf(ctx, "# %d %s (%s)", command_number, disp_name, extra);
     } else {
       ctx->printf(ctx, "# %d %s", command_number, disp_name);
     }
@@ -683,10 +691,40 @@ static void skode_help_lookup_string(skode_t *ctx, const char *query) {
     return;
   }
 
-  /* Case B: One or more exact matches, suppress unrelated prefix matches */
+  /* Case B: One or more exact matches; also list direct namespace siblings (e.g. rack/*) */
   if (exact_count > 0) {
     for (int i = 0; i < exact_count; i++) {
       skode_help_show_doc(ctx, exact_matches[i]);
+    }
+    int related_count = 0;
+    for (int i = 0; i < prefix_count; i++) {
+      char name[SKODE_HELP_FIELD_MAX] = "";
+      skode_help_field(prefix_matches[i], "name", name, sizeof(name));
+      const char *disp = name[0] ? name : prefix_matches[i]->key;
+      if (strncmp(disp, query, qlen) == 0 &&
+          (disp[qlen] == '/' || disp[qlen] == '!' || disp[qlen] == '?' || disp[qlen] == '_')) {
+        related_count++;
+      }
+    }
+    if (related_count > 0) {
+      ctx->printf(ctx, "# related %s commands (%d):\n", query, related_count);
+      for (int i = 0; i < prefix_count; i++) {
+        char name[SKODE_HELP_FIELD_MAX] = "";
+        char category[SKODE_HELP_FIELD_MAX] = "";
+        char summary[SKODE_HELP_FIELD_MAX] = "";
+        skode_help_field(prefix_matches[i], "name", name, sizeof(name));
+        const char *disp = name[0] ? name : prefix_matches[i]->key;
+        if (strncmp(disp, query, qlen) != 0 ||
+            !(disp[qlen] == '/' || disp[qlen] == '!' || disp[qlen] == '?' || disp[qlen] == '_')) {
+          continue;
+        }
+        skode_help_field(prefix_matches[i], "category", category, sizeof(category));
+        skode_help_field(prefix_matches[i], "summary", summary, sizeof(summary));
+        ctx->printf(ctx, "#   %s", disp);
+        if (category[0]) ctx->printf(ctx, " [%s]", category);
+        if (summary[0]) ctx->printf(ctx, " - %s", summary);
+        ctx->puts(ctx, "");
+      }
     }
     return;
   }

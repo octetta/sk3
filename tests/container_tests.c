@@ -947,6 +947,29 @@ static void test_ergonomic_aliases_and_canonical_pattern_compile(void) {
   consume(test, &ctx, "midi?; midi/routes?; midi/binds?; cue/clear; audio?; macros?; queue?;");
   consume(test, &ctx, "rack -1; rack/free 0;");
 
+  /* 3. Help lookup finds readable aliases (rack, cut, poly/pool, event/on) and [rack] /h does not show track */
+  ctx.log_enable = 1;
+  ctx.log[0] = '\0'; ctx.log_len = 0;
+  consume(test, &ctx, "[rack] /h;");
+  if (!strstr(ctx.log, "# help rack") || !strstr(ctx.log, "rack/load") || strstr(ctx.log, "track_route")) {
+    fail(test, "[rack] /h should show rack and related rack/* without track_route");
+  }
+  ctx.log[0] = '\0'; ctx.log_len = 0;
+  consume(test, &ctx, "[cut] /h;");
+  if (!strstr(ctx.log, "# help cut") || strstr(ctx.log, "not found")) {
+    fail(test, "[cut] /h should resolve cut alias");
+  }
+  ctx.log[0] = '\0'; ctx.log_len = 0;
+  consume(test, &ctx, "[poly/pool] /h;");
+  if (!strstr(ctx.log, "# help poly/pool") || strstr(ctx.log, "not found")) {
+    fail(test, "[poly/pool] /h should resolve poly/pool alias");
+  }
+  ctx.log[0] = '\0'; ctx.log_len = 0;
+  consume(test, &ctx, "[event/on] /h;");
+  if (!strstr(ctx.log, "# help event/on") || strstr(ctx.log, "not found")) {
+    fail(test, "[event/on] /h should resolve event/on alias");
+  }
+
   sk_containers_free_all();
   pattern_reset(-1);
 }

@@ -1719,20 +1719,76 @@ static void emit_doc_inc(const char *filepath) {
             if (!sum[0]) sum = w->name;
             escape_doc_string(sum, sum_escaped, sizeof(sum_escaped));
 
+            /* Collect all secondary names (readable extra aliases first, then long C name) */
+            char aliases_buf[STR_MAX * 4] = "";
+            size_t aliases_len = 0;
+            int ea;
+            for (ea = 0; ea < w->extra_alias_count; ea++) {
+                const char *a = w->extra_aliases[ea];
+                if (!a[0] || strcmp(a, it->short_code) == 0) continue;
+                int n = snprintf(aliases_buf + aliases_len,
+                                 sizeof(aliases_buf) - aliases_len,
+                                 "%s%s", aliases_len ? ", " : "", a);
+                if (n > 0 && aliases_len + (size_t)n < sizeof(aliases_buf)) {
+                    aliases_len += (size_t)n;
+                }
+            }
+            if (it->long_code[0] && strcmp(it->long_code, it->short_code) != 0) {
+                int dup_long = 0;
+                for (ea = 0; ea < w->extra_alias_count; ea++) {
+                    if (strcmp(w->extra_aliases[ea], it->long_code) == 0) {
+                        dup_long = 1;
+                        break;
+                    }
+                }
+                if (!dup_long) {
+                    int n = snprintf(aliases_buf + aliases_len,
+                                     sizeof(aliases_buf) - aliases_len,
+                                     "%s%s", aliases_len ? ", " : "", it->long_code);
+                    if (n > 0 && aliases_len + (size_t)n < sizeof(aliases_buf)) {
+                        aliases_len += (size_t)n;
+                    }
+                }
+            }
+
             /* Primary entry (short form) */
             char esc_short[STR_MAX * 2];
             char esc_long[STR_MAX * 2];
+            char esc_aliases[STR_MAX * 8];
             escape_c_string(it->short_code, esc_short, sizeof(esc_short));
             escape_c_string(it->long_code, esc_long, sizeof(esc_long));
+            escape_c_string(aliases_buf, esc_aliases, sizeof(esc_aliases));
+            fprintf(f, "  { \"command.%s\", \"%s.def\", 0, \"name: %s\\n",
+                    esc_short, w->name, esc_short);
             if (it->long_code[0]) {
-                fprintf(f, "  { \"command.%s\", \"%s.def\", 0, \"name: %s\\nlong_name: %s\\ncategory: %s\\nsummary: %s\\n\" },\n",
-                        esc_short, w->name, esc_short, esc_long, grp, sum_escaped);
-                /* Secondary lookup entry (long form) */
-                fprintf(f, "  { \"command.%s\", \"%s.def\", 0, \"name: %s\\nalias_of: %s\\ncategory: %s\\nsummary: %s\\n\" },\n",
-                        esc_long, w->name, esc_long, esc_short, grp, sum_escaped);
-            } else {
-                fprintf(f, "  { \"command.%s\", \"%s.def\", 0, \"name: %s\\ncategory: %s\\nsummary: %s\\n\" },\n",
-                        esc_short, w->name, esc_short, grp, sum_escaped);
+                fprintf(f, "long_name: %s\\n", esc_long);
+            }
+            if (aliases_buf[0]) {
+                fprintf(f, "aliases: %s\\n", esc_aliases);
+            }
+            fprintf(f, "category: %s\\nsummary: %s\\n\" },\n", grp, sum_escaped);
+
+            /* Secondary lookup entry (long C name) */
+            if (it->long_code[0]) {
+                fprintf(f, "  { \"command.%s\", \"%s.def\", 0, \"name: %s\\nalias_of: %s\\n",
+                        esc_long, w->name, esc_long, esc_short);
+                if (aliases_buf[0]) {
+                    fprintf(f, "aliases: %s, %s\\n", esc_short, esc_aliases);
+                }
+                fprintf(f, "category: %s\\nsummary: %s\\n\" },\n", grp, sum_escaped);
+            }
+            /* Secondary lookup entries for every extra alias (rack, poly, midi, wave, event, etc.) */
+            for (ea = 0; ea < w->extra_alias_count; ea++) {
+                const char *a = w->extra_aliases[ea];
+                if (!a[0] || strcmp(a, it->short_code) == 0 || strcmp(a, it->long_code) == 0) continue;
+                char esc_ea[STR_MAX * 2];
+                escape_c_string(a, esc_ea, sizeof(esc_ea));
+                fprintf(f, "  { \"command.%s\", \"%s.def\", 0, \"name: %s\\nalias_of: %s\\n",
+                        esc_ea, w->name, esc_ea, esc_short);
+                if (aliases_buf[0]) {
+                    fprintf(f, "aliases: %s, %s\\n", esc_short, esc_aliases);
+                }
+                fprintf(f, "category: %s\\nsummary: %s\\n\" },\n", grp, sum_escaped);
             }
         }
     }
