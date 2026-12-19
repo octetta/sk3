@@ -249,6 +249,33 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       } else {
         this.sendSeqSnapshot();
       }
+    } else if (data.type === "rack_action" && this.ready && this.module) {
+      const m = this.module;
+      const a = data.action;
+      try {
+        if (a === "gain" && typeof m._skred_container_set_gain === "function") {
+          m._skred_container_set_gain(data.id | 0, Number(data.value) || 0);
+        } else if (a === "mute" && typeof m._skred_container_set_mute === "function") {
+          m._skred_container_set_mute(data.id | 0, data.value ? 1 : 0);
+        } else if (a === "rate" && typeof m._skred_container_set_rate === "function") {
+          m._skred_container_set_rate(data.id | 0, Number(data.value) || 1);
+        } else if (a === "track" && typeof m._skred_container_set_track === "function") {
+          m._skred_container_set_track(data.id | 0, data.value | 0);
+        } else if (a === "scene" && typeof m._skred_container_cue_scene === "function") {
+          m._skred_container_cue_scene(data.id | 0, data.scene | 0, data.immediate ? 1 : 0);
+        } else if (a === "pattern" && typeof m._skred_container_cue_pattern === "function") {
+          m._skred_container_cue_pattern(data.id | 0, data.pattern | 0, data.state | 0);
+        } else if (a === "unload" && typeof m._skred_container_unload === "function") {
+          m._skred_container_unload(data.id | 0);
+        } else if (a === "song_cue" && typeof m._skred_song_cue === "function") {
+          m._skred_song_cue(data.step | 0, data.immediate ? 1 : 0);
+        } else if (a === "song_stop" && typeof m._skred_song_stop === "function") {
+          m._skred_song_stop();
+        }
+      } catch (err) {
+        console.warn("[SkredWorklet] rack_action error:", err);
+      }
+      if (data.refresh !== false) this.sendSeqSnapshot();
     } else if (data.type === "graph") {
       const ptr = (this.module && typeof this.module._skred_voice_graph === "function")
         ? this.module._skred_voice_graph(data.voice || 0, 1, data.depth || 0) : 0;
@@ -291,7 +318,82 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
         patterns.push({ id: p, steps, state, queued, muted, title });
       }
     }
-    this.port.postMessage({ type: "seq_snapshot", activeScene, queuedScene, scenes, patterns });
+    const racks = [];
+    let songActive = -1;
+    if (typeof m._skred_song_active === "function") {
+      songActive = m._skred_song_active();
+    }
+    if (typeof m._skred_container_list === "function" &&
+        typeof m._skred_container_snapshot_by_id === "function") {
+      const idsPtr = m._malloc(32 * 4);
+      const infoPtr = m._malloc(128);
+      const pInfoPtr = m._malloc(128);
+      if (idsPtr && infoPtr && pInfoPtr) {
+        const nRacks = m._skred_container_list(idsPtr, 32);
+        for (let i = 0; i < nRacks; i++) {
+          const dvIds = new DataView(m.HEAPU8.buffer, idsPtr, 32 * 4);
+          const cid = dvIds.getInt32(i * 4, true);
+          if (m._skred_container_snapshot_by_id(cid, infoPtr) === 0) {
+            const dv = new DataView(m.HEAPU8.buffer, infoPtr, 72);
+            const rack = {
+              id: dv.getInt16(0, true),
+              generation: dv.getUint32(4, true),
+              state: dv.getInt32(8, true),
+              name: m.UTF8ToString(infoPtr + 12, 32),
+              voiceLimit: dv.getUint16(44, true),
+              patternLimit: dv.getUint16(46, true),
+              gainDb: dv.getFloat32(48, true),
+              muted: dv.getInt32(52, true) !== 0,
+              rateScale: dv.getFloat32(56, true),
+              trackId: dv.getInt32(60, true),
+              activeScene: dv.getInt32(64, true),
+              pendingScene: dv.getInt32(68, true),
+              patterns: [],
+            };
+            if (typeof m._skred_container_pattern_snapshot === "function") {
+              const pLim = Math.min(rack.patternLimit || 0, 32);
+              for (let vp = 0; vp < pLim; vp++) {
+                if (m._skred_container_pattern_snapshot(cid, vp, pInfoPtr) === 0) {
+                  const pdv = new DataView(m.HEAPU8.buffer, pInfoPtr, 100);
+                  const pState = pdv.getInt32(4, true);
+                  const pQueued = pdv.getInt32(8, true);
+                  const pMuted = pdv.getInt32(12, true) !== 0;
+                  const pSteps = pdv.getInt32(16, true);
+                  const pTitle = m.UTF8ToString(pInfoPtr + 36, 64);
+                  if (pSteps > 0 || pState > 0 || pQueued > 0 || pTitle) {
+                    rack.patterns.push({
+                      id: vp,
+                      physId: pdv.getInt16(2, true),
+                      state: pState,
+                      queued: pQueued,
+                      muted: pMuted,
+                      steps: pSteps,
+                      pointer: pdv.getInt32(20, true),
+                      title: pTitle,
+                    });
+                  }
+                }
+              }
+            }
+            racks.push(rack);
+          }
+        }
+      }
+      if (idsPtr) m._free(idsPtr);
+      if (infoPtr) m._free(infoPtr);
+      if (pInfoPtr) m._free(pInfoPtr);
+    }
+    this.port.postMessage({ type: "seq_snapshot", activeScene, queuedScene, scenes, patterns, racks, songActive });
+  }
+
+  ensureParentDirs(fs, path) {
+    if (!fs || !path) return;
+    const parts = path.split("/").filter(Boolean);
+    let cur = path.startsWith("/") ? "" : ".";
+    for (let i = 0; i < parts.length - 1; i++) {
+      cur = cur === "." ? parts[i] : cur + "/" + parts[i];
+      try { fs.mkdir(cur); } catch (e) {}
+    }
   }
 
   writeFile(filePath, data, followUpCmd) {
@@ -300,6 +402,8 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       if (this.module.FS && filePath && data) {
         const cleanPath = filePath.startsWith("/") ? filePath : "/" + filePath;
         const relPath = filePath.replace(/^\/+/, "");
+        this.ensureParentDirs(this.module.FS, cleanPath);
+        this.ensureParentDirs(this.module.FS, relPath);
         try { this.module.FS.writeFile(cleanPath, data); } catch (e) {}
         try { this.module.FS.writeFile(relPath, data); } catch (e) {}
       }
