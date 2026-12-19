@@ -24,42 +24,6 @@ int skode_exec_wait(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   return 0;
 }
 
-int skode_exec_clr(skode_t *ctx, ands_t *s, const double *arg, int argc) {
-  (void)ctx; (void)arg; (void)argc;
-  ands_arg_clear(s);
-  return 1;
-}
-
-int skode_exec_drop(skode_t *ctx, ands_t *s, const double *arg, int argc) {
-  (void)ctx; (void)arg; (void)argc;
-  ands_arg_drop(s);
-  return 1;
-}
-
-int skode_exec_dup(skode_t *ctx, ands_t *s, const double *arg, int argc) {
-  (void)ctx; (void)arg; (void)argc;
-  ands_arg_dup(s);
-  return 1;
-}
-
-int skode_exec_over(skode_t *ctx, ands_t *s, const double *arg, int argc) {
-  (void)ctx; (void)arg; (void)argc;
-  ands_arg_over(s);
-  return 1;
-}
-
-int skode_exec_rot(skode_t *ctx, ands_t *s, const double *arg, int argc) {
-  (void)ctx; (void)arg; (void)argc;
-  ands_arg_rot(s);
-  return 1;
-}
-
-int skode_exec_swap(skode_t *ctx, ands_t *s, const double *arg, int argc) {
-  (void)ctx; (void)arg; (void)argc;
-  ands_arg_swap(s);
-  return 1;
-}
-
 int skode_exec_I(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   (void)ctx; (void)s; (void)arg; (void)argc;
   return 0;

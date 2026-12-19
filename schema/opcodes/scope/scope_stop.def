@@ -1,5 +1,5 @@
 @name     scope_stop
-@alias    /ss
+@alias    /ss, scope/off
 @group    scope
 @ifdef SCOPE
 @c_name   skode_clause_scope_stop

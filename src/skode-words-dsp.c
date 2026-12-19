@@ -1032,87 +1032,30 @@ static int word_exec_W(const skode_word_t *self, skode_t *ctx, ands_t *s, double
       return 0;
 }
 
-static int word_exec_v_q(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
+/* Unified voice inspection:
+ * mode 0 = single voice (compact, or verbose when argc > 1 && arg[1] != 0)
+ * mode 1 = single voice verbose (voice/full?)
+ * mode 2 = all active voices (verbose when argc > 0 && arg[0] != 0)
+ * mode 3 = active voice names index
+ */
+int skode_exec_voice_show(skode_t *ctx, int mode, const double *arg, int argc) {
+  if (!ctx) return -1;
   int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  if (x_valid && skode_voice_valid(x)) voice = x;
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-  voice_show_connected(ctx, voice, ctx->verbose);
+  if (mode == 0 || mode == 1) {
+    int x = 0;
+    if (argc > 0 && skode_double_to_int(arg[0], &x)) {
+      int pv = xlat_dsp_voice(ctx, x);
+      if (skode_voice_valid(pv)) voice = pv;
+    }
+    int verbose = (mode == 1) || ctx->verbose || (argc > 1 && arg[1] != 0.0);
+    voice_show_connected(ctx, voice, verbose);
+  } else if (mode == 2) {
+    int verbose = ctx->verbose || (argc > 0 && arg[0] != 0.0);
+    voice_show_all(ctx, voice, verbose);
+  } else {
+    voice_show_names(ctx, voice);
+  }
   return 0;
-}
-
-static int word_exec__q(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  if (x_valid && skode_voice_valid(x)) voice = x;
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-  voice_show_connected(ctx, voice, ctx->verbose);
-  return 0;
-}
-
-static int word_exec__bs_bs(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  if (x_valid && skode_voice_valid(x)) voice = x;
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-  voice_show_connected(ctx, voice, 1);
-  return 0;
-}
-
-static int word_exec_v_q_bs_q(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-  voice_show_all(ctx, voice, ctx->verbose); return 0;
-}
-
-static int word_exec__q_bs_q(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      voice_show_all(ctx, voice, ctx->verbose); return 0;
-}
-
-static int word_exec_v_q_q_q(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-  voice_show_names(ctx, voice); return 0;
-}
-
-static int word_exec__q_q_q(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
-  uint32_t atom = ands_atom_num(s);
-  int voice = ctx->voice;
-  int x = 0;
-  int x_valid = argc > 0 && skode_double_to_int(arg[0], &x);
-  (void)x_valid;
-  (void)voice;
-  (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-  voice_show_names(ctx, voice); return 0;
 }
 
 static int word_exec__qr(const skode_word_t *self, skode_t *ctx, ands_t *s, double *arg, int argc) {
@@ -1313,27 +1256,6 @@ int skode_exec_W(skode_t *ctx, ands_t *s, const double *arg, int argc) {
 }
 int skode_exec_slashwex(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   return word_exec__slashwex(NULL, ctx, s, (double*)arg, argc);
-}
-int skode_exec_v_q(skode_t *ctx, ands_t *s, const double *arg, int argc) {
-  return word_exec_v_q(NULL, ctx, s, (double*)arg, argc);
-}
-int skode_exec__q(skode_t *ctx, ands_t *s, const double *arg, int argc) {
-  return word_exec__q(NULL, ctx, s, (double*)arg, argc);
-}
-int skode_exec__bs_bs(skode_t *ctx, ands_t *s, const double *arg, int argc) {
-  return word_exec__bs_bs(NULL, ctx, s, (double*)arg, argc);
-}
-int skode_exec_v_q_bs_q(skode_t *ctx, ands_t *s, const double *arg, int argc) {
-  return word_exec_v_q_bs_q(NULL, ctx, s, (double*)arg, argc);
-}
-int skode_exec__q_bs_q(skode_t *ctx, ands_t *s, const double *arg, int argc) {
-  return word_exec__q_bs_q(NULL, ctx, s, (double*)arg, argc);
-}
-int skode_exec_v_q_q_q(skode_t *ctx, ands_t *s, const double *arg, int argc) {
-  return word_exec_v_q_q_q(NULL, ctx, s, (double*)arg, argc);
-}
-int skode_exec__q_q_q(skode_t *ctx, ands_t *s, const double *arg, int argc) {
-  return word_exec__q_q_q(NULL, ctx, s, (double*)arg, argc);
 }
 int skode_exec__qr(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   return word_exec__qr(NULL, ctx, s, (double*)arg, argc);

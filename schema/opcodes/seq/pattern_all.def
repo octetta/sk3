@@ -1,5 +1,5 @@
 @name     pattern_all
-@alias    Z, pats?
+@alias    Z, pat/all
 @group    seq
 @c_name   skode_clause_pattern_all_0
 @type     immediate
@@ -21,7 +21,7 @@ Usage: Z (or pattern_all)
 @end
 
 @name     pattern_all
-@alias    Z, pats?
+@alias    Z, pat/all
 @group    seq
 @c_name   skode_clause_pattern_all_1
 @type     immediate

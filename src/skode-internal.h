@@ -411,12 +411,6 @@ int skode_exec_Y(skode_t *ctx, ands_t *s, const double *arg, int argc);
 /* System and parser execution handlers */
 int skode_exec_slashmd(skode_t *ctx, ands_t *s, const double *arg, int argc);
 int skode_exec_wait(skode_t *ctx, ands_t *s, const double *arg, int argc);
-int skode_exec_clr(skode_t *ctx, ands_t *s, const double *arg, int argc);
-int skode_exec_drop(skode_t *ctx, ands_t *s, const double *arg, int argc);
-int skode_exec_dup(skode_t *ctx, ands_t *s, const double *arg, int argc);
-int skode_exec_over(skode_t *ctx, ands_t *s, const double *arg, int argc);
-int skode_exec_rot(skode_t *ctx, ands_t *s, const double *arg, int argc);
-int skode_exec_swap(skode_t *ctx, ands_t *s, const double *arg, int argc);
 int skode_exec_s_concat(skode_t *ctx, ands_t *s, const double *arg, int argc);
 int skode_exec_s_swap(skode_t *ctx, ands_t *s, const double *arg, int argc);
 int skode_exec_fmt_append(skode_t *ctx, ands_t *s, const double *arg, int argc);
@@ -521,13 +515,7 @@ int skode_exec_w_lt_gt(skode_t *ctx, ands_t *s, const double *arg, int argc);
 int skode_exec_W(skode_t *ctx, ands_t *s, const double *arg, int argc);
 int skode_exec_slashwex(skode_t *ctx, ands_t *s, const double *arg, int argc);
 
-int skode_exec_v_q(skode_t *ctx, ands_t *s, const double *arg, int argc);
-int skode_exec__q(skode_t *ctx, ands_t *s, const double *arg, int argc);
-int skode_exec__bs_bs(skode_t *ctx, ands_t *s, const double *arg, int argc);
-int skode_exec_v_q_bs_q(skode_t *ctx, ands_t *s, const double *arg, int argc);
-int skode_exec__q_bs_q(skode_t *ctx, ands_t *s, const double *arg, int argc);
-int skode_exec_v_q_q_q(skode_t *ctx, ands_t *s, const double *arg, int argc);
-int skode_exec__q_q_q(skode_t *ctx, ands_t *s, const double *arg, int argc);
+int skode_exec_voice_show(skode_t *ctx, int mode, const double *arg, int argc);
 int skode_exec__qr(skode_t *ctx, ands_t *s, const double *arg, int argc);
 int skode_exec__slash(skode_t *ctx, ands_t *s, const double *arg, int argc);
 

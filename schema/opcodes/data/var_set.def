@@ -1,5 +1,5 @@
 @name     var_set
-@alias    =
+@alias    =, var, var?
 @group    data
 @c_name   skode_clause_var_set_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: = (or var_set)
 @end
 
 @name     var_set
-@alias    =
+@alias    =, var, var?
 @group    data
 @c_name   skode_clause_var_set_1
 @type     immediate
@@ -29,7 +29,7 @@ Usage: =var (or var_set var)
 @end
 
 @name     var_set
-@alias    =
+@alias    =, var, var?
 @group    data
 @c_name   skode_clause_var_set_2
 @type     immediate

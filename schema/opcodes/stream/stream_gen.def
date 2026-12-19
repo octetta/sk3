@@ -1,5 +1,5 @@
 @name     stream_gen
-@alias    /SG
+@alias    /SG, stream/gen
 @group    stream
 @type     realtime
 @arity    3
@@ -15,7 +15,7 @@ Usage: /SG stream_idx min max
 @end
 
 @name     stream_gen
-@alias    /SG
+@alias    /SG, stream/gen
 @group    stream
 @type     realtime
 @arity    4
@@ -31,7 +31,7 @@ Usage: /SG stream_idx min max step
 @end
 
 @name     stream_gen
-@alias    /SG
+@alias    /SG, stream/gen
 @group    stream
 @type     realtime
 @arity    5

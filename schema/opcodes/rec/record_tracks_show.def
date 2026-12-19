@@ -1,5 +1,5 @@
 @name     record_tracks_show
-@alias    ?r
+@alias    ?r, track?
 @group    rec
 @c_name   skode_clause_record_tracks_show_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: ?r
 @end
 
 @name     record_tracks_show
-@alias    ?r
+@alias    ?r, track?
 @group    rec
 @c_name   skode_clause_record_tracks_show_1
 @type     immediate

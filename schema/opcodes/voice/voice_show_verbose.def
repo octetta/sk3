@@ -1,57 +1,15 @@
 @name     voice_show_verbose
-@alias    \
+@alias    voice/full?
 @group    voice
-@c_name   skode_clause_voice_show_verbose_0
+@c_name   skode_clause_voice_show_verbose
 @type     immediate
-@arity    0
-@match    ()
+@arity    0..1
+@match    (finite)
 @summary  display verbose voice parameters
 @doc
-Displays active voice detailed parameters and settings.
-Usage: \
+Displays all parameters for active voice (or target voice N) in full detail.
+Usage: voice/full? [voice]
 @code
-    return skode_exec__bs_bs(ctx, s, args, argc);
-@end
-
-@name     voice_show_verbose
-@alias    \
-@group    voice
-@c_name   skode_clause_voice_show_verbose_1
-@type     immediate
-@arity    1
-@match    (any)
-@summary  display verbose voice parameters with argument
-@doc
-Displays active voice detailed parameters with argument.
-@code
-    return skode_exec__bs_bs(ctx, s, args, argc);
-@end
-
-@name     voice_show_verbose_escaped
-@alias    \\
-@group    voice
-@c_name   skode_clause_voice_show_verbose_escaped_0
-@type     immediate
-@arity    0
-@match    ()
-@summary  display verbose voice parameters (escaped backslash alias)
-@doc
-Displays active voice detailed parameters and settings.
-Usage: \\
-@code
-    return skode_exec__bs_bs(ctx, s, args, argc);
-@end
-
-@name     voice_show_verbose_escaped
-@alias    \\
-@group    voice
-@c_name   skode_clause_voice_show_verbose_escaped_1
-@type     immediate
-@arity    1
-@match    (any)
-@summary  display verbose voice parameters with argument (escaped backslash alias)
-@doc
-Displays active voice detailed parameters with argument.
-@code
-    return skode_exec__bs_bs(ctx, s, args, argc);
+    (void)s;
+    return skode_exec_voice_show(ctx, 1, args, argc);
 @end

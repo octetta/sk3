@@ -1,5 +1,5 @@
 @name     delay_query
-@alias    DL?
+@alias    DL?, delay?
 @group    delay
 @c_name   skode_clause_delay_query_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: DL?
 @end
 
 @name     delay_query
-@alias    DL?
+@alias    DL?, delay?
 @group    delay
 @c_name   skode_clause_delay_query_1
 @type     immediate

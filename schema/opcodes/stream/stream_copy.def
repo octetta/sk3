@@ -1,5 +1,5 @@
 @name     stream_copy
-@alias    /SC
+@alias    /SC, stream/copy
 @group    stream
 @type     realtime
 @arity    2

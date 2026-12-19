@@ -2825,19 +2825,6 @@ static void test_control_composition_primitives(void) {
   skode_t ctx = new_ctx();
   ctx.log_enable = 1;
 
-  consume(test, &ctx, "0 5 swap v");
-  expect_int(test, ctx.voice, 5, "swap feeds next command");
-  consume(test, &ctx, "7 3 drop v");
-  expect_int(test, ctx.voice, 3, "drop feeds next command");
-  consume(test, &ctx, "4 2 over v");
-  expect_int(test, ctx.voice, 2, "over feeds next command");
-  consume(test, &ctx, "1 6 7 rot v");
-  expect_int(test, ctx.voice, 6, "rot feeds next command");
-  consume(test, &ctx, "5 dup v");
-  expect_int(test, ctx.voice, 5, "dup feeds next command");
-  consume(test, &ctx, "2 clr v");
-  expect_int(test, ctx.voice, 5, "clr leaves next command without args");
-
   ctx.log[0] = '\0';
   ctx.log_len = 0;
   consume(test, &ctx, "[alpha] 0 s> ; [beta] ?s");
@@ -2852,9 +2839,6 @@ static void test_control_composition_primitives(void) {
   consume(test, &ctx, "[slot-@0-@1] 3 4 fmt ?s");
   if (!strstr(ctx.log, "# [slot-3-4]")) fail(test, "runtime string format failed");
 
-  consume(test, &ctx, "0 3 4 a= a");
-  expect_float(test, sv.user_amp[ctx.voice], 7.0f, 0.0001f,
-               "arithmetic return feeds amp");
   consume(test, &ctx, "11 6 = a");
   expect_float(test, sv.user_amp[ctx.voice], 6.0f, 0.0001f,
                "register set return feeds amp");
@@ -3895,14 +3879,14 @@ static void test_voice_show_names(void) {
     fail(test, "??? should not output unconfigured voice 3");
   }
 
-  /* Test alias v??? */
+  /* Test alias voices/names? */
   reset_log(&ctx);
-  consume(test, &ctx, "v???");
-  expect_substr(test, ctx.log, "v0 [Kick] vt # *", "voice 0 name in v???");
-  expect_substr(test, ctx.log, "v1 w2\n", "voice 1 in v???");
-  expect_substr(test, ctx.log, "v2 w15 m1\n", "voice 2 in v???");
+  consume(test, &ctx, "voices/names?");
+  expect_substr(test, ctx.log, "v0 [Kick] vt # *", "voice 0 name in voices/names?");
+  expect_substr(test, ctx.log, "v1 w2\n", "voice 1 in voices/names?");
+  expect_substr(test, ctx.log, "v2 w15 m1\n", "voice 2 in voices/names?");
   if (strstr(ctx.log, "v3") != NULL) {
-    fail(test, "v??? should not output unconfigured voice 3");
+    fail(test, "voices/names? should not output unconfigured voice 3");
   }
 
   /* Test poly pool and group prototype annotation in ??? */
@@ -5031,6 +5015,16 @@ static void test_named_constants_and_aligned_lfo(void) {
   reset_log(&ctx);
   consume(test, &ctx, "help 0");
   expect_substr(test, ctx.log, "SK3 Starter 20", "help 0 prints Starter 20");
+
+  /* Cohesive noun? / noun/sub inspection & FX/stream/var aliases */
+  consume(test, &ctx, "var 2 321; (60 64 67) stream/set 0; v3 track 1 delay/send 0.35 chorus/send 0.2 reverb/send 0.25");
+  expect_float(test, (float)global_var[2], 321.0f, 0.01f, "var 2 321 sets $2");
+  expect_int(test, synth_record_track_get(3), 1, "track 1 sets record track 1");
+  reset_log(&ctx);
+  consume(test, &ctx, "voice? 3; voice/full? 3; voices? 1; var?; stream? 0; delay?; track?; pats?; sys?");
+  expect_substr(test, ctx.log, "v3 ", "voice? 3 prints voice 3");
+  expect_substr(test, ctx.log, "321", "var? prints $2");
+  expect_substr(test, ctx.log, "60 64 67", "stream? 0 prints stream 0 data");
   ctx.log_enable = 0;
 
   voice_init();

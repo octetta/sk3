@@ -1,5 +1,5 @@
 @name     stream_mode
-@alias    /SM
+@alias    /SM, stream/mode
 @group    stream
 @type     realtime
 @arity    2

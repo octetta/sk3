@@ -59,12 +59,13 @@ Use uppercase names anywhere a target, waveform, LFO shape, or filter mode numbe
 
 ---
 
-## Handy Everyday Shortcuts (Filter, Pitch, Mod, FX, Sequencer)
+## Handy Everyday Shortcuts (`noun`, `noun/sub`, `noun?`)
 
 - **Filter:** `filt` (`j`), `cut` (`k`), `res`/`rez` (`q`), `drive` (`jd`), `filt/key` (`jk`), `filt/depth` (`kd`), `fold` (`wf`)
 - **Osc & Mod:** `detune` (`N`), `ratio` (`fr`), `bend` (`fb`), `width` (`pw`), `cz` (`c`), `glide` (`g`), `sync` (`HS`), `smooth` (`s`), `shold` (`h`), `nmix` (`nm`), `fm` (`F`), `fm/fb` (`FB`), `pm` (`C`), `ring` (`XM`), `am` (`A`), `pwm` (`PW`), `pitch/depth` (`pd`), `cz/depth` (`cd`)
-- **Voice & FX:** `vol` (`V`), `panic` (`O`), `reset` (`S`), `vcopy` (`>`), `vname` (`vt`), `track` (`r`), `dsend` (`ds`), `dly` (`DL`), `dly/ms` (`DT`), `dly/sync` (`DS`), `dly/damp` (`DD`), `dly/freeze` (`DF`), `dly/grit` (`DG`), `dly/ping` (`DP`)
-- **Patterns & REPL:** `step` (`x`), `pat/div` (`%`), `pat/mute` (`ym`), `pat/cue` (`zq`), `pat/goto` (`zg`), `pat/clear` (`Y`), `pat?` (`ys`), `pats?` (`Z`), `pat/rew` (`Z!`), `pat/name` (`yt`), `pat/add` (`xa`), `ratchet` (`z*`), `help` (`/h`), `quit` (`/q`), `load` (`/l`), `wload` (`/w`)
+- **Voice & Inspection (`noun?`):** `vol` (`V`), `panic` (`O`), `reset` (`S`), `vcopy` (`>`), `vname` (`vt`), `voice?` (`?`), `voice/full?`, `voices?` (`??`, pass `1` for verbose), `voices/names?` (`???`)
+- **FX, Tracks & Scope:** `delay`, `delay/ms`, `delay/sync`, `delay/damp`, `delay/freeze`, `delay/grit`, `delay/ping`, `delay/send` (`ds`/`dsend`), `delay?` (`DL?`), `chorus`, `chorus/send` (`csend`), `reverb`, `reverb/send` (`rsend`), `track` (`r`), `track/vol` (`rv`), `track?` (`?r`), `scope/on`, `scope/off`, `scope/msg`, `scope?`
+- **Patterns, Streams, Vars & REPL:** `step` (`x`), `pat/div` (`%`), `pat/mute` (`ym`), `pat/cue` (`zq`), `pat/goto` (`zg`), `pat/clear` (`Y`), `pat/all` (`Z`), `pat?` (`ys`), `pats?` (`Z?`), `pat/rew` (`Z!`), `pat/name` (`yt`), `pat/add` (`xa`), `ratchet` (`z*`), `stream/set..gen`, `stream?` (`?S`), `var` (`=`), `var?`, `var/data` (`=d`), `sys?` (`GS`), `sys/audio?`, `sys/stats?`, `help` (`/h`), `quit` (`/q`), `load` (`/l`), `wload` (`/w`)
 
 ---
 

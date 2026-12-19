@@ -1,5 +1,5 @@
 @name     track_route_voice
-@alias    rv
+@alias    rv, track/vol
 @group    rec
 @c_name   skode_clause_track_route_voice_2
 @type     immediate
@@ -14,7 +14,7 @@ Usage: rv 2, -9
 @end
 
 @name     track_route_voice
-@alias    rv
+@alias    rv, track/vol
 @group    rec
 @c_name   skode_clause_track_route_voice_1
 @type     immediate
@@ -29,7 +29,7 @@ Usage: rv 0
 @end
 
 @name     track_route_voice
-@alias    rv
+@alias    rv, track/vol
 @group    rec
 @c_name   skode_clause_track_route_voice_0
 @type     immediate

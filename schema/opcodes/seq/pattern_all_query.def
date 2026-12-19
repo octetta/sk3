@@ -1,5 +1,5 @@
 @name     pattern_all_query
-@alias    Z?
+@alias    Z?, pats?
 @group    seq
 @c_name   skode_clause_pattern_all_query
 @type     immediate

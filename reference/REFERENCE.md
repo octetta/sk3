@@ -9,16 +9,16 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 
 ## Architecture & System Overview
 
-- **Total Command Words**: 413
-- **Total Dispatch Clauses**: 815
+- **Total Command Words**: 401
+- **Total Dispatch Clauses**: 771
 - **Real-Time Audio Opcode Handlers**: 205 (audio-thread safe, zero allocation, zero string lookup)
-- **Immediate / Control Plane Clauses**: 610 (REPL / parser / file system / diagnostics)
+- **Immediate / Control Plane Clauses**: 566 (REPL / parser / file system / diagnostics)
 
 ### Functional Command Groups
 
 | Group | Identifier | Words | Description |
 |:---|:---|:---:|:---|
-| voice | `voice` | 30 | Core voice selection, levels, panning, and voice diagnostics |
+| voice | `voice` | 26 | Core voice selection, levels, panning, and voice diagnostics |
 | osc | `osc` | 23 | Oscillators, waveforms, frequency, tuning, detune, loops |
 | wave | `wave` | 30 | Wavetable slots, visualizers, WAV import and export |
 | filter | `filter` | 9 | Filter cutoff frequency, resonance, modes, wavefolding |
@@ -35,9 +35,9 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 | scope | `scope` | 4 | Oscilloscope shared-memory IPC and events |
 | ksynth | `ksynth` | 12 | KSynth DSL, array bridges, bytebeat eval |
 | macro | `macro` | 7 | User macro definition, storage, and execution |
-| data | `data` | 33 | Variables, Forth stack words, data arrays, string slots |
+| data | `data` | 23 | Variables, Forth stack words, data arrays, string slots |
 | vfs | `vfs` | 10 | Virtual file system, ZIP archives, script loading |
-| sys | `sys` | 53 | Hardware audio I/O, engine lifecycle, system diagnostics |
+| sys | `sys` | 55 | Hardware audio I/O, engine lifecycle, system diagnostics |
 
 ---
 
@@ -59,9 +59,6 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 | [`noise_mix`](#noise_mix) | `nm` | 2 | 1..2 | Real-Time | set voice intra-oscillator noise mix (0.0 to 1.0) |
 | [`noise_source`](#noise_source) | `ns` | 1 | 1 | Real-Time | set voice noise generator source (0 = white, 1 = LFSR) |
 | [`pan`](#pan) | `p` | 2 | 1 | Real-Time | set voice stereo pan position (-1.0 left to +1.0 right) |
-| [`query_all_voices_info`](#query_all_voices_info) | `v??` | 2 | 0..1 | Immediate | query all voices information |
-| [`query_all_voices_names`](#query_all_voices_names) | `v???` | 2 | 0..1 | Immediate | query all voices with names |
-| [`query_voice_info`](#query_voice_info) | `v?` | 2 | 0..1 | Immediate | query voice information |
 | [`velocity`](#velocity) | `l` | 1 | 1 | Real-Time | set voice note velocity |
 | [`velocity_legato`](#velocity_legato) | `___l` | 2 | 0..1 | Immediate | trigger voice envelope velocity with legato |
 | [`voice`](#voice) | `v` | 4 | 0..3 | Immediate | select active voice index for subsequent commands |
@@ -69,11 +66,10 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 | [`voice_copy`](#voice_copy) | `>` | 1 | 1 | Real-Time | copy voice state to target voice |
 | [`voice_param_query`](#voice_param_query) | `v*` | 2 | 1..2 | Immediate | query voice parameter value |
 | [`voice_reset`](#voice_reset) | `S` | 1 | 1 | Real-Time | reset voice state to defaults |
-| [`voice_show`](#voice_show) | `?` | 2 | 0..1 | Immediate | display active voice summary |
-| [`voice_show_all`](#voice_show_all) | `??` | 2 | 0..1 | Immediate | display all voices summary |
-| [`voice_show_names`](#voice_show_names) | `???` | 2 | 0..1 | Immediate | display active voices with names |
-| [`voice_show_verbose`](#voice_show_verbose) | `\` | 2 | 0..1 | Immediate | display verbose voice parameters |
-| [`voice_show_verbose_escaped`](#voice_show_verbose_escaped) | `\\` | 2 | 0..1 | Immediate | display verbose voice parameters (escaped backslash alias) |
+| [`voice_show`](#voice_show) | `?` | 1 | 0..2 | Immediate | display active (or target) voice summary |
+| [`voice_show_all`](#voice_show_all) | `??` | 1 | 0..1 | Immediate | display all active voices summary (pass 1 for verbose) |
+| [`voice_show_names`](#voice_show_names) | `???` | 1 | 0..1 | Immediate | display active voices with names |
+| [`voice_show_verbose`](#voice_show_verbose) | `voice/full?` | 1 | 0..1 | Immediate | display verbose voice parameters |
 | [`voice_text`](#voice_text) | `vt` | 2 | 0..1 | Immediate | set voice label text |
 
 ### `all_voices_gate_off`
@@ -302,7 +298,7 @@ Usage: on vel (or on)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `320` (`skode_clause_inst_note_c712`)
+- **Discrete Opcode ID**: `320` (`skode_clause_inst_note_c674`)
 - **Summary**: trigger instrument note
 
 **Description & Details**:
@@ -316,7 +312,7 @@ Usage: i note
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `321` (`skode_clause_inst_note_c713`)
+- **Discrete Opcode ID**: `321` (`skode_clause_inst_note_c675`)
 - **Summary**: trigger instrument note with velocity
 
 **Description & Details**:
@@ -330,7 +326,7 @@ Usage: i note velocity
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `322` (`skode_clause_inst_note_c714`)
+- **Discrete Opcode ID**: `322` (`skode_clause_inst_note_c676`)
 - **Summary**: trigger instrument note with velocity and cents
 
 **Description & Details**:
@@ -555,105 +551,6 @@ Usage: p pan (or pan pan)
 ```text
 Resets voice stereo panning to dead center (0.0).
 Usage: p - (or pan -)
-```
-
----
-
-### `query_all_voices_info`
-
-- **Alias**: `v??`
-- **Group**: `voice`
-- **Clause Count**: 2
-
-#### Clause 1: `query_all_voices_info()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: query all voices information
-
-**Description & Details**:
-
-```text
-Queries all synth voices status.
-Usage: v??
-```
-
-#### Clause 2: `query_all_voices_info(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: query all voices information with argument
-
-**Description & Details**:
-
-```text
-Queries all synth voices status with argument.
-```
-
----
-
-### `query_all_voices_names`
-
-- **Alias**: `v???`
-- **Group**: `voice`
-- **Clause Count**: 2
-
-#### Clause 1: `query_all_voices_names()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: query all voices with names
-
-**Description & Details**:
-
-```text
-Queries all active synth voices with names.
-Usage: v???
-```
-
-#### Clause 2: `query_all_voices_names(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: query all voices with names with argument
-
-**Description & Details**:
-
-```text
-Queries all active synth voices with names with argument.
-```
-
----
-
-### `query_voice_info`
-
-- **Alias**: `v?`
-- **Group**: `voice`
-- **Clause Count**: 2
-
-#### Clause 1: `query_voice_info()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: query voice information
-
-**Description & Details**:
-
-```text
-Queries active voice parameters.
-Usage: v?
-```
-
-#### Clause 2: `query_voice_info(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: query voice information with argument
-
-**Description & Details**:
-
-```text
-Queries voice information with argument.
 ```
 
 ---
@@ -885,31 +782,19 @@ Usage: S voice (or voice_reset voice)
 
 - **Alias**: `?`
 - **Group**: `voice`
-- **Clause Count**: 2
+- **Clause Count**: 1
 
-#### Clause 1: `voice_show()`
+#### Clause 1: `voice_show(finite, finite)`
 
-- **Arity**: `0`
+- **Arity**: `0..2`
 - **Execution Model**: `immediate (control plane)`
-- **Summary**: display active voice summary
+- **Summary**: display active (or target) voice summary
 
 **Description & Details**:
 
 ```text
-Displays active voice parameters and settings.
-Usage: ?
-```
-
-#### Clause 2: `voice_show(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: display active voice summary with argument
-
-**Description & Details**:
-
-```text
-Displays active voice summary with argument.
+Displays active voice (or target voice N) parameters; pass a second non-zero arg for verbose output.
+Usage: voice? [voice [verbose]]  (or ? [voice])
 ```
 
 ---
@@ -918,31 +803,19 @@ Displays active voice summary with argument.
 
 - **Alias**: `??`
 - **Group**: `voice`
-- **Clause Count**: 2
+- **Clause Count**: 1
 
-#### Clause 1: `voice_show_all()`
+#### Clause 1: `voice_show_all(finite)`
 
-- **Arity**: `0`
+- **Arity**: `0..1`
 - **Execution Model**: `immediate (control plane)`
-- **Summary**: display all voices summary
+- **Summary**: display all active voices summary (pass 1 for verbose)
 
 **Description & Details**:
 
 ```text
-Displays status summary for all synth voices.
-Usage: ??
-```
-
-#### Clause 2: `voice_show_all(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: display all voices summary with argument
-
-**Description & Details**:
-
-```text
-Displays status summary for all synth voices with argument.
+Displays all active voices in compact format, or verbose format when passed 1.
+Usage: voices? [verbose]  (or ?? [1])
 ```
 
 ---
@@ -951,97 +824,40 @@ Displays status summary for all synth voices with argument.
 
 - **Alias**: `???`
 - **Group**: `voice`
-- **Clause Count**: 2
+- **Clause Count**: 1
 
-#### Clause 1: `voice_show_names()`
+#### Clause 1: `voice_show_names(finite)`
 
-- **Arity**: `0`
+- **Arity**: `0..1`
 - **Execution Model**: `immediate (control plane)`
 - **Summary**: display active voices with names
 
 **Description & Details**:
 
 ```text
-Displays active voices and their names.
-Usage: ???
-```
-
-#### Clause 2: `voice_show_names(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: display active voices with names with argument
-
-**Description & Details**:
-
-```text
-Displays active voices and their names with argument.
+Displays a compact index of active voices and their names.
+Usage: voices/names? | ???
 ```
 
 ---
 
 ### `voice_show_verbose`
 
-- **Alias**: `\`
+- **Alias**: `voice/full?`
 - **Group**: `voice`
-- **Clause Count**: 2
+- **Clause Count**: 1
 
-#### Clause 1: `voice_show_verbose()`
+#### Clause 1: `voice_show_verbose(finite)`
 
-- **Arity**: `0`
+- **Arity**: `0..1`
 - **Execution Model**: `immediate (control plane)`
 - **Summary**: display verbose voice parameters
 
 **Description & Details**:
 
 ```text
-Displays active voice detailed parameters and settings.
-Usage: \
-```
-
-#### Clause 2: `voice_show_verbose(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: display verbose voice parameters with argument
-
-**Description & Details**:
-
-```text
-Displays active voice detailed parameters with argument.
-```
-
----
-
-### `voice_show_verbose_escaped`
-
-- **Alias**: `\\`
-- **Group**: `voice`
-- **Clause Count**: 2
-
-#### Clause 1: `voice_show_verbose_escaped()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: display verbose voice parameters (escaped backslash alias)
-
-**Description & Details**:
-
-```text
-Displays active voice detailed parameters and settings.
-Usage: \\
-```
-
-#### Clause 2: `voice_show_verbose_escaped(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: display verbose voice parameters with argument (escaped backslash alias)
-
-**Description & Details**:
-
-```text
-Displays active voice detailed parameters with argument.
+Displays all parameters for active voice (or target voice N) in full detail.
+Usage: voice/full? [voice]
 ```
 
 ---
@@ -6924,7 +6740,7 @@ Usage: pattern_length pattern steps
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `295` (`skode_clause_pattern_loop_c505`)
+- **Discrete Opcode ID**: `295` (`skode_clause_pattern_loop_c471`)
 - **Summary**: pattern step loop counter and branch
 
 **Description & Details**:
@@ -7065,7 +6881,7 @@ Usage: zq mode (or pattern_queue mode)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `296` (`skode_clause_pattern_ratchet_c506`)
+- **Discrete Opcode ID**: `296` (`skode_clause_pattern_ratchet_c472`)
 - **Summary**: set step ratchet multiplier
 
 **Description & Details**:
@@ -7306,7 +7122,7 @@ Usage: z??
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `294` (`skode_clause_pattern_state_set_c504`)
+- **Discrete Opcode ID**: `294` (`skode_clause_pattern_state_set_c470`)
 - **Summary**: set pattern state by explicit index
 
 **Description & Details**:
@@ -7460,7 +7276,7 @@ Usage: src dst scene_copy
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `298` (`skode_clause_scene_cue_c526`)
+- **Discrete Opcode ID**: `298` (`skode_clause_scene_cue_c492`)
 - **Summary**: queue scene change at next downbeat
 
 **Description & Details**:
@@ -7504,7 +7320,7 @@ Usage: (p0 p1 p2 ...) scene_define scene_id
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `297` (`skode_clause_scene_now_c525`)
+- **Discrete Opcode ID**: `297` (`skode_clause_scene_now_c491`)
 - **Summary**: switch scene immediately across all lanes
 
 **Description & Details**:
@@ -7526,7 +7342,7 @@ Usage: scene_now scene_id (or scene_id scene_now)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `299` (`skode_clause_scene_pause_c527`)
+- **Discrete Opcode ID**: `299` (`skode_clause_scene_pause_c493`)
 - **Summary**: pause playback of active scene in place
 
 **Description & Details**:
@@ -7548,7 +7364,7 @@ Usage: scene_pause (or pause)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `300` (`skode_clause_scene_resume_c528`)
+- **Discrete Opcode ID**: `300` (`skode_clause_scene_resume_c494`)
 - **Summary**: resume playback of paused scene
 
 **Description & Details**:
@@ -7591,7 +7407,7 @@ Usage: scene_show
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `301` (`skode_clause_scene_stop_c529`)
+- **Discrete Opcode ID**: `301` (`skode_clause_scene_stop_c495`)
 - **Summary**: queue clean musical stop at end of current scene
 
 **Description & Details**:
@@ -8639,7 +8455,7 @@ Usage: DO?
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `302` (`skode_clause_stream_copy_c541`)
+- **Discrete Opcode ID**: `302` (`skode_clause_stream_copy_c507`)
 - **Summary**: copy stream contents
 
 **Description & Details**:
@@ -8661,7 +8477,7 @@ Usage: /SC dst src
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `305` (`skode_clause_stream_gen_c544`)
+- **Discrete Opcode ID**: `305` (`skode_clause_stream_gen_c510`)
 - **Summary**: configure virtual stream generator with default step 1.0
 
 **Description & Details**:
@@ -8675,7 +8491,7 @@ Usage: /SG stream_idx min max
 
 - **Arity**: `4`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `306` (`skode_clause_stream_gen_c545`)
+- **Discrete Opcode ID**: `306` (`skode_clause_stream_gen_c511`)
 - **Summary**: configure virtual stream generator with step
 
 **Description & Details**:
@@ -8689,7 +8505,7 @@ Usage: /SG stream_idx min max step
 
 - **Arity**: `5`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `307` (`skode_clause_stream_gen_c546`)
+- **Discrete Opcode ID**: `307` (`skode_clause_stream_gen_c512`)
 - **Summary**: configure virtual stream generator with step and mode
 
 **Description & Details**:
@@ -8711,7 +8527,7 @@ Usage: /SG stream_idx min max step mode
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `303` (`skode_clause_stream_mode_c542`)
+- **Discrete Opcode ID**: `303` (`skode_clause_stream_mode_c508`)
 - **Summary**: set stream playback mode
 
 **Description & Details**:
@@ -8733,7 +8549,7 @@ Usage: /SM stream_idx mode
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `304` (`skode_clause_stream_pos_c543`)
+- **Discrete Opcode ID**: `304` (`skode_clause_stream_pos_c509`)
 - **Summary**: set stream read position
 
 **Description & Details**:
@@ -11069,12 +10885,6 @@ Usage: [program] e>slot (or [program] macro_store slot)
 | [`data_swap`](#data_swap) | `d<>d` | 1 | 0 | Immediate | swap current and previous data arrays |
 | [`data_to_args`](#data_to_args) | `d>a` | 5 | 0..4 | Immediate | push data array onto the argument list |
 | [`query_string`](#query_string) | `?s` | 3 | 0..2 | Immediate | print current string argument |
-| [`stack_clear`](#stack_clear) | `clr` | 5 | 0..4 | Immediate | clear argument stack |
-| [`stack_drop`](#stack_drop) | `drop` | 5 | 0..4 | Immediate | drop argument from stack |
-| [`stack_dup`](#stack_dup) | `dup` | 5 | 0..4 | Immediate | duplicate top stack argument |
-| [`stack_over`](#stack_over) | `over` | 5 | 0..4 | Immediate | duplicate second stack argument to top |
-| [`stack_rot`](#stack_rot) | `rot` | 5 | 0..4 | Immediate | rotate top three stack arguments |
-| [`stack_swap`](#stack_swap) | `swap` | 5 | 0..4 | Immediate | swap top two stack arguments |
 | [`string_concat`](#string_concat) | `s>>s` | 1 | 0 | Immediate | append current string to previous, result becomes current |
 | [`string_format`](#string_format) | `fmt` | 5 | 0..4 | Immediate | format string template with arguments |
 | [`string_format_append`](#string_format_append) | `fmt>>s` | 5 | 0..4 | Immediate | format current string and append to previous string |
@@ -11083,12 +10893,8 @@ Usage: [program] e>slot (or [program] macro_store slot)
 | [`string_slot_query`](#string_slot_query) | `s?` | 2 | 0..1 | Immediate | query all string memory slots |
 | [`string_slot_store`](#string_slot_store) | `s>` | 1 | 1 | Immediate | save string from parser buffer into memory slot |
 | [`string_swap`](#string_swap) | `s<>s` | 1 | 0 | Immediate | swap current and previous strings |
-| [`var_add`](#var_add) | `a=` | 1 | 3 | Immediate | add two values and store in variable |
-| [`var_div`](#var_div) | `/=` | 1 | 3 | Immediate | divide two values and store in variable |
 | [`var_from_data`](#var_from_data) | `=d` | 1 | 2 | Immediate | copy data array element to variable |
-| [`var_mul`](#var_mul) | `*=` | 1 | 3 | Immediate | multiply two values and store in variable |
 | [`var_set`](#var_set) | `=` | 3 | 0..2 | Immediate | print all non-zero variables |
-| [`var_sub`](#var_sub) | `s=` | 1 | 3 | Immediate | subtract two values and store in variable |
 
 ### `args_append_data`
 
@@ -11643,421 +11449,6 @@ Prints current string argument, ignoring argument stack.
 
 ---
 
-### `stack_clear`
-
-- **Alias**: `clr`
-- **Group**: `data`
-- **Clause Count**: 5
-
-#### Clause 1: `stack_clear()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: clear argument stack
-
-**Description & Details**:
-
-```text
-Clears all arguments from the parser stack.
-Usage: clr
-```
-
-#### Clause 2: `stack_clear(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: clear argument stack
-
-**Description & Details**:
-
-```text
-Clears all arguments from the parser stack.
-Usage: 1 clr
-```
-
-#### Clause 3: `stack_clear(any, any)`
-
-- **Arity**: `2`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: clear argument stack
-
-**Description & Details**:
-
-```text
-Clears all arguments from the parser stack.
-```
-
-#### Clause 4: `stack_clear(any, any, any)`
-
-- **Arity**: `3`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: clear argument stack
-
-**Description & Details**:
-
-```text
-Clears all arguments from the parser stack.
-```
-
-#### Clause 5: `stack_clear(any, any, any, any)`
-
-- **Arity**: `4`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: clear argument stack
-
-**Description & Details**:
-
-```text
-Clears all arguments from the parser stack.
-```
-
----
-
-### `stack_drop`
-
-- **Alias**: `drop`
-- **Group**: `data`
-- **Clause Count**: 5
-
-#### Clause 1: `stack_drop(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: drop argument from stack
-
-**Description & Details**:
-
-```text
-Drops top argument from the parser stack.
-Usage: 1 drop
-```
-
-#### Clause 2: `stack_drop()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: drop argument from stack
-
-**Description & Details**:
-
-```text
-Drops argument from the parser stack.
-```
-
-#### Clause 3: `stack_drop(any, any)`
-
-- **Arity**: `2`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: drop argument from stack
-
-**Description & Details**:
-
-```text
-Drops top argument from parser stack.
-```
-
-#### Clause 4: `stack_drop(any, any, any)`
-
-- **Arity**: `3`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: drop argument from stack
-
-**Description & Details**:
-
-```text
-Drops top argument from parser stack.
-```
-
-#### Clause 5: `stack_drop(any, any, any, any)`
-
-- **Arity**: `4`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: drop argument from stack
-
-**Description & Details**:
-
-```text
-Drops top argument from parser stack.
-```
-
----
-
-### `stack_dup`
-
-- **Alias**: `dup`
-- **Group**: `data`
-- **Clause Count**: 5
-
-#### Clause 1: `stack_dup(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: duplicate top stack argument
-
-**Description & Details**:
-
-```text
-Duplicates top argument on the parser stack.
-Usage: 1 dup
-```
-
-#### Clause 2: `stack_dup()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: duplicate top stack argument
-
-**Description & Details**:
-
-```text
-Duplicates top argument on the parser stack.
-```
-
-#### Clause 3: `stack_dup(any, any)`
-
-- **Arity**: `2`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: duplicate top stack argument
-
-**Description & Details**:
-
-```text
-Duplicates top argument on parser stack.
-```
-
-#### Clause 4: `stack_dup(any, any, any)`
-
-- **Arity**: `3`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: duplicate top stack argument
-
-**Description & Details**:
-
-```text
-Duplicates top argument on parser stack.
-```
-
-#### Clause 5: `stack_dup(any, any, any, any)`
-
-- **Arity**: `4`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: duplicate top stack argument
-
-**Description & Details**:
-
-```text
-Duplicates top argument on parser stack.
-```
-
----
-
-### `stack_over`
-
-- **Alias**: `over`
-- **Group**: `data`
-- **Clause Count**: 5
-
-#### Clause 1: `stack_over(any, any)`
-
-- **Arity**: `2`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: duplicate second stack argument to top
-
-**Description & Details**:
-
-```text
-Copies second argument to top of parser stack.
-Usage: 1 2 over
-```
-
-#### Clause 2: `stack_over()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: duplicate second stack argument to top
-
-**Description & Details**:
-
-```text
-Copies second argument to top of parser stack.
-```
-
-#### Clause 3: `stack_over(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: duplicate second stack argument to top
-
-**Description & Details**:
-
-```text
-Copies second argument to top of parser stack.
-```
-
-#### Clause 4: `stack_over(any, any, any)`
-
-- **Arity**: `3`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: duplicate second stack argument to top
-
-**Description & Details**:
-
-```text
-Copies second argument to top of parser stack.
-```
-
-#### Clause 5: `stack_over(any, any, any, any)`
-
-- **Arity**: `4`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: duplicate second stack argument to top
-
-**Description & Details**:
-
-```text
-Copies second argument to top of parser stack.
-```
-
----
-
-### `stack_rot`
-
-- **Alias**: `rot`
-- **Group**: `data`
-- **Clause Count**: 5
-
-#### Clause 1: `stack_rot(any, any, any)`
-
-- **Arity**: `3`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: rotate top three stack arguments
-
-**Description & Details**:
-
-```text
-Rotates top three parser arguments left.
-Usage: 1 2 3 rot
-```
-
-#### Clause 2: `stack_rot()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: rotate top three stack arguments
-
-**Description & Details**:
-
-```text
-Rotates top three parser arguments.
-```
-
-#### Clause 3: `stack_rot(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: rotate top three stack arguments
-
-**Description & Details**:
-
-```text
-Rotates top three parser arguments.
-```
-
-#### Clause 4: `stack_rot(any, any)`
-
-- **Arity**: `2`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: rotate top three stack arguments
-
-**Description & Details**:
-
-```text
-Rotates top three parser arguments.
-```
-
-#### Clause 5: `stack_rot(any, any, any, any)`
-
-- **Arity**: `4`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: rotate top three stack arguments
-
-**Description & Details**:
-
-```text
-Rotates top three parser arguments.
-```
-
----
-
-### `stack_swap`
-
-- **Alias**: `swap`
-- **Group**: `data`
-- **Clause Count**: 5
-
-#### Clause 1: `stack_swap(any, any)`
-
-- **Arity**: `2`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: swap top two stack arguments
-
-**Description & Details**:
-
-```text
-Swaps the top two arguments on the parser stack.
-Usage: 1 2 swap
-```
-
-#### Clause 2: `stack_swap()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: swap top two stack arguments
-
-**Description & Details**:
-
-```text
-Swaps top two arguments on parser stack.
-```
-
-#### Clause 3: `stack_swap(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: swap top two stack arguments
-
-**Description & Details**:
-
-```text
-Swaps top two arguments on parser stack.
-```
-
-#### Clause 4: `stack_swap(any, any, any)`
-
-- **Arity**: `3`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: swap top two stack arguments
-
-**Description & Details**:
-
-```text
-Swaps top two arguments on parser stack.
-```
-
-#### Clause 5: `stack_swap(any, any, any, any)`
-
-- **Arity**: `4`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: swap top two stack arguments
-
-**Description & Details**:
-
-```text
-Swaps top two arguments on parser stack.
-```
-
----
-
 ### `string_concat`
 
 - **Alias**: `s>>s`
@@ -12355,48 +11746,6 @@ Usage: [a] [b] s<>s
 
 ---
 
-### `var_add`
-
-- **Alias**: `a=`
-- **Group**: `data`
-- **Clause Count**: 1
-
-#### Clause 1: `var_add(finite, finite, finite)`
-
-- **Arity**: `3`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: add two values and store in variable
-
-**Description & Details**:
-
-```text
-Stores (v1 + v2) into variable register $var.
-Usage: a= var v1 v2
-```
-
----
-
-### `var_div`
-
-- **Alias**: `/=`
-- **Group**: `data`
-- **Clause Count**: 1
-
-#### Clause 1: `var_div(finite, finite, finite)`
-
-- **Arity**: `3`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: divide two values and store in variable
-
-**Description & Details**:
-
-```text
-Stores (v1 / v2) into variable register $var.
-Usage: /= var v1 v2
-```
-
----
-
 ### `var_from_data`
 
 - **Alias**: `=d`
@@ -12414,27 +11763,6 @@ Usage: /= var v1 v2
 ```text
 Copies value from data buffer at index into variable register $var.
 Usage: =d var index
-```
-
----
-
-### `var_mul`
-
-- **Alias**: `*=`
-- **Group**: `data`
-- **Clause Count**: 1
-
-#### Clause 1: `var_mul(finite, finite, finite)`
-
-- **Arity**: `3`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: multiply two values and store in variable
-
-**Description & Details**:
-
-```text
-Stores (v1 * v2) into variable register $var.
-Usage: *= var v1 v2
 ```
 
 ---
@@ -12482,27 +11810,6 @@ Usage: =var (or var_set var)
 ```text
 Stores value into variable register $var.
 Usage: =var,val (or var_set var val)
-```
-
----
-
-### `var_sub`
-
-- **Alias**: `s=`
-- **Group**: `data`
-- **Clause Count**: 1
-
-#### Clause 1: `var_sub(finite, finite, finite)`
-
-- **Arity**: `3`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: subtract two values and store in variable
-
-**Description & Details**:
-
-```text
-Stores (v1 - v2) into variable register $var.
-Usage: s= var v1 v2
 ```
 
 ---
@@ -12929,6 +12236,8 @@ Unmounts active VFS bundle.
 | [`return_query`](#return_query) | `?R` | 1 | 0 | Immediate | show return registers without consuming them |
 | [`sleep_wait`](#sleep_wait) | `wait` | 2 | 0..1 | Immediate | sleep for ms |
 | [`stop`](#stop) | `-` | 1 | 0 | Immediate | stop audio playback and halt sequencer |
+| [`sys_audio_show`](#sys_audio_show) | `sys/audio?` | 1 | 0 | Immediate | show audio backend status |
+| [`sys_stats_show`](#sys_stats_show) | `sys/stats?` | 1 | 0 | Immediate | show synth CPU and voice statistics |
 | [`system_show`](#system_show) | `/s` | 2 | 0..1 | Immediate | show system status |
 | [`thread_status`](#thread_status) | `/th?` | 2 | 0..1 | Immediate | query thread status |
 | [`timestamp_logger`](#timestamp_logger) | `I` | 2 | 0..1 | Immediate | timestamp logger |
@@ -14341,6 +13650,48 @@ Usage: wait
 ```text
 Stops playback, halts all sequencer patterns, and mutes sounding voices.
 Usage: stop
+```
+
+---
+
+### `sys_audio_show`
+
+- **Alias**: `sys/audio?`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `sys_audio_show()`
+
+- **Arity**: `0`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: show audio backend status
+
+**Description & Details**:
+
+```text
+Displays audio device, sample rate, and backend status (same as /s 2).
+Usage: sys/audio?
+```
+
+---
+
+### `sys_stats_show`
+
+- **Alias**: `sys/stats?`
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `sys_stats_show()`
+
+- **Arity**: `0`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: show synth CPU and voice statistics
+
+**Description & Details**:
+
+```text
+Displays active voice count and DSP render statistics (same as /s 3).
+Usage: sys/stats?
 ```
 
 ---

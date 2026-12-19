@@ -1,5 +1,5 @@
 @name     chorus_send
-@alias    csend
+@alias    csend, chorus/send
 @group    delay
 @c_name   skode_clause_chorus_send_set
 @type     realtime

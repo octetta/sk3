@@ -1,28 +1,15 @@
 @name     voice_show
-@alias    ?
+@alias    ?, voice?
 @group    voice
-@c_name   skode_clause_voice_show_0
+@c_name   skode_clause_voice_show
 @type     immediate
-@arity    0
-@match    ()
-@summary  display active voice summary
+@arity    0..2
+@match    (finite, finite)
+@summary  display active (or target) voice summary
 @doc
-Displays active voice parameters and settings.
-Usage: ?
+Displays active voice (or target voice N) parameters; pass a second non-zero arg for verbose output.
+Usage: voice? [voice [verbose]]  (or ? [voice])
 @code
-    return skode_exec__q(ctx, s, args, argc);
-@end
-
-@name     voice_show
-@alias    ?
-@group    voice
-@c_name   skode_clause_voice_show_1
-@type     immediate
-@arity    1
-@match    (any)
-@summary  display active voice summary with argument
-@doc
-Displays active voice summary with argument.
-@code
-    return skode_exec__q(ctx, s, args, argc);
+    (void)s;
+    return skode_exec_voice_show(ctx, 0, args, argc);
 @end

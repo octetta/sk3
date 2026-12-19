@@ -1,5 +1,5 @@
 @name     delay_send
-@alias    ds, dsend
+@alias    ds, dsend, delay/send
 @group    delay
 @c_name   skode_clause_delay_send_1
 @type     immediate
@@ -14,7 +14,7 @@ Usage: ds 15
 @end
 
 @name     delay_send
-@alias    ds, dsend
+@alias    ds, dsend, delay/send
 @group    delay
 @c_name   skode_clause_delay_send_0
 @type     immediate

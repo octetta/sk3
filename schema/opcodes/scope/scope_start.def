@@ -1,5 +1,5 @@
 @name     scope_start
-@alias    /sg
+@alias    /sg, scope/on
 @group    scope
 @ifdef SCOPE
 @c_name   skode_clause_scope_start_0
@@ -27,7 +27,7 @@ Usage: /sg
 @end
 
 @name     scope_start
-@alias    /sg
+@alias    /sg, scope/on
 @group    scope
 @c_name   skode_clause_scope_start_1
 @type     immediate
@@ -59,7 +59,7 @@ Usage: /sg mask
 @end
 
 @name     scope_start
-@alias    /sg
+@alias    /sg, scope/on
 @group    scope
 @c_name   skode_clause_scope_start_2
 @type     immediate

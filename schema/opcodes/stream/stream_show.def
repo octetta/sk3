@@ -1,5 +1,5 @@
 @name     stream_show
-@alias    ?S
+@alias    ?S, stream?
 @group    stream
 @type     immediate
 @arity    0
@@ -15,7 +15,7 @@ Usage: ?S [stream_id]
 @end
 
 @name     stream_show
-@alias    ?S
+@alias    ?S, stream?
 @group    stream
 @type     immediate
 @arity    1

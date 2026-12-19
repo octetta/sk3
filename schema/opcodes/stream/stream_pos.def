@@ -1,5 +1,5 @@
 @name     stream_pos
-@alias    /SP
+@alias    /SP, stream/pos
 @group    stream
 @type     realtime
 @arity    2

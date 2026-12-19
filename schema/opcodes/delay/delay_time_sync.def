@@ -1,5 +1,5 @@
 @name     delay_time_sync
-@alias    DS, dly/sync
+@alias    DS, delay/sync
 @group    delay
 @c_name   skode_clause_delay_time_sync_3
 @type     realtime
@@ -16,7 +16,7 @@ Usage: DS bus beats division
 @end
 
 @name     delay_time_sync
-@alias    DS, dly/sync
+@alias    DS, delay/sync
 @group    delay
 @c_name   skode_clause_delay_time_sync_0
 @type     immediate
@@ -30,7 +30,7 @@ Delay time sync no-op.
 @end
 
 @name     delay_time_sync
-@alias    DS, dly/sync
+@alias    DS, delay/sync
 @group    delay
 @c_name   skode_clause_delay_time_sync_1
 @type     realtime
@@ -46,7 +46,7 @@ Delay time sync bus only.
 @end
 
 @name     delay_time_sync
-@alias    DS, dly/sync
+@alias    DS, delay/sync
 @group    delay
 @c_name   skode_clause_delay_time_sync_2
 @type     realtime

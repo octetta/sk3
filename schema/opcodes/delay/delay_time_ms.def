@@ -1,5 +1,5 @@
 @name     delay_time_ms
-@alias    DT, dly/ms
+@alias    DT, delay/ms
 @group    delay
 @c_name   skode_clause_delay_time_ms_2
 @type     realtime
@@ -16,7 +16,7 @@ Usage: DT bus ms
 @end
 
 @name     delay_time_ms
-@alias    DT, dly/ms
+@alias    DT, delay/ms
 @group    delay
 @c_name   skode_clause_delay_time_ms_0
 @type     immediate
@@ -30,7 +30,7 @@ Delay time ms no-op.
 @end
 
 @name     delay_time_ms
-@alias    DT, dly/ms
+@alias    DT, delay/ms
 @group    delay
 @c_name   skode_clause_delay_time_ms_1
 @type     realtime

@@ -27,3 +27,37 @@ Usage: /s 2
 @code
     return skode_exec_slashs(ctx, s, args, argc);
 @end
+
+@name     sys_audio_show
+@alias    sys/audio?
+@group    sys
+@c_name   skode_clause_sys_audio_show
+@type     immediate
+@arity    0
+@match    ()
+@summary  show audio backend status
+@doc
+Displays audio device, sample rate, and backend status (same as /s 2).
+Usage: sys/audio?
+@code
+    double a = 2.0;
+    (void)args; (void)argc;
+    return skode_exec_slashs(ctx, s, &a, 1);
+@end
+
+@name     sys_stats_show
+@alias    sys/stats?
+@group    sys
+@c_name   skode_clause_sys_stats_show
+@type     immediate
+@arity    0
+@match    ()
+@summary  show synth CPU and voice statistics
+@doc
+Displays active voice count and DSP render statistics (same as /s 3).
+Usage: sys/stats?
+@code
+    double a = 3.0;
+    (void)args; (void)argc;
+    return skode_exec_slashs(ctx, s, &a, 1);
+@end

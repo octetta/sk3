@@ -1,28 +1,15 @@
 @name     voice_show_all
-@alias    ??
+@alias    ??, voices?
 @group    voice
-@c_name   skode_clause_voice_show_all_0
+@c_name   skode_clause_voice_show_all
 @type     immediate
-@arity    0
-@match    ()
-@summary  display all voices summary
+@arity    0..1
+@match    (finite)
+@summary  display all active voices summary (pass 1 for verbose)
 @doc
-Displays status summary for all synth voices.
-Usage: ??
+Displays all active voices in compact format, or verbose format when passed 1.
+Usage: voices? [verbose]  (or ?? [1])
 @code
-    return skode_exec__q_bs_q(ctx, s, args, argc);
-@end
-
-@name     voice_show_all
-@alias    ??
-@group    voice
-@c_name   skode_clause_voice_show_all_1
-@type     immediate
-@arity    1
-@match    (any)
-@summary  display all voices summary with argument
-@doc
-Displays status summary for all synth voices with argument.
-@code
-    return skode_exec__q_bs_q(ctx, s, args, argc);
+    (void)s;
+    return skode_exec_voice_show(ctx, 2, args, argc);
 @end

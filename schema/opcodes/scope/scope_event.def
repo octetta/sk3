@@ -1,5 +1,5 @@
 @name     scope_event
-@alias    /sm
+@alias    /sm, scope/msg
 @group    scope
 @ifdef SCOPE
 @c_name   skode_clause_scope_event

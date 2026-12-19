@@ -1,5 +1,5 @@
 @name     reverb_send
-@alias    rsend
+@alias    rsend, reverb/send
 @group    delay
 @c_name   skode_clause_reverb_send_set
 @type     realtime

@@ -1,5 +1,5 @@
 @name     scope_status
-@alias    /s?
+@alias    /s?, scope?
 @group    scope
 @ifdef SCOPE
 @c_name   skode_clause_scope_status

@@ -1,5 +1,5 @@
 @name     var_from_data
-@alias    =d
+@alias    =d, var/data
 @group    data
 @c_name   skode_clause_var_from_data
 @type     immediate
