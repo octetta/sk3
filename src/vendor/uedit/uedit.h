@@ -11,6 +11,7 @@
     #include <conio.h>
 #else
     #include <errno.h>
+    #include <signal.h>
     #include <sys/ioctl.h>
     #include <sys/select.h>
     #include <termios.h>
@@ -30,6 +31,7 @@
 #define UEDIT_KEY_DEL (-16)
 #define UEDIT_KEY_WORD_LEFT (-17)
 #define UEDIT_KEY_WORD_RIGHT (-18)
+#define UEDIT_KEY_RESIZE (-19)
 
 #if defined(__GNUC__) || defined(__clang__)
 #define UEDIT_UNUSED __attribute__((unused))
@@ -171,8 +173,32 @@ static char uedit_h_tmp[UEDIT_MAX_LINE] = {0}; /* Saves current line during brow
 static struct termios uedit_orig_termios;
 static int uedit_raw_enabled = 0;
 static int uedit_atexit_registered = 0;
+static volatile sig_atomic_t uedit_resized = 0;
+#if defined(SIGWINCH) && (defined(_POSIX_C_SOURCE) || defined(_GNU_SOURCE) || defined(_DEFAULT_SOURCE) || defined(__APPLE__) || defined(__FreeBSD__))
+#define UEDIT_USE_SIGACTION 1
+static struct sigaction uedit_orig_winch;
+#elif defined(SIGWINCH)
+static void (*uedit_orig_winch)(int) = SIG_DFL;
+#endif
+static int uedit_winch_installed = 0;
+
+static void uedit_winch_handler(int sig) {
+    (void)sig;
+    uedit_resized = 1;
+}
+
 static void uedit_disable_raw_mode(void) {
     if (!uedit_raw_enabled) return;
+#ifdef SIGWINCH
+    if (uedit_winch_installed) {
+#ifdef UEDIT_USE_SIGACTION
+        sigaction(SIGWINCH, &uedit_orig_winch, NULL);
+#else
+        signal(SIGWINCH, uedit_orig_winch);
+#endif
+        uedit_winch_installed = 0;
+    }
+#endif
     printf("\033[?2004l"); fflush(stdout);
     tcsetattr(STDIN_FILENO, TCSANOW, &uedit_orig_termios);
     uedit_raw_enabled = 0;
@@ -189,6 +215,24 @@ static int uedit_enable_raw_mode(void) {
     raw.c_cc[VMIN] = 1;
     raw.c_cc[VTIME] = 0;
     if (tcsetattr(STDIN_FILENO, TCSANOW, &raw) != 0) return -1;
+#ifdef SIGWINCH
+    if (!uedit_winch_installed) {
+#ifdef UEDIT_USE_SIGACTION
+        struct sigaction sa;
+        memset(&sa, 0, sizeof(sa));
+        sa.sa_handler = uedit_winch_handler;
+        sigemptyset(&sa.sa_mask);
+        sa.sa_flags = 0; /* no SA_RESTART so select/read wakes immediately on resize */
+        if (sigaction(SIGWINCH, &sa, &uedit_orig_winch) == 0) {
+            uedit_winch_installed = 1;
+        }
+#else
+        uedit_orig_winch = signal(SIGWINCH, uedit_winch_handler);
+        uedit_winch_installed = 1;
+#endif
+    }
+#endif
+    uedit_resized = 0;
     printf("\033[?2004h"); fflush(stdout);
     uedit_raw_enabled = 1;
     return 0;
@@ -305,7 +349,8 @@ static void uedit_resolve_hint(const uedit_opts_t *opts, const char *buf, int le
 }
 
 /* Renders a width-limited, horizontally-scrolled window of buf centered
- * around the cursor, with optional dim inline ghost hint and right-aligned status. */
+ * around the cursor, with optional dim inline ghost hint, right-aligned status,
+ * and optional 1-line bottom status bar. */
 static void uedit_refresh_line_ex(const uedit_opts_t *opts, const char *buf, int cur, int show_decor) {
     char lprompt[128];
     char rprompt[128];
@@ -329,27 +374,61 @@ static void uedit_refresh_line_ex(const uedit_opts_t *opts, const char *buf, int
 
     int len = (int)strlen(buf);
     int start = 0;
-    if (cur > avail) start = cur - avail;
-    if (start > len) start = len;
-    int show = len - start;
-    if (show > avail) show = avail;
+    int show = len;
+    int left_ind = 0;
+    int right_ind = 0;
+
+    if (len > avail) {
+        if (cur < avail) {
+            start = 0;
+            right_ind = (avail >= 2) ? 1 : 0;
+            show = avail - right_ind;
+            if (cur > show) {
+                /* Cursor sits at avail-1 while right edge is clipped */
+                left_ind = (avail >= 3) ? 1 : 0;
+                show = avail - left_ind - right_ind;
+                if (show < 1) show = 1;
+                start = cur - show;
+            }
+        } else {
+            left_ind = (avail >= 3) ? 1 : 0;
+            int win = avail - left_ind;
+            if (cur < len && win >= 2) {
+                right_ind = 1;
+                show = win - 1;
+                start = cur - show;
+            } else {
+                right_ind = 0;
+                show = win;
+                start = len - show;
+            }
+        }
+        if (start < 0) start = 0;
+        if (start > len) start = len;
+        if (start + show > len) show = len - start;
+        if (start == 0) left_ind = 0;
+        if (start + show >= len) right_ind = 0;
+    }
 
     char hint_accept[256];
     char hint_desc[256];
     hint_accept[0] = '\0';
     hint_desc[0] = '\0';
-    if (show_decor && start == 0 && cur == len && show == len) {
+    if (show_decor && start == 0 && right_ind == 0 && cur == len && show == len) {
         uedit_resolve_hint(opts, buf, len, cur,
                 hint_accept, sizeof(hint_accept), hint_desc, sizeof(hint_desc));
     }
 
     int rlen = (int)strlen(rprompt);
-    int left_used = plen + show;
+    int left_used = plen + left_ind + show + right_ind;
     int show_rprompt = (rlen > 0 && left_used + 2 + rlen <= width - 1);
     int hint_budget = (show_rprompt ? (width - 1 - rlen - 2) : (width - 1)) - left_used;
 
     uedit_cursor_visible(0);
-    printf("\r\033[K%s%.*s", lprompt, show, buf + start);
+    printf("\r\033[K%s", lprompt);
+    if (left_ind) printf("\033[90m<\033[0m");
+    printf("%.*s", show, buf + start);
+    if (right_ind) printf("\033[90m>\033[0m");
 
     int printed_after = 0;
     if (show_decor && hint_budget > 0 && (hint_accept[0] || hint_desc[0])) {
@@ -383,15 +462,15 @@ static void uedit_refresh_line_ex(const uedit_opts_t *opts, const char *buf, int
         int slen = (int)strlen(status_line);
         if (slen > width - 1) slen = width - 1;
         if (show_decor && slen > 0) {
-            printf("\n\r\033[K\033[90m%.*s\033[0m\033[1A\r", slen, status_line);
+            printf("\n\r\033[K\033[90m%.*s\033[0m\033[J\033[1A\r", slen, status_line);
         } else {
-            printf("\n\r\033[K\033[1A\r");
+            printf("\n\r\033[K\033[J\033[1A\r");
         }
     } else {
-        printf("\r");
+        printf("\033[J\r");
     }
 
-    int col = plen + (cur - start);
+    int col = plen + left_ind + (cur - start);
     if (col > 0) printf("\033[%dC", col);
     uedit_cursor_visible(1);
     fflush(stdout);
@@ -406,39 +485,56 @@ static UEDIT_UNUSED void uedit_refresh_line(const char *prompt, const char *buf,
 
 static int uedit_getch_event(int event_fd, void *event_handle) {
 #ifdef _WIN32
-    if (event_handle) {
-        HANDLE hIn = GetStdHandle(STD_INPUT_HANDLE);
+    HANDLE hIn = GetStdHandle(STD_INPUT_HANDLE);
+    if (hIn != INVALID_HANDLE_VALUE) {
         HANDLE handles[2];
+        DWORD count = 1;
         handles[0] = hIn;
-        handles[1] = (HANDLE)event_handle;
+        if (event_handle) {
+            handles[1] = (HANDLE)event_handle;
+            count = 2;
+        }
         while (1) {
             if (_kbhit()) return GETCH();
-            DWORD result = WaitForMultipleObjects(2, handles, FALSE, INFINITE);
-            if (result == WAIT_OBJECT_0 + 1) return UEDIT_EVENT;
+            DWORD result = WaitForMultipleObjects(count, handles, FALSE, INFINITE);
+            if (event_handle && result == WAIT_OBJECT_0 + 1) return UEDIT_EVENT;
             if (result != WAIT_OBJECT_0) return EOF;
             if (_kbhit()) return GETCH();
-            /* Drain non-key console events (mouse/focus/key-up) so we never block on _getch */
+            /* Drain non-key console events; wake immediately on console resize */
             INPUT_RECORD rec;
             DWORD nread = 0;
             if (!ReadConsoleInput(hIn, &rec, 1, &nread) || nread == 0) return EOF;
+            if (rec.EventType == WINDOW_BUFFER_SIZE_EVENT) return UEDIT_KEY_RESIZE;
         }
     }
     return GETCH();
 #else
     (void)event_handle;
-    if (event_fd < 0) return GETCH();
     while (1) {
+        if (uedit_resized) {
+            uedit_resized = 0;
+            return UEDIT_KEY_RESIZE;
+        }
         fd_set readfds;
         FD_ZERO(&readfds);
         FD_SET(STDIN_FILENO, &readfds);
-        FD_SET(event_fd, &readfds);
-        int maxfd = event_fd > STDIN_FILENO ? event_fd : STDIN_FILENO;
+        int maxfd = STDIN_FILENO;
+        if (event_fd >= 0) {
+            FD_SET(event_fd, &readfds);
+            if (event_fd > maxfd) maxfd = event_fd;
+        }
         int ready = select(maxfd + 1, &readfds, NULL, NULL, NULL);
         if (ready < 0) {
-            if (errno == EINTR) continue;
+            if (errno == EINTR) {
+                if (uedit_resized) {
+                    uedit_resized = 0;
+                    return UEDIT_KEY_RESIZE;
+                }
+                continue;
+            }
             return EOF;
         }
-        if (FD_ISSET(event_fd, &readfds)) return UEDIT_EVENT;
+        if (event_fd >= 0 && FD_ISSET(event_fd, &readfds)) return UEDIT_EVENT;
         if (FD_ISSET(STDIN_FILENO, &readfds)) return GETCH();
     }
 #endif
@@ -590,6 +686,10 @@ static int uedit_read(const uedit_opts_t *opts_in, char *buf, int max_line) {
 
     while (1) {
         c = uedit_getch_event(opts.event_fd, opts.event_handle);
+        if (c == UEDIT_KEY_RESIZE) {
+            uedit_refresh_line_ex(&opts, buf, cur, 1);
+            continue;
+        }
         if (c == UEDIT_EVENT) {
             uedit_ctx_t ctx;
             ctx.buf = buf;

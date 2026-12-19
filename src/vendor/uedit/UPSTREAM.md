@@ -4,8 +4,8 @@ This directory contains a vendored source snapshot of uedit, maintained by
 Joseph Stewart in a separate repository.
 
 Repository: https://github.com/octetta/uedit
-Imported commit: `4e618f588de232d86f64d7c73d7082ede52d9cac`
-Imported: 2026-07-17
+Imported commit: `6389587f5d20ffcb6bcc5523d1b5b6fc55d10fed`
+Imported: 2026-12-19
 Local changes: none; vendored `uedit.h` matches that checkout.
 
 ## Updating
