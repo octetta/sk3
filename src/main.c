@@ -232,9 +232,9 @@ static void cli_status_cb(char *out, size_t cap, void *user) {
                     racks, racks == 1 ? "" : "s");
   }
   if (song >= 0 && pos < (int)sizeof(buf) - 1) {
-    pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | song S%d", song);
+    pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | song %d", song);
   } else if (scene >= 0 && pos < (int)sizeof(buf) - 1) {
-    pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | S%d", scene);
+    pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | scene %d", scene);
   }
   if (audio_on && pos < (int)sizeof(buf) - 1) {
     pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | cpu %.0f%%", load_pct);
