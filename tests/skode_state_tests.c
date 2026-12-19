@@ -479,6 +479,13 @@ static void test_command_help(void) {
   consume(test, &ctx, "y7 yl 4; [v0 n60 l1] x0; [-] x1; [v0 n64 l1] x2; [-] x3;");
   expect_int(test, skred_pattern_step_count(7), 4, "skred_pattern_step_count(7)");
   expect_int(test, skred_pattern_active_steps(-1, 7), 2, "skred_pattern_active_steps(-1, 7)");
+  expect_int(test, skred_pattern_edit_step(-1, 7, 0, "-"), 0, "edit step to rest '-' succeeds");
+  expect_int(test, skred_pattern_active_steps(-1, 7), 1, "active steps drops to 1 after rest edit");
+  expect_int(test, skred_pattern_edit_step(-1, 7, 2, ""), 0, "edit step to empty '' succeeds as rest");
+  expect_int(test, skred_pattern_active_steps(-1, 7), 0, "active steps drops to 0 after empty edit");
+  expect_int(test, skred_pattern_edit_step(-1, 7, 1, "  -  "), 0, "edit step with padded rest succeeds");
+  expect_int(test, skred_pattern_insert_step(-1, 7, 0, " - "), 0, "insert padded rest step succeeds");
+  expect_int(test, skred_pattern_step_count(7), 5, "step count grows to 5 after insert");
   expect_int(test, skred_song_step_defined(0), 0, "skred_song_step_defined(0) empty");
   consume(test, &ctx, "scene_cue 2");
   expect_int(test, skred_scene_queued(), 2, "skred_scene_queued() after scene_cue 2");

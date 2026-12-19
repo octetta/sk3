@@ -681,7 +681,9 @@ void do_pattern(uint64_t now,
             /* No master pattern active: wait for THIS pattern's own step 0 */
             if ((master_tick % (uint64_t)mod) == 0) {
               int64_t tp = (int64_t)(master_tick / (uint64_t)mod);
-              trigger = (tp % len) == 0;
+              int64_t raw = tp - seq_offset[p];
+              int cur_step = (int)(((raw % (int64_t)len) + (int64_t)len) % (int64_t)len);
+              trigger = (cur_step == 0);
             }
           }
 

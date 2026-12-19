@@ -1275,14 +1275,18 @@ int skred_pattern_edit_step(int ctr_id, int virt_p, int step, const char *text) 
   int phys_p = sk_container_xlat_pattern(ctr_id, virt_p);
   if (phys_p < 0 || phys_p >= PATTERNS_MAX) return -1;
   if (step < 0 || !text) return -1;
+  const char *src = text;
+  while (*src == ' ' || *src == '\t' || *src == '\r' || *src == '\n') src++;
+  int source_only = (src[0] == '\0' || src[0] == '-');
   event_program_t prog = {0};
-  if (text[0] != '\0') {
-    if (skode_compile_program_ctr(text, &prog, c ? c->vocab : NULL,
+  if (!source_only) {
+    if (skode_compile_program_ctr(src, &prog, c ? c->vocab : NULL,
             ctr_id, c ? c->generation : 0) != SKODE_COMPILE_OK) {
       return -1;
     }
   }
-  return seq_step_set(phys_p, step, text, &prog);
+  const char *stored = source_only ? (src[0] == '-' ? src : "-") : src;
+  return seq_step_set(phys_p, step, stored, source_only ? NULL : &prog);
 }
 
 int skred_pattern_edit_commit(int ctr_id, int virt_p) {
@@ -1315,15 +1319,18 @@ int skred_pattern_insert_step(int ctr_id, int virt_p, int step, const char *text
   if (ctr_id >= 0 && !c) return -1;
   int phys_p = sk_container_xlat_pattern(ctr_id, virt_p);
   if (phys_p < 0 || phys_p >= PATTERNS_MAX || step < 0) return -1;
-  const char *src = (text && text[0]) ? text : "-";
+  const char *src = text ? text : "";
+  while (*src == ' ' || *src == '\t' || *src == '\r' || *src == '\n') src++;
+  int source_only = (src[0] == '\0' || src[0] == '-');
   event_program_t prog = {0};
-  if (src[0] != '-') {
+  if (!source_only) {
     if (skode_compile_program_ctr(src, &prog, c ? c->vocab : NULL,
             ctr_id, c ? c->generation : 0) != SKODE_COMPILE_OK) {
       return -1;
     }
   }
-  return seq_step_insert(phys_p, step, src, &prog);
+  const char *stored = source_only ? (src[0] == '-' ? src : "-") : src;
+  return seq_step_insert(phys_p, step, stored, source_only ? NULL : &prog);
 }
 
 static atomic_uint64_t perf_callbacks;

@@ -155,30 +155,26 @@ v24 l1
 y1
 [kick] yt
 [v0 l1 v5 g0 n48 g.07 n24 l1] x0,4,8,12
-[=127,0] x15
-
+yl 16
 # Pattern 2: 909 Snare & Clap (Beats 4, 12)
 y2
 [snare+clap] yt
 [v1 l1 v4 l1] x4,12
 [v1 l.35] x10,14
 [v23 l.6] x15
-[=127,0] x15
-
+yl 16
 # Pattern 3: Swung 909 Hats (Running 16ths + Offbeat Open Hats)
 y3
 [hats] yt
 [v2 l.35] x0,1,3,4,5,7,8,9,11,12,13,15
 [v3 l.85 v2 l0] x2,6,10,14
-[=127,0] x15
-
+yl 16
 # Pattern 4: Kevin Saunderson Bouncing Bassline (2 bars, 32 steps)
 y4
 [saunderson bass] yt
 [v6 i&1] x0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
 [v6 i&1] x16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
-[=127,0] x31
-
+yl 32
 # Pattern 5: Chorus Driving Octave Bassline (4 bars, 64 steps)
 y5
 [chorus bass] yt
@@ -186,8 +182,7 @@ y5
 [v6 i&2 v8 i&2, .8] x16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
 [v6 i&2 v8 i&2, .8] x32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47
 [v6 i&2 v8 i&2, .8] x48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63
-[=127,0] x63
-
+yl 64
 # Pattern 6: Detroit Piano Stabs (4 bars, 64 steps: Fm -> Eb -> Db -> C)
 y6
 [piano stabs] yt
@@ -195,15 +190,13 @@ y6
 [v9 i51, 1] x18,26         # Eb (Eb3)
 [v9 i49, 1] x34,42         # Db (Db3)
 [v9 i48, 1] x50,58         # C (C3)
-[=127,0] x63
-
+yl 64
 # Pattern 7: 909 Cowbell & Syncopated Percussion
 y7
 [cowbell] yt
 [v22 l.85] x2,4,7,10,12
 [v22 l.6] x15
-[=127,0] x15
-
+yl 16
 # Pattern 8: Verse Melody Line (4 bars, 64 steps)
 y8
 [verse melody] yt
@@ -211,8 +204,7 @@ y8
 [v13 i&3, .9] x16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
 [v13 i&3, .9] x32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47
 [v13 i&3, .9] x48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63
-[=127,0] x63
-
+yl 64
 # Pattern 9: The "GOOD LIFE" Anthem Hook (4 bars, 64 steps)
 y9
 [good life hook] yt
@@ -220,8 +212,7 @@ y9
 [v13 i&4, .95] x16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
 [v13 i&4, .95] x32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47
 [v13 i&4, .95] x48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63
-[=127,0] x63
-
+yl 64
 # Pattern 11: Polyphonic String Pad (4 bars, 64 steps: Fm -> Eb -> Db -> C)
 y11
 [strings] yt
@@ -233,8 +224,7 @@ y11
 [pr 0,107 pr 0,108 pr 0,109] x47
 [pn 0,110,48,.75 pn 0,111,52,.75 pn 0,112,55,.75] x48      # C
 [pr 0,110 pr 0,111 pr 0,112] x63
-[=127,0] x63
-
+yl 64
 # Pattern 13: Build Snare Ratchet Roll (1 bar, 16 steps)
 y13
 [snare roll] yt
@@ -261,8 +251,7 @@ y16
 [v6 k700] x16
 [v6 k1100] x32
 [v6 k1600] x48
-[=127,0] x63
-
+yl 64
 # ----------------------------------------------------------------------
 # CONDUCTOR (Pattern 0: 1 step per bar, 80 bars)
 # ----------------------------------------------------------------------
