@@ -220,6 +220,7 @@ int skred_control_midi_command_ctr(const char *command, int ctr_id,
   char copy[SKRED_MIDI_BINDING_COMMAND_MAX];
   if (!command || !command[0] ||
       strlen(command) >= sizeof(copy)) return -1;
+  skred_control_dispatch_init();
   snprintf(copy, sizeof(copy), "%s", command);
   int prev_ctr = control_dispatch_ctx.container_id;
   uint32_t prev_gen = control_dispatch_ctx.container_gen;
@@ -482,10 +483,14 @@ int skred_release_voice(int voice) {
   return envelope_velocity(voice, 0.0f);
 }
 
-void skred_control_midi_event(int type, int channel, int data1, int data2) {
+void skred_control_midi_event_ex(int type, int channel, int data1, int data2, int routed) {
   double value[3] = {(double)channel, (double)data1, (double)data2};
   skred_control_event_publish(SKRED_CONTROL_EVENT_MIDI, SAMPLE_COUNT_GET(),
-    -1, -1, -1, -1, 0, type, 3, value);
+    -1, -1, -1, routed ? 1 : -1, 0, type, 3, value);
+}
+
+void skred_control_midi_event(int type, int channel, int data1, int data2) {
+  skred_control_midi_event_ex(type, channel, data1, data2, 0);
 }
 
 int skred_control_event_poll(skred_control_event_t *events, int max_events) {
@@ -742,7 +747,7 @@ int skred_control_dispatch_pump(int max_events) {
     if (count <= 0) break;
     total += count;
     for (int e = 0; e < count; e++) {
-      if (events[e].type == SKRED_CONTROL_EVENT_MIDI)
+      if (events[e].type == SKRED_CONTROL_EVENT_MIDI && events[e].tag != 1)
         (void)skred_midi_route_event(&events[e]);
       int key = skred_control_event_key(&events[e]);
       int ev_ctr = -1;

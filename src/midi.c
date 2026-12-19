@@ -899,6 +899,98 @@ void skred_midi_test_inject(int type, int channel, int data1, int data2) {
   midi_publish(type, channel, data1, data2);
 }
 
+int skred_midi_inject_raw(const uint8_t *data, int length) {
+  if (!data || length <= 0) return -1;
+  uint8_t status = data[0];
+  if ((status & 0x80u) == 0) return -1;
+
+  int type = -1;
+  int channel = -1;
+  int d1 = 0;
+  int d2 = 0;
+
+  if (status < 0xF0u) {
+    uint8_t hi = (uint8_t)(status >> 4);
+    channel = (int)(status & 0x0Fu);
+    switch (hi) {
+      case 0x08: type = SKRED_MIDI_NOTE_OFF; break;
+      case 0x09: type = SKRED_MIDI_NOTE_ON; break;
+      case 0x0A: type = SKRED_MIDI_POLY_PRESSURE; break;
+      case 0x0B: type = SKRED_MIDI_CONTROL_CHANGE; break;
+      case 0x0C: type = SKRED_MIDI_PROGRAM_CHANGE; break;
+      case 0x0D: type = SKRED_MIDI_CHANNEL_PRESSURE; break;
+      case 0x0E: type = SKRED_MIDI_PITCH_BEND; break;
+      default: return -1;
+    }
+    if (hi == 0x0C || hi == 0x0D) {
+      if (length < 2) return -1;
+      d1 = (int)(data[1] & 0x7Fu);
+      d2 = 0;
+    } else {
+      if (length < 3) return -1;
+      d1 = (int)(data[1] & 0x7Fu);
+      d2 = (int)(data[2] & 0x7Fu);
+    }
+  } else {
+    switch (status) {
+      case 0xF0: return 0; /* SysEx ignored */
+      case 0xF1:
+        if (length < 2) return -1;
+        type = SKRED_MIDI_MTC_QUARTER_FRAME;
+        d1 = (int)(data[1] & 0x7Fu);
+        break;
+      case 0xF2:
+        if (length < 3) return -1;
+        type = SKRED_MIDI_SONG_POSITION;
+        d1 = (int)(data[1] & 0x7Fu) | ((int)(data[2] & 0x7Fu) << 7);
+        break;
+      case 0xF3:
+        if (length < 2) return -1;
+        type = SKRED_MIDI_SONG_SELECT;
+        d1 = (int)(data[1] & 0x7Fu);
+        break;
+      case 0xF6: type = SKRED_MIDI_TUNE_REQUEST; break;
+      case 0xF8: type = SKRED_MIDI_CLOCK; break;
+      case 0xFA: type = SKRED_MIDI_START; break;
+      case 0xFB: type = SKRED_MIDI_CONTINUE; break;
+      case 0xFC: type = SKRED_MIDI_STOP; break;
+      case 0xFE: type = SKRED_MIDI_ACTIVE_SENSE; break;
+      case 0xFF: type = SKRED_MIDI_RESET; break;
+      default: return 0;
+    }
+  }
+
+  uint32_t mask = (uint32_t)atomic_load_int(&midi_mask);
+  int pass = type >= 0 && type < 32 && (mask & (1u << type));
+  if (atomic_load_int(&midi_debug)) {
+    fprintf(stderr, "[midi] inject_raw type=%d ch=%d d1=%d d2=%d mask=0x%08x %s\n",
+      type, channel, d1, d2, mask, pass ? "pass" : "DROPPED(mask)");
+  }
+  if (!pass) return 0;
+
+#if defined(__EMSCRIPTEN__)
+  int route_now = 1;
+#else
+  int route_now = !skred_control_dispatch_running();
+#endif
+  if (route_now) {
+    skred_control_event_t ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.type = SKRED_CONTROL_EVENT_MIDI;
+    ev.id = type;
+    ev.tag = 1;
+    ev.value_count = 3;
+    ev.value[0] = (double)channel;
+    ev.value[1] = (double)d1;
+    ev.value[2] = (double)d2;
+    (void)skred_midi_route_event(&ev);
+    skred_control_midi_event_ex(type, channel, d1, d2, 1);
+  } else {
+    skred_control_midi_event_ex(type, channel, d1, d2, 0);
+  }
+  return 1;
+}
+
 char *skred_midi_message(void) { return midi_message; }
 
 static void midi_set_status_message(void) {

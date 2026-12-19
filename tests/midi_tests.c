@@ -158,6 +158,41 @@ int main(void) {
     "[v6a{d2}] /mb 11,.,76") != NULL);
   assert(unlink(binding_file) == 0);
   skred_midi_binding_clear();
+  skred_control_dispatch_stop();
+  skred_control_event_reset();
+
+  /* Raw MIDI byte injection (used by WebMIDI / worklet / single-threaded hosts) */
+  assert(skred_midi_inject_raw(NULL, 0) < 0);
+  {
+    const uint8_t bad_data[] = { 0x40, 0x3C, 0x64 };
+    assert(skred_midi_inject_raw(bad_data, 3) < 0);
+    const uint8_t trunc_note[] = { 0x90, 0x3C };
+    assert(skred_midi_inject_raw(trunc_note, 2) < 0);
+    const uint8_t sysex[] = { 0xF0, 0x7E, 0x7F, 0xF7 };
+    assert(skred_midi_inject_raw(sysex, 4) == 0);
+  }
+  assert(skred_midi_route_set(-1, SKRED_MIDI_ROUTE_VOICE, 1, 2.0f) == 0);
+  assert(skred_midi_binding_set(SKRED_MIDI_CONTROL_CHANGE, -1, 74, "v4 a {d2}") == 0);
+  {
+    const uint8_t note_on[] = { 0x92, 69, 110 };
+    assert(skred_midi_inject_raw(note_on, 3) == 1);
+    assert(sv.last_midi_note[1] == 69.0f);
+    float raw_unbent = sv.freq[1];
+    const uint8_t bend_up[] = { 0xE2, 0x7F, 0x7F };
+    assert(skred_midi_inject_raw(bend_up, 3) == 1);
+    assert(sv.freq[1] > raw_unbent);
+    const uint8_t cc74[] = { 0xB2, 74, 42 };
+    assert(skred_midi_inject_raw(cc74, 3) == 1);
+    assert(sv.user_amp[4] == 42.0f);
+    /* Verify pump does not double-route already-routed tag=1 events */
+    sv.user_amp[4] = -12.0f;
+    assert(skred_control_dispatch_pump(16) == 0);
+    assert(sv.user_amp[4] == -12.0f);
+    const uint8_t note_off[] = { 0x82, 69, 0 };
+    assert(skred_midi_inject_raw(note_off, 3) == 1);
+  }
+  skred_midi_route_clear();
+  skred_midi_binding_clear();
   skode_free(&midi_skode);
   skred_control_dispatch_stop();
   synth_free();

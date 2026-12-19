@@ -84,7 +84,8 @@ if (typeof setTimeout === "undefined") {
 }
 
 if (typeof setInterval === "undefined") {
-  globalThis.setInterval = () => 0;
+  let _workletIntervalId = 1;
+  globalThis.setInterval = () => _workletIntervalId++;
   globalThis.clearInterval = () => {};
 }
 
@@ -110,6 +111,8 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     this.sampleRate = (options && options.processorOptions && options.processorOptions.sampleRate) || 48000;
     this.cmdBufferPtr = 0;
     this.cmdBufferSize = 4096;
+    this.midiBufferPtr = 0;
+    this.midiBufferSize = 16;
 
     this.port.onmessage = (event) => {
       this.handleMessage(event.data);
@@ -148,6 +151,7 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       this.leftPtr = this.module._malloc(128 * 4);
       this.rightPtr = this.module._malloc(128 * 4);
       this.cmdBufferPtr = this.module._malloc(this.cmdBufferSize);
+      this.midiBufferPtr = this.module._malloc(this.midiBufferSize);
       if (typeof this.module._skred_control_event_poll === "function") {
         this.eventsBuffer = this.module._malloc(MAX_EVENTS_BATCH * EVENT_SIZE);
       }
@@ -229,15 +233,14 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
         err = e && e.message ? e.message : String(e);
       }
       this.port.postMessage({ type: "file_data", reqId: data.reqId, path: data.path, data: bytes, error: err });
-    } else if (data.type === "midi" && data.bytes && this.module) {
-      const len = data.bytes.length;
-      if (typeof this.module._skred_midi_send_raw === "function") {
-        const ptr = this.module._malloc(len);
-        if (ptr) {
-          this.module.HEAPU8.set(data.bytes, ptr);
-          this.module._skred_midi_send_raw(ptr, len);
-          this.module._free(ptr);
+    } else if (data.type === "midi" && data.bytes && this.ready && this.module) {
+      const len = Math.min(data.bytes.length | 0, this.midiBufferSize);
+      if (len > 0 && this.midiBufferPtr && typeof this.module._skred_midi_inject_raw === "function") {
+        const heap = this.module.HEAPU8;
+        for (let i = 0; i < len; i++) {
+          heap[this.midiBufferPtr + i] = data.bytes[i] & 0xFF;
         }
+        this.module._skred_midi_inject_raw(this.midiBufferPtr, len);
       }
     } else if (data.type === "features") {
       const ptr = (this.module && typeof this.module._skred_features === "function") ? this.module._skred_features() : 0;

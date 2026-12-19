@@ -194,6 +194,7 @@ int skred_midi_output_close(void);
 int skred_midi_input_running(void);
 int skred_midi_output_running(void);
 int skred_midi_send_raw(const uint8_t *data, int length);
+int skred_midi_inject_raw(const uint8_t *data, int length);
 void skred_midi_event_mask_set(uint32_t mask);
 uint32_t skred_midi_event_mask(void);
 char *skred_midi_status(void);

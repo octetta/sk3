@@ -6,6 +6,7 @@
 
 /* Internal bridge from the MIDI callback into api.c's bounded event ring. */
 void skred_control_midi_event(int type, int channel, int data1, int data2);
+void skred_control_midi_event_ex(int type, int channel, int data1, int data2, int routed);
 
 /* Runtime command router. Returns 0 when line is not a MIDI command. */
 int skred_midi_command(const char *line);
