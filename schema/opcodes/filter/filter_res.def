@@ -1,5 +1,5 @@
 @name     filter_res
-@alias    q
+@alias    q, res, rez
 @group    filter
 @c_name   skode_clause_filter_res_set
 @type     realtime
@@ -15,7 +15,7 @@ Usage: q res (or filter_res res)
 @end
 
 @name     filter_res
-@alias    q
+@alias    q, res, rez
 @group    filter
 @c_name   skode_clause_filter_res_reset
 @type     realtime

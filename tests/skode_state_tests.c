@@ -5002,6 +5002,37 @@ static void test_named_constants_and_aligned_lfo(void) {
   expect_substr(test, ctx.log, "built-in constants:", "const? lists constants");
   ctx.log_enable = 0;
 
+  /* Readable short aliases (filt/cut/res/rez/drive/filt/key/filt/depth/glide/step/help) */
+  consume(test, &ctx, "v3 w SAW filt LP cut 900 res 3.5 drive 2.4 filt/key 0.6 filt/depth 1200 glide 0.05");
+  expect_int(test, sv.filter_mode[3] % 10, 1, "filt LP sets mode 1");
+  expect_float(test, sv.filter_freq[3], 900.0f, 1.0f, "cut 900 sets cutoff");
+  expect_float(test, sv.filter_res[3], 3.5f, 0.05f, "res 3.5 sets resonance");
+  expect_float(test, sv.filter_drive[3], 2.4f, 0.05f, "drive 2.4 sets drive");
+  expect_float(test, sv.filter_keytrack[3], 0.6f, 0.01f, "filt/key 0.6 sets keytrack");
+  consume(test, &ctx, "v3 rez 4.2");
+  expect_float(test, sv.filter_res[3], 4.2f, 0.05f, "rez 4.2 sets resonance");
+
+  /* step alias for x coexists with step_range and step_all_data */
+  consume(test, &ctx, "pat 3 pat/div 1 pat/len 8 [v3 note 60 vel 0.8] step 0");
+  expect_int(test, seq_pattern_length_get(3), 8, "pat/len 8 on pat 3");
+  int v3 = 3;
+  expect_int(test, skode_execute_program_state(seq_step_program(3, 0), &v3,
+             SAMPLE_COUNT_GET(), -1, 3, 0), 0, "step 0 compiled step executes");
+  expect_float(test, sv.freq[3], 261.6256f, 0.5f, "step 0 set note 60 on v3");
+  consume(test, &ctx, "pat 3 (1 2) [v3 note 64] step_all_data; pat 3 [v3 note 67] step_range 4 5");
+  expect_int(test, skode_execute_program_state(seq_step_program(3, 1), &v3,
+             SAMPLE_COUNT_GET(), -1, 3, 1), 0, "step_all_data unaffected by step alias");
+  expect_float(test, sv.freq[3], 329.6276f, 0.5f, "step_all_data set note 64");
+  expect_int(test, skode_execute_program_state(seq_step_program(3, 4), &v3,
+             SAMPLE_COUNT_GET(), -1, 3, 4), 0, "step_range unaffected by step alias");
+  expect_float(test, sv.freq[3], 391.9954f, 0.5f, "step_range set note 67");
+
+  ctx.log_enable = 1;
+  reset_log(&ctx);
+  consume(test, &ctx, "help 0");
+  expect_substr(test, ctx.log, "SK3 Starter 20", "help 0 prints Starter 20");
+  ctx.log_enable = 0;
+
   voice_init();
   pattern_reset(-1);
 }

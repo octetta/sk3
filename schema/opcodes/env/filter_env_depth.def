@@ -1,5 +1,5 @@
 @name     filter_env_depth
-@alias    kd
+@alias    kd, filt/depth
 @group    env
 @c_name   skode_clause_filter_env_depth
 @type     realtime

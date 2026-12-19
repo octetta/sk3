@@ -1,5 +1,5 @@
 @name     phase_env_depth
-@alias    cd
+@alias    cd, cz/depth
 @group    env
 @c_name   skode_clause_phase_env_depth
 @type     realtime

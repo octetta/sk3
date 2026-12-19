@@ -1,5 +1,5 @@
 @name     pattern_ratchet
-@alias    z*
+@alias    z*, ratchet
 @group    seq
 @type     realtime
 @arity    1

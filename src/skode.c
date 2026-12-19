@@ -529,8 +529,10 @@ static void skode_help_show_starter(skode_t *ctx) {
   ctx->puts(ctx, "#  10. tempo BPM      | bpm / M       set global tempo in BPM (e.g. tempo 120)");
   ctx->puts(ctx, "#  11. pat P          | pattern / yP  select pattern P");
   ctx->puts(ctx, "#  12. pat/len N      | yl N          set pattern step length (e.g. pat/len 8)");
-  ctx->puts(ctx, "#  13. [...] pat/step S | [...] xS    set pattern step S program");
+  ctx->puts(ctx, "#  13. [...] step S   | pat/step / xS set pattern step S program");
   ctx->puts(ctx, "#  14. pat/run 0|1    | z0|1          stop (0) or start (1) active pattern");
+  ctx->puts(ctx, "# Filter & Modulation shortcuts:");
+  ctx->puts(ctx, "#   filt LP, cut 900, res/rez 3.5, drive 2, filt/key, filt/depth, glide, dsend");
   ctx->puts(ctx, "# Racks (Containers), Scenes & Song:");
   ctx->puts(ctx, "#  15. [name] rack! ID V P | ctr!     create isolated rack ID (V voices, P patterns)");
   ctx->puts(ctx, "#  16. rack ID        | rack -1       enter rack ID (or -1 for global)");

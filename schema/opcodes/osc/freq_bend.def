@@ -1,5 +1,5 @@
 @name     freq_bend
-@alias    fb
+@alias    fb, bend
 @group    osc
 @c_name   skode_clause_freq_bend
 @type     realtime

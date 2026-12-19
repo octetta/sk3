@@ -1,5 +1,5 @@
 @name     freq_ratio
-@alias    fr
+@alias    fr, ratio
 @group    osc
 @c_name   skode_clause_freq_ratio_reset
 @type     realtime
@@ -15,7 +15,7 @@ Usage: fr (or freq_ratio)
 @end
 
 @name     freq_ratio
-@alias    fr
+@alias    fr, ratio
 @group    osc
 @c_name   skode_clause_freq_ratio_set
 @type     realtime

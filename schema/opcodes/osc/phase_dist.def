@@ -1,5 +1,5 @@
 @name     phase_dist
-@alias    c
+@alias    c, cz
 @group    osc
 @c_name   skode_clause_phase_dist_0
 @type     realtime
@@ -15,7 +15,7 @@ Usage: c (or phase_dist)
 @end
 
 @name     phase_dist
-@alias    c
+@alias    c, cz
 @group    osc
 @c_name   skode_clause_phase_dist_1
 @type     realtime
@@ -31,7 +31,7 @@ Usage: c line
 @end
 
 @name     phase_dist
-@alias    c
+@alias    c, cz
 @group    osc
 @c_name   skode_clause_phase_dist_2
 @type     realtime

@@ -1,5 +1,5 @@
 @name     noise_mix
-@alias    nm
+@alias    nm, nmix
 @group    voice
 @c_name   skode_clause_noise_mix_set
 @type     realtime
@@ -17,7 +17,7 @@ Usage: nm 0.5 (or noise_mix 0.5)
 @end
 
 @name     noise_mix
-@alias    nm
+@alias    nm, nmix
 @group    voice
 @c_name   skode_clause_noise_mix_source_set
 @type     realtime

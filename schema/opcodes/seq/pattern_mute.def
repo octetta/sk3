@@ -1,5 +1,5 @@
 @name     pattern_mute
-@alias    ym
+@alias    ym, pat/mute
 @group    seq
 @c_name   skode_clause_pattern_mute
 @type     immediate

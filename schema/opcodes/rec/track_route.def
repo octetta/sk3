@@ -1,5 +1,5 @@
 @name     track_route
-@alias    r
+@alias    r, track
 @group    rec
 @c_name   skode_clause_track_route_1
 @type     realtime
@@ -15,7 +15,7 @@ Usage: r 2
 @end
 
 @name     track_route
-@alias    r
+@alias    r, track
 @group    rec
 @c_name   skode_clause_track_route_0
 @type     realtime
@@ -30,7 +30,7 @@ Track route no-op.
 @end
 
 @name     track_route
-@alias    r
+@alias    r, track
 @group    rec
 @c_name   skode_clause_track_route_2
 @type     realtime

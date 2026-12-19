@@ -1,5 +1,5 @@
 @name     pattern_reset
-@alias    Y
+@alias    Y, pat/clear
 @group    seq
 @c_name   skode_clause_pattern_reset
 @type     immediate

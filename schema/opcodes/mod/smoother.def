@@ -1,5 +1,5 @@
 @name     smoother
-@alias    s
+@alias    s, smooth
 @group    mod
 @c_name   skode_clause_smoother
 @type     realtime

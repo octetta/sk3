@@ -1,5 +1,5 @@
 @name     freq_feedback
-@alias    FB
+@alias    FB, fm/fb
 @group    mod
 @c_name   skode_clause_freq_feedback
 @type     realtime

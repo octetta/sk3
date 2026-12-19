@@ -1,5 +1,5 @@
 @name     pitch_env_depth
-@alias    pd
+@alias    pd, pitch/depth
 @group    env
 @c_name   skode_clause_pitch_env_depth
 @type     immediate

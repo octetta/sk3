@@ -1,5 +1,5 @@
 @name     pattern_text
-@alias    yt
+@alias    yt, pat/name
 @group    seq
 @type     immediate
 @needs    string

@@ -1,5 +1,5 @@
 @name     delay_grit
-@alias    DG
+@alias    DG, dly/grit
 @group    delay
 @c_name   skode_clause_delay_grit_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: DG
 @end
 
 @name     delay_grit
-@alias    DG
+@alias    DG, dly/grit
 @group    delay
 @c_name   skode_clause_delay_grit_1
 @type     realtime
@@ -33,7 +33,7 @@ Usage: DG bus
 @end
 
 @name     delay_grit
-@alias    DG
+@alias    DG, dly/grit
 @group    delay
 @c_name   skode_clause_delay_grit_2
 @type     realtime
@@ -52,7 +52,7 @@ Usage: DG bus bits
 @end
 
 @name     delay_grit
-@alias    DG
+@alias    DG, dly/grit
 @group    delay
 @c_name   skode_clause_delay_grit_3
 @type     realtime

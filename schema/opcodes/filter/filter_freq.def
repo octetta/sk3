@@ -1,5 +1,5 @@
 @name     filter_freq
-@alias    k
+@alias    k, cut
 @group    filter
 @c_name   skode_clause_filter_freq_set
 @type     realtime
@@ -15,7 +15,7 @@ Usage: k hz
 @end
 
 @name     filter_freq
-@alias    k
+@alias    k, cut
 @group    filter
 @c_name   skode_clause_filter_freq_reset
 @type     realtime

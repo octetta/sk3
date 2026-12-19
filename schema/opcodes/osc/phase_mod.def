@@ -1,5 +1,5 @@
 @name     phase_mod
-@alias    C
+@alias    C, pm
 @group    osc
 @c_name   skode_clause_phase_mod_1
 @type     realtime
@@ -16,7 +16,7 @@ Usage: C source (or phase_mod source)
 @end
 
 @name     phase_mod
-@alias    C
+@alias    C, pm
 @group    osc
 @c_name   skode_clause_phase_mod_2
 @type     realtime

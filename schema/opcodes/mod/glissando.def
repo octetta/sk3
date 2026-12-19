@@ -1,5 +1,5 @@
 @name     glissando
-@alias    g
+@alias    g, glide
 @group    mod
 @c_name   skode_clause_glissando
 @type     realtime

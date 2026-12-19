@@ -1,5 +1,5 @@
 @name     skode_load_file
-@alias    /l
+@alias    /l, load
 @group    vfs
 @c_name   skode_clause_skode_load_file_1
 @type     immediate
@@ -14,7 +14,7 @@ Usage: /l 0
 @end
 
 @name     skode_load_file
-@alias    /l
+@alias    /l, load
 @group    vfs
 @c_name   skode_clause_skode_load_file_2
 @type     immediate

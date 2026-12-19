@@ -1,5 +1,5 @@
 @name     filter_drive
-@alias    jd
+@alias    jd, drive
 @group    filter
 @c_name   skode_clause_filter_drive_set
 @type     realtime
@@ -16,7 +16,7 @@ Usage: jd amount (or filter_drive amount)
 @end
 
 @name     filter_drive
-@alias    jd
+@alias    jd, drive
 @group    filter
 @c_name   skode_clause_filter_drive_reset
 @type     realtime
@@ -32,7 +32,7 @@ Usage: jd - (or filter_drive -)
 @end
 
 @name     filter_drive
-@alias    jd
+@alias    jd, drive
 @group    filter
 @c_name   skode_clause_filter_drive_default
 @type     realtime

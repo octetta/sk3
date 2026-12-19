@@ -1,5 +1,5 @@
 @name     pattern_show
-@alias    ys
+@alias    ys, pat?
 @group    seq
 @c_name   skode_clause_pattern_show_0
 @type     immediate
@@ -17,7 +17,7 @@ Usage: ys (or pattern_show)
 @end
 
 @name     pattern_show
-@alias    ys
+@alias    ys, pat?
 @group    seq
 @c_name   skode_clause_pattern_show_1
 @type     immediate

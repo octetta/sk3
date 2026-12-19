@@ -1,5 +1,5 @@
 @name     pattern_rewind
-@alias    Z!
+@alias    Z!, pat/rew
 @group    seq
 @c_name   skode_clause_pattern_rewind
 @type     immediate

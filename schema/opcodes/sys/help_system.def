@@ -1,5 +1,5 @@
 @name     help_system
-@alias    /h
+@alias    /h, help
 @group    sys
 @c_name   skode_clause_help_system_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: /h
 @end
 
 @name     help_system
-@alias    /h
+@alias    /h, help
 @group    sys
 @c_name   skode_clause_help_system_1
 @type     immediate
@@ -29,7 +29,7 @@ Usage: /h topic
 @end
 
 @name     help_system
-@alias    /h
+@alias    /h, help
 @group    sys
 @c_name   skode_clause_help_system_2
 @type     immediate

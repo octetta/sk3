@@ -1,5 +1,5 @@
 @name     engine_quit
-@alias    /q
+@alias    /q, quit
 @group    sys
 @c_name   skode_clause_engine_quit_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: /q
 @end
 
 @name     engine_quit
-@alias    /q
+@alias    /q, quit
 @group    sys
 @c_name   skode_clause_engine_quit_1
 @type     immediate

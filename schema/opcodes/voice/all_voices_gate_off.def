@@ -1,5 +1,5 @@
 @name     all_voices_gate_off
-@alias    O
+@alias    O, panic
 @group    voice
 @c_name   skode_clause_all_voices_gate_off_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: O
 @end
 
 @name     all_voices_gate_off
-@alias    O
+@alias    O, panic
 @group    voice
 @c_name   skode_clause_all_voices_gate_off_1
 @type     immediate

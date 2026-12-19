@@ -1,5 +1,5 @@
 @name     wavefold
-@alias    wf
+@alias    wf, fold
 @group    filter
 @c_name   skode_clause_wavefold_drive
 @type     realtime
@@ -16,7 +16,7 @@ Usage: wf amount
 @end
 
 @name     wavefold
-@alias    wf
+@alias    wf, fold
 @group    filter
 @c_name   skode_clause_wavefold_drive_bias
 @type     realtime
@@ -33,7 +33,7 @@ Usage: wf amount, bias
 @end
 
 @name     wavefold
-@alias    wf
+@alias    wf, fold
 @group    filter
 @c_name   skode_clause_wavefold_reset_nan
 @type     realtime
@@ -50,7 +50,7 @@ Usage: wf -
 @end
 
 @name     wavefold
-@alias    wf
+@alias    wf, fold
 @group    filter
 @c_name   skode_clause_wavefold_max_inf
 @type     realtime

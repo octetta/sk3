@@ -1,5 +1,5 @@
 @name     ring_mod
-@alias    XM
+@alias    XM, ring
 @group    mod
 @c_name   skode_clause_ring_mod_1
 @type     realtime
@@ -18,7 +18,7 @@ Usage: XM source (or ring_mod source)
 @end
 
 @name     ring_mod
-@alias    XM
+@alias    XM, ring
 @group    mod
 @c_name   skode_clause_ring_mod_2
 @type     realtime

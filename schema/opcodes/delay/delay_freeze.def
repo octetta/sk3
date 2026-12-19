@@ -1,5 +1,5 @@
 @name     delay_freeze
-@alias    DF
+@alias    DF, dly/freeze
 @group    delay
 @c_name   skode_clause_delay_freeze_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: DF
 @end
 
 @name     delay_freeze
-@alias    DF
+@alias    DF, dly/freeze
 @group    delay
 @c_name   skode_clause_delay_freeze_1
 @type     realtime
@@ -32,7 +32,7 @@ Usage: DF bus
 @end
 
 @name     delay_freeze
-@alias    DF
+@alias    DF, dly/freeze
 @group    delay
 @c_name   skode_clause_delay_freeze_2
 @type     realtime

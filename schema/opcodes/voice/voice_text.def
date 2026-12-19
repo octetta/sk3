@@ -1,5 +1,5 @@
 @name     voice_text
-@alias    vt
+@alias    vt, vname
 @group    voice
 @c_name   skode_clause_voice_text_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: [Lead synth] vt
 @end
 
 @name     voice_text
-@alias    vt
+@alias    vt, vname
 @group    voice
 @c_name   skode_clause_voice_text_1
 @type     immediate

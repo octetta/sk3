@@ -1,5 +1,5 @@
 @name     pattern_queue
-@alias    zq
+@alias    zq, pat/cue
 @group    seq
 @c_name   skode_clause_pattern_queue
 @type     immediate

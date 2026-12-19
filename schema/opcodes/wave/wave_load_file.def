@@ -1,5 +1,5 @@
 @name     wave_load_file
-@alias    /w
+@alias    /w, wload
 @group    wave
 @c_name   skode_clause_wave_load_file_1
 @type     immediate
@@ -14,7 +14,7 @@ Usage: 0 /w
 @end
 
 @name     wave_load_file
-@alias    /w
+@alias    /w, wload
 @group    wave
 @c_name   skode_clause_wave_load_file_2
 @type     immediate
@@ -29,7 +29,7 @@ Usage: 0 1 /w
 @end
 
 @name     wave_load_file
-@alias    /w
+@alias    /w, wload
 @group    wave
 @c_name   skode_clause_wave_load_file_3
 @type     immediate

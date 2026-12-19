@@ -1,5 +1,5 @@
 @name     delay_damping
-@alias    DD
+@alias    DD, dly/damp
 @group    delay
 @c_name   skode_clause_delay_damping_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: DD
 @end
 
 @name     delay_damping
-@alias    DD
+@alias    DD, dly/damp
 @group    delay
 @c_name   skode_clause_delay_damping_1
 @type     realtime
@@ -33,7 +33,7 @@ Usage: DD bus
 @end
 
 @name     delay_damping
-@alias    DD
+@alias    DD, dly/damp
 @group    delay
 @c_name   skode_clause_delay_damping_2
 @type     realtime
@@ -52,7 +52,7 @@ Usage: DD bus damping
 @end
 
 @name     delay_damping
-@alias    DD
+@alias    DD, dly/damp
 @group    delay
 @c_name   skode_clause_delay_damping_3
 @type     realtime

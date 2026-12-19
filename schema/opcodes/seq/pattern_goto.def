@@ -1,5 +1,5 @@
 @name     pattern_goto
-@alias    zg
+@alias    zg, pat/goto
 @group    seq
 @c_name   skode_clause_pattern_goto
 @type     immediate

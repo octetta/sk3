@@ -1,5 +1,5 @@
 @name     hard_sync
-@alias    HS
+@alias    HS, sync
 @group    osc
 @c_name   skode_clause_hard_sync_0
 @type     realtime
@@ -19,7 +19,7 @@ Usage: HS (or hard_sync)
 @end
 
 @name     hard_sync
-@alias    HS
+@alias    HS, sync
 @group    osc
 @c_name   skode_clause_hard_sync_1
 @type     realtime

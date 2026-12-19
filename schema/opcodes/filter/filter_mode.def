@@ -1,5 +1,5 @@
 @name     filter_mode
-@alias    j
+@alias    j, filt
 @group    filter
 @c_name   skode_clause_filter_mode_1
 @type     realtime
@@ -24,7 +24,7 @@ Usage: j mode (or filter_mode mode)
 @end
 
 @name     filter_mode
-@alias    j
+@alias    j, filt
 @group    filter
 @c_name   skode_clause_filter_mode_2
 @type     realtime

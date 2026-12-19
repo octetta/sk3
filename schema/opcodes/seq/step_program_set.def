@@ -1,5 +1,5 @@
 @name     step_program_set
-@alias    x, pat/step
+@alias    x, pat/step, step
 @group    seq
 @c_name   skode_clause_step_program_set_1
 @type     immediate
@@ -14,7 +14,7 @@ Usage: [v0 n60] 0 x
 @end
 
 @name     step_program_set
-@alias    x, pat/step
+@alias    x, pat/step, step
 @group    seq
 @c_name   skode_clause_step_program_set_2
 @type     immediate
@@ -29,7 +29,7 @@ Usage: [v0 n60] 0 4 x
 @end
 
 @name     step_program_set
-@alias    x, pat/step
+@alias    x, pat/step, step
 @group    seq
 @c_name   skode_clause_step_program_set_3
 @type     immediate
@@ -43,7 +43,7 @@ Sets program for specified pattern steps from string buffer.
 @end
 
 @name     step_program_set
-@alias    x, pat/step
+@alias    x, pat/step, step
 @group    seq
 @c_name   skode_clause_step_program_set_4
 @type     immediate
@@ -57,7 +57,7 @@ Sets program for specified pattern steps from string buffer.
 @end
 
 @name     step_program_set
-@alias    x, pat/step
+@alias    x, pat/step, step
 @group    seq
 @c_name   skode_clause_step_program_set_5
 @type     immediate
@@ -71,7 +71,7 @@ Sets program for specified pattern steps from string buffer.
 @end
 
 @name     step_program_set
-@alias    x, pat/step
+@alias    x, pat/step, step
 @group    seq
 @c_name   skode_clause_step_program_set_6
 @type     immediate
@@ -85,7 +85,7 @@ Sets program for specified pattern steps from string buffer.
 @end
 
 @name     step_program_set
-@alias    x, pat/step
+@alias    x, pat/step, step
 @group    seq
 @c_name   skode_clause_step_program_set_7
 @type     immediate
@@ -99,7 +99,7 @@ Sets program for specified pattern steps from string buffer.
 @end
 
 @name     step_program_set
-@alias    x, pat/step
+@alias    x, pat/step, step
 @group    seq
 @c_name   skode_clause_step_program_set_8
 @type     immediate

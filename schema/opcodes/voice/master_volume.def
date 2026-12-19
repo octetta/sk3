@@ -1,5 +1,5 @@
 @name     master_volume
-@alias    V
+@alias    V, vol
 @group    voice
 @c_name   skode_clause_master_volume_1
 @type     immediate
@@ -14,7 +14,7 @@ Usage: V -6
 @end
 
 @name     master_volume
-@alias    V
+@alias    V, vol
 @group    voice
 @c_name   skode_clause_master_volume_0
 @type     immediate

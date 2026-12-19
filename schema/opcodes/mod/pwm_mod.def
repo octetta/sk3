@@ -1,5 +1,5 @@
 @name     pwm_mod
-@alias    PW
+@alias    PW, pwm
 @group    mod
 @c_name   skode_clause_pwm_mod_0
 @type     realtime
@@ -15,7 +15,7 @@ Usage: PW (or pwm_mod)
 @end
 
 @name     pwm_mod
-@alias    PW
+@alias    PW, pwm
 @group    mod
 @c_name   skode_clause_pwm_mod_1
 @type     realtime
@@ -32,7 +32,7 @@ Usage: PW source (e.g. PW 1 or PW -1)
 @end
 
 @name     pwm_mod
-@alias    PW
+@alias    PW, pwm
 @group    mod
 @c_name   skode_clause_pwm_mod_2
 @type     realtime

@@ -1,5 +1,5 @@
 @name     midi_detune
-@alias    N
+@alias    N, detune
 @group    osc
 @c_name   skode_clause_midi_detune_1
 @type     realtime
@@ -16,7 +16,7 @@ Usage: N semitones (or midi_detune semitones)
 @end
 
 @name     midi_detune
-@alias    N
+@alias    N, detune
 @group    osc
 @c_name   skode_clause_midi_detune_nan
 @type     realtime
@@ -34,7 +34,7 @@ Usage: N -
 @end
 
 @name     midi_detune
-@alias    N
+@alias    N, detune
 @group    osc
 @c_name   skode_clause_midi_detune_2
 @type     realtime
@@ -52,7 +52,7 @@ Usage: N semitones cents
 @end
 
 @name     midi_detune
-@alias    N
+@alias    N, detune
 @group    osc
 @c_name   skode_clause_midi_detune_nan_cents
 @type     realtime

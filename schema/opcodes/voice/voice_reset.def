@@ -1,5 +1,5 @@
 @name     voice_reset
-@alias    S
+@alias    S, reset
 @group    voice
 @c_name   skode_clause_voice_reset
 @type     realtime

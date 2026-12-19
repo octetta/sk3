@@ -27,7 +27,7 @@ Type `/h 0` (or `[starter] /h`) inside `sk3` to print this cheat-sheet at any ti
 | 10 | `tempo BPM` | `bpm`, `M` | Set global tempo in BPM | `tempo 120` |
 | 11 | `pat P` | `pattern`, `yP` | Select pattern `P` | `pat 0` |
 | 12 | `pat/len N` | `yl N` | Set pattern length in steps | `pat/len 8` |
-| 13 | `[...] pat/step S` | `[...] xS` | Program step `S` of active pattern | `[v0 note 60 vel 0.8] pat/step 0` |
+| 13 | `[...] step S` | `pat/step`, `xS` | Program step `S` of active pattern | `[v0 note 60 vel 0.8] step 0` |
 | 14 | `pat/run 0\|1` | `z0\|1` | Stop (`0`) or start (`1`) active pattern | `pat/run 1` |
 
 ## Racks (Containers), Scenes & Song
@@ -59,16 +59,25 @@ Use uppercase names anywhere a target, waveform, LFO shape, or filter mode numbe
 
 ---
 
+## Handy Everyday Shortcuts (Filter, Pitch, Mod, FX, Sequencer)
+
+- **Filter:** `filt` (`j`), `cut` (`k`), `res`/`rez` (`q`), `drive` (`jd`), `filt/key` (`jk`), `filt/depth` (`kd`), `fold` (`wf`)
+- **Osc & Mod:** `detune` (`N`), `ratio` (`fr`), `bend` (`fb`), `width` (`pw`), `cz` (`c`), `glide` (`g`), `sync` (`HS`), `smooth` (`s`), `shold` (`h`), `nmix` (`nm`), `fm` (`F`), `fm/fb` (`FB`), `pm` (`C`), `ring` (`XM`), `am` (`A`), `pwm` (`PW`), `pitch/depth` (`pd`), `cz/depth` (`cd`)
+- **Voice & FX:** `vol` (`V`), `panic` (`O`), `reset` (`S`), `vcopy` (`>`), `vname` (`vt`), `track` (`r`), `dsend` (`ds`), `dly` (`DL`), `dly/ms` (`DT`), `dly/sync` (`DS`), `dly/damp` (`DD`), `dly/freeze` (`DF`), `dly/grit` (`DG`), `dly/ping` (`DP`)
+- **Patterns & REPL:** `step` (`x`), `pat/div` (`%`), `pat/mute` (`ym`), `pat/cue` (`zq`), `pat/goto` (`zg`), `pat/clear` (`Y`), `pat?` (`ys`), `pats?` (`Z`), `pat/rew` (`Z!`), `pat/name` (`yt`), `pat/add` (`xa`), `ratchet` (`z*`), `help` (`/h`), `quit` (`/q`), `load` (`/l`), `wload` (`/w`)
+
+---
+
 ## 10-Line Starter Patch
 
 ```text
 tempo 120
 [bass] rack! 0 4 4
 rack 0
-voice 0 wave 1 amp -8 env 0.005,0.14,0.1,0.08
-pat 0 %1 pat/len 8
-[v0 note 36 vel 0.9] pat/step 0
-[v0 note 36 vel 0.6] pat/step 3
-[v0 note 43 vel 0.8] pat/step 6
+voice 0 wave SAW filt LP cut 800 res 3 amp -8 env AMP 0.005 0.14 0.1 0.08
+pat 0 pat/div 1 pat/len 8
+[v0 note 36 vel 0.9] step 0
+[v0 note 36 vel 0.6] step 3
+[v0 note 43 vel 0.8] step 6
 pat/run 1
 ```

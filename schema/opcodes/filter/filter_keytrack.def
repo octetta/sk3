@@ -1,5 +1,5 @@
 @name     filter_keytrack
-@alias    jk
+@alias    jk, filt/key
 @group    filter
 @c_name   skode_clause_filter_keytrack_set
 @type     realtime

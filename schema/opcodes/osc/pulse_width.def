@@ -1,5 +1,5 @@
 @name     pulse_width
-@alias    pw
+@alias    pw, width
 @group    osc
 @c_name   skode_clause_pulse_width_0
 @type     realtime
@@ -15,7 +15,7 @@ Usage: pw (or pulse_width)
 @end
 
 @name     pulse_width
-@alias    pw
+@alias    pw, width
 @group    osc
 @c_name   skode_clause_pulse_width_1
 @type     realtime
