@@ -1,5 +1,5 @@
 @name     midi_output_close
-@alias    /moc
+@alias    /moc, midi/out/close
 @group    midi
 @ifdef SKRED_MIDI_ENABLED
 @c_name   skode_clause_midi_output_close

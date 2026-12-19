@@ -1,5 +1,5 @@
 @name     clip_load
-@alias    /load
+@alias    /load, clip/load
 @group    sys
 @c_name   skode_clause_clip_load_0
 @type     immediate
@@ -15,7 +15,7 @@ Usage: [7k2m] /load
 @end
 
 @name     clip_load
-@alias    /load
+@alias    /load, clip/load
 @group    sys
 @c_name   skode_clause_clip_load_1
 @type     immediate

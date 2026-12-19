@@ -1,5 +1,5 @@
 @name     wave_range
-@alias    VS
+@alias    VS, wave/range
 @group    osc
 @c_name   skode_clause_wave_range_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: VS (or wave_range)
 @end
 
 @name     wave_range
-@alias    VS
+@alias    VS, wave/range
 @group    osc
 @c_name   skode_clause_wave_range_2
 @type     immediate

@@ -1,5 +1,5 @@
 @name     poly_mode
-@alias    /pm
+@alias    /pm, poly/mode
 @group    poly
 @c_name   skode_clause_poly_mode_2
 @type     immediate
@@ -20,7 +20,7 @@ Usage: /pm pool mode
 @end
 
 @name     poly_mode
-@alias    /pm
+@alias    /pm, poly/mode
 @group    poly
 @c_name   skode_clause_poly_mode_3
 @type     immediate
@@ -41,7 +41,7 @@ Usage: /pm pool mode priority
 @end
 
 @name     poly_mode
-@alias    /pm
+@alias    /pm, poly/mode
 @group    poly
 @c_name   skode_clause_poly_mode_4
 @type     immediate

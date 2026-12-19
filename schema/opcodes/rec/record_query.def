@@ -1,5 +1,5 @@
 @name     record_query
-@alias    /r?
+@alias    /r?, rec?
 @group    rec
 @c_name   skode_clause_record_query
 @type     immediate

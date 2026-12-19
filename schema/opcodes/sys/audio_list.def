@@ -1,5 +1,5 @@
 @name     audio_list
-@alias    /als
+@alias    /als, audio/ls
 @group    sys
 @c_name   skode_clause_audio_list
 @type     immediate

@@ -1,5 +1,5 @@
 @name     midi_bridge_bind
-@alias    /mb
+@alias    /mb, midi/on
 @group    midi
 @ifdef SKRED_MIDI_ENABLED
 @c_name   skode_clause_midi_bridge_bind

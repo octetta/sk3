@@ -1,5 +1,5 @@
 @name     dictionary_show
-@alias    ?M
+@alias    ?M, words?
 @group    sys
 @type     immediate
 @arity    0
@@ -15,7 +15,7 @@ Usage: ?M [mode]
 @end
 
 @name     dictionary_show
-@alias    ?M
+@alias    ?M, words?
 @group    sys
 @type     immediate
 @arity    1

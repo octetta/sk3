@@ -915,6 +915,42 @@ static void test_rack_song_events_and_event_aliases(void) {
   pattern_reset(-1);
 }
 
+static void test_ergonomic_aliases_and_canonical_pattern_compile(void) {
+  const char *test = "poly/midi/wave/scene/rec/vfs aliases and canonical pattern compiler";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  pattern_reset(-1);
+
+  /* 1. Polyphony aliases + POLY/MONO/STEAL/PRIO/LEGATO constants + compiled poly/note */
+  consume(test, &ctx, "[poly_rack] rack! 0 6 4; rack 0;");
+  consume(test, &ctx, "poly/group 0 0 1; poly/pool 0 0 0 4 STEAL_OLD; poly/mode 0 MONO PRIO_LOW;");
+  consume(test, &ctx, "poly/group?; poly/pool?;");
+
+  event_program_t prog = {0};
+  expect_int(test, skode_compile_program("v0 note 64 vel 0.8", &prog),
+             SKODE_COMPILE_OK, "compile readable note + vel step");
+  expect_int(test, skode_compile_program("poly/note 0 1 60 0.9", &prog),
+             SKODE_COMPILE_OK, "compile readable poly/note step");
+  expect_int(test, skode_compile_program("poly/rel 0 1", &prog),
+             SKODE_COMPILE_OK, "compile readable poly/rel step");
+  expect_int(test, skode_compile_program("poly/bend 0 1 2", &prog),
+             SKODE_COMPILE_OK, "compile readable poly/bend step");
+  expect_int(test, skode_compile_program("pat 0 pat/mute 1 pat/div 2 pat/cue 1", &prog),
+             SKODE_COMPILE_OK, "compile readable pat/* step");
+  expect_int(test, skode_compile_program("cue/jump 0 wave/range 0 100 wave/loop/range 0 50 voice/cue 0", &prog),
+             SKODE_COMPILE_OK, "compile readable cue/wave step");
+  expect_int(test, skode_compile_program("var 0 42 stream/pos 0 1 stream/mode 0 1", &prog),
+             SKODE_COMPILE_OK, "compile readable var & stream/* step");
+
+  /* 2. Execute readable scene, midi, wave, rec, audio, macro, repeat aliases */
+  consume(test, &ctx, "pat 0; pat/len 4; [v0 note 60 vel 0.8] step 0; (0) scene/def 0; scenes?; scene/now 0; scene/active?; scene/pause; scene/resume; scene/stop;");
+  consume(test, &ctx, "midi?; midi/routes?; midi/binds?; cue/clear; audio?; macros?; queue?;");
+  consume(test, &ctx, "rack -1; rack/free 0;");
+
+  sk_containers_free_all();
+  pattern_reset(-1);
+}
+
 int main(void) {
   synth_init(8);
   wave_table_init(0);
@@ -936,6 +972,7 @@ int main(void) {
   test_rack_aliases_and_manifest();
   test_user_const_and_rack_isolation();
   test_rack_song_events_and_event_aliases();
+  test_ergonomic_aliases_and_canonical_pattern_compile();
 
   synth_free();
 

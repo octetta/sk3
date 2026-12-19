@@ -1,5 +1,5 @@
 @name     repeat_kill
-@alias    R!
+@alias    R!, repeat/kill
 @group    repeat
 @c_name   skode_clause_repeat_kill
 @type     immediate

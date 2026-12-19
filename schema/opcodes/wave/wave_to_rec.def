@@ -1,5 +1,5 @@
 @name     wave_to_rec
-@alias    w>r
+@alias    w>r, wave/to/rec
 @group    wave
 @c_name   skode_clause_wave_to_rec_1
 @type     immediate
@@ -14,7 +14,7 @@ Usage: 0 w>r
 @end
 
 @name     wave_to_rec
-@alias    w>r
+@alias    w>r, wave/to/rec
 @group    wave
 @c_name   skode_clause_wave_to_rec_0
 @type     immediate

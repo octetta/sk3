@@ -1,5 +1,5 @@
 @name     midi_list
-@alias    /mL
+@alias    /mL, /mls, midi/ls
 @group    midi
 @ifdef SKRED_MIDI_ENABLED
 @c_name   skode_clause_midi_list

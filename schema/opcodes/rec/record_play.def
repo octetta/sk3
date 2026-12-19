@@ -1,5 +1,5 @@
 @name     record_play
-@alias    >r
+@alias    >r, rec/play
 @group    rec
 @c_name   skode_clause_record_play
 @type     immediate

@@ -1,5 +1,5 @@
 @name     queue_query
-@alias    ?q
+@alias    ?q, queue?
 @group    repeat
 @c_name   skode_clause_queue_query
 @type     immediate

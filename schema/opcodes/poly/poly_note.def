@@ -1,5 +1,5 @@
 @name     poly_note
-@alias    pn
+@alias    pn, gn, poly/note
 @group    poly
 @c_name   skode_clause_poly_note_4
 @type     realtime
@@ -17,7 +17,7 @@ Usage: pn pool,key,note,velocity
 @end
 
 @name     poly_note
-@alias    pn
+@alias    pn, gn, poly/note
 @group    poly
 @c_name   skode_clause_poly_note_5
 @type     realtime

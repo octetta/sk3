@@ -1,5 +1,5 @@
 @name     session_load
-@alias    GS<
+@alias    GS<, session/load
 @group    vfs
 @c_name   skode_clause_session_load_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: [session.zip] GS<
 @end
 
 @name     session_load
-@alias    GS<
+@alias    GS<, session/load
 @group    vfs
 @c_name   skode_clause_session_load_1
 @type     immediate

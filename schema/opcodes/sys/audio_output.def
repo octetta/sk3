@@ -1,5 +1,5 @@
 @name     audio_output
-@alias    /ao
+@alias    /ao, audio/out
 @group    sys
 @c_name   skode_clause_audio_output
 @type     immediate

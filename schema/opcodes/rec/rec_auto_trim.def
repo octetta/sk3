@@ -1,5 +1,5 @@
 @name     rec_auto_trim
-@alias    w<>
+@alias    w<>, ra, rec/trim
 @group    rec
 @c_name   skode_clause_rec_auto_trim_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: w<>
 @end
 
 @name     rec_auto_trim
-@alias    w<>
+@alias    w<>, ra, rec/trim
 @group    rec
 @c_name   skode_clause_rec_auto_trim_1
 @type     immediate
@@ -29,7 +29,7 @@ Usage: -40 w<>
 @end
 
 @name     rec_auto_trim
-@alias    w<>
+@alias    w<>, ra, rec/trim
 @group    rec
 @c_name   skode_clause_rec_auto_trim_2
 @type     immediate
@@ -44,7 +44,7 @@ Usage: -40 -50 w<>
 @end
 
 @name     rec_auto_trim
-@alias    w<>
+@alias    w<>, ra, rec/trim
 @group    rec
 @c_name   skode_clause_rec_auto_trim_3
 @type     immediate

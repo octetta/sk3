@@ -1,5 +1,5 @@
 @name     wave_load_name
-@alias    /ws
+@alias    /ws, wave/load
 @group    wave
 @c_name   skode_clause_wave_load_name_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: [sample.wav] /ws
 @end
 
 @name     wave_load_name
-@alias    /ws
+@alias    /ws, wave/load
 @group    wave
 @c_name   skode_clause_wave_load_name_1
 @type     immediate
@@ -29,7 +29,7 @@ Usage: [sample.wav] 0 /ws
 @end
 
 @name     wave_load_name
-@alias    /ws
+@alias    /ws, wave/load
 @group    wave
 @c_name   skode_clause_wave_load_name_2
 @type     immediate

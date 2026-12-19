@@ -1,5 +1,5 @@
 @name     notes_to_data
-@alias    n>d
+@alias    n>d, notes/data
 @group    midi
 @c_name   skode_clause_notes_to_data
 @type     immediate

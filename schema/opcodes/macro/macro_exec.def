@@ -1,5 +1,5 @@
 @name     macro_exec
-@alias    e!
+@alias    e!, macro/run
 @group    macro
 @c_name   skode_clause_macro_exec_0
 @type     immediate
@@ -21,7 +21,7 @@ Usage: [program] e! (or [program] macro_exec)
 @end
 
 @name     macro_exec
-@alias    e!
+@alias    e!, macro/run
 @group    macro
 @c_name   skode_clause_macro_exec_1
 @type     immediate

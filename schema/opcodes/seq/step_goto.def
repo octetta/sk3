@@ -1,5 +1,5 @@
 @name     step_goto
-@alias    >x
+@alias    >x, step/goto
 @group    seq
 @c_name   skode_clause_step_goto
 @type     immediate

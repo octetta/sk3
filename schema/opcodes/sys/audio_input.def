@@ -1,5 +1,5 @@
 @name     audio_input
-@alias    /ai
+@alias    /ai, audio/in
 @group    sys
 @c_name   skode_clause_audio_input
 @type     immediate

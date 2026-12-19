@@ -53,6 +53,20 @@ static const sk3_named_const_t s_sk3_consts[] = {
     { "EVT_RACK_CUE",  21.0 },
     { "EVT_SONG",      22.0 },
     { "EVT_SONG_CUE",  23.0 },
+    /* Polyphony pool modes, steal policies, priorities, articulation */
+    { "POLY",           0.0 },
+    { "MONO",           1.0 },
+    { "STEAL_REL",      0.0 },
+    { "STEAL_OLD",      1.0 },
+    { "STEAL_RR",       2.0 },
+    { "STEAL_QUIET",    3.0 },
+    { "STEAL_NONE",     4.0 },
+    { "PRIO_LAST",      0.0 },
+    { "PRIO_HIGH",      1.0 },
+    { "PRIO_LOW",       2.0 },
+    { "PRIO_FIRST",     3.0 },
+    { "RETRIG",         0.0 },
+    { "LEGATO",         1.0 },
     { NULL,     0.0 }
 };
 
@@ -126,6 +140,8 @@ void skode_const_list(skode_t *ctx, int scope) {
     ctx->puts(ctx, "#           EVT_MIDI=7 EVT_PAT_STEP=9 EVT_TEMPO=11 EVT_MUTE=13 EVT_CUE=16");
     ctx->puts(ctx, "#           EVT_SCENE=17 EVT_SCENE_CUE=18 EVT_RACK=19 EVT_RACK_SCENE=20 EVT_RACK_CUE=21");
     ctx->puts(ctx, "#           EVT_SONG=22 EVT_SONG_CUE=23");
+    ctx->puts(ctx, "#   poly:   POLY=0 MONO=1 | STEAL_REL=0 STEAL_OLD=1 STEAL_RR=2 STEAL_QUIET=3 STEAL_NONE=4");
+    ctx->puts(ctx, "#           PRIO_LAST=0 PRIO_HIGH=1 PRIO_LOW=2 PRIO_FIRST=3 | RETRIG=0 LEGATO=1");
     int printed = 0;
     for (int i = 0; i < SK3_USER_CONST_MAX; i++) {
         if (!s_user_consts[i].in_use) continue;

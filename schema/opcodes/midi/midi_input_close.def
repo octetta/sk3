@@ -1,5 +1,5 @@
 @name     midi_input_close
-@alias    /mic
+@alias    /mic, midi/in/close
 @group    midi
 @ifdef SKRED_MIDI_ENABLED
 @c_name   skode_clause_midi_input_close

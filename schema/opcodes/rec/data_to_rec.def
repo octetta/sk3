@@ -1,5 +1,5 @@
 @name     data_to_rec
-@alias    d>r
+@alias    d>r, rec/from/data
 @group    rec
 @c_name   skode_clause_data_to_rec
 @type     immediate

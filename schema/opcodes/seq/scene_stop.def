@@ -1,5 +1,5 @@
 @name     scene_stop
-@alias    scene_stop
+@alias    scene_stop, scene/stop
 @group    seq
 @type     realtime
 @arity    0

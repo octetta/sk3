@@ -1,5 +1,5 @@
 @name     wave_display
-@alias    W
+@alias    W, wave/show
 @group    wave
 @c_name   skode_clause_wave_display_1
 @type     immediate
@@ -14,7 +14,7 @@ Usage: 0 W
 @end
 
 @name     wave_display
-@alias    W
+@alias    W, wave/show
 @group    wave
 @c_name   skode_clause_wave_display_0
 @type     immediate
@@ -28,7 +28,7 @@ Renders ASCII waveform preview.
 @end
 
 @name     wave_display
-@alias    W
+@alias    W, wave/show
 @group    wave
 @c_name   skode_clause_wave_display_2
 @type     immediate
@@ -43,7 +43,7 @@ Usage: 0 80 W
 @end
 
 @name     wave_display
-@alias    W
+@alias    W, wave/show
 @group    wave
 @c_name   skode_clause_wave_display_3
 @type     immediate

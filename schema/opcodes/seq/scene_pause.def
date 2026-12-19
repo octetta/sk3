@@ -1,6 +1,5 @@
 @name     scene_pause
-@alias    scene_pause
-@alias    pause
+@alias    scene_pause, pause, scene/pause
 @group    seq
 @type     realtime
 @arity    0

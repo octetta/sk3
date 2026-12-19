@@ -1,5 +1,5 @@
 @name     poly_release
-@alias    pr
+@alias    pr, gr, poly/rel
 @group    poly
 @c_name   skode_clause_poly_release_2
 @type     realtime
@@ -17,7 +17,7 @@ Usage: pr pool key
 @end
 
 @name     poly_release
-@alias    pr
+@alias    pr, gr, poly/rel
 @group    poly
 @c_name   skode_clause_poly_release_3
 @type     realtime

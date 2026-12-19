@@ -1,5 +1,5 @@
 @name     midi_route_query
-@alias    /mR
+@alias    /mR, midi/routes?
 @group    midi
 @ifdef SKRED_MIDI_ENABLED
 @c_name   skode_clause_midi_route_query

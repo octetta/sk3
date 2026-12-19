@@ -1,5 +1,5 @@
 @name     pattern_state_set
-@alias    /z
+@alias    /z, pat/state
 @group    seq
 @type     realtime
 @arity    2

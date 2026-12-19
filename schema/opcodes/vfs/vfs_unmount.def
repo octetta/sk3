@@ -1,5 +1,5 @@
 @name     vfs_unmount
-@alias    %zu
+@alias    %zu, vfs/unmount
 @group    vfs
 @if !defined(SKRED_NO_VFS)
 @c_name   skode_clause_vfs_unmount_0
@@ -15,7 +15,7 @@ Usage: %zu
 @end
 
 @name     vfs_unmount
-@alias    %zu
+@alias    %zu, vfs/unmount
 @group    vfs
 @c_name   skode_clause_vfs_unmount_1
 @type     immediate

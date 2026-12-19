@@ -1,5 +1,5 @@
 @name     step_all_data
-@alias    X>
+@alias    X>, step/all
 @group    seq
 @c_name   skode_clause_step_all_data_0
 @type     immediate
@@ -16,7 +16,7 @@ Usage: [v8 g&4 n&3 l&5] ( 0 2 3 5 6 8 10 11 ... ) X>
 @end
 
 @name     step_all_data
-@alias    X>
+@alias    X>, step/all
 @group    seq
 @c_name   skode_clause_step_all_data_1
 @type     immediate

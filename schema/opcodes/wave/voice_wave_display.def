@@ -1,5 +1,5 @@
 @name     voice_wave_display
-@alias    VW
+@alias    VW, voice/wave?
 @group    wave
 @c_name   skode_clause_voice_wave_display_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: VW
 @end
 
 @name     voice_wave_display
-@alias    VW
+@alias    VW, voice/wave?
 @group    wave
 @c_name   skode_clause_voice_wave_display_1
 @type     immediate
@@ -29,7 +29,7 @@ Usage: VW 0
 @end
 
 @name     voice_wave_display
-@alias    VW
+@alias    VW, voice/wave?
 @group    wave
 @c_name   skode_clause_voice_wave_display_2
 @type     immediate
@@ -44,7 +44,7 @@ Usage: VW width height
 @end
 
 @name     voice_wave_display
-@alias    VW
+@alias    VW, voice/wave?
 @group    wave
 @c_name   skode_clause_voice_wave_display_3
 @type     immediate

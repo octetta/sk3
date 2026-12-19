@@ -1,5 +1,5 @@
 @name     pattern_step_query
-@alias    ys?
+@alias    ys?, pat/step?
 @group    seq
 @c_name   skode_clause_pattern_step_query
 @type     immediate

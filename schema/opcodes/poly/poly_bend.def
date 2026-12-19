@@ -1,5 +1,5 @@
 @name     poly_bend
-@alias    pb
+@alias    pb, gb, poly/bend
 @group    poly
 @c_name   skode_clause_poly_bend_3
 @type     realtime
@@ -17,7 +17,7 @@ Usage: pb pool key semitones
 @end
 
 @name     poly_bend
-@alias    pb
+@alias    pb, gb, poly/bend
 @group    poly
 @c_name   skode_clause_poly_bend_4
 @type     realtime

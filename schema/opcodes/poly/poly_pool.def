@@ -1,5 +1,5 @@
 @name     poly_pool
-@alias    /pp
+@alias    /pp, poly/pool
 @group    poly
 @c_name   skode_clause_poly_pool_4
 @type     immediate
@@ -32,7 +32,7 @@ Usage: /pp pool group base count
 @end
 
 @name     poly_pool
-@alias    /pp
+@alias    /pp, poly/pool
 @group    poly
 @c_name   skode_clause_poly_pool_5
 @type     immediate

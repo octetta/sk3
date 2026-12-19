@@ -1,5 +1,5 @@
 @name     clip_share
-@alias    /share
+@alias    /share, clip/share
 @group    sys
 @c_name   skode_clause_clip_share_0
 @type     immediate
@@ -15,7 +15,7 @@ Usage: [v0 w301 f440 a-6 l1] /share
 @end
 
 @name     clip_share
-@alias    /share
+@alias    /share, clip/share
 @group    sys
 @c_name   skode_clause_clip_share_1
 @type     immediate

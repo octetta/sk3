@@ -1,5 +1,5 @@
 @name     scene_active
-@alias    scene_active
+@alias    scene_active, scene/active?
 @group    seq
 @c_name   skode_clause_scene_active
 @type     immediate

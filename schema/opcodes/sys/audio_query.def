@@ -1,5 +1,5 @@
 @name     audio_query
-@alias    /a?
+@alias    /a?, audio?
 @group    sys
 @c_name   skode_clause_audio_query
 @type     immediate

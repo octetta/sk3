@@ -1,5 +1,5 @@
 @name     seq_dequeue
-@alias    DQ
+@alias    DQ, queue/clear
 @group    repeat
 @c_name   skode_clause_seq_dequeue_all
 @type     immediate
@@ -14,7 +14,7 @@ Usage: DQ
 @end
 
 @name     seq_dequeue
-@alias    DQ
+@alias    DQ, queue/clear
 @group    repeat
 @c_name   skode_clause_seq_dequeue
 @type     immediate

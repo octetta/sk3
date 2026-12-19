@@ -1,5 +1,5 @@
 @name     record_toggle
-@alias    /r
+@alias    /r, rec/to/wave
 @group    rec
 @c_name   skode_clause_record_toggle_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: /r
 @end
 
 @name     record_toggle
-@alias    /r
+@alias    /r, rec/to/wave
 @group    rec
 @c_name   skode_clause_record_toggle_1
 @type     immediate
@@ -29,7 +29,7 @@ Usage: /r slot
 @end
 
 @name     record_toggle
-@alias    /r
+@alias    /r, rec/to/wave
 @group    rec
 @c_name   skode_clause_record_toggle_2
 @type     immediate
@@ -44,7 +44,7 @@ Usage: /r slot mode
 @end
 
 @name     record_toggle
-@alias    /r
+@alias    /r, rec/to/wave
 @group    rec
 @c_name   skode_clause_record_toggle_3
 @type     immediate

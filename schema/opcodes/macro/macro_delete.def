@@ -1,5 +1,5 @@
 @name     macro_delete
-@alias    /m
+@alias    /m, macro/del
 @group    macro
 @c_name   skode_clause_macro_delete
 @type     immediate

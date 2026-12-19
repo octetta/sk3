@@ -1,5 +1,5 @@
 @name     data_to_midi_out
-@alias    d>MO
+@alias    d>MO, midi/send/data
 @group    midi
 @ifdef SKRED_MIDI_ENABLED
 @c_name   skode_clause_data_to_midi_out

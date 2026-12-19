@@ -1,5 +1,5 @@
 @name     scene_text
-@alias    st
+@alias    st, scene/text
 @group    seq
 @c_name   skode_clause_scene_text
 @type     immediate

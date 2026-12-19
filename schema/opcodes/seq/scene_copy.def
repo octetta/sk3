@@ -1,5 +1,5 @@
 @name     scene_copy
-@alias    scene_copy
+@alias    scene_copy, scene/copy
 @group    seq
 @c_name   skode_clause_scene_copy
 @type     immediate

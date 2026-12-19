@@ -1,5 +1,5 @@
 @name     midi_output_virt
-@alias    /moV
+@alias    /moV, midi/out/virt
 @group    midi
 @ifdef SKRED_MIDI_ENABLED
 @c_name   skode_clause_midi_output_virt

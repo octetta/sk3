@@ -1,5 +1,5 @@
 @name     wave_name
-@alias    wt
+@alias    wt, wave/name
 @group    osc
 @c_name   skode_clause_wave_name
 @type     immediate

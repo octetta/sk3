@@ -1,5 +1,5 @@
 @name     wave_spectrogram
-@alias    WS
+@alias    WS, ?ws, wave/spec
 @group    osc
 @c_name   skode_clause_wave_spectrogram
 @type     immediate

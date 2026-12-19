@@ -1,5 +1,5 @@
 @name     wave_loop_range
-@alias    VL
+@alias    VL, wave/loop/range
 @group    osc
 @c_name   skode_clause_wave_loop_range_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: VL (or wave_loop_range)
 @end
 
 @name     wave_loop_range
-@alias    VL
+@alias    VL, wave/loop/range
 @group    osc
 @c_name   skode_clause_wave_loop_range_2
 @type     immediate

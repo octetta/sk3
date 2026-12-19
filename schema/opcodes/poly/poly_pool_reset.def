@@ -1,5 +1,5 @@
 @name     poly_pool_reset
-@alias    /pp!
+@alias    /pp!, poly/pool/reset
 @group    poly
 @c_name   skode_clause_poly_pool_reset
 @type     immediate

@@ -1,5 +1,5 @@
 @name     scene_chain
-@alias    scene_chain
+@alias    scene_chain, scene/chain
 @group    seq
 @c_name   skode_clause_scene_chain_3
 @type     immediate
@@ -16,7 +16,7 @@ Usage: scene_id repeats next_scene scene_chain
 @end
 
 @name     scene_chain
-@alias    scene_chain
+@alias    scene_chain, scene/chain
 @group    seq
 @c_name   skode_clause_scene_chain_1
 @type     immediate

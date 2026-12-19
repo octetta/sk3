@@ -1,5 +1,5 @@
 @name     session_save
-@alias    GS>
+@alias    GS>, session/save
 @group    vfs
 @c_name   skode_clause_session_save_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: [session.zip] GS>
 @end
 
 @name     session_save
-@alias    GS>
+@alias    GS>, session/save
 @group    vfs
 @c_name   skode_clause_session_save_1
 @type     immediate

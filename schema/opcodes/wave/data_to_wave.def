@@ -1,5 +1,5 @@
 @name     data_to_wave
-@alias    d>w
+@alias    d>w, wave/from/data
 @group    wave
 @c_name   skode_clause_data_to_wave_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: d>w
 @end
 
 @name     data_to_wave
-@alias    d>w
+@alias    d>w, wave/from/data
 @group    wave
 @c_name   skode_clause_data_to_wave_1
 @type     immediate
@@ -29,7 +29,7 @@ Usage: slot d>w
 @end
 
 @name     data_to_wave
-@alias    d>w
+@alias    d>w, wave/from/data
 @group    wave
 @c_name   skode_clause_data_to_wave_2
 @type     immediate
@@ -44,7 +44,7 @@ Usage: slot one_shot d>w (or slot rate d>w)
 @end
 
 @name     data_to_wave
-@alias    d>w
+@alias    d>w, wave/from/data
 @group    wave
 @c_name   skode_clause_data_to_wave_3
 @type     immediate

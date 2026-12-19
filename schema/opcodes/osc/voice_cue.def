@@ -1,5 +1,5 @@
 @name     voice_cue
-@alias    VC
+@alias    VC, voice/cue
 @group    osc
 @c_name   skode_clause_voice_cue_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: VC (or voice_cue)
 @end
 
 @name     voice_cue
-@alias    VC
+@alias    VC, voice/cue
 @group    osc
 @c_name   skode_clause_voice_cue_1
 @type     immediate

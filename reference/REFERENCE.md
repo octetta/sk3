@@ -9,29 +9,29 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 
 ## Architecture & System Overview
 
-- **Total Command Words**: 401
-- **Total Dispatch Clauses**: 771
-- **Real-Time Audio Opcode Handlers**: 205 (audio-thread safe, zero allocation, zero string lookup)
-- **Immediate / Control Plane Clauses**: 566 (REPL / parser / file system / diagnostics)
+- **Total Command Words**: 386
+- **Total Dispatch Clauses**: 739
+- **Real-Time Audio Opcode Handlers**: 199 (audio-thread safe, zero allocation, zero string lookup)
+- **Immediate / Control Plane Clauses**: 540 (REPL / parser / file system / diagnostics)
 
 ### Functional Command Groups
 
 | Group | Identifier | Words | Description |
 |:---|:---|:---:|:---|
 | voice | `voice` | 26 | Core voice selection, levels, panning, and voice diagnostics |
-| osc | `osc` | 23 | Oscillators, waveforms, frequency, tuning, detune, loops |
-| wave | `wave` | 30 | Wavetable slots, visualizers, WAV import and export |
+| osc | `osc` | 22 | Oscillators, waveforms, frequency, tuning, detune, loops |
+| wave | `wave` | 25 | Wavetable slots, visualizers, WAV import and export |
 | filter | `filter` | 9 | Filter cutoff frequency, resonance, modes, wavefolding |
 | env | `env` | 23 | Envelopes, ADSR parameters, curve shaping, segment times |
 | mod | `mod` | 28 | Cross-modulation, FM, AM, ring mod, sample & hold, glissando |
 | delay | `delay` | 13 | Stereo delay engine, feedback, pingpong, damping, grit |
-| poly | `poly` | 13 | Polyphonic voice pools, voice allocation, prototype groups |
+| poly | `poly` | 10 | Polyphonic voice pools, voice allocation, prototype groups |
 | seq | `seq` | 51 | Sequencer patterns, steps, tempo, ratchets, loop modulo |
 | ctrl | `ctrl` | 9 | Control plane events, event bus, responder bindings |
 | repeat | `repeat` | 11 | Scheduled repeats, tick loops, and deferred queues |
 | stream | `stream` | 6 | Step data streams and stream cursors |
-| rec | `rec` | 24 | Track stems, buffer recording, auto-trim, track routing |
-| midi | `midi` | 24 | MIDI devices, bindings, routes, file playback |
+| rec | `rec` | 19 | Track stems, buffer recording, auto-trim, track routing |
+| midi | `midi` | 23 | MIDI devices, bindings, routes, file playback |
 | scope | `scope` | 4 | Oscilloscope shared-memory IPC and events |
 | ksynth | `ksynth` | 12 | KSynth DSL, array bridges, bytebeat eval |
 | macro | `macro` | 7 | User macro definition, storage, and execution |
@@ -115,7 +115,7 @@ Turns gate off for all voices.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `308` (`skode_clause_amp_set`)
+- **Discrete Opcode ID**: `302` (`skode_clause_amp_set`)
 - **Summary**: set voice output amplitude / gain
 
 **Description & Details**:
@@ -129,7 +129,7 @@ Usage: a level (or amp level)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `309` (`skode_clause_amp_reset`)
+- **Discrete Opcode ID**: `303` (`skode_clause_amp_reset`)
 - **Summary**: reset voice output amplitude to default 0.5
 
 **Description & Details**:
@@ -151,7 +151,7 @@ Usage: a - (or amp -)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `314` (`skode_clause_amp_bend`)
+- **Discrete Opcode ID**: `308` (`skode_clause_amp_bend`)
 - **Summary**: amplitude bend (-1..1)
 
 **Description & Details**:
@@ -173,7 +173,7 @@ Usage: ab amount (or amp_bend amount)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `315` (`skode_clause_amp_bend_param_1`)
+- **Discrete Opcode ID**: `309` (`skode_clause_amp_bend_param_1`)
 - **Summary**: amplitude bend range in dB
 
 **Description & Details**:
@@ -187,7 +187,7 @@ Usage: abp range (or amp_bend_param range)
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `316` (`skode_clause_amp_bend_param_2`)
+- **Discrete Opcode ID**: `310` (`skode_clause_amp_bend_param_2`)
 - **Summary**: amplitude bend range and offset
 
 **Description & Details**:
@@ -209,7 +209,7 @@ Usage: abp range offset (or amp_bend_param range offset)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `323` (`skode_clause_channel_pair`)
+- **Discrete Opcode ID**: `317` (`skode_clause_channel_pair`)
 - **Summary**: select stereo channel pair from multi-channel wave
 
 **Description & Details**:
@@ -298,7 +298,7 @@ Usage: on vel (or on)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `320` (`skode_clause_inst_note_c674`)
+- **Discrete Opcode ID**: `314` (`skode_clause_inst_note_c654`)
 - **Summary**: trigger instrument note
 
 **Description & Details**:
@@ -312,7 +312,7 @@ Usage: i note
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `321` (`skode_clause_inst_note_c675`)
+- **Discrete Opcode ID**: `315` (`skode_clause_inst_note_c655`)
 - **Summary**: trigger instrument note with velocity
 
 **Description & Details**:
@@ -326,7 +326,7 @@ Usage: i note velocity
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `322` (`skode_clause_inst_note_c676`)
+- **Discrete Opcode ID**: `316` (`skode_clause_inst_note_c656`)
 - **Summary**: trigger instrument note with velocity and cents
 
 **Description & Details**:
@@ -348,7 +348,7 @@ Usage: i note velocity cents
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `324` (`skode_clause_jump_to_cue_2`)
+- **Discrete Opcode ID**: `318` (`skode_clause_jump_to_cue_2`)
 - **Summary**: jump specific voice playback phase to cue point by index
 
 **Description & Details**:
@@ -362,7 +362,7 @@ Usage: jc voice index (or voice index jc)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `325` (`skode_clause_jump_to_cue_1`)
+- **Discrete Opcode ID**: `319` (`skode_clause_jump_to_cue_1`)
 - **Summary**: jump voice playback phase to cue point by index
 
 **Description & Details**:
@@ -431,7 +431,7 @@ Master volume no-op.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `312` (`skode_clause_mute_set`)
+- **Discrete Opcode ID**: `306` (`skode_clause_mute_set`)
 - **Summary**: mute or unmute voice audio output (0 = unmute, 1 = mute)
 
 **Description & Details**:
@@ -445,7 +445,7 @@ Usage: m 1 (mute) or m 0 (unmute)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `313` (`skode_clause_mute_toggle`)
+- **Discrete Opcode ID**: `307` (`skode_clause_mute_toggle`)
 - **Summary**: toggle voice mute state
 
 **Description & Details**:
@@ -467,7 +467,7 @@ Usage: m (or mute)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `326` (`skode_clause_noise_mix_set`)
+- **Discrete Opcode ID**: `320` (`skode_clause_noise_mix_set`)
 - **Summary**: set voice intra-oscillator noise mix (0.0 to 1.0)
 
 **Description & Details**:
@@ -481,7 +481,7 @@ Usage: nm 0.5 (or noise_mix 0.5)
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `327` (`skode_clause_noise_mix_source_set`)
+- **Discrete Opcode ID**: `321` (`skode_clause_noise_mix_source_set`)
 - **Summary**: set voice noise mix and noise source (0 = white, 1 = LFSR)
 
 **Description & Details**:
@@ -505,7 +505,7 @@ Usage: nm 0.5 1
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `328` (`skode_clause_noise_source_set`)
+- **Discrete Opcode ID**: `322` (`skode_clause_noise_source_set`)
 - **Summary**: set voice noise generator source (0 = white, 1 = LFSR)
 
 **Description & Details**:
@@ -529,7 +529,7 @@ Usage: ns 1 (or noise_source 1)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `310` (`skode_clause_pan_set`)
+- **Discrete Opcode ID**: `304` (`skode_clause_pan_set`)
 - **Summary**: set voice stereo pan position (-1.0 left to +1.0 right)
 
 **Description & Details**:
@@ -543,7 +543,7 @@ Usage: p pan (or pan pan)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `311` (`skode_clause_pan_center`)
+- **Discrete Opcode ID**: `305` (`skode_clause_pan_center`)
 - **Summary**: center voice stereo pan (0.0)
 
 **Description & Details**:
@@ -565,7 +565,7 @@ Usage: p - (or pan -)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `317` (`skode_clause_velocity`)
+- **Discrete Opcode ID**: `311` (`skode_clause_velocity`)
 - **Summary**: set voice note velocity
 
 **Description & Details**:
@@ -710,7 +710,7 @@ Voice control events no-op.
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `319` (`skode_clause_voice_copy`)
+- **Discrete Opcode ID**: `313` (`skode_clause_voice_copy`)
 - **Summary**: copy voice state to target voice
 
 **Description & Details**:
@@ -766,7 +766,7 @@ Usage: v* param var
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `318` (`skode_clause_voice_reset`)
+- **Discrete Opcode ID**: `312` (`skode_clause_voice_reset`)
 - **Summary**: reset voice state to defaults
 
 **Description & Details**:
@@ -911,7 +911,6 @@ Sets label text for active voice.
 | [`phase_dist`](#phase_dist) | `c` | 3 | 0..2 | Real-Time | reset phase distortion |
 | [`phase_mod`](#phase_mod) | `C` | 2 | 1..2 | Real-Time | phase modulation source or disable |
 | [`pulse_width`](#pulse_width) | `pw` | 2 | 0..1 | Real-Time | reset pulse width to 50% square |
-| [`query_wave_spectrogram`](#query_wave_spectrogram) | `?ws` | 1 | 1 | Immediate | display wavetable spectrogram (?ws alias) |
 | [`voice_cue`](#voice_cue) | `VC` | 2 | 0..1 | Immediate | reset voice playback range to default |
 | [`wave`](#wave) | `w` | 3 | 1..3 | Real-Time | set voice oscillator wavetable index |
 | [`wave_dir`](#wave_dir) | `b` | 2 | 0..1 | Real-Time | toggle waveform playback direction |
@@ -1410,27 +1409,6 @@ Usage: pw width (e.g. pw 0.25 or pw 25)
 
 ---
 
-### `query_wave_spectrogram`
-
-- **Alias**: `?ws`
-- **Group**: `osc`
-- **Clause Count**: 1
-
-#### Clause 1: `query_wave_spectrogram(finite)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: display wavetable spectrogram (?ws alias)
-
-**Description & Details**:
-
-```text
-Displays ASCII spectrogram visualization for wavetable index (?ws alias).
-Usage: ?ws wave
-```
-
----
-
 ### `voice_cue`
 
 - **Alias**: `VC`
@@ -1766,16 +1744,11 @@ Usage: WS wave
 | [`wave_expand`](#wave_expand) | `/wex` | 2 | 0..1 | Immediate | dynamically expand wavetable capacity |
 | [`wave_export_wav`](#wave_export_wav) | `w>w` | 2 | 0..1 | Immediate | export wavetable slot to WAV file |
 | [`wave_findloop`](#wave_findloop) | `/findloop` | 3 | 0..2 | Immediate | detect loop points for active voice wavetable slot |
-| [`wave_findloop_qmark`](#wave_findloop_qmark) | `?loop` | 3 | 0..2 | Immediate | detect loop points for active voice wavetable slot |
-| [`wave_findloop_wlq`](#wave_findloop_wlq) | `WL?` | 3 | 0..2 | Immediate | detect loop points for active voice wavetable slot |
 | [`wave_load_file`](#wave_load_file) | `/w` | 3 | 1..3 | Immediate | load wave file by index |
 | [`wave_load_name`](#wave_load_name) | `/ws` | 3 | 0..2 | Immediate | load wave file by name into default slot |
 | [`wave_loop_points`](#wave_loop_points) | `WL` | 4 | 0..3 | Immediate | set wavetable slot loop points |
 | [`wave_to_data`](#wave_to_data) | `w>d` | 2 | 0..1 | Immediate | copy wavetable slot samples to data array |
 | [`wave_to_phonemes`](#wave_to_phonemes) | `w>p` | 2 | 0..1 | Immediate | transcribe active voice wave to phoneme DSL string |
-| [`wave_to_phonemes_slash_vox`](#wave_to_phonemes_slash_vox) | `/vox?` | 2 | 0..1 | Immediate | transcribe active voice wave to phoneme DSL string |
-| [`wave_to_phonemes_vox`](#wave_to_phonemes_vox) | `vox?` | 2 | 0..1 | Immediate | transcribe active voice wave to phoneme DSL string |
-| [`wave_to_phonemes_w2p`](#wave_to_phonemes_w2p) | `w2p` | 2 | 0..1 | Immediate | transcribe active voice wave to phoneme DSL string |
 | [`wave_to_rec`](#wave_to_rec) | `w>r` | 2 | 0..1 | Immediate | copy wavetable slot into recording buffer |
 
 ### `cue_add`
@@ -2451,7 +2424,7 @@ Usage: [phonemes] slot /vox
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `331` (`skode_clause_wave_bandlimit_0`)
+- **Discrete Opcode ID**: `325` (`skode_clause_wave_bandlimit_0`)
 - **Summary**: bandlimit active voice wavetable
 
 **Description & Details**:
@@ -2465,7 +2438,7 @@ Usage: WB (or wave_bandlimit)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `332` (`skode_clause_wave_bandlimit_1`)
+- **Discrete Opcode ID**: `326` (`skode_clause_wave_bandlimit_1`)
 - **Summary**: bandlimit specified wavetable slot
 
 **Description & Details**:
@@ -2487,7 +2460,7 @@ Usage: WB <slot> (or wave_bandlimit <slot>)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `329` (`skode_clause_wave_default_0`)
+- **Discrete Opcode ID**: `323` (`skode_clause_wave_default_0`)
 - **Summary**: reset voice waveform to default sine
 
 **Description & Details**:
@@ -2501,7 +2474,7 @@ Usage: /
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `330` (`skode_clause_wave_default_1`)
+- **Discrete Opcode ID**: `324` (`skode_clause_wave_default_1`)
 - **Summary**: reset voice waveform to default sine with argument
 
 **Description & Details**:
@@ -2653,7 +2626,7 @@ Wave export wav no-op.
 
 ```text
 Analyzes wavetable slot, detects seamless sustain loop points via autocorrelation, applies them, and returns metadata string.
-Usage: /findloop
+Usage: wave/findloop (or /findloop)
 ```
 
 #### Clause 2: `wave_findloop(finite)`
@@ -2666,7 +2639,7 @@ Usage: /findloop
 
 ```text
 Analyzes wavetable slot, detects seamless sustain loop points via autocorrelation, applies them, and returns metadata string.
-Usage: slot /findloop
+Usage: slot wave/findloop (or slot /findloop)
 ```
 
 #### Clause 3: `wave_findloop(finite, finite)`
@@ -2679,101 +2652,7 @@ Usage: slot /findloop
 
 ```text
 Analyzes wavetable slot with pitch hint, detects seamless sustain loop points, applies them, and returns metadata string.
-Usage: slot pitch /findloop
-```
-
----
-
-### `wave_findloop_qmark`
-
-- **Alias**: `?loop`
-- **Group**: `wave`
-- **Clause Count**: 3
-
-#### Clause 1: `wave_findloop_qmark()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: detect loop points for active voice wavetable slot
-
-**Description & Details**:
-
-```text
-Analyzes wavetable slot, detects seamless sustain loop points via autocorrelation, applies them, and returns metadata string.
-Usage: ?loop
-```
-
-#### Clause 2: `wave_findloop_qmark(finite)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: detect loop points for specified wavetable slot
-
-**Description & Details**:
-
-```text
-Analyzes wavetable slot, detects seamless sustain loop points via autocorrelation, applies them, and returns metadata string.
-Usage: slot ?loop
-```
-
-#### Clause 3: `wave_findloop_qmark(finite, finite)`
-
-- **Arity**: `2`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: detect loop points for specified wavetable slot with pitch hint
-
-**Description & Details**:
-
-```text
-Analyzes wavetable slot with pitch hint, detects seamless sustain loop points, applies them, and returns metadata string.
-Usage: slot pitch ?loop
-```
-
----
-
-### `wave_findloop_wlq`
-
-- **Alias**: `WL?`
-- **Group**: `wave`
-- **Clause Count**: 3
-
-#### Clause 1: `wave_findloop_wlq()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: detect loop points for active voice wavetable slot
-
-**Description & Details**:
-
-```text
-Analyzes wavetable slot, detects seamless sustain loop points via autocorrelation, applies them, and returns metadata string.
-Usage: WL?
-```
-
-#### Clause 2: `wave_findloop_wlq(finite)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: detect loop points for specified wavetable slot
-
-**Description & Details**:
-
-```text
-Analyzes wavetable slot, detects seamless sustain loop points via autocorrelation, applies them, and returns metadata string.
-Usage: slot WL?
-```
-
-#### Clause 3: `wave_findloop_wlq(finite, finite)`
-
-- **Arity**: `2`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: detect loop points for specified wavetable slot with pitch hint
-
-**Description & Details**:
-
-```text
-Analyzes wavetable slot with pitch hint, detects seamless sustain loop points, applies them, and returns metadata string.
-Usage: slot pitch WL?
+Usage: slot pitch wave/findloop (or slot pitch /findloop)
 ```
 
 ---
@@ -2978,7 +2857,7 @@ Wave to data no-op.
 
 ```text
 Analyzes active voice wavetable slot with LPC formant/pitch tracking and stores transcribed phoneme DSL string into context string.
-Usage: w>p
+Usage: wave/to/phonemes (or w>p / vox?)
 ```
 
 #### Clause 2: `wave_to_phonemes(any)`
@@ -2991,109 +2870,7 @@ Usage: w>p
 
 ```text
 Analyzes specified wavetable slot with LPC formant/pitch tracking and stores transcribed phoneme DSL string into context string.
-Usage: slot w>p (e.g. 300 w>p)
-```
-
----
-
-### `wave_to_phonemes_slash_vox`
-
-- **Alias**: `/vox?`
-- **Group**: `wave`
-- **Clause Count**: 2
-
-#### Clause 1: `wave_to_phonemes_slash_vox()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: transcribe active voice wave to phoneme DSL string
-
-**Description & Details**:
-
-```text
-Analyzes active voice wavetable slot with LPC formant/pitch tracking and stores transcribed phoneme DSL string into context string.
-Usage: /vox?
-```
-
-#### Clause 2: `wave_to_phonemes_slash_vox(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: transcribe wave slot to phoneme DSL string
-
-**Description & Details**:
-
-```text
-Analyzes specified wavetable slot with LPC formant/pitch tracking and stores transcribed phoneme DSL string into context string.
-Usage: slot /vox?
-```
-
----
-
-### `wave_to_phonemes_vox`
-
-- **Alias**: `vox?`
-- **Group**: `wave`
-- **Clause Count**: 2
-
-#### Clause 1: `wave_to_phonemes_vox()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: transcribe active voice wave to phoneme DSL string
-
-**Description & Details**:
-
-```text
-Analyzes active voice wavetable slot with LPC formant/pitch tracking and stores transcribed phoneme DSL string into context string.
-Usage: vox?
-```
-
-#### Clause 2: `wave_to_phonemes_vox(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: transcribe wave slot to phoneme DSL string
-
-**Description & Details**:
-
-```text
-Analyzes specified wavetable slot with LPC formant/pitch tracking and stores transcribed phoneme DSL string into context string.
-Usage: slot vox?
-```
-
----
-
-### `wave_to_phonemes_w2p`
-
-- **Alias**: `w2p`
-- **Group**: `wave`
-- **Clause Count**: 2
-
-#### Clause 1: `wave_to_phonemes_w2p()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: transcribe active voice wave to phoneme DSL string
-
-**Description & Details**:
-
-```text
-Analyzes active voice wavetable slot with LPC formant/pitch tracking and stores transcribed phoneme DSL string into context string.
-Usage: w2p
-```
-
-#### Clause 2: `wave_to_phonemes_w2p(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: transcribe wave slot to phoneme DSL string
-
-**Description & Details**:
-
-```text
-Analyzes specified wavetable slot with LPC formant/pitch tracking and stores transcribed phoneme DSL string into context string.
-Usage: slot w2p
+Usage: slot wave/to/phonemes (e.g. 300 wave/to/phonemes)
 ```
 
 ---
@@ -5961,18 +5738,15 @@ Usage: rsend amount (or rsend)
 | Command | Alias | Clauses | Arity | Execution | Summary |
 |:---|:---|:---:|:---:|:---:|:---|
 | [`poly_bend`](#poly_bend) | `pb` | 2 | 3..4 | Real-Time | apply polyphonic pitch bend |
-| [`poly_bend_gb`](#poly_bend_gb) | `gb` | 2 | 3..4 | Real-Time | apply polyphonic pitch bend (gb alias) |
 | [`poly_group`](#poly_group) | `/pg` | 2 | 3..4 | Immediate | configure polyphony group |
 | [`poly_group_query`](#poly_group_query) | `?pg` | 2 | 0..1 | Immediate | query all polyphony groups |
 | [`poly_group_reset`](#poly_group_reset) | `/pg!` | 1 | 1 | Immediate | refresh polyphony group |
 | [`poly_mode`](#poly_mode) | `/pm` | 3 | 2..4 | Immediate | set polyphonic voice pool mode |
 | [`poly_note`](#poly_note) | `pn` | 2 | 4..5 | Real-Time | trigger polyphonic note |
-| [`poly_note_gn`](#poly_note_gn) | `gn` | 2 | 4..5 | Real-Time | trigger polyphonic note (gn alias) |
 | [`poly_pool`](#poly_pool) | `/pp` | 2 | 4..5 | Immediate | configure polyphonic voice pool |
 | [`poly_pool_query`](#poly_pool_query) | `?pp` | 2 | 0..1 | Immediate | query all polyphonic voice pools |
 | [`poly_pool_reset`](#poly_pool_reset) | `/pp!` | 1 | 1 | Immediate | refresh polyphony pool |
 | [`poly_release`](#poly_release) | `pr` | 2 | 2..3 | Real-Time | release polyphonic note |
-| [`poly_release_gr`](#poly_release_gr) | `gr` | 2 | 2..3 | Real-Time | release polyphonic note (gr alias) |
 
 ### `poly_bend`
 
@@ -5984,7 +5758,7 @@ Usage: rsend amount (or rsend)
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `283` (`skode_clause_poly_bend_3`)
+- **Discrete Opcode ID**: `279` (`skode_clause_poly_bend_3`)
 - **Summary**: apply polyphonic pitch bend
 
 **Description & Details**:
@@ -5998,7 +5772,7 @@ Usage: pb pool key semitones
 
 - **Arity**: `4`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `284` (`skode_clause_poly_bend_4`)
+- **Discrete Opcode ID**: `280` (`skode_clause_poly_bend_4`)
 - **Summary**: apply polyphonic pitch bend with cents
 
 **Description & Details**:
@@ -6006,42 +5780,6 @@ Usage: pb pool key semitones
 ```text
 Bends pitch of active note in pool with semitones and fine cents.
 Usage: pb pool key semitones cents
-```
-
----
-
-### `poly_bend_gb`
-
-- **Alias**: `gb`
-- **Group**: `poly`
-- **Clause Count**: 2
-
-#### Clause 1: `poly_bend_gb(finite, finite, finite)`
-
-- **Arity**: `3`
-- **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `285` (`skode_clause_poly_bend_gb_3`)
-- **Summary**: apply polyphonic pitch bend (gb alias)
-
-**Description & Details**:
-
-```text
-Bends pitch of active note in pool (gb alias).
-Usage: gb pool key semitones
-```
-
-#### Clause 2: `poly_bend_gb(finite, finite, finite, finite)`
-
-- **Arity**: `4`
-- **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `286` (`skode_clause_poly_bend_gb_4`)
-- **Summary**: apply polyphonic pitch bend with cents (gb alias)
-
-**Description & Details**:
-
-```text
-Bends pitch of active note in pool with cents (gb alias).
-Usage: gb pool key semitones cents
 ```
 
 ---
@@ -6218,42 +5956,6 @@ Usage: pn pool,key,note,velocity,cents
 
 ---
 
-### `poly_note_gn`
-
-- **Alias**: `gn`
-- **Group**: `poly`
-- **Clause Count**: 2
-
-#### Clause 1: `poly_note_gn(finite, finite, finite, finite)`
-
-- **Arity**: `4`
-- **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `277` (`skode_clause_poly_note_gn_4`)
-- **Summary**: trigger polyphonic note (gn alias)
-
-**Description & Details**:
-
-```text
-Triggers note on pool (gn alias).
-Usage: gn pool,key,note,velocity
-```
-
-#### Clause 2: `poly_note_gn(finite, finite, finite, finite, finite)`
-
-- **Arity**: `5`
-- **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `278` (`skode_clause_poly_note_gn_5`)
-- **Summary**: trigger polyphonic note with cents (gn alias)
-
-**Description & Details**:
-
-```text
-Triggers note on pool with fine detuning (gn alias).
-Usage: gn pool,key,note,velocity,cents
-```
-
----
-
 ### `poly_pool`
 
 - **Alias**: `/pp`
@@ -6353,7 +6055,7 @@ Usage: /pp! pool
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `279` (`skode_clause_poly_release_2`)
+- **Discrete Opcode ID**: `277` (`skode_clause_poly_release_2`)
 - **Summary**: release polyphonic note
 
 **Description & Details**:
@@ -6367,7 +6069,7 @@ Usage: pr pool key
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `280` (`skode_clause_poly_release_3`)
+- **Discrete Opcode ID**: `278` (`skode_clause_poly_release_3`)
 - **Summary**: release polyphonic note with release velocity
 
 **Description & Details**:
@@ -6375,42 +6077,6 @@ Usage: pr pool key
 ```text
 Releases active note on pool with custom note-off velocity.
 Usage: pr pool key velocity
-```
-
----
-
-### `poly_release_gr`
-
-- **Alias**: `gr`
-- **Group**: `poly`
-- **Clause Count**: 2
-
-#### Clause 1: `poly_release_gr(finite, finite)`
-
-- **Arity**: `2`
-- **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `281` (`skode_clause_poly_release_gr_2`)
-- **Summary**: release polyphonic note (gr alias)
-
-**Description & Details**:
-
-```text
-Releases active note on pool (gr alias).
-Usage: gr pool key
-```
-
-#### Clause 2: `poly_release_gr(finite, finite, finite)`
-
-- **Arity**: `3`
-- **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `282` (`skode_clause_poly_release_gr_3`)
-- **Summary**: release polyphonic note with velocity (gr alias)
-
-**Description & Details**:
-
-```text
-Releases active note on pool with release velocity (gr alias).
-Usage: gr pool key velocity
 ```
 
 ---
@@ -6452,8 +6118,8 @@ Usage: gr pool key velocity
 | [`scene_cue`](#scene_cue) | `scene/cue` | 1 | 1 | Real-Time | queue scene change at next downbeat |
 | [`scene_define`](#scene_define) | `scene/def` | 1 | 1 | Immediate | define or inspect scene pattern assignments |
 | [`scene_now`](#scene_now) | `scene/now` | 1 | 1 | Real-Time | switch scene immediately across all lanes |
-| [`scene_pause`](#scene_pause) | `pause` | 1 | 0 | Real-Time | pause playback of active scene in place |
-| [`scene_resume`](#scene_resume) | `resume` | 1 | 0 | Real-Time | resume playback of paused scene |
+| [`scene_pause`](#scene_pause) | `scene_pause` | 1 | 0 | Real-Time | pause playback of active scene in place |
+| [`scene_resume`](#scene_resume) | `scene_resume` | 1 | 0 | Real-Time | resume playback of paused scene |
 | [`scene_show`](#scene_show) | `scene_show` | 1 | 0 | Immediate | display all defined scenes |
 | [`scene_stop`](#scene_stop) | `scene_stop` | 1 | 0 | Real-Time | queue clean musical stop at end of current scene |
 | [`scene_text`](#scene_text) | `st` | 1 | 1 | Immediate | set scene text label from active string |
@@ -6481,7 +6147,7 @@ Usage: gr pool key velocity
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `290` (`skode_clause_tempo_bpm`)
+- **Discrete Opcode ID**: `284` (`skode_clause_tempo_bpm`)
 - **Summary**: set sequencer tempo in beats per minute
 
 **Description & Details**:
@@ -6495,7 +6161,7 @@ Usage: M bpm (or bpm bpm)
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `291` (`skode_clause_tempo_bpm_sub`)
+- **Discrete Opcode ID**: `285` (`skode_clause_tempo_bpm_sub`)
 - **Summary**: set sequencer tempo in BPM with step subdivision
 
 **Description & Details**:
@@ -6650,7 +6316,7 @@ Usage: zg step (or pattern_goto step)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `292` (`skode_clause_pattern_goto_alt`)
+- **Discrete Opcode ID**: `286` (`skode_clause_pattern_goto_alt`)
 - **Summary**: jump active pattern playback step (-j alias)
 
 **Description & Details**:
@@ -6740,7 +6406,7 @@ Usage: pattern_length pattern steps
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `295` (`skode_clause_pattern_loop_c471`)
+- **Discrete Opcode ID**: `289` (`skode_clause_pattern_loop_c451`)
 - **Summary**: pattern step loop counter and branch
 
 **Description & Details**:
@@ -6817,7 +6483,7 @@ Usage: % count (or pattern_modulo count)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `293` (`skode_clause_pattern_modulo_alt`)
+- **Discrete Opcode ID**: `287` (`skode_clause_pattern_modulo_alt`)
 - **Summary**: set active pattern step loop modulo (z% alias)
 
 **Description & Details**:
@@ -6881,7 +6547,7 @@ Usage: zq mode (or pattern_queue mode)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `296` (`skode_clause_pattern_ratchet_c472`)
+- **Discrete Opcode ID**: `290` (`skode_clause_pattern_ratchet_c452`)
 - **Summary**: set step ratchet multiplier
 
 **Description & Details**:
@@ -7122,7 +6788,7 @@ Usage: z??
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `294` (`skode_clause_pattern_state_set_c470`)
+- **Discrete Opcode ID**: `288` (`skode_clause_pattern_state_set_c450`)
 - **Summary**: set pattern state by explicit index
 
 **Description & Details**:
@@ -7276,7 +6942,7 @@ Usage: src dst scene_copy
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `298` (`skode_clause_scene_cue_c492`)
+- **Discrete Opcode ID**: `292` (`skode_clause_scene_cue_c472`)
 - **Summary**: queue scene change at next downbeat
 
 **Description & Details**:
@@ -7320,7 +6986,7 @@ Usage: (p0 p1 p2 ...) scene_define scene_id
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `297` (`skode_clause_scene_now_c491`)
+- **Discrete Opcode ID**: `291` (`skode_clause_scene_now_c471`)
 - **Summary**: switch scene immediately across all lanes
 
 **Description & Details**:
@@ -7334,7 +7000,7 @@ Usage: scene_now scene_id (or scene_id scene_now)
 
 ### `scene_pause`
 
-- **Alias**: `pause`
+- **Alias**: `scene_pause`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7342,7 +7008,7 @@ Usage: scene_now scene_id (or scene_id scene_now)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `299` (`skode_clause_scene_pause_c493`)
+- **Discrete Opcode ID**: `293` (`skode_clause_scene_pause_c473`)
 - **Summary**: pause playback of active scene in place
 
 **Description & Details**:
@@ -7356,7 +7022,7 @@ Usage: scene_pause (or pause)
 
 ### `scene_resume`
 
-- **Alias**: `resume`
+- **Alias**: `scene_resume`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7364,7 +7030,7 @@ Usage: scene_pause (or pause)
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `300` (`skode_clause_scene_resume_c494`)
+- **Discrete Opcode ID**: `294` (`skode_clause_scene_resume_c474`)
 - **Summary**: resume playback of paused scene
 
 **Description & Details**:
@@ -7407,7 +7073,7 @@ Usage: scene_show
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `301` (`skode_clause_scene_stop_c495`)
+- **Discrete Opcode ID**: `295` (`skode_clause_scene_stop_c475`)
 - **Summary**: queue clean musical stop at end of current scene
 
 **Description & Details**:
@@ -8455,7 +8121,7 @@ Usage: DO?
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `302` (`skode_clause_stream_copy_c507`)
+- **Discrete Opcode ID**: `296` (`skode_clause_stream_copy_c487`)
 - **Summary**: copy stream contents
 
 **Description & Details**:
@@ -8477,7 +8143,7 @@ Usage: /SC dst src
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `305` (`skode_clause_stream_gen_c510`)
+- **Discrete Opcode ID**: `299` (`skode_clause_stream_gen_c490`)
 - **Summary**: configure virtual stream generator with default step 1.0
 
 **Description & Details**:
@@ -8491,7 +8157,7 @@ Usage: /SG stream_idx min max
 
 - **Arity**: `4`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `306` (`skode_clause_stream_gen_c511`)
+- **Discrete Opcode ID**: `300` (`skode_clause_stream_gen_c491`)
 - **Summary**: configure virtual stream generator with step
 
 **Description & Details**:
@@ -8505,7 +8171,7 @@ Usage: /SG stream_idx min max step
 
 - **Arity**: `5`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `307` (`skode_clause_stream_gen_c512`)
+- **Discrete Opcode ID**: `301` (`skode_clause_stream_gen_c492`)
 - **Summary**: configure virtual stream generator with step and mode
 
 **Description & Details**:
@@ -8527,7 +8193,7 @@ Usage: /SG stream_idx min max step mode
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `303` (`skode_clause_stream_mode_c508`)
+- **Discrete Opcode ID**: `297` (`skode_clause_stream_mode_c488`)
 - **Summary**: set stream playback mode
 
 **Description & Details**:
@@ -8549,7 +8215,7 @@ Usage: /SM stream_idx mode
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `304` (`skode_clause_stream_pos_c509`)
+- **Discrete Opcode ID**: `298` (`skode_clause_stream_pos_c489`)
 - **Summary**: set stream read position
 
 **Description & Details**:
@@ -8623,16 +8289,11 @@ Usage: stream_id ?S
 |:---|:---|:---:|:---:|:---:|:---|
 | [`data_to_rec`](#data_to_rec) | `d>r` | 1 | 0 | Immediate | copy data array to record buffer |
 | [`rec_auto_trim`](#rec_auto_trim) | `w<>` | 4 | 0..3 | Immediate | auto-detect recording buffer trim points |
-| [`rec_auto_trim_alias`](#rec_auto_trim_alias) | `ra` | 4 | 0..3 | Immediate | auto-detect recording buffer trim points (alias) |
 | [`rec_to_data`](#rec_to_data) | `r>d` | 2 | 0..1 | Immediate | copy recording buffer to data array |
 | [`rec_to_wave_slot`](#rec_to_wave_slot) | `w!` | 2 | 0..1 | Immediate | save trimmed recording to wavetable slot |
-| [`rec_to_wave_slot_alias`](#rec_to_wave_slot_alias) | `r!` | 2 | 0..1 | Immediate | save trimmed recording to wavetable slot (alias) |
 | [`rec_trim_end`](#rec_trim_end) | `w<` | 2 | 0..1 | Immediate | advance recording end trim by 1 |
-| [`rec_trim_end_alias`](#rec_trim_end_alias) | `re` | 2 | 0..1 | Immediate | advance recording end trim by 1 (alias) |
 | [`rec_trim_reset`](#rec_trim_reset) | `w*` | 2 | 0..1 | Immediate | reset recording buffer trim points |
-| [`rec_trim_reset_alias`](#rec_trim_reset_alias) | `r*` | 2 | 0..1 | Immediate | reset recording buffer trim points (alias) |
 | [`rec_trim_start`](#rec_trim_start) | `w>` | 2 | 0..1 | Immediate | advance recording start offset by 1 |
-| [`rec_trim_start_alias`](#rec_trim_start_alias) | `rs` | 2 | 0..1 | Immediate | advance recording start offset by 1 (alias) |
 | [`record_gate`](#record_gate) | `/rg` | 3 | 0..2 | Immediate | arm audio recording with gate threshold |
 | [`record_pause`](#record_pause) | `^r` | 1 | 0 | Immediate | pause recorded audio playback |
 | [`record_play`](#record_play) | `>r` | 1 | 0 | Immediate | play recorded audio buffer |
@@ -8728,66 +8389,6 @@ Usage: -40 -50 10 w<>
 
 ---
 
-### `rec_auto_trim_alias`
-
-- **Alias**: `ra`
-- **Group**: `rec`
-- **Clause Count**: 4
-
-#### Clause 1: `rec_auto_trim_alias()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: auto-detect recording buffer trim points (alias)
-
-**Description & Details**:
-
-```text
-Automatically detects recording buffer silence threshold and sets trim points.
-Usage: ra
-```
-
-#### Clause 2: `rec_auto_trim_alias(finite)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: auto-detect trim with threshold (alias)
-
-**Description & Details**:
-
-```text
-Automatically detects recording buffer trim points with threshold.
-Usage: -40 ra
-```
-
-#### Clause 3: `rec_auto_trim_alias(finite, finite)`
-
-- **Arity**: `2`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: auto-detect trim with start and end threshold (alias)
-
-**Description & Details**:
-
-```text
-Automatically detects recording buffer trim points with start and end threshold.
-Usage: -40 -50 ra
-```
-
-#### Clause 4: `rec_auto_trim_alias(finite, finite, finite)`
-
-- **Arity**: `3`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: auto-detect trim with margin (alias)
-
-**Description & Details**:
-
-```text
-Automatically detects recording buffer trim points with thresholds and margin.
-Usage: -40 -50 10 ra
-```
-
----
-
 ### `rec_to_data`
 
 - **Alias**: `r>d`
@@ -8858,40 +8459,6 @@ Usage: w!
 
 ---
 
-### `rec_to_wave_slot_alias`
-
-- **Alias**: `r!`
-- **Group**: `rec`
-- **Clause Count**: 2
-
-#### Clause 1: `rec_to_wave_slot_alias(finite)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: save trimmed recording to wavetable slot (alias)
-
-**Description & Details**:
-
-```text
-Saves trimmed recording buffer into specified wavetable slot.
-Usage: 0 r!
-```
-
-#### Clause 2: `rec_to_wave_slot_alias()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: save trimmed recording to default wavetable slot (alias)
-
-**Description & Details**:
-
-```text
-Saves trimmed recording buffer into default slot.
-Usage: r!
-```
-
----
-
 ### `rec_trim_end`
 
 - **Alias**: `w<`
@@ -8926,40 +8493,6 @@ Usage: 100 w<
 
 ---
 
-### `rec_trim_end_alias`
-
-- **Alias**: `re`
-- **Group**: `rec`
-- **Clause Count**: 2
-
-#### Clause 1: `rec_trim_end_alias()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: advance recording end trim by 1 (alias)
-
-**Description & Details**:
-
-```text
-Advances recording buffer end trim by 1 sample.
-Usage: re
-```
-
-#### Clause 2: `rec_trim_end_alias(finite)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: advance recording end trim by samples (alias)
-
-**Description & Details**:
-
-```text
-Advances recording buffer end trim by specified sample count.
-Usage: 100 re
-```
-
----
-
 ### `rec_trim_reset`
 
 - **Alias**: `w*`
@@ -8984,39 +8517,6 @@ Usage: w*
 - **Arity**: `1`
 - **Execution Model**: `immediate (control plane)`
 - **Summary**: reset recording buffer trim points with argument
-
-**Description & Details**:
-
-```text
-Resets recording buffer trim points.
-```
-
----
-
-### `rec_trim_reset_alias`
-
-- **Alias**: `r*`
-- **Group**: `rec`
-- **Clause Count**: 2
-
-#### Clause 1: `rec_trim_reset_alias()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: reset recording buffer trim points (alias)
-
-**Description & Details**:
-
-```text
-Resets recording buffer start offset and end trim to 0.
-Usage: r*
-```
-
-#### Clause 2: `rec_trim_reset_alias(any)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: reset recording buffer trim points with argument (alias)
 
 **Description & Details**:
 
@@ -9056,40 +8556,6 @@ Usage: w>
 ```text
 Advances recording buffer start offset by specified sample count.
 Usage: 100 w>
-```
-
----
-
-### `rec_trim_start_alias`
-
-- **Alias**: `rs`
-- **Group**: `rec`
-- **Clause Count**: 2
-
-#### Clause 1: `rec_trim_start_alias()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: advance recording start offset by 1 (alias)
-
-**Description & Details**:
-
-```text
-Advances recording buffer start offset by 1 sample.
-Usage: rs
-```
-
-#### Clause 2: `rec_trim_start_alias(finite)`
-
-- **Arity**: `1`
-- **Execution Model**: `immediate (control plane)`
-- **Summary**: advance recording start offset by samples (alias)
-
-**Description & Details**:
-
-```text
-Advances recording buffer start offset by specified sample count.
-Usage: 100 rs
 ```
 
 ---
@@ -9422,7 +8888,7 @@ Usage: /rw duration
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `287` (`skode_clause_track_route_1`)
+- **Discrete Opcode ID**: `281` (`skode_clause_track_route_1`)
 - **Summary**: route voice to track
 
 **Description & Details**:
@@ -9436,7 +8902,7 @@ Usage: r 2
 
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `288` (`skode_clause_track_route_0`)
+- **Discrete Opcode ID**: `282` (`skode_clause_track_route_0`)
 - **Summary**: track route no-op
 
 **Description & Details**:
@@ -9449,7 +8915,7 @@ Track route no-op.
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `289` (`skode_clause_track_route_2`)
+- **Discrete Opcode ID**: `283` (`skode_clause_track_route_2`)
 - **Summary**: route specific voice to track
 
 **Description & Details**:
@@ -9554,7 +9020,6 @@ Track route voice no-op.
 | [`midi_input_close`](#midi_input_close) | `/mic` | 1 | 0 | Immediate | close MIDI input port |
 | [`midi_input_virt`](#midi_input_virt) | `/miV` | 1 | 0 | Immediate | open virtual MIDI input port |
 | [`midi_list`](#midi_list) | `/mL` | 1 | 0 | Immediate | list MIDI devices |
-| [`midi_list_ls`](#midi_list_ls) | `/mls` | 1 | 0 | Immediate | list MIDI devices (alias) |
 | [`midi_out`](#midi_out) | `MO` | 3 | 1..3 | Immediate | send raw MIDI byte |
 | [`midi_output`](#midi_output) | `/mo` | 1 | 1 | Immediate | open MIDI output port |
 | [`midi_output_close`](#midi_output_close) | `/moc` | 1 | 0 | Immediate | close MIDI output port |
@@ -9802,28 +9267,6 @@ Usage: [name] /miV
 ```text
 Enumerates available MIDI input and output ports.
 Usage: /mL (or /mls)
-```
-
----
-
-### `midi_list_ls`
-
-- **Alias**: `/mls`
-- **Group**: `midi`
-- **Clause Count**: 1
-
-#### Clause 1: `midi_list_ls()`
-
-- **Arity**: `0`
-- **Execution Model**: `immediate (control plane)`
-- **Feature Flag (`#ifdef`)**: `SKRED_MIDI_ENABLED`
-- **Summary**: list MIDI devices (alias)
-
-**Description & Details**:
-
-```text
-Enumerates available MIDI input and output ports.
-Usage: /mls
 ```
 
 ---

@@ -1,5 +1,5 @@
 @name     poly_group_reset
-@alias    /pg!
+@alias    /pg!, poly/group/reset
 @group    poly
 @c_name   skode_clause_poly_group_reset
 @type     immediate

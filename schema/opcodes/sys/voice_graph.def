@@ -1,5 +1,5 @@
 @name     voice_graph
-@alias    /vg
+@alias    /vg, voice/graph
 @group    sys
 @c_name   skode_clause_voice_graph_1
 @type     immediate
@@ -17,7 +17,7 @@ Usage: /vg voice
 @end
 
 @name     voice_graph
-@alias    /vg
+@alias    /vg, voice/graph
 @group    sys
 @c_name   skode_clause_voice_graph_2
 @type     immediate
@@ -35,7 +35,7 @@ Usage: /vg voice format
 @end
 
 @name     voice_graph
-@alias    /vg
+@alias    /vg, voice/graph
 @group    sys
 @c_name   skode_clause_voice_graph_3
 @type     immediate

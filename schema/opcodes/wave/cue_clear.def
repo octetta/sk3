@@ -1,5 +1,5 @@
 @name     cue_clear
-@alias    cc
+@alias    cc, cue/clear
 @group    wave
 @c_name   skode_clause_cue_clear_1
 @type     immediate
@@ -14,7 +14,7 @@ Usage: slot cc
 @end
 
 @name     cue_clear
-@alias    cc
+@alias    cc, cue/clear
 @group    wave
 @c_name   skode_clause_cue_clear_0
 @type     immediate

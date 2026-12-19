@@ -1,5 +1,5 @@
 @name     wave_dir
-@alias    b
+@alias    b, wave/dir
 @group    osc
 @c_name   skode_clause_wave_dir_0
 @type     realtime
@@ -15,7 +15,7 @@ Usage: b (or wave_dir)
 @end
 
 @name     wave_dir
-@alias    b
+@alias    b, wave/dir
 @group    osc
 @c_name   skode_clause_wave_dir_1
 @type     realtime

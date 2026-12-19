@@ -1,5 +1,5 @@
 @name     step_range
-@alias    X:
+@alias    X:, step/range
 @group    seq
 @c_name   skode_clause_step_range_0
 @type     immediate
@@ -15,7 +15,7 @@ Usage: [v0 f&0] 10 25 X:
 @end
 
 @name     step_range
-@alias    X:
+@alias    X:, step/range
 @group    seq
 @c_name   skode_clause_step_range_1
 @type     immediate

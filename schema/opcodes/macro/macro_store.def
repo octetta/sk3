@@ -1,5 +1,5 @@
 @name     macro_store
-@alias    e>
+@alias    e>, macro/set
 @group    macro
 @c_name   skode_clause_macro_store
 @type     immediate

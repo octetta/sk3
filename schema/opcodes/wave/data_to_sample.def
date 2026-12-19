@@ -1,5 +1,5 @@
 @name     data_to_sample
-@alias    /d
+@alias    /d, sample/from/data
 @group    wave
 @c_name   skode_clause_data_to_sample_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: /d
 @end
 
 @name     data_to_sample
-@alias    /d
+@alias    /d, sample/from/data
 @group    wave
 @c_name   skode_clause_data_to_sample_1
 @type     immediate
@@ -29,7 +29,7 @@ Usage: /d slot
 @end
 
 @name     data_to_sample
-@alias    /d
+@alias    /d, sample/from/data
 @group    wave
 @c_name   skode_clause_data_to_sample_2
 @type     immediate
@@ -44,7 +44,7 @@ Usage: /d slot rate
 @end
 
 @name     data_to_sample
-@alias    /d
+@alias    /d, sample/from/data
 @group    wave
 @c_name   skode_clause_data_to_sample_3
 @type     immediate
@@ -59,7 +59,7 @@ Usage: /d slot rate one_shot
 @end
 
 @name     data_to_sample
-@alias    /d
+@alias    /d, sample/from/data
 @group    wave
 @c_name   skode_clause_data_to_sample_4
 @type     immediate

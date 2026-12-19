@@ -1,5 +1,5 @@
 @name     repeat
-@alias    R
+@alias    R, repeat/sec
 @group    repeat
 @c_name   skode_clause_repeat_2
 @type     immediate
@@ -22,7 +22,7 @@ Usage: [program] count interval R
 @end
 
 @name     repeat
-@alias    R
+@alias    R, repeat/sec
 @group    repeat
 @c_name   skode_clause_repeat_3
 @type     immediate

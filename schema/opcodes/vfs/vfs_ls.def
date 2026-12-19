@@ -1,5 +1,5 @@
 @name     vfs_ls
-@alias    %ls
+@alias    %ls, vfs/ls
 @group    vfs
 @if !defined(SKRED_NO_VFS)
 @c_name   skode_clause_vfs_ls_0
@@ -15,7 +15,7 @@ Usage: %ls
 @end
 
 @name     vfs_ls
-@alias    %ls
+@alias    %ls, vfs/ls
 @group    vfs
 @c_name   skode_clause_vfs_ls_1
 @type     immediate
@@ -30,7 +30,7 @@ Usage: 1 %ls
 @end
 
 @name     vfs_ls
-@alias    %ls
+@alias    %ls, vfs/ls
 @group    vfs
 @c_name   skode_clause_vfs_ls_2
 @type     immediate

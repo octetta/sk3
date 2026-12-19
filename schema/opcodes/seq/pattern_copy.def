@@ -1,5 +1,5 @@
 @name     pattern_copy
-@alias    ycp
+@alias    ycp, pat/copy
 @group    seq
 @c_name   skode_clause_pattern_copy
 @type     immediate

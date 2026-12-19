@@ -1,5 +1,5 @@
 @name     rec_trim_reset
-@alias    w*
+@alias    w*, r*, rec/trim/reset
 @group    rec
 @c_name   skode_clause_rec_trim_reset_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: w*
 @end
 
 @name     rec_trim_reset
-@alias    w*
+@alias    w*, r*, rec/trim/reset
 @group    rec
 @c_name   skode_clause_rec_trim_reset_1
 @type     immediate

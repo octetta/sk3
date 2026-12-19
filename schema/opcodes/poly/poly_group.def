@@ -1,5 +1,5 @@
 @name     poly_group
-@alias    /pg
+@alias    /pg, poly/group
 @group    poly
 @c_name   skode_clause_poly_group_3
 @type     immediate
@@ -28,7 +28,7 @@ Usage: /pg group source width
 @end
 
 @name     poly_group
-@alias    /pg
+@alias    /pg, poly/group
 @group    poly
 @c_name   skode_clause_poly_group_4
 @type     immediate

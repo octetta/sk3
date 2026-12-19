@@ -1,5 +1,5 @@
 @name     wave_expand
-@alias    /wex
+@alias    /wex, wave/expand
 @group    wave
 @c_name   skode_clause_wave_expand_1
 @type     immediate
@@ -14,7 +14,7 @@ Usage: 300 /wex
 @end
 
 @name     wave_expand
-@alias    /wex
+@alias    /wex, wave/expand
 @group    wave
 @c_name   skode_clause_wave_expand_0
 @type     immediate

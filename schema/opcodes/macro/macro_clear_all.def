@@ -1,5 +1,5 @@
 @name     macro_clear_all
-@alias    /m!
+@alias    /m!, macro/clear
 @group    macro
 @c_name   skode_clause_macro_clear_all
 @type     immediate

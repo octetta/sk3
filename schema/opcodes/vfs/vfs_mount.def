@@ -1,5 +1,5 @@
 @name     vfs_mount
-@alias    %z
+@alias    %z, vfs/mount
 @group    vfs
 @if !defined(SKRED_NO_VFS)
 @c_name   skode_clause_vfs_mount_0
@@ -15,7 +15,7 @@ Usage: [bundle.zip] %z
 @end
 
 @name     vfs_mount
-@alias    %z
+@alias    %z, vfs/mount
 @group    vfs
 @c_name   skode_clause_vfs_mount_1
 @type     immediate

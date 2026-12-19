@@ -1,5 +1,5 @@
 @name     wave_loop_points
-@alias    WL
+@alias    WL, wave/loop
 @group    wave
 @c_name   skode_clause_wave_loop_points_3
 @type     immediate
@@ -14,7 +14,7 @@ Usage: WL slot start end
 @end
 
 @name     wave_loop_points
-@alias    WL
+@alias    WL, wave/loop
 @group    wave
 @c_name   skode_clause_wave_loop_points_0
 @type     immediate
@@ -28,7 +28,7 @@ Wave loop points no-op.
 @end
 
 @name     wave_loop_points
-@alias    WL
+@alias    WL, wave/loop
 @group    wave
 @c_name   skode_clause_wave_loop_points_1
 @type     immediate
@@ -42,7 +42,7 @@ Wave loop points with 1 arg.
 @end
 
 @name     wave_loop_points
-@alias    WL
+@alias    WL, wave/loop
 @group    wave
 @c_name   skode_clause_wave_loop_points_2
 @type     immediate

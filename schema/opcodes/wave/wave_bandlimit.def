@@ -1,5 +1,5 @@
 @name     wave_bandlimit
-@alias    WB
+@alias    WB, wave/bandlimit
 @group    wave
 @c_name   skode_clause_wave_bandlimit_0
 @type     realtime
@@ -21,7 +21,7 @@ Usage: WB (or wave_bandlimit)
 @end
 
 @name     wave_bandlimit
-@alias    WB
+@alias    WB, wave/bandlimit
 @group    wave
 @c_name   skode_clause_wave_bandlimit_1
 @type     realtime

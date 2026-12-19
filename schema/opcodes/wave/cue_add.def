@@ -1,5 +1,5 @@
 @name     cue_add
-@alias    ca
+@alias    ca, cue/add
 @group    wave
 @c_name   skode_clause_cue_add_3
 @type     immediate
@@ -14,7 +14,7 @@ Usage: [label] slot start end ca
 @end
 
 @name     cue_add
-@alias    ca
+@alias    ca, cue/add
 @group    wave
 @c_name   skode_clause_cue_add_2
 @type     immediate
@@ -29,7 +29,7 @@ Usage: [label] start end ca
 @end
 
 @name     cue_add
-@alias    ca
+@alias    ca, cue/add
 @group    wave
 @c_name   skode_clause_cue_add_1
 @type     immediate

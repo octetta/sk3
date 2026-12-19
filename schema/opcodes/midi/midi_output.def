@@ -1,5 +1,5 @@
 @name     midi_output
-@alias    /mo
+@alias    /mo, midi/out
 @group    midi
 @ifdef SKRED_MIDI_ENABLED
 @c_name   skode_clause_midi_output

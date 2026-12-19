@@ -1,5 +1,5 @@
 @name     pattern_hz
-@alias    pattern_hz
+@alias    pattern_hz, pat/hz
 @group    seq
 @c_name   skode_clause_pattern_hz_1
 @type     immediate
@@ -17,7 +17,7 @@ Usage: pattern_hz hz (or hz pattern_hz)
 @end
 
 @name     pattern_hz
-@alias    pattern_hz
+@alias    pattern_hz, pat/hz
 @group    seq
 @c_name   skode_clause_pattern_hz_2
 @type     immediate

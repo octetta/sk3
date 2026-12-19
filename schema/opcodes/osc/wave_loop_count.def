@@ -1,5 +1,5 @@
 @name     wave_loop_count
-@alias    BC
+@alias    BC, wave/loop/count
 @group    osc
 @c_name   skode_clause_wave_loop_count
 @type     realtime

@@ -1,5 +1,5 @@
 @name     midi_voice_route
-@alias    /mv
+@alias    /mv, midi/voice
 @group    midi
 @ifdef SKRED_MIDI_ENABLED
 @c_name   skode_clause_midi_voice_route_2
@@ -26,7 +26,7 @@ Usage: /mv channel voice
 @end
 
 @name     midi_voice_route
-@alias    /mv
+@alias    /mv, midi/voice
 @group    midi
 @c_name   skode_clause_midi_voice_route_3
 @type     immediate

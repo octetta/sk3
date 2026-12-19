@@ -1,5 +1,5 @@
 @name     poly_group_query
-@alias    ?pg
+@alias    ?pg, poly/group?
 @group    poly
 @c_name   skode_clause_poly_group_query_0
 @type     immediate
@@ -17,7 +17,7 @@ Usage: ?pg
 @end
 
 @name     poly_group_query
-@alias    ?pg
+@alias    ?pg, poly/group?
 @group    poly
 @c_name   skode_clause_poly_group_query_1
 @type     immediate

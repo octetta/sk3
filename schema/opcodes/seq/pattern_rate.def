@@ -1,5 +1,5 @@
 @name     pattern_rate
-@alias    pattern_rate
+@alias    pattern_rate, pat/rate
 @group    seq
 @c_name   skode_clause_pattern_rate_1
 @type     immediate
@@ -17,7 +17,7 @@ Usage: pattern_rate rate (or rate pattern_rate)
 @end
 
 @name     pattern_rate
-@alias    pattern_rate
+@alias    pattern_rate, pat/rate
 @group    seq
 @c_name   skode_clause_pattern_rate_2
 @type     immediate

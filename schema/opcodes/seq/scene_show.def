@@ -1,5 +1,5 @@
 @name     scene_show
-@alias    scene_show
+@alias    scene_show, scenes?
 @group    seq
 @c_name   skode_clause_scene_show
 @type     immediate

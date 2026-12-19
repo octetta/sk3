@@ -1,5 +1,5 @@
 @name     pattern_all_data
-@alias    Z>
+@alias    Z>, pat/all/data
 @group    seq
 @c_name   skode_clause_pattern_all_data_0
 @type     immediate
@@ -31,7 +31,7 @@ Usage: (p1 p2 ...) Z>
 @end
 
 @name     pattern_all_data
-@alias    Z>
+@alias    Z>, pat/all/data
 @group    seq
 @c_name   skode_clause_pattern_all_data_1
 @type     immediate

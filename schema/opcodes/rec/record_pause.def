@@ -1,5 +1,5 @@
 @name     record_pause
-@alias    ^r
+@alias    ^r, rec/pause
 @group    rec
 @c_name   skode_clause_record_pause
 @type     immediate

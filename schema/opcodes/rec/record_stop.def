@@ -1,5 +1,5 @@
 @name     record_stop
-@alias    /rs
+@alias    /rs, rec/stop
 @group    rec
 @c_name   skode_clause_record_stop
 @type     immediate

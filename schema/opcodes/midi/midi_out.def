@@ -1,5 +1,5 @@
 @name     midi_out
-@alias    MO
+@alias    MO, midi/send
 @group    midi
 @ifdef SKRED_MIDI_ENABLED
 @c_name   skode_clause_midi_out_1
@@ -25,7 +25,7 @@ Usage: MO byte
 @end
 
 @name     midi_out
-@alias    MO
+@alias    MO, midi/send
 @group    midi
 @c_name   skode_clause_midi_out_2
 @type     immediate
@@ -51,7 +51,7 @@ Usage: MO byte1,byte2
 @end
 
 @name     midi_out
-@alias    MO
+@alias    MO, midi/send
 @group    midi
 @c_name   skode_clause_midi_out_3
 @type     immediate

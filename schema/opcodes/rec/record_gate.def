@@ -1,5 +1,5 @@
 @name     record_gate
-@alias    /rg
+@alias    /rg, rec/start
 @group    rec
 @c_name   skode_clause_record_gate_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: /rg
 @end
 
 @name     record_gate
-@alias    /rg
+@alias    /rg, rec/start
 @group    rec
 @c_name   skode_clause_record_gate_1
 @type     immediate
@@ -29,7 +29,7 @@ Usage: /rg threshold
 @end
 
 @name     record_gate
-@alias    /rg
+@alias    /rg, rec/start
 @group    rec
 @c_name   skode_clause_record_gate_2
 @type     immediate

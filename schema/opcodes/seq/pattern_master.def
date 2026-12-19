@@ -1,5 +1,5 @@
 @name     pattern_master
-@alias    yp
+@alias    yp, pat/master
 @group    seq
 @c_name   skode_clause_pattern_master_0
 @type     immediate
@@ -19,7 +19,7 @@ Usage: yp (or pattern_master)
 @end
 
 @name     pattern_master
-@alias    yp
+@alias    yp, pat/master
 @group    seq
 @c_name   skode_clause_pattern_master_1
 @type     immediate

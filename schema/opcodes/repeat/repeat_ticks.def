@@ -1,5 +1,5 @@
 @name     repeat_ticks
-@alias    RR
+@alias    RR, repeat/beat
 @group    repeat
 @c_name   skode_clause_repeat_ticks_2
 @type     immediate
@@ -23,7 +23,7 @@ Usage: [program] count beats RR
 @end
 
 @name     repeat_ticks
-@alias    RR
+@alias    RR, repeat/beat
 @group    repeat
 @c_name   skode_clause_repeat_ticks_3
 @type     immediate

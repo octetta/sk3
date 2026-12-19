@@ -1,5 +1,5 @@
 @name     macro_list_query
-@alias    ?m
+@alias    ?m, macros?
 @group    macro
 @c_name   skode_clause_macro_list_query
 @type     immediate

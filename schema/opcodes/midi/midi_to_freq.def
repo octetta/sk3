@@ -1,5 +1,5 @@
 @name     midi_to_freq
-@alias    m>f
+@alias    m>f, midi/hz
 @group    midi
 @ifdef SKRED_MIDI_ENABLED
 @c_name   skode_clause_midi_to_freq

@@ -1,5 +1,5 @@
 @name     pattern_state_query
-@alias    z?
+@alias    z?, pat/state?
 @group    seq
 @c_name   skode_clause_pattern_state_query
 @type     immediate

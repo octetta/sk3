@@ -1,5 +1,5 @@
 @name     wave_default
-@alias    /
+@alias    /, wave/reset
 @group    wave
 @c_name   skode_clause_wave_default_0
 @type     realtime
@@ -15,7 +15,7 @@ Usage: /
 @end
 
 @name     wave_default
-@alias    /
+@alias    /, wave/reset
 @group    wave
 @c_name   skode_clause_wave_default_1
 @type     realtime
