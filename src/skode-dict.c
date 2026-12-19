@@ -601,7 +601,7 @@ int skode_compile_word(ands_t *parser, uint32_t atom, double *arg, int argc,
       *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
     return 1;
   }
-  if (strcmp(name, "ce") == 0) {
+  if (strcmp(name, "ce") == 0 || strcmp(name, "event") == 0) {
     if (argc < 1 || argc > 4) {
       if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
       return 1;

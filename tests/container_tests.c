@@ -829,6 +829,92 @@ static void test_user_const_and_rack_isolation(void) {
   pattern_reset(-1);
 }
 
+static void test_rack_song_events_and_event_aliases(void) {
+  const char *test = "6.1 rack/song control events and event/* aliases";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  pattern_reset(-1);
+  seq_song_reset();
+  skred_control_response_set_enabled(0);
+  skred_control_response_clear();
+  skred_control_event_reset();
+
+  /* 1. Rack lifecycle & param events (load, gain, mute, rate, track, unload) */
+  consume(test, &ctx, "[drums] rack! 0 4 4;");
+  consume(test, &ctx, "rack/gain 0 -6; rack/mute 0 1; rack/rate 0 1.5; rack/track 0 2;");
+
+  skred_control_event_t evs[32];
+  int n = skred_control_event_poll(evs, 32);
+  int saw_load = 0, saw_gain = 0, saw_mute = 0, saw_rate = 0, saw_track = 0;
+  for (int i = 0; i < n; i++) {
+    if (evs[i].type == SKRED_CONTROL_EVENT_RACK_CHANGE && evs[i].id == 0) {
+      if (evs[i].tag == SKRED_RACK_EVT_LOAD) saw_load = 1;
+      if (evs[i].tag == SKRED_RACK_EVT_GAIN && fabs(evs[i].value[0] - (-6.0)) < 0.01) saw_gain = 1;
+      if (evs[i].tag == SKRED_RACK_EVT_MUTE && evs[i].value[0] == 1.0) saw_mute = 1;
+      if (evs[i].tag == SKRED_RACK_EVT_RATE && fabs(evs[i].value[0] - 1.5) < 0.01) saw_rate = 1;
+      if (evs[i].tag == SKRED_RACK_EVT_TRACK && evs[i].value[0] == 2.0) saw_track = 1;
+    }
+  }
+  expect_int(test, saw_load, 1, "rack! emitted RACK_CHANGE LOAD");
+  expect_int(test, saw_gain, 1, "rack/gain emitted RACK_CHANGE GAIN=-6");
+  expect_int(test, saw_mute, 1, "rack/mute emitted RACK_CHANGE MUTE=1");
+  expect_int(test, saw_rate, 1, "rack/rate emitted RACK_CHANGE RATE=1.5");
+  expect_int(test, saw_track, 1, "rack/track emitted RACK_CHANGE TRACK=2");
+
+  /* 2. Rack scene cue/change & Song Conductor cue/change events */
+  consume(test, &ctx, "rack 0; pat 0; pat/len 4; [v0 f220] step 0; (0) scene/def 0; (0) scene/def 1; rack -1;");
+  consume(test, &ctx, "song/step 0 0 0; song/step 1 0 1;");
+  skred_control_event_clear();
+
+  skred_container_cue_scene(0, 1, 0);
+  skred_container_cue_scene(0, 0, 1);
+  skred_song_cue(1, 0);
+  skred_song_cue(0, 1);
+  skred_song_stop();
+
+  n = skred_control_event_poll(evs, 32);
+  int saw_rcue = 0, saw_rchg = 0, saw_scue = 0, saw_schg = 0, saw_sstop = 0;
+  for (int i = 0; i < n; i++) {
+    if (evs[i].type == SKRED_CONTROL_EVENT_RACK_SCENE_CUE && evs[i].id == 0 && evs[i].step == 1) saw_rcue = 1;
+    if (evs[i].type == SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE && evs[i].id == 0 && evs[i].step == 0) saw_rchg = 1;
+    if (evs[i].type == SKRED_CONTROL_EVENT_SONG_CUE && evs[i].id == 1) saw_scue = 1;
+    if (evs[i].type == SKRED_CONTROL_EVENT_SONG_CHANGE && evs[i].id == 0) saw_schg = 1;
+    if (evs[i].type == SKRED_CONTROL_EVENT_SONG_CHANGE && evs[i].id == -1) saw_sstop = 1;
+  }
+  expect_int(test, saw_rcue, 1, "rack scene cue emitted RACK_SCENE_CUE");
+  expect_int(test, saw_rchg, 1, "rack scene immediate emitted RACK_SCENE_CHANGE");
+  expect_int(test, saw_scue, 1, "song cue emitted SONG_CUE");
+  expect_int(test, saw_schg, 1, "song immediate emitted SONG_CHANGE");
+  expect_int(test, saw_sstop, 1, "song stop emitted SONG_CHANGE=-1");
+
+  /* 3. Human-readable event/* aliases + EVT_* built-in constants (including inside compiled pattern steps) */
+  const sk_container_t *c0 = sk_container_get(0);
+  skred_control_event_clear();
+  consume(test, &ctx, "rack 0; v0 f220; [v0 f660] event/on EVT_USER 7; event/binds?; pat 0; pat/events 1; [v0 event 7 99] step 0;");
+  int pv0 = c0->v_map[0];
+  expect_int(test, skode_execute_program_state(seq_step_program(c0->p_map[0], 0), &pv0,
+             SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "compiled 'event 7 99' executes");
+  skred_control_response_poll();
+  expect_float(test, sv.freq[c0->v_map[0]], 660.0f, 0.5f, "event/on EVT_USER 7 fired from 'event 7 99'");
+
+  consume(test, &ctx, "event/off EVT_USER 7; events?; events/drain; rack -1; rack/free 0;");
+  n = skred_control_event_poll(evs, 32);
+  int saw_unload = 0;
+  for (int i = 0; i < n; i++) {
+    if (evs[i].type == SKRED_CONTROL_EVENT_RACK_CHANGE && evs[i].id == 0 && evs[i].tag == SKRED_RACK_EVT_UNLOAD) {
+      saw_unload = 1;
+    }
+  }
+  expect_int(test, saw_unload, 1, "rack/free emitted RACK_CHANGE UNLOAD");
+
+  sk_containers_free_all();
+  skred_control_response_set_enabled(0);
+  skred_control_response_clear();
+  skred_control_event_reset();
+  seq_song_reset();
+  pattern_reset(-1);
+}
+
 int main(void) {
   synth_init(8);
   wave_table_init(0);
@@ -849,6 +935,7 @@ int main(void) {
   test_runtime_user_alias();
   test_rack_aliases_and_manifest();
   test_user_const_and_rack_isolation();
+  test_rack_song_events_and_event_aliases();
 
   synth_free();
 

@@ -1,5 +1,5 @@
 @name     control_event_bind_query
-@alias    /ce?
+@alias    /ce?, event/binds?
 @group    ctrl
 @c_name   skode_clause_control_event_bind_query
 @type     immediate

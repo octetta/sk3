@@ -17,5 +17,7 @@ void skred_control_pattern_event(uint32_t type, uint64_t sample, int pattern,
 void skred_control_midi_event(int type, int channel, int data1, int data2);
 void skred_control_cue_event(uint64_t sample, int voice, int wave, int cue_index,
   uint32_t cue_start, uint32_t cue_end, uint32_t cue_type);
+void skred_control_rack_event(uint32_t type, uint64_t sample, int id,
+  int step, int tag, double value);
 
 #endif

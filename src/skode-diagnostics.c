@@ -382,6 +382,13 @@ const char *control_event_type_name(uint32_t type) {
     case SKRED_CONTROL_EVENT_PATTERN_DOWNBEAT_SWITCH: return "PATTERN_DOWNBEAT_SWITCH";
     case SKRED_CONTROL_EVENT_MIDI: return "MIDI";
     case SKRED_CONTROL_EVENT_CUE: return "CUE";
+    case SKRED_CONTROL_EVENT_SCENE_CHANGE: return "SCENE_CHANGE";
+    case SKRED_CONTROL_EVENT_SCENE_CUE: return "SCENE_CUE";
+    case SKRED_CONTROL_EVENT_RACK_CHANGE: return "RACK_CHANGE";
+    case SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE: return "RACK_SCENE_CHANGE";
+    case SKRED_CONTROL_EVENT_RACK_SCENE_CUE: return "RACK_SCENE_CUE";
+    case SKRED_CONTROL_EVENT_SONG_CHANGE: return "SONG_CHANGE";
+    case SKRED_CONTROL_EVENT_SONG_CUE: return "SONG_CUE";
     default: return "UNKNOWN";
   }
 }
@@ -414,7 +421,12 @@ void control_event_show(skode_t *ctx, int consume) {
       (int)event->opcode,
       skode_opcode_name(event->opcode) ? " " : "",
       skode_opcode_name(event->opcode) ? skode_opcode_name(event->opcode) : "");
-    if (event->type == SKRED_CONTROL_EVENT_USER) {
+    if (event->type == SKRED_CONTROL_EVENT_USER ||
+        event->type == SKRED_CONTROL_EVENT_RACK_CHANGE ||
+        event->type == SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE ||
+        event->type == SKRED_CONTROL_EVENT_RACK_SCENE_CUE ||
+        event->type == SKRED_CONTROL_EVENT_SONG_CHANGE ||
+        event->type == SKRED_CONTROL_EVENT_SONG_CUE) {
       ctx->printf(ctx, "#   id:%d", event->id);
       for (uint32_t a = 0; a < event->value_count && a < 3; a++)
         ctx->printf(ctx, " value%u:%g", (unsigned)a, event->value[a]);

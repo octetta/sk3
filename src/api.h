@@ -311,7 +311,22 @@ typedef enum {
   SKRED_CONTROL_EVENT_CUE = 16,
   SKRED_CONTROL_EVENT_SCENE_CHANGE = 17,
   SKRED_CONTROL_EVENT_SCENE_CUE = 18,
+  SKRED_CONTROL_EVENT_RACK_CHANGE = 19,
+  SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE = 20,
+  SKRED_CONTROL_EVENT_RACK_SCENE_CUE = 21,
+  SKRED_CONTROL_EVENT_SONG_CHANGE = 22,
+  SKRED_CONTROL_EVENT_SONG_CUE = 23,
 } skred_control_event_type_t;
+
+/* Tag values for SKRED_CONTROL_EVENT_RACK_CHANGE (event.id = rack_id, event.value[0] = value) */
+typedef enum {
+  SKRED_RACK_EVT_UNLOAD = 0,
+  SKRED_RACK_EVT_LOAD = 1,
+  SKRED_RACK_EVT_GAIN = 2,
+  SKRED_RACK_EVT_MUTE = 3,
+  SKRED_RACK_EVT_RATE = 4,
+  SKRED_RACK_EVT_TRACK = 5,
+} skred_rack_event_tag_t;
 
 /*
  * Control-plane notifications are emitted into a bounded ring; SKRED does not

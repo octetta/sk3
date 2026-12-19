@@ -7,6 +7,7 @@
 #include "skode-internal.h"
 #include "vendor/sk_auto/sk_auto.h"
 #include "api.h"
+#include "control-events.h"
 #include "midi.h"
 #include "portable_atomic.h"
 
@@ -230,6 +231,8 @@ int sk_container_alloc(int id, int voices, int patterns, const char *name) {
     snprintf(c->name, sizeof(c->name), "ctr%d", id);
   }
   c->state = SK_CTR_ACTIVE;
+  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_CHANGE, SAMPLE_COUNT_GET(),
+    id, 0, SKRED_RACK_EVT_LOAD, (double)c->generation);
   return 0;
 }
 
@@ -384,6 +387,8 @@ int sk_container_free(int id) {
   c->muted = 0;
   c->track_id = -1;
   c->state = SK_CTR_FREE;
+  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_CHANGE, SAMPLE_COUNT_GET(),
+    id, 0, SKRED_RACK_EVT_UNLOAD, (double)c->generation);
   return 0;
 }
 
@@ -441,6 +446,8 @@ int sk_container_set_gain(int id, float gain_db) {
   if (gain_db > 12.0f) gain_db = 12.0f;
   c->gain_db = gain_db;
   c->gain_linear = (gain_db <= -60.0f) ? 0.0f : sk_db_to_linear(gain_db);
+  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_CHANGE, SAMPLE_COUNT_GET(),
+    id, 0, SKRED_RACK_EVT_GAIN, (double)gain_db);
   return 0;
 }
 
@@ -450,6 +457,8 @@ int sk_container_set_mute(int id, int muted) {
   sk_container_t *c = &s_containers[id];
   if (c->state != SK_CTR_ACTIVE) return -1;
   c->muted = muted ? 1 : 0;
+  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_CHANGE, SAMPLE_COUNT_GET(),
+    id, 0, SKRED_RACK_EVT_MUTE, (double)c->muted);
   return 0;
 }
 
@@ -751,6 +760,8 @@ int sk_container_set_track(int id, int track_id) {
       }
     }
   }
+  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_CHANGE, SAMPLE_COUNT_GET(),
+    id, 0, SKRED_RACK_EVT_TRACK, (double)c->track_id);
   return 0;
 }
 
@@ -778,6 +789,8 @@ int sk_container_set_rate_scale(int id, float scale) {
   sk_container_t *c = sk_container_get_mut(id);
   if (!c || !isfinite(scale) || scale <= 0.0f) return -1;
   c->rate_scale = scale;
+  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_CHANGE, SAMPLE_COUNT_GET(),
+    id, 0, SKRED_RACK_EVT_RATE, (double)scale);
   return 0;
 }
 

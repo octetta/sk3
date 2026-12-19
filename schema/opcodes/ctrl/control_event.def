@@ -1,5 +1,5 @@
 @name     control_event
-@alias    ce
+@alias    ce, event
 @group    ctrl
 @c_name   skode_clause_control_event_1
 @type     realtime
@@ -8,7 +8,7 @@
 @summary  emit control event with 1 argument
 @doc
 Emits control event.
-Usage: ce id (or control_event id)
+Usage: event id (or ce id)
 @code
     opcode_event_t op = { .code = SKODE_OP_CONTROL_EVENT, .argc = 1 };
     op.arg[0] = args[0];
@@ -16,7 +16,7 @@ Usage: ce id (or control_event id)
 @end
 
 @name     control_event
-@alias    ce
+@alias    ce, event
 @group    ctrl
 @c_name   skode_clause_control_event_2
 @type     realtime
@@ -34,7 +34,7 @@ Usage: ce id p1
 @end
 
 @name     control_event
-@alias    ce
+@alias    ce, event
 @group    ctrl
 @c_name   skode_clause_control_event_3
 @type     realtime
@@ -53,7 +53,7 @@ Usage: ce id p1 p2
 @end
 
 @name     control_event
-@alias    ce
+@alias    ce, event
 @group    ctrl
 @c_name   skode_clause_control_event_4
 @type     realtime

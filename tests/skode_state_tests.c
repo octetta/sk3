@@ -3262,6 +3262,7 @@ static void test_control_plane_voice_events(void) {
              "second release response updates same voice loop start");
   expect_int(test, sv.loop_end[5], 7,
              "second release response updates same voice loop end");
+  skred_control_dispatch_stop();
   skred_control_response_clear();
   skred_control_event_reset();
   wave_reset(5);
@@ -3299,6 +3300,7 @@ static void test_control_plane_voice_events(void) {
              "release response sets outro range end");
   expect_int(test, sv.loop_enabled[5], 0,
              "release response disables looping for outro");
+  skred_control_dispatch_stop();
   skred_control_response_clear();
   skred_control_event_reset();
   wave_reset(5);

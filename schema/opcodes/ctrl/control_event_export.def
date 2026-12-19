@@ -1,5 +1,5 @@
 @name     control_event_bind_external
-@alias    /cex
+@alias    /cex, event/ext
 @group    ctrl
 @c_name   skode_clause_control_event_bind_external_3
 @type     immediate
@@ -14,7 +14,7 @@ Usage: /cex slot,type,key
 @end
 
 @name     control_event_bind_external
-@alias    /cex
+@alias    /cex, event/ext
 @group    ctrl
 @c_name   skode_clause_control_event_bind_external_0
 @type     immediate

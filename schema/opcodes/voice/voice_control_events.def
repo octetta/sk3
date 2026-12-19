@@ -1,5 +1,5 @@
 @name     voice_control_events
-@alias    vc
+@alias    vc, voice/events
 @group    voice
 @c_name   skode_clause_voice_control_events_1
 @type     immediate
@@ -14,7 +14,7 @@ Usage: vc 1
 @end
 
 @name     voice_control_events
-@alias    vc
+@alias    vc, voice/events
 @group    voice
 @c_name   skode_clause_voice_control_events_0
 @type     immediate

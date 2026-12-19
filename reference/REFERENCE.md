@@ -7864,7 +7864,7 @@ Usage: <x step (or step_read step)
 
 ```text
 Emits control event.
-Usage: ce id (or control_event id)
+Usage: event id (or ce id)
 ```
 
 #### Clause 2: `control_event(finite, finite)`
@@ -7927,7 +7927,7 @@ Usage: ce id p1 p2 p3
 
 ```text
 Binds control event (type, id) to execute Skode code string.
-Usage: [command] /ceb type id
+Usage: [command] event/on type id (or [command] /ceb type id)
 ```
 
 ---

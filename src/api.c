@@ -144,12 +144,19 @@ static int skred_control_event_key(const skred_control_event_t *event) {
     case SKRED_CONTROL_EVENT_PATTERN_QUEUE:
     case SKRED_CONTROL_EVENT_MUTE_CHANGE:
     case SKRED_CONTROL_EVENT_ERROR:
-    case SKRED_CONTROL_EVENT_PATTERN_DOWNBEAT_SWITCH: return event->pattern;
+    case SKRED_CONTROL_EVENT_PATTERN_DOWNBEAT_SWITCH:
+    case SKRED_CONTROL_EVENT_SCENE_CHANGE:
+    case SKRED_CONTROL_EVENT_SCENE_CUE: return event->pattern;
     case SKRED_CONTROL_EVENT_VOICE_TRIGGER:
     case SKRED_CONTROL_EVENT_VOICE_RELEASE:
     case SKRED_CONTROL_EVENT_VOICE_FINISHED:
     case SKRED_CONTROL_EVENT_CUE: return event->voice;
-    case SKRED_CONTROL_EVENT_MIDI: return event->id;
+    case SKRED_CONTROL_EVENT_MIDI:
+    case SKRED_CONTROL_EVENT_RACK_CHANGE:
+    case SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE:
+    case SKRED_CONTROL_EVENT_RACK_SCENE_CUE:
+    case SKRED_CONTROL_EVENT_SONG_CHANGE:
+    case SKRED_CONTROL_EVENT_SONG_CUE: return event->id;
     default: return -1;
   }
 }
@@ -431,6 +438,18 @@ void skred_control_cue_event(uint64_t sample, int voice, int wave, int cue_index
   skred_control_event_publish(SKRED_CONTROL_EVENT_CUE, sample, voice,
     control_voice_pattern[voice], control_voice_step[voice], wave,
     control_voice_opcode[voice], cue_index, 3, values);
+}
+
+void skred_control_rack_event(uint32_t type, uint64_t sample, int id,
+    int step, int tag, double value) {
+  if (type != SKRED_CONTROL_EVENT_RACK_CHANGE &&
+      type != SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE &&
+      type != SKRED_CONTROL_EVENT_RACK_SCENE_CUE &&
+      type != SKRED_CONTROL_EVENT_SONG_CHANGE &&
+      type != SKRED_CONTROL_EVENT_SONG_CUE) return;
+  double values[1] = { value };
+  skred_control_event_publish(type, sample, -1, -1, step, tag, 0, id,
+    (type == SKRED_CONTROL_EVENT_RACK_CHANGE) ? 1 : 0, values);
 }
 
 int skred_trigger_voice(int voice, float velocity) {

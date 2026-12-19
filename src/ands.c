@@ -34,6 +34,25 @@ static const sk3_named_const_t s_sk3_consts[] = {
     { "HP",     2.0 },
     { "BP",     3.0 },
     { "NOTCH",  4.0 },
+    /* Control event types (event/on, event/off, event/ext) */
+    { "EVT_TRIG",       1.0 },
+    { "EVT_REL",        2.0 },
+    { "EVT_END",        3.0 },
+    { "EVT_USER",       4.0 },
+    { "EVT_PAT_START",  5.0 },
+    { "EVT_PAT_END",    6.0 },
+    { "EVT_MIDI",       7.0 },
+    { "EVT_PAT_STEP",   9.0 },
+    { "EVT_TEMPO",     11.0 },
+    { "EVT_MUTE",      13.0 },
+    { "EVT_CUE",       16.0 },
+    { "EVT_SCENE",     17.0 },
+    { "EVT_SCENE_CUE", 18.0 },
+    { "EVT_RACK",      19.0 },
+    { "EVT_RACK_SCENE",20.0 },
+    { "EVT_RACK_CUE",  21.0 },
+    { "EVT_SONG",      22.0 },
+    { "EVT_SONG_CUE",  23.0 },
     { NULL,     0.0 }
 };
 
@@ -103,6 +122,10 @@ void skode_const_list(skode_t *ctx, int scope) {
     ctx->puts(ctx, "#   targets: AMP=0 FILT=1 PITCH=2 CZ=3 PWM=4 PAN=5 RES=6 NMIX=7 DELAY=8");
     ctx->puts(ctx, "#   waves/lfo: SIN/SINE=0 SQR/PULSE=1 SAW=2 SAW_UP=3 TRI=4 NOISE=5");
     ctx->puts(ctx, "#   filter: LP=1 HP=2 BP=3 NOTCH=4");
+    ctx->puts(ctx, "#   events: EVT_TRIG=1 EVT_REL=2 EVT_END=3 EVT_USER=4 EVT_PAT_START=5 EVT_PAT_END=6");
+    ctx->puts(ctx, "#           EVT_MIDI=7 EVT_PAT_STEP=9 EVT_TEMPO=11 EVT_MUTE=13 EVT_CUE=16");
+    ctx->puts(ctx, "#           EVT_SCENE=17 EVT_SCENE_CUE=18 EVT_RACK=19 EVT_RACK_SCENE=20 EVT_RACK_CUE=21");
+    ctx->puts(ctx, "#           EVT_SONG=22 EVT_SONG_CUE=23");
     int printed = 0;
     for (int i = 0; i < SK3_USER_CONST_MAX; i++) {
         if (!s_user_consts[i].in_use) continue;

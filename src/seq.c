@@ -412,6 +412,8 @@ static void seq_scene_apply_ctr_locked(int ctr_id, int virt_scene, uint64_t now)
   c->pending_scene = -1;
   c->scene_loop_counter = 0;
   c->scene_apply_tick = master_tick;
+  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE, now,
+    ctr_id, virt_scene, -1, 0.0);
 }
 
 static void seq_song_apply_locked(int step, uint64_t now) {
@@ -432,6 +434,8 @@ static void seq_song_apply_locked(int step, uint64_t now) {
       c->scene_stop_pending = 0;
       c->scene_loop_counter = 0;
       for (int l = 0; l < SCENE_LANES; l++) c->lane_pattern[l] = -1;
+      skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE, now,
+        cid, -1, -1, 0.0);
     } else if (target >= 0) {
       c->scene_stop_pending = 0;
       seq_scene_apply_ctr_locked(cid, target, now);
@@ -441,6 +445,8 @@ static void seq_song_apply_locked(int step, uint64_t now) {
   s_song_pending_step = -1;
   s_song_loop_counter = 0;
   s_song_apply_tick = master_tick;
+  skred_control_rack_event(SKRED_CONTROL_EVENT_SONG_CHANGE, now,
+    step, step, -1, 0.0);
 }
 
 static int seq_downbeat_for_pattern(int p) {
@@ -484,6 +490,8 @@ static void seq_tick_container_scenes_locked(uint64_t now) {
       c->scene_loop_counter = 0;
       c->scene_stop_pending = 0;
       for (int l = 0; l < SCENE_LANES; l++) c->lane_pattern[l] = -1;
+      skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE, now,
+        cid, -1, -1, 0.0);
     } else if (c->pending_scene >= 0) {
       seq_scene_apply_ctr_locked(cid, c->pending_scene, now);
     } else if (has_chain && c->scene_apply_tick != master_tick) {
@@ -500,6 +508,8 @@ static void seq_tick_container_scenes_locked(uint64_t now) {
           c->pending_scene = -1;
           c->scene_loop_counter = 0;
           for (int l = 0; l < SCENE_LANES; l++) c->lane_pattern[l] = -1;
+          skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE, now,
+            cid, -1, -1, 0.0);
         }
       }
     }
@@ -525,6 +535,8 @@ static void seq_tick_container_scenes_locked(uint64_t now) {
             s_song_active_step = -1;
             s_song_pending_step = -1;
             s_song_loop_counter = 0;
+            skred_control_rack_event(SKRED_CONTROL_EVENT_SONG_CHANGE, now,
+              -1, -1, -1, 0.0);
           }
         }
       }
@@ -1538,15 +1550,22 @@ void seq_scene_cue_ctr(int ctr_id, int scene_id) {
   if (ctr_id < 0) { seq_scene_cue(scene_id); return; }
   sk_container_t *c = sk_container_get_mut(ctr_id);
   if (!c) return;
+  int emitted = 0;
   seq_edit_lock();
   if (scene_id == -1) {
     c->scene_stop_pending = 1;
     c->pending_scene = -1;
+    emitted = 1;
   } else if (sk_container_xlat_scene(ctr_id, scene_id, 0) >= 0) {
     c->pending_scene = scene_id;
     c->scene_stop_pending = 0;
+    emitted = 1;
   }
   seq_edit_unlock();
+  if (emitted) {
+    skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_SCENE_CUE, SAMPLE_COUNT_GET(),
+      ctr_id, scene_id, -1, 0.0);
+  }
 }
 
 void seq_scene_now_ctr(int ctr_id, int scene_id) {
@@ -1570,6 +1589,8 @@ void seq_scene_stop_ctr(int ctr_id) {
   c->scene_stop_pending = 0;
   for (int l = 0; l < SCENE_LANES; l++) c->lane_pattern[l] = -1;
   seq_edit_unlock();
+  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE, SAMPLE_COUNT_GET(),
+    ctr_id, -1, -1, 0.0);
 }
 
 void seq_scene_stop_cue_ctr(int ctr_id) {
@@ -1580,6 +1601,8 @@ void seq_scene_stop_cue_ctr(int ctr_id) {
   c->scene_stop_pending = 1;
   c->pending_scene = -1;
   seq_edit_unlock();
+  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_SCENE_CUE, SAMPLE_COUNT_GET(),
+    ctr_id, -1, -1, 0.0);
 }
 
 void seq_scene_pause_ctr(int ctr_id) {
@@ -1739,10 +1762,13 @@ int seq_song_cue(int step) {
   seq_edit_lock();
   s_song_pending_step = step;
   seq_edit_unlock();
+  skred_control_rack_event(SKRED_CONTROL_EVENT_SONG_CUE, SAMPLE_COUNT_GET(),
+    step, step, -1, 0.0);
   return 0;
 }
 
 void seq_song_stop(void) {
+  uint64_t now = SAMPLE_COUNT_GET();
   seq_edit_lock();
   s_song_active_step = -1;
   s_song_pending_step = -1;
@@ -1759,8 +1785,12 @@ void seq_song_stop(void) {
     c->scene_stop_pending = 0;
     c->scene_loop_counter = 0;
     for (int l = 0; l < SCENE_LANES; l++) c->lane_pattern[l] = -1;
+    skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE, now,
+      cid, -1, -1, 0.0);
   }
   seq_edit_unlock();
+  skred_control_rack_event(SKRED_CONTROL_EVENT_SONG_CHANGE, now,
+    -1, -1, -1, 0.0);
 }
 
 int seq_song_active_get(void) { return s_song_active_step; }

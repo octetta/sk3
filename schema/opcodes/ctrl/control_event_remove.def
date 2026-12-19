@@ -1,5 +1,5 @@
 @name     control_event_remove
-@alias    /cer
+@alias    /cer, event/run
 @group    ctrl
 @c_name   skode_clause_control_event_responder_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: /cer
 @end
 
 @name     control_event_remove
-@alias    /cer
+@alias    /cer, event/run
 @group    ctrl
 @c_name   skode_clause_control_event_responder_1
 @type     immediate

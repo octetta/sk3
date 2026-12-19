@@ -1,5 +1,5 @@
 @name     pattern_events
-@alias    yc
+@alias    yc, pat/events
 @group    ctrl
 @c_name   skode_clause_pattern_events
 @type     immediate
