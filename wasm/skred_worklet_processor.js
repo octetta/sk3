@@ -284,6 +284,12 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       this.sendPatternSteps(data.ctrId !== undefined ? (data.ctrId | 0) : -1, data.pattern | 0);
     } else if (data.type === "pattern_edit") {
       this.handlePatternEdit(data);
+    } else if (data.type === "pattern_set_length") {
+      this.handlePatternSetLength(data);
+    } else if (data.type === "pattern_delete_step") {
+      this.handlePatternDeleteStep(data);
+    } else if (data.type === "pattern_insert_step") {
+      this.handlePatternInsertStep(data);
     } else if (data.type === "graph") {
       const ptr = (this.module && typeof this.module._skred_voice_graph === "function")
         ? this.module._skred_voice_graph(data.voice || 0, 1, data.depth || 0) : 0;
@@ -477,6 +483,62 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     }
     m._skred_pattern_edit_commit(ctrId, pattern);
     this.port.postMessage({ type: "pattern_edit_result", ok: true, ctrId, pattern });
+    this.sendPatternSteps(ctrId, pattern);
+    this.sendSeqSnapshot();
+  }
+
+  handlePatternSetLength(data) {
+    const m = this.module;
+    const ctrId = data.ctrId !== undefined ? (data.ctrId | 0) : -1;
+    const pattern = data.pattern | 0;
+    const len = Math.max(0, Math.min(256, data.length | 0));
+    if (!m || !this.ready || typeof m._skred_pattern_set_length !== "function") {
+      this.port.postMessage({ type: "pattern_edit_result", ok: false, ctrId, pattern, error: "Set length API unavailable" });
+      return;
+    }
+    const rc = m._skred_pattern_set_length(ctrId, pattern, len);
+    this.port.postMessage({ type: "pattern_edit_result", ok: rc === 0, ctrId, pattern, error: rc === 0 ? "" : "Failed to set length" });
+    this.sendPatternSteps(ctrId, pattern);
+    this.sendSeqSnapshot();
+  }
+
+  handlePatternDeleteStep(data) {
+    const m = this.module;
+    const ctrId = data.ctrId !== undefined ? (data.ctrId | 0) : -1;
+    const pattern = data.pattern | 0;
+    const step = data.step | 0;
+    if (!m || !this.ready || typeof m._skred_pattern_delete_step !== "function") {
+      this.port.postMessage({ type: "pattern_edit_result", ok: false, ctrId, pattern, error: "Delete step API unavailable" });
+      return;
+    }
+    const rc = m._skred_pattern_delete_step(ctrId, pattern, step);
+    this.port.postMessage({ type: "pattern_edit_result", ok: rc === 0, ctrId, pattern, error: rc === 0 ? "" : `Failed to delete step ${step}` });
+    this.sendPatternSteps(ctrId, pattern);
+    this.sendSeqSnapshot();
+  }
+
+  handlePatternInsertStep(data) {
+    const m = this.module;
+    const ctrId = data.ctrId !== undefined ? (data.ctrId | 0) : -1;
+    const pattern = data.pattern | 0;
+    const step = data.step | 0;
+    const text = typeof data.text === "string" ? data.text : "-";
+    if (!m || !this.ready || typeof m._skred_pattern_insert_step !== "function") {
+      this.port.postMessage({ type: "pattern_edit_result", ok: false, ctrId, pattern, error: "Insert step API unavailable" });
+      return;
+    }
+    const cap = Math.max(16, text.length * 4 + 4);
+    const ptr = m._malloc(cap);
+    let rc = -1;
+    if (ptr) {
+      try {
+        m.stringToUTF8(text, ptr, cap);
+        rc = m._skred_pattern_insert_step(ctrId, pattern, step, ptr);
+      } finally {
+        m._free(ptr);
+      }
+    }
+    this.port.postMessage({ type: "pattern_edit_result", ok: rc === 0, ctrId, pattern, error: rc === 0 ? "" : `Failed to insert at step ${step}` });
     this.sendPatternSteps(ctrId, pattern);
     this.sendSeqSnapshot();
   }

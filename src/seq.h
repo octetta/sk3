@@ -94,6 +94,9 @@ int seq_step_set(int pattern, int step, const char *source,
 char *seq_step_get(int pattern, int step);
 int seq_step_append(int pattern, const char *source,
   const event_program_t *program);
+int seq_step_delete(int pattern, int step);
+int seq_step_insert(int pattern, int step, const char *source,
+  const event_program_t *program);
 void seq_pattern_length_set(int pattern, int len);
 void seq_step_goto(int pattern, int step);
 void seq_step_goto_locked(int pattern, int step);

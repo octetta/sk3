@@ -1258,6 +1258,35 @@ int skred_pattern_edit_abort(int ctr_id, int virt_p) {
   return 0;
 }
 
+int skred_pattern_set_length(int ctr_id, int virt_p, int len) {
+  int phys_p = sk_container_xlat_pattern(ctr_id, virt_p);
+  if (phys_p < 0 || phys_p >= PATTERNS_MAX || len < 0) return -1;
+  seq_pattern_length_set(phys_p, len);
+  return 0;
+}
+
+int skred_pattern_delete_step(int ctr_id, int virt_p, int step) {
+  int phys_p = sk_container_xlat_pattern(ctr_id, virt_p);
+  if (phys_p < 0 || phys_p >= PATTERNS_MAX) return -1;
+  return seq_step_delete(phys_p, step);
+}
+
+int skred_pattern_insert_step(int ctr_id, int virt_p, int step, const char *text) {
+  const sk_container_t *c = (ctr_id >= 0) ? sk_container_get(ctr_id) : NULL;
+  if (ctr_id >= 0 && !c) return -1;
+  int phys_p = sk_container_xlat_pattern(ctr_id, virt_p);
+  if (phys_p < 0 || phys_p >= PATTERNS_MAX || step < 0) return -1;
+  const char *src = (text && text[0]) ? text : "-";
+  event_program_t prog = {0};
+  if (src[0] != '-') {
+    if (skode_compile_program_ctr(src, &prog, c ? c->vocab : NULL,
+            ctr_id, c ? c->generation : 0) != SKODE_COMPILE_OK) {
+      return -1;
+    }
+  }
+  return seq_step_insert(phys_p, step, src, &prog);
+}
+
 static atomic_uint64_t perf_callbacks;
 static atomic_uint64_t perf_frames;
 static atomic_uint64_t perf_callback_ns_total;

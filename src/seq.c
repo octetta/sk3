@@ -1154,6 +1154,106 @@ int seq_step_append(int pattern, const char *source,
   return seq_step_set(pattern, step, source, program);
 }
 
+int seq_step_delete(int pattern, int step) {
+  if (pattern < 0 || pattern >= PATTERNS_MAX || step < 0) return -1;
+  seq_edit_lock();
+  seq_touch_pattern_locked(pattern);
+  int cur_len = seq_pattern_length[pattern];
+  if (step >= cur_len) {
+    seq_edit_unlock();
+    return -1;
+  }
+  seq_pattern_storage_t *st = &seq_storage[pattern];
+  if (step < st->capacity) {
+    seq_retire_ptr_locked(st->steps[step].source);
+    seq_retire_ptr_locked(st->steps[step].program);
+    int tail = st->capacity - step - 1;
+    if (tail > 0) {
+      memmove(&st->steps[step], &st->steps[step + 1], (size_t)tail * sizeof(seq_step_t));
+    }
+    st->steps[st->capacity - 1].source = NULL;
+    st->steps[st->capacity - 1].program = NULL;
+  }
+  int new_len = cur_len - 1;
+  if (seq_explicit_length[pattern] > 0) {
+    seq_explicit_length[pattern] = new_len;
+    seq_pattern_length[pattern] = new_len;
+  } else {
+    seq_pattern_length[pattern] = new_len > 0 ? new_len : 0;
+  }
+  seq_publish_pattern_locked(pattern);
+  seq_reclaim_retired_locked();
+  seq_edit_unlock();
+  return 0;
+}
+
+int seq_step_insert(int pattern, int step, const char *source,
+    const event_program_t *program) {
+  if (pattern < 0 || pattern >= PATTERNS_MAX || step < 0) return -1;
+  if (source && strnlen(source, STEP_MAX) >= STEP_MAX) return -1;
+
+  char *new_source = NULL;
+  event_program_t *new_program = NULL;
+  if (source && source[0] != '\0') {
+    new_source = strdup(source);
+    if (!new_source) return -1;
+  }
+  if (source && source[0] != '-' && program && program->count > 0 && program->count <= SEQ_PROGRAM_OP_MAX) {
+    size_t prog_size = sizeof(uint16_t) + (size_t)program->count * sizeof(program_op_t);
+    new_program = malloc(prog_size);
+    if (!new_program) {
+      free(new_source);
+      return -1;
+    }
+    memcpy(new_program, program, prog_size);
+  } else if (source && source[0] != '-' && (!program || program->count > SEQ_PROGRAM_OP_MAX)) {
+    free(new_source);
+    return -1;
+  }
+
+  seq_edit_lock();
+  seq_touch_pattern_locked(pattern);
+  int cur_len = seq_pattern_length[pattern];
+  if (step > cur_len) step = cur_len;
+  int need = cur_len + 1;
+  seq_pattern_storage_t *st = &seq_storage[pattern];
+  if (need > st->capacity) {
+    int new_cap = st->capacity == 0 ? 16 : st->capacity;
+    while (new_cap < need) {
+      new_cap *= 2;
+      if (new_cap <= 0) {
+        seq_edit_unlock();
+        free(new_source);
+        free(new_program);
+        return -1;
+      }
+    }
+    seq_step_t *new_steps = realloc(st->steps, (size_t)new_cap * sizeof(seq_step_t));
+    if (!new_steps) {
+      seq_edit_unlock();
+      free(new_source);
+      free(new_program);
+      return -1;
+    }
+    memset(&new_steps[st->capacity], 0, (size_t)(new_cap - st->capacity) * sizeof(seq_step_t));
+    st->steps = new_steps;
+    st->capacity = new_cap;
+  }
+  if (step < cur_len) {
+    memmove(&st->steps[step + 1], &st->steps[step], (size_t)(cur_len - step) * sizeof(seq_step_t));
+  }
+  st->steps[step].source = new_source;
+  st->steps[step].program = new_program;
+  seq_pattern_length[pattern] = need;
+  if (seq_explicit_length[pattern] > 0) {
+    seq_explicit_length[pattern] = need;
+  }
+  seq_publish_pattern_locked(pattern);
+  seq_reclaim_retired_locked();
+  seq_edit_unlock();
+  return 0;
+}
+
 void seq_pattern_length_set(int pattern, int len) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return;
   if (len < 0) len = 0;

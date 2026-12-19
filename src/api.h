@@ -563,6 +563,9 @@ int skred_pattern_edit_begin(int ctr_id, int virt_p);
 int skred_pattern_edit_step(int ctr_id, int virt_p, int step, const char *text);
 int skred_pattern_edit_commit(int ctr_id, int virt_p);
 int skred_pattern_edit_abort(int ctr_id, int virt_p);
+int skred_pattern_set_length(int ctr_id, int virt_p, int len);
+int skred_pattern_delete_step(int ctr_id, int virt_p, int step);
+int skred_pattern_insert_step(int ctr_id, int virt_p, int step, const char *text);
 
 // Compatibility enumeration API.
 int skred_devices(int isCapture);
