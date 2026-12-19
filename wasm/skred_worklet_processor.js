@@ -330,9 +330,10 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       for (let b = 0; b < maxPts; b++) {
         const s0 = Math.floor((b * size) / maxPts);
         const s1 = Math.max(s0 + 1, Math.floor(((b + 1) * size) / maxPts));
+        const stride = Math.max(1, Math.floor((s1 - s0) / 32));
         let lo = heap[base + s0];
         let hi = lo;
-        for (let i = s0 + 1; i < s1; i++) {
+        for (let i = s0 + stride; i < s1; i += stride) {
           const v = heap[base + i];
           if (v < lo) lo = v;
           if (v > hi) hi = v;
@@ -351,7 +352,7 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     const m = this.module;
     const items = [];
     if (m && this.ready && typeof m._skred_wave_size === "function") {
-      for (let id = 300; id <= 1299; id++) {
+      for (let id = 100; id <= 1299; id++) {
         const size = m._skred_wave_size(id) | 0;
         if (size > 0) {
           const namePtr = (typeof m._skred_wave_name === "function") ? m._skred_wave_name(id) : 0;
