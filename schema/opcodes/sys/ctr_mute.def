@@ -1,5 +1,5 @@
 @name     ctr_mute
-@alias    ctr/mute
+@alias    ctr/mute, rack/mute
 @group    sys
 @c_name   skode_clause_ctr_mute
 @type     immediate

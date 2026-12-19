@@ -249,6 +249,10 @@ char *ands_string_from_external(ands_t *s, char *src, int len);
 typedef int (*ands_builtin_lookup_fn)(const char *name);
 void ands_set_builtin_lookup(ands_builtin_lookup_fn fn);
 
+typedef int (*ands_const_resolve_fn)(int scope, const char *name, double *out_val);
+void ands_set_const_resolver(ands_const_resolve_fn fn);
+void ands_set_const_scope(ands_t *s, int scope);
+
 #ifdef __cplusplus
 }
 #endif
@@ -269,6 +273,11 @@ void ands_set_builtin_lookup(ands_builtin_lookup_fn fn);
 static ands_builtin_lookup_fn ands__builtin_lookup = NULL;
 void ands_set_builtin_lookup(ands_builtin_lookup_fn fn) {
     ands__builtin_lookup = fn;
+}
+
+static ands_const_resolve_fn ands__const_resolve = NULL;
+void ands_set_const_resolver(ands_const_resolve_fn fn) {
+    ands__const_resolve = fn;
 }
 
 /**
@@ -423,6 +432,7 @@ typedef struct ands_s {
     
     // Data array (current) and its swap-position twin (previous), the twin
     // is allocated lazily the first time it is needed.
+    int const_scope;
     double *data;
     int data_len;
     int data_cap;
@@ -1052,6 +1062,16 @@ static void action_finish_number(ands_t *s) {
 static int action_finish_atom(ands_t *s) {
     if (s->trace) printf("# ATOM %s\n", buffer_str(&s->atom));
 
+    if (ands__const_resolve) {
+        double cval = 0.0;
+        if (ands__const_resolve(s->const_scope, buffer_str(&s->atom), &cval)) {
+            if (s->trace) printf("# CONST_PUSH %s -> %g\n", buffer_str(&s->atom), cval);
+            ands_arg_push(s, cval);
+            buffer_clear(&s->atom);
+            return 0;
+        }
+    }
+
     if (s->atom_num != ATOM_NIL) {
         ands_return_clear(s);
         int ret = s->fn(s, FUNCTION);
@@ -1478,11 +1498,16 @@ int ands_consume(ands_t *s, char *line) {
 // PUBLIC API
 // ============================================================================
 
+void ands_set_const_scope(ands_t *s, int scope) {
+    if (s) s->const_scope = scope;
+}
+
 ands_t *ands_new(int (*fn)(ands_t *s, int info), void *user) {
     if (!fn) return NULL;
     ands_t *s = (ands_t*)calloc(1, sizeof(ands_t));
     if (!s) return NULL;
 
+    s->const_scope = -1;
     s->global_var = s->local_var;
     s->global_save = s->local_var;
     for (int i = 0; i < VAR_MAX; i++) {

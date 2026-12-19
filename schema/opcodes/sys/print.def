@@ -1,0 +1,31 @@
+@name     print
+@group    sys
+@c_name   skode_clause_print
+@type     immediate
+@arity    0..8
+@match    (any, any, any, any, any, any, any, any)
+@summary  print numeric arguments (constants, vars, streams) or bracketed string
+@doc
+Prints up to 8 numeric arguments (constants, literals, $N vars, &N streams, @0 returns) on one line, or prints the bracketed string when called with 0 numeric arguments.
+Works in both prefix (print FILT) and postfix (FILT print) order.
+Usage: print [val ...]  (or [text] print)
+@code
+    if (!ctx) return -1;
+    (void)s;
+    if (argc > 0) {
+        ctx->printf(ctx, "#");
+        for (int i = 0; i < argc; i++) {
+            if (isnan(args[i])) ctx->printf(ctx, " -");
+            else ctx->printf(ctx, " %g", args[i]);
+        }
+        ctx->puts(ctx, "");
+        return 0;
+    }
+    const char *str = ctx->parse ? ands_string(ctx->parse) : NULL;
+    if (str && str[0] != '\0') {
+        ctx->printf(ctx, "# %s\n", str);
+    } else {
+        ctx->puts(ctx, "#");
+    }
+    return 0;
+@end

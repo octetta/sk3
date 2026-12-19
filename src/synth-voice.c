@@ -130,26 +130,31 @@ static int format_builtin_env_lane(const auto_def_t *def, char *buf, size_t sz) 
         int target = lfo_dest_to_target(i0->dest_op);
         if (target < 0) return 0;
 
-        int shape = 1;
+        int shape = 0; /* 0=SIN default, aligned with WAVE_TABLE_* */
         float rate_hz = 1.0f;
         float depth = 0.0f;
 
         if (i0->opcode == AUTO_INSTR_SET && i1->opcode == AUTO_INSTR_WAIT) {
-            shape = 3; /* square */
+            shape = 1; /* SQR */
             float T = i1->arg1.value * 2.0f;
             rate_hz = (T > 0.0f) ? (1.0f / T) : 1.0f;
             float v_max = i0->arg0.value;
             float v_min = (s + 2 < def->instr_count) ? def->instructions[s + 2].arg0.value : -v_max;
             depth = (v_max - v_min) * 0.5f;
         } else if (i0->opcode == AUTO_INSTR_SET && i1->opcode == AUTO_INSTR_RAMP) {
-            shape = 2; /* saw */
             float T = i1->arg1.value;
             rate_hz = (T > 0.0f) ? (1.0f / T) : 1.0f;
-            float v_max = i0->arg0.value;
-            float v_min = i1->arg0.value;
-            depth = (v_max - v_min) * 0.5f;
+            float v0 = i0->arg0.value;
+            float v1 = i1->arg0.value;
+            if (v1 > v0) {
+                shape = 3; /* SAW_UP */
+                depth = (v1 - v0) * 0.5f;
+            } else {
+                shape = 2; /* SAW (down) */
+                depth = (v0 - v1) * 0.5f;
+            }
         } else if (i0->opcode == AUTO_INSTR_RAMP && i1->opcode == AUTO_INSTR_RAMP) {
-            shape = (i0->curve_type == AUTO_CURVE_QUADRATIC) ? 1 : 0; /* sine : tri */
+            shape = (i0->curve_type == AUTO_CURVE_QUADRATIC) ? 0 : 4; /* SIN : TRI */
             float T = i0->arg1.value * 4.0f;
             rate_hz = (T > 0.0f) ? (1.0f / T) : 1.0f;
             float v_max = i0->arg0.value;
@@ -161,7 +166,7 @@ static int format_builtin_env_lane(const auto_def_t *def, char *buf, size_t sz) 
 
         if (delay_sec > 0.0f) {
             snprintf(buf, sz, " lfo %d,%g,%g,%d,%g", target, rate_hz, depth, shape, delay_sec);
-        } else if (shape != 1) {
+        } else if (shape != 0) {
             snprintf(buf, sz, " lfo %d,%g,%g,%d", target, rate_hz, depth, shape);
         } else {
             snprintf(buf, sz, " lfo %d,%g,%g", target, rate_hz, depth);

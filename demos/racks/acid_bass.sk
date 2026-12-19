@@ -1,4 +1,4 @@
-#!ctr voices=2 patterns=4 name=acid
+#!rack voices=2 patterns=4 name=acid
 # Plug-and-play resonant acid bass rack (2 Scenes)
 # Load anywhere with: [demos/racks/acid_bass.sk] ctr/load 1
 

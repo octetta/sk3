@@ -242,6 +242,7 @@ int sk_container_free(int id) {
   c->state = SK_CTR_UNLOADING;
   c->generation++;
   if (c->generation == 0) c->generation = 1;
+  skode_const_clear_scope(id);
 
   /* Stop and reset all container-owned patterns */
   for (int vp = 0; vp < (int)c->pattern_limit; vp++) {

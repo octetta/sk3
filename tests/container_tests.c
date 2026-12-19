@@ -743,6 +743,92 @@ static void test_runtime_user_alias(void) {
   pattern_reset(-1);
 }
 
+static void test_rack_aliases_and_manifest(void) {
+  const char *test = "rack aliases and #!rack manifest";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  pattern_reset(-1);
+
+  consume(test, &ctx, "[drums] rack! 0 4 4; rack 0; rack/gain 0 -3; rack/mute 0 1; rack/rate 0 1.5; rack/track 0 2;");
+  const sk_container_t *c0 = sk_container_get(0);
+  expect_int(test, c0 != NULL ? 1 : 0, 1, "rack! allocated rack 0");
+  expect_int(test, ctx.container_id, 0, "rack 0 selected rack 0");
+  expect_float(test, c0->gain_db, -3.0f, 0.01f, "rack/gain set -3dB");
+  expect_int(test, c0->muted, 1, "rack/mute set 1");
+  expect_float(test, c0->rate_scale, 1.5f, 0.01f, "rack/rate set 1.5");
+  expect_int(test, c0->track_id, 2, "rack/track set 2");
+
+  consume(test, &ctx, "rack -1; rack/free 0;");
+  expect_int(test, sk_container_get(0) == NULL ? 1 : 0, 1, "rack/free freed rack 0");
+
+  /* #!rack manifest parsing */
+  const char *rack_sk =
+      "#!rack voices=3 patterns=2 name=synthRack\n"
+      "v0 w1 a-6\n";
+  expect_int(test, sk_container_load_buffer(&ctx, 1, 0, 0, NULL, rack_sk, strlen(rack_sk),
+             "synthRack.sk", 0), 0, "load #!rack manifest succeeds");
+  const sk_container_t *c1 = sk_container_get(1);
+  expect_int(test, c1 != NULL ? 1 : 0, 1, "rack 1 allocated via #!rack");
+  if (c1) {
+    expect_int(test, (int)c1->voice_limit, 3, "#!rack set voices=3");
+    expect_int(test, (int)c1->pattern_limit, 2, "#!rack set patterns=2");
+    if (strcmp(c1->name, "synthRack") != 0) fail(test, "#!rack set name=synthRack");
+  }
+
+  consume(test, &ctx, "rack/free 1;");
+  sk_containers_free_all();
+  pattern_reset(-1);
+}
+
+static void test_user_const_and_rack_isolation(void) {
+  const char *test = "user const command and rack isolation";
+  skode_t ctx = new_ctx();
+  sk_containers_init();
+  skode_const_clear_scope(-1);
+  pattern_reset(-1);
+
+  /* Global constant (both val [NAME] const and [NAME] val const) */
+  consume(test, &ctx, "60 [MID_C] const; [CONCERT_A] 69 const;");
+  consume(test, &ctx, "[a] rack! 0 4 4; [b] rack! 1 4 4;");
+  const sk_container_t *c0 = sk_container_get(0);
+  const sk_container_t *c1 = sk_container_get(1);
+
+  /* Rack 0 overrides ROOT=48, Rack 1 overrides ROOT=72, both see global MID_C/CONCERT_A */
+  consume(test, &ctx, "rack 0; 48 [ROOT] const; v0 note ROOT; v1 note MID_C;");
+  consume(test, &ctx, "rack 1; [ROOT] 72 const; v0 note ROOT; v1 note CONCERT_A;");
+  expect_float(test, sv.freq[c0->v_map[0]], 130.8128f, 0.5f, "rack 0 ROOT=48 (~130.8Hz)");
+  expect_float(test, sv.freq[c0->v_map[1]], 261.6256f, 0.5f, "rack 0 inherits global MID_C=60 (~261.6Hz)");
+  expect_float(test, sv.freq[c1->v_map[0]], 523.2511f, 0.5f, "rack 1 ROOT=72 (~523.3Hz)");
+  expect_float(test, sv.freq[c1->v_map[1]], 440.0f, 0.5f, "rack 1 inherits global CONCERT_A=69 (440Hz)");
+
+  /* Compiled pattern steps resolve rack-scoped ROOT at compile time */
+  consume(test, &ctx, "rack 0; pat 0; [v0 note ROOT] pat/step 0;");
+  consume(test, &ctx, "rack 1; pat 0; [v0 note ROOT] pat/step 0;");
+  sv.freq[c0->v_map[0]] = 100.0f;
+  sv.freq[c1->v_map[0]] = 100.0f;
+  int pv0 = c0->v_map[0], pv1 = c1->v_map[0];
+  expect_int(test, skode_execute_program_state(seq_step_program(c0->p_map[0], 0), &pv0,
+             SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "rack 0 compiled ROOT executes");
+  expect_int(test, skode_execute_program_state(seq_step_program(c1->p_map[0], 0), &pv1,
+             SAMPLE_COUNT_GET(), -1, c1->p_map[0], 0), 0, "rack 1 compiled ROOT executes");
+  expect_float(test, sv.freq[c0->v_map[0]], 130.8128f, 0.5f, "rack 0 compiled ROOT=48");
+  expect_float(test, sv.freq[c1->v_map[0]], 523.2511f, 0.5f, "rack 1 compiled ROOT=72");
+
+  /* Reject shadowing a built-in command or using digits in a constant name */
+  expect_int(test, skode_const_set(-1, "note", 5.0), -2, "const rejects shadowing built-in 'note'");
+  expect_int(test, skode_const_set(-1, "C4", 60.0), -4, "const rejects digits in name 'C4'");
+
+  /* Freeing rack 0 clears rack 0's ROOT while leaving rack 1's ROOT intact */
+  consume(test, &ctx, "rack -1; rack/free 0;");
+  consume(test, &ctx, "rack 1; v0 note ROOT;");
+  expect_float(test, sv.freq[c1->v_map[0]], 523.2511f, 0.5f, "rack 1 ROOT intact after rack 0 free");
+
+  consume(test, &ctx, "rack -1; rack/free 1;");
+  skode_const_clear_scope(-1);
+  sk_containers_free_all();
+  pattern_reset(-1);
+}
+
 int main(void) {
   synth_init(8);
   wave_table_init(0);
@@ -761,6 +847,8 @@ int main(void) {
   test_container_rate_scale_and_transactional_load();
   test_embedding_api_inspect_cue_edit();
   test_runtime_user_alias();
+  test_rack_aliases_and_manifest();
+  test_user_const_and_rack_isolation();
 
   synth_free();
 

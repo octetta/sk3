@@ -19,7 +19,7 @@ v2 w0 a-2.5 FF2 F3,2.2,0 G3,4 H3,4 env 0,.003,.24,.15,.08 rsend 0.12
 
 # --- 3. 2-Op Metallic Shimmer Pad (v5 carrier + v6 1.414x modulator) ----------
 v6 w0 m1 a1 fr 1.414 env 0,.4,.6,.5,.9
-v5 w0 a-5.5 FF2 F6,1.8,0 G6 H6 env 0,.45,.3,.75,1.0 lfo 5,0.18,0.45,1 csend 0.75 rsend 0.60
+v5 w0 a-5.5 FF2 F6,1.8,0 G6 H6 env 0,.45,.3,.75,1.0 lfo 5,0.18,0.45,0 csend 0.75 rsend 0.60
 
 # Pattern 0: Playable FM Bell Melody (notes across octaves keep 1:3.5 timbre)
 y0 yl 16 z1

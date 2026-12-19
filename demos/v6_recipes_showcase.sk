@@ -69,7 +69,7 @@ v6 N0,7 p-0.16 [Clarke/Moog Bass Detune] vt
 v5 p0.16 G6 H6
 
 # v7 (+ v17 5th): Juno-Style Chorus PWM Chord Pad (wide stereo fifth stack)
-v7 w1 pw0.5 a-5.0 p-0.25 j1,1 k1350 q1.2 jk0.45 env 0 0.18 0.35 0.75 0.35 env 1 0.25 0.50 0.40 0.35 kd 1200 lfo 4 0.60 0.26 1 csend 0.55 rsend 0.30 [Juno PWM Pad Root] vt
+v7 w1 pw0.5 a-5.0 p-0.25 j1,1 k1350 q1.2 jk0.45 env 0 0.18 0.35 0.75 0.35 env 1 0.25 0.50 0.40 0.35 kd 1200 lfo 4 0.60 0.26 0 csend 0.55 rsend 0.30 [Juno PWM Pad Root] vt
 v7 >17
 v17 N7,3 a-6.5 p0.25 [Juno PWM Pad 5th] vt
 v7 G17 H17
@@ -81,15 +81,15 @@ v9  w0 m1 a1 fr 2.0 FF2 F10,1.4,0 env 0 0.002 0.75 0.0 0.25 [FM Bell Op2 (2x)] v
 v8  w0 r1 a-3.0 p0.26 FF2 F9,2.4,0 j1 k6000 env 0 0.002 1.00 0.0 0.35 G9,10 H9,10 ds 0.28 rsend 0.25 [3-Op FM Bell] vt
 
 # v11: Casio CZ Phase-Distortion Lead (panned left)
-v11 w0 r1 c 1 0.22 a-3.5 p-0.22 env 0 0.005 0.18 0.65 0.15 env 3 0.010 0.32 0.25 0.15 cd 0.68 lfo 3 4.5 0.14 1 ds 0.22 rsend 0.20 [Casio CZ Lead] vt
+v11 w0 r1 c 1 0.22 a-3.5 p-0.22 env 0 0.005 0.18 0.65 0.15 env 3 0.010 0.32 0.25 0.15 cd 0.68 lfo 3 4.5 0.14 0 ds 0.22 rsend 0.20 [Casio CZ Lead] vt
 
 # --- 4. Contemporary Electronic (v12..v16) ------------------------------------
 # v12: Skrillex-Style Triplet LFO Wobble (6.30 Hz = 1/8T @ 126 BPM, 200..2600 Hz!)
-v12 w2 a0.5 j1,1 k1400 q4.8 jd3.2 env 0 0.005 0.10 0.95 0.05 lfo 1 6.30 1200 1 [Skrillex Wobble] vt
+v12 w2 a0.5 j1,1 k1400 q4.8 jd3.2 env 0 0.005 0.10 0.95 0.05 lfo 1 6.30 1200 0 [Skrillex Wobble] vt
 
 # v13 (+ v14 mod): Aggressive FM Vowel Growl (2x+1.5Hz FM + resonant vowel sweep)
 v14 w0 m1 a1 fr 2.0,1.5 env 0 0.005 0.35 0.70 0.06 [FM Growl Mod] vt
-v13 w0 a1.0 FF2 F14,6.5,0 j3 k900 q3.8 jd3.0 env 0 0.005 0.30 0.75 0.06 env 1 0.01 0.24 0.15 0.05 kd 1500 lfo 1 6.30 700 0 G14 H14 [FM Vowel Growl] vt
+v13 w0 a1.0 FF2 F14,6.5,0 j3 k900 q3.8 jd3.0 env 0 0.005 0.30 0.75 0.06 env 1 0.01 0.24 0.15 0.05 kd 1500 lfo 1 6.30 700 4 G14 H14 [FM Vowel Growl] vt
 
 # v15 (+ v18 octave harmonic): Diplo / Major Lazer Moombahton Vocal-Pluck (clean, airy, modern)
 v15 w0 r1 a0.0 p0.18 j1 k2600 q1.4 env 0 0.002 0.16 0.0 0.05 env 1 0.002 0.14 0.0 0.04 kd 1800 csend 0.28 rsend 0.24 ds 0.18 [Diplo Pluck Main] vt
@@ -98,7 +98,7 @@ v18 w4 fr 2.0 a-4.0 p-0.18 [Diplo Pluck 2x] vt
 v15 G18 H18
 
 # v16: Aphex Twin / IDM Clean Acid-Bell & Bouncing-Ball Synth (musical 32nd-note LFO)
-v16 w1 pw0.30 a-1.5 p-0.24 j1,1 k700 q4.5 jd1.6 env 0 0.001 0.11 0.0 0.03 env 1 0.001 0.08 0.0 0.02 kd 2400 lfo 1 12.6 800 3 rsend 0.16 [Aphex IDM Acid-Bell] vt
+v16 w1 pw0.30 a-1.5 p-0.24 j1,1 k700 q4.5 jd1.6 env 0 0.001 0.11 0.0 0.03 env 1 0.001 0.08 0.0 0.02 kd 2400 lfo 1 12.6 800 1 rsend 0.16 [Aphex IDM Acid-Bell] vt
 
 # --- 5. Kraftwerk, Moroder, NIN & Wendy Carlos (v19..v23) ---------------------
 # v19: Kraftwerk-Style Robotic Electro Pulse (crisp quantized 16th sequence)
@@ -126,7 +126,7 @@ v64 N7,6 a0.0 p0.18 [Art of Noise Orch 5th] vt
 v25 G64 H64
 
 # v27 (+ v28 subtle detune): Gary Numan "Cars" Polymoog String-Lead (clean, eerie, in-tune)
-v27 w2 a-1.5 p-0.15 j1,1 k2400 q1.3 jd1.1 env 0 0.015 0.25 0.85 0.16 lfo 2 4.8 0.12 1 0.20 csend 0.45 rsend 0.35 [Gary Numan Vox Main] vt
+v27 w2 a-1.5 p-0.15 j1,1 k2400 q1.3 jd1.1 env 0 0.015 0.25 0.85 0.16 lfo 2 4.8 0.12 0 0.20 csend 0.45 rsend 0.35 [Gary Numan Vox Main] vt
 v27 >28
 v28 w1 pw0.50 N0,5 a-2.5 p0.15 [Gary Numan Vox Detune] vt
 v27 G28 H28
@@ -138,7 +138,7 @@ v29 w1 pw0.35 a-1.5 j1,1 k420 q2.8 jd2.0 env 0 0.002 0.18 0.20 0.05 env 1 0.002 
 v30 w2 a-1.5 j1,1 k280 q4.2 jd2.2 env 0 0.001 0.16 0.0 0.04 env 1 0.001 0.14 0.0 0.04 kd 3400 rsend 0.08 [Heaven 17 Funk Bass] vt
 
 # v31: Erasure Euphoric 16th PWM Arpeggiator
-v31 w1 r1 pw0.28 a-2.5 p0.22 j1 k3200 q1.6 env 0 0.001 0.13 0.0 0.04 lfo 4 1.2 0.22 1 csend 0.40 rsend 0.22 ds 0.25 [Erasure Euphoric Arp] vt
+v31 w1 r1 pw0.28 a-2.5 p0.22 j1 k3200 q1.6 env 0 0.001 0.13 0.0 0.04 lfo 4 1.2 0.22 0 csend 0.40 rsend 0.22 ds 0.25 [Erasure Euphoric Arp] vt
 
 # v32: New Order "Blue Monday" Driving Octave Bass
 v32 w2 a-1.5 p-0.08 j1,1 k520 q2.4 jd1.5 env 0 0.001 0.14 0.0 0.03 env 1 0.001 0.12 0.0 0.03 kd 2400 rsend 0.08 [New Order Octave Bass] vt
@@ -152,7 +152,7 @@ v32 w2 a-1.5 p-0.08 j1,1 k520 q2.4 jd1.5 env 0 0.001 0.14 0.0 0.03 env 1 0.001 0
 v33 w100 f440 a1.5 p-0.25 rsend 0.26 [Gabriel Physical Mid Tom] vt
 v34 w101 f440 a1.5 p0.25 rsend 0.26 [Gabriel Physical Low Tom] vt
 v35 w102 f440 a1.0 p0.12 rsend 0.18 [Gabriel Physical Conga] vt
-v36 w4 r1 a-1.5 p0.14 ns0 nm0.04 g0.04 j1 k2600 q1.2 env 0 0.025 0.25 0.70 0.15 env 7 0.005 0.07 0.03 0.05 lfo 2 5.2 0.25 1 0.12 ds 0.20 rsend 0.32 [Gabriel Shakuhachi Flute] vt
+v36 w4 r1 a-1.5 p0.14 ns0 nm0.04 g0.04 j1 k2600 q1.2 env 0 0.025 0.25 0.70 0.15 env 7 0.005 0.07 0.03 0.05 lfo 2 5.2 0.25 0 0.12 ds 0.20 rsend 0.32 [Gabriel Shakuhachi Flute] vt
 v37 w104 r1 a2.5 p-0.18 ds 0.22 rsend 0.24 [Physical Koto Pluck] vt
 
 # --- 8. Thomas Dolby, KMFDM, Throbbing Gristle, Communards, Information Society
@@ -163,7 +163,7 @@ v38 w1 r1 pw0.35 a-0.5 p-0.20 j1 k700 q2.4 jd1.4 env 0 0.001 0.15 0.0 0.04 env 1
 v39 w2 a0.0 bc 7,1 j1,1 k900 q3.8 jd4.8 env 0 0.001 0.15 0.35 0.04 env 1 0.001 0.12 0.0 0.03 kd 2600 rsend 0.10 [KMFDM EBM Riff] vt
 
 # v40: Throbbing Gristle Industrial Noise/Drone (POKEY 5-bit + 5-bit SID crush + saw filter LFO)
-v40 w1 pw0.18 ns1 nt2 nm0.45 a-1.5 p-0.25 bc 5,2 j3 k1100 q6.0 jd4.0 env 0 0.01 0.28 0.55 0.12 lfo 1 3.5 750 2 lfo 2 0.4 3.0 0 rsend 0.35 [Throbbing Gristle Noise] vt
+v40 w1 pw0.18 ns1 nt2 nm0.45 a-1.5 p-0.25 bc 5,2 j3 k1100 q6.0 jd4.0 env 0 0.01 0.28 0.55 0.12 lfo 1 3.5 750 2 lfo 2 0.4 3.0 4 rsend 0.35 [Throbbing Gristle Noise] vt
 
 # v41: The Communards Hi-NRG Synth Brass (bright driven saw + chorus)
 v41 w2 a-1.0 p-0.15 j1 k1800 q1.6 jd1.5 env 0 0.005 0.20 0.70 0.12 env 1 0.01 0.22 0.30 0.10 kd 2400 csend 0.50 rsend 0.28 [Communards Hi-NRG Brass] vt
@@ -174,13 +174,13 @@ v42 w0 r1 a0.5 p0.20 FF2 F43,1.8,0 j1 k4200 q1.2 env 0 0.002 0.22 0.20 0.06 G43 
 
 # --- 9. Vangelis, JMJ, Tangerine Dream, Daft Punk, BoC, Prodigy, YMO, Herbie, Eno, Deadmau5
 # v44 (+ v45 detuned): Vangelis "Blade Runner" CS-80 Brass Swell
-v44 w2 a-3.5 p-0.18 j1,1 k500 q1.6 jd1.3 env 0 0.28 0.45 0.78 0.55 env 1 0.32 0.55 0.55 0.50 kd 2400 lfo 2 4.8 0.24 1 0.30 csend 0.35 rsend 0.58 [Vangelis CS-80 Main] vt
+v44 w2 a-3.5 p-0.18 j1,1 k500 q1.6 jd1.3 env 0 0.28 0.45 0.78 0.55 env 1 0.32 0.55 0.55 0.50 kd 2400 lfo 2 4.8 0.24 0 0.30 csend 0.35 rsend 0.58 [Vangelis CS-80 Main] vt
 v44 >45
 v45 N0,9 p0.18 [Vangelis CS-80 Detune] vt
 v44 G45 H45
 
 # v46: Jean-Michel Jarre "Oxygene" Laser Harp
-v46 w2 r1 a-2.0 p0.22 j1 k1100 q5.0 jd1.5 env 0 0.002 0.16 0.0 0.05 lfo 1 0.35 900 1 ds 0.35 csend 0.30 rsend 0.32 [JMJ Laser Harp] vt
+v46 w2 r1 a-2.0 p0.22 j1 k1100 q5.0 jd1.5 env 0 0.002 0.16 0.0 0.05 lfo 1 0.35 900 0 ds 0.35 csend 0.30 rsend 0.32 [JMJ Laser Harp] vt
 
 # v47: Tangerine Dream Polymetric 12-Step Berlin-School Seq
 v47 w1 r1 pw0.35 a-2.0 p-0.20 j1,1 k360 q3.2 jd1.5 env 0 0.001 0.13 0.0 0.03 env 1 0.001 0.12 0.0 0.03 kd 2200 ds 0.28 rsend 0.15 [Tangerine Dream Seq] vt
@@ -189,7 +189,7 @@ v47 w1 r1 pw0.35 a-2.0 p-0.20 j1,1 k360 q3.2 jd1.5 env 0 0.001 0.13 0.0 0.03 env
 v48 w2 a-1.0 g0.04 j1,1 k380 q5.6 jd3.5 env 0 0.002 0.18 0.15 0.04 env 1 0.002 0.15 0.0 0.04 kd 3200 rsend 0.12 [Daft Punk Acid Funk] vt
 
 # v49 (+ v50 5th): Boards of Canada Tape-Wobble Analog
-v49 w4 a-2.5 p-0.16 bc 11,0 j1 k1300 q1.3 env 0 0.04 0.30 0.75 0.30 lfo 2 0.45 0.18 1 csend 0.40 rsend 0.38 [Boards of Canada Root] vt
+v49 w4 a-2.5 p-0.16 bc 11,0 j1 k1300 q1.3 env 0 0.04 0.30 0.75 0.30 lfo 2 0.45 0.18 0 csend 0.40 rsend 0.38 [Boards of Canada Root] vt
 v49 >50
 v50 w2 N7,5 a-4.5 p0.16 [Boards of Canada 5th] vt
 v49 G50 H50
@@ -206,7 +206,7 @@ v53 w0 r1 a-1.5 p0.20 FF2 F54,2.8,0 j1 k4500 env 0 0.001 0.22 0.0 0.05 G54 H54 d
 v55 w0 a-1.5 p-0.15 c 4 0.18 env 0 0.001 0.16 0.0 0.04 env 3 0.001 0.14 0.0 0.04 cd 0.75 rsend 0.12 [Herbie CZ Clav] vt
 
 # v56: Brian Eno Evolving Ambient Pad (menv + auto-pan + deep reverb)
-v56 w0 a-3.0 (0.6 0.2 0.9 1.0 -0.3 0.7 0.8 0.0) menv 0 j1 k1800 q1.0 lfo 5 0.14 0.65 1 csend 0.60 rsend 0.65 [Brian Eno Ambient] vt
+v56 w0 a-3.0 (0.6 0.2 0.9 1.0 -0.3 0.7 0.8 0.0) menv 0 j1 k1800 q1.0 lfo 5 0.14 0.65 0 csend 0.60 rsend 0.65 [Brian Eno Ambient] vt
 
 # v57 (+ v58 detuned): Deadmau5 Progressive Supersaw Pluck
 v57 w2 r1 a-2.5 p-0.18 j1,1 k340 q2.0 jd1.4 env 0 0.002 0.24 0.0 0.08 env 1 0.002 0.22 0.0 0.06 kd 2800 csend 0.45 rsend 0.35 ds 0.22 [Deadmau5 Pluck Main] vt
@@ -216,7 +216,7 @@ v57 G58 H58
 
 # --- 10. Hip-Hop / Rap / Pop (v59..v62) --------------------------------------
 # v59: Dr. Dre G-Funk Whistle (smooth soulful sine + laid-back glide)
-v59 w0 a-0.5 p0.12 g0.065 env 0 0.02 0.20 0.85 0.18 lfo 2 5.2 0.14 1 0.20 csend 0.15 rsend 0.28 [Dr. Dre G-Funk Worm] vt
+v59 w0 a-0.5 p0.12 g0.065 env 0 0.02 0.20 0.85 0.18 lfo 2 5.2 0.14 0 0.20 csend 0.15 rsend 0.28 [Dr. Dre G-Funk Worm] vt
 
 # v60: Heavy West Coast / 808 Bass Glide (warm driven triangle + sub knock)
 v60 w4 a4.0 g0.055 j1 k1100 q1.4 jd3.8 env 0 0.002 0.35 0.70 0.08 env 2 0.001 0.045 0.0 0.02 pd 24 [Heavy 808/Dre Bass] vt

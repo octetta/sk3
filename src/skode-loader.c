@@ -589,7 +589,8 @@ static void parse_ctr_manifest(const char *text, size_t len, int *voices_io,
   if (!text || len == 0) return;
   size_t line_end = 0;
   while (line_end < len && text[line_end] != '\n' && text[line_end] != '\r') line_end++;
-  if (line_end < 5 || strncmp(text, "#!ctr", 5) != 0) return;
+  if (!((line_end >= 5 && strncmp(text, "#!ctr", 5) == 0) ||
+        (line_end >= 6 && strncmp(text, "#!rack", 6) == 0))) return;
   char line[256];
   size_t copy_len = line_end < sizeof(line) - 1 ? line_end : sizeof(line) - 1;
   memcpy(line, text, copy_len);
@@ -647,6 +648,10 @@ int sk_container_load_buffer(skode_t *ctx, int id, int voices, int patterns,
   ctx->vocab = c->vocab;
   ctx->voice = (c->voice_limit > 0) ? c->v_map[0] : prev_voice;
   ctx->pattern = (c->pattern_limit > 0) ? c->p_map[0] : prev_pattern;
+  if (ctx->parse) {
+    ands_set_global(ctx->parse, sk_container_var_bank(id));
+    ands_set_const_scope(ctx->parse, id);
+  }
 
   int r = skode_load_buffer(ctx, text, len, label, verbose);
 
@@ -655,6 +660,10 @@ int sk_container_load_buffer(skode_t *ctx, int id, int voices, int patterns,
   ctx->vocab = prev_vocab;
   ctx->voice = prev_voice;
   ctx->pattern = prev_pattern;
+  if (ctx->parse) {
+    ands_set_global(ctx->parse, sk_container_var_bank(prev_ctr));
+    ands_set_const_scope(ctx->parse, prev_ctr);
+  }
 
   if (r != 0) {
     sk_container_free(id);

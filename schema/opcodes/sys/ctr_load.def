@@ -1,5 +1,5 @@
 @name     ctr_load
-@alias    ctr/load
+@alias    ctr/load, rack/load
 @group    sys
 @c_name   skode_clause_ctr_load_1
 @type     immediate
@@ -17,7 +17,7 @@ Usage: [file] ctr_load id
 @end
 
 @name     ctr_load
-@alias    ctr/load
+@alias    ctr/load, rack/load
 @group    sys
 @c_name   skode_clause_ctr_load_3
 @type     immediate

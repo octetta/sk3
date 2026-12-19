@@ -350,6 +350,7 @@ static skode_compile_result_t compile_program_inner(const char *text,
   ands_t *parser = ands_new(skode_compile_callback, &compile);
   if (!parser) return SKODE_COMPILE_INVALID;
   ands_set_global(parser, sk_container_var_bank(container_id));
+  ands_set_const_scope(parser, container_id);
   ands_set_stream_pull(parser, skode_stream_pull);
   int result = ands_consume(parser, input);
   ands_free(parser);

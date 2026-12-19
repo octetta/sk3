@@ -1,5 +1,5 @@
 @name     ctr_select
-@alias    ctr
+@alias    ctr, rack
 @group    sys
 @c_name   skode_clause_ctr_select
 @type     immediate
@@ -19,7 +19,10 @@ Usage: ctr id (or id ctr)
         ctx->vocab = NULL;
         ctx->voice = 0;
         ctx->pattern = 0;
-        if (ctx->parse) ands_set_global(ctx->parse, sk_container_var_bank(-1));
+        if (ctx->parse) {
+            ands_set_global(ctx->parse, sk_container_var_bank(-1));
+            ands_set_const_scope(ctx->parse, -1);
+        }
         return 0;
     }
     const sk_container_t *c = sk_container_get(id);
@@ -30,7 +33,10 @@ Usage: ctr id (or id ctr)
     ctx->container_id = c->id;
     ctx->container_gen = c->generation;
     ctx->vocab = c->vocab;
-    if (ctx->parse) ands_set_global(ctx->parse, sk_container_var_bank(c->id));
+    if (ctx->parse) {
+        ands_set_global(ctx->parse, sk_container_var_bank(c->id));
+        ands_set_const_scope(ctx->parse, c->id);
+    }
     {
         int pv = sk_container_xlat_voice(c->id, 0);
         int pp = sk_container_xlat_pattern(c->id, 0);

@@ -1,4 +1,4 @@
-#!ctr voices=6 patterns=4 name=909kit
+#!rack voices=6 patterns=4 name=909kit
 # Plug-and-play synthesized 909 drum kit rack (isolated user waves w100..w105)
 # Load anywhere with: [demos/racks/909_kit.sk] ctr/load 0
 

@@ -1,5 +1,5 @@
 @name     ctr_free
-@alias    ctr/free
+@alias    ctr/free, rack/free
 @group    sys
 @c_name   skode_clause_ctr_free
 @type     immediate
@@ -18,6 +18,10 @@ Usage: ctr_free id
         ctx->container_id = -1;
         ctx->container_gen = 0;
         ctx->vocab = NULL;
+        if (ctx->parse) {
+            ands_set_global(ctx->parse, sk_container_var_bank(-1));
+            ands_set_const_scope(ctx->parse, -1);
+        }
     }
     return 0;
 @end

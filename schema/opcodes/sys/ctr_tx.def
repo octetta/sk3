@@ -1,5 +1,5 @@
 @name     ctr_begin_load
-@alias    ctr/begin
+@alias    ctr/begin, rack/begin
 @group    sys
 @c_name   skode_clause_ctr_begin_load
 @type     immediate
@@ -20,13 +20,17 @@ Usage: [name] ctr_begin_load id voices patterns
     ctx->container_id = id;
     ctx->container_gen = c->generation;
     ctx->vocab = c->vocab;
+    if (ctx->parse) {
+        ands_set_global(ctx->parse, sk_container_var_bank(id));
+        ands_set_const_scope(ctx->parse, id);
+    }
     if (c->voice_limit > 0) ctx->voice = c->v_map[0];
     if (c->pattern_limit > 0) ctx->pattern = c->p_map[0];
     return 0;
 @end
 
 @name     ctr_commit
-@alias    ctr/commit
+@alias    ctr/commit, rack/commit
 @group    sys
 @c_name   skode_clause_ctr_commit
 @type     immediate
@@ -42,11 +46,15 @@ Usage: ctr_commit
     ctx->container_id = -1;
     ctx->container_gen = 0;
     ctx->vocab = NULL;
+    if (ctx->parse) {
+        ands_set_global(ctx->parse, sk_container_var_bank(-1));
+        ands_set_const_scope(ctx->parse, -1);
+    }
     return 0;
 @end
 
 @name     ctr_rollback
-@alias    ctr/rollback
+@alias    ctr/rollback, rack/rollback
 @group    sys
 @c_name   skode_clause_ctr_rollback
 @type     immediate
@@ -63,6 +71,10 @@ Usage: ctr_rollback
     ctx->container_id = -1;
     ctx->container_gen = 0;
     ctx->vocab = NULL;
+    if (ctx->parse) {
+        ands_set_global(ctx->parse, sk_container_var_bank(-1));
+        ands_set_const_scope(ctx->parse, -1);
+    }
     if (id >= 0) sk_container_free(id);
     return 0;
 @end

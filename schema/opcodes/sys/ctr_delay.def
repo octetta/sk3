@@ -1,5 +1,5 @@
 @name     ctr_delay
-@alias    ctr/delay
+@alias    ctr/delay, rack/delay
 @group    sys
 @c_name   skode_clause_ctr_delay
 @type     immediate

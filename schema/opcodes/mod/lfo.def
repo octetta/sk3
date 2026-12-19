@@ -6,12 +6,12 @@
 @match    (finite)
 @summary  stop and clear LFO on a numeric target
 @doc
-Stops and detaches the LFO on the given numeric target (0=amp, 1=filter, 2=pitch, 3=cz, 4=pwm, 5=pan, 6=res, 7=noise, 8=delay_send).
+Stops and detaches the LFO on the given target (0=AMP, 1=FILT, 2=PITCH, 3=CZ, 4=PWM, 5=PAN, 6=RES, 7=NMIX, 8=DELAY).
 Usage: lfo target
 @code
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
     int target = (int)args[0];
-    return (sk3_lfo_target_set(voice, target, 0.0f, 0.0f, 1, 0.0f) == 0) ? 0 : -1;
+    return (sk3_lfo_target_set(voice, target, 0.0f, 0.0f, 0, 0.0f) == 0) ? 0 : -1;
 @end
 
 @name     lfo
@@ -22,18 +22,18 @@ Usage: lfo target
 @match    (finite, finite, finite, finite, finite)
 @summary  configure control-rate LFO for a numeric target
 @doc
-Attaches and starts a control-rate LFO on a numeric target:
-0=amp (depth 0..1), 1=filter (depth Hz, needs j!=0), 2=pitch (depth semitones),
-3=cz (depth -1..1, needs c), 4=pwm (depth -1..1, needs w1), 5=pan (depth 0..1),
-6=res (needs j!=0), 7=noise (nm), 8=delay_send (ds, needs r1..r4).
-Shapes: 0=tri, 1=sine (default), 2=saw, 3=square.
+Attaches and starts a control-rate LFO on a target (numeric or named constant):
+0=AMP (depth 0..1), 1=FILT (depth Hz, needs j!=0), 2=PITCH (depth semitones),
+3=CZ (depth -1..1, needs c), 4=PWM (depth -1..1, needs w1), 5=PAN (depth 0..1),
+6=RES (needs j!=0), 7=NMIX (nm), 8=DELAY (ds, needs r1..r4).
+Shapes (aligned with w): 0=SIN (default), 1=SQR, 2=SAW, 3=SAW_UP, 4=TRI.
 Usage: lfo target rate_hz depth [shape [delay_sec]]
 @code
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
     int target = (int)args[0];
     float rate_hz = args[1];
     float depth = args[2];
-    int shape = (argc > 3) ? (int)args[3] : 1;
+    int shape = (argc > 3) ? (int)args[3] : 0;
     float delay_sec = (argc > 4) ? args[4] : 0.0f;
     return (sk3_lfo_target_set(voice, target, rate_hz, depth, shape, delay_sec) == 0) ? 0 : -1;
 @end

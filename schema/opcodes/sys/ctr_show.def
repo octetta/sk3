@@ -1,5 +1,5 @@
 @name     ctr_show
-@alias    ctr?
+@alias    ctr?, rack?
 @group    sys
 @c_name   skode_clause_ctr_show
 @type     immediate

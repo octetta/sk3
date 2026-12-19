@@ -300,7 +300,9 @@ int skode_execute_word(skode_t *ctx, ands_t *s, uint32_t atom, double *arg,
     if (out_result) *out_result = r;
     return 1;
   }
-  const char *name = (w && w->name) ? w->name : ands_atom_name(s);
+  const char *atom_name = s ? ands_atom_name(s) : NULL;
+  const char *name = (atom_name && atom_name[0]) ? atom_name
+                     : ((w && w->name) ? w->name : "");
   char clean_name[32];
   if (name && name[0]) {
     size_t nl = strlen(name);

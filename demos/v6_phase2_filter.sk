@@ -6,10 +6,10 @@ V -2.0
 M 120 16
 
 # v0: Key-tracked Acid Bass (TPT SVF LP screamer j1,2 + jk 1.0 + fast env & LFO)
-v0 w2 a-2.5 j1 2 k340 q5.0 jd 2.4 jk 1.0 env 0 .003 .20 .12 .06 env 1 .002 .16 0 .05 kd 2400 lfo 1 0.5 180 0
+v0 w2 a-2.5 j1 2 k340 q5.0 jd 2.4 jk 1.0 env 0 .003 .20 .12 .06 env 1 .002 .16 0 .05 kd 2400 lfo 1 0.5 180 4
 
 # v1: Resonant Bandpass Pad (j3 1 driven BP + slow cutoff LFO + jk 0.5)
-v1 w1 a-4.5 pw .35 j3 1 k950 q2.8 jk 0.5 env 0 .35 .3 .7 .8 lfo 1 0.35 550 1 lfo 4 0.8 0.2 1
+v1 w1 a-4.5 pw .35 j3 1 k950 q2.8 jk 0.5 env 0 .35 .3 .7 .8 lfo 1 0.35 550 0 lfo 4 0.8 0.2 0
 
 # v2: Highpass Crisp Hat (w6 white noise + j2 HPF)
 v2 w6 a-4.5 j2 k4800 q1.8 env 0 .001 .055 0 .02

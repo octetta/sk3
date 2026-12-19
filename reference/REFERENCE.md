@@ -9,10 +9,10 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 
 ## Architecture & System Overview
 
-- **Total Command Words**: 411
-- **Total Dispatch Clauses**: 812
+- **Total Command Words**: 413
+- **Total Dispatch Clauses**: 815
 - **Real-Time Audio Opcode Handlers**: 205 (audio-thread safe, zero allocation, zero string lookup)
-- **Immediate / Control Plane Clauses**: 607 (REPL / parser / file system / diagnostics)
+- **Immediate / Control Plane Clauses**: 610 (REPL / parser / file system / diagnostics)
 
 ### Functional Command Groups
 
@@ -37,7 +37,7 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 | macro | `macro` | 7 | User macro definition, storage, and execution |
 | data | `data` | 33 | Variables, Forth stack words, data arrays, string slots |
 | vfs | `vfs` | 10 | Virtual file system, ZIP archives, script loading |
-| sys | `sys` | 51 | Hardware audio I/O, engine lifecycle, system diagnostics |
+| sys | `sys` | 53 | Hardware audio I/O, engine lifecycle, system diagnostics |
 
 ---
 
@@ -302,7 +302,7 @@ Usage: on vel (or on)
 
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `320` (`skode_clause_inst_note_c709`)
+- **Discrete Opcode ID**: `320` (`skode_clause_inst_note_c712`)
 - **Summary**: trigger instrument note
 
 **Description & Details**:
@@ -316,7 +316,7 @@ Usage: i note
 
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `321` (`skode_clause_inst_note_c710`)
+- **Discrete Opcode ID**: `321` (`skode_clause_inst_note_c713`)
 - **Summary**: trigger instrument note with velocity
 
 **Description & Details**:
@@ -330,7 +330,7 @@ Usage: i note velocity
 
 - **Arity**: `3`
 - **Execution Model**: `realtime (audio thread safe)`
-- **Discrete Opcode ID**: `322` (`skode_clause_inst_note_c711`)
+- **Discrete Opcode ID**: `322` (`skode_clause_inst_note_c714`)
 - **Summary**: trigger instrument note with velocity and cents
 
 **Description & Details**:
@@ -3822,7 +3822,7 @@ Configures multistage amplitude envelope with argument.
 **Description & Details**:
 
 ```text
-Resets the ADSR envelope for the given numeric target (0=amp, 1=filter, 2=pitch, 3=cz, 4=pwm, 5=pan, 6=res, 7=noise, 8=delay_send).
+Resets the ADSR envelope for the given target (0=AMP, 1=FILT, 2=PITCH, 3=CZ, 4=PWM, 5=PAN, 6=RES, 7=NMIX, 8=DELAY).
 Usage: env target
 ```
 
@@ -3836,10 +3836,10 @@ Usage: env target
 **Description & Details**:
 
 ```text
-Sets an ADSR envelope (linear attack, RC decay/release) on a numeric target:
-0=amp, 1=filter (needs j!=0 + kd <hz>), 2=pitch (needs pd <semi>),
-3=cz (needs c + cd <depth>), 4=pwm (needs w1 + pwd <depth>),
-5=pan, 6=res (needs j!=0), 7=noise (nm), 8=delay_send (ds).
+Sets an ADSR envelope (linear attack, RC decay/release) on a target (numeric or named constant):
+0=AMP, 1=FILT (needs j!=0 + kd <hz>), 2=PITCH (needs pd <semi>),
+3=CZ (needs c + cd <depth>), 4=PWM (needs w1 + pwd <depth>),
+5=PAN, 6=RES (needs j!=0), 7=NMIX (nm), 8=DELAY (ds).
 Usage: env target a d [s r]
 ```
 
@@ -5150,7 +5150,7 @@ Usage: g [time[, mode]] (or glissando [time[, mode]])
 **Description & Details**:
 
 ```text
-Stops and detaches the LFO on the given numeric target (0=amp, 1=filter, 2=pitch, 3=cz, 4=pwm, 5=pan, 6=res, 7=noise, 8=delay_send).
+Stops and detaches the LFO on the given target (0=AMP, 1=FILT, 2=PITCH, 3=CZ, 4=PWM, 5=PAN, 6=RES, 7=NMIX, 8=DELAY).
 Usage: lfo target
 ```
 
@@ -5164,11 +5164,11 @@ Usage: lfo target
 **Description & Details**:
 
 ```text
-Attaches and starts a control-rate LFO on a numeric target:
-0=amp (depth 0..1), 1=filter (depth Hz, needs j!=0), 2=pitch (depth semitones),
-3=cz (depth -1..1, needs c), 4=pwm (depth -1..1, needs w1), 5=pan (depth 0..1),
-6=res (needs j!=0), 7=noise (nm), 8=delay_send (ds, needs r1..r4).
-Shapes: 0=tri, 1=sine (default), 2=saw, 3=square.
+Attaches and starts a control-rate LFO on a target (numeric or named constant):
+0=AMP (depth 0..1), 1=FILT (depth Hz, needs j!=0), 2=PITCH (depth semitones),
+3=CZ (depth -1..1, needs c), 4=PWM (depth -1..1, needs w1), 5=PAN (depth 0..1),
+6=RES (needs j!=0), 7=NMIX (nm), 8=DELAY (ds, needs r1..r4).
+Shapes (aligned with w): 0=SIN (default), 1=SQR, 2=SAW, 3=SAW_UP, 4=TRI.
 Usage: lfo target rate_hz depth [shape [delay_sec]]
 ```
 
@@ -12892,6 +12892,7 @@ Unmounts active VFS bundle.
 | [`audio_query`](#audio_query) | `/a?` | 1 | 0 | Immediate | query audio device status |
 | [`clip_load`](#clip_load) | `/load` | 2 | 0..1 | Immediate | load code from public clipboard via code in string buffer |
 | [`clip_share`](#clip_share) | `/share` | 2 | 0..1 | Immediate | share code in string buffer to public clipboard |
+| [`const`](#const) | `const?` | 2 | 0..1 | Immediate | list built-in and user-defined named constants |
 | [`ctr_alloc`](#ctr_alloc) | `ctr!` | 1 | 3 | Immediate | allocate a container with voice and pattern budgets |
 | [`ctr_begin_load`](#ctr_begin_load) | `ctr/begin` | 1 | 3 | Immediate | begin a transactional container load |
 | [`ctr_commit`](#ctr_commit) | `ctr/commit` | 1 | 0 | Immediate | commit container transaction and return to global context |
@@ -12917,6 +12918,7 @@ Unmounts active VFS bundle.
 | [`master_limiter`](#master_limiter) | `limit` | 3 | 0..2 | Immediate | query master safety limiter status |
 | [`opcode_exec`](#opcode_exec) | `EXEC` | 5 | 1..5 | Immediate | numeric opcode escape |
 | [`performance_reset`](#performance_reset) | `/th!` | 2 | 0..1 | Immediate | reset performance counters |
+| [`print`](#print) | `-` | 1 | 0..8 | Immediate | print numeric arguments (constants, vars, streams) or bracketed string |
 | [`query_error`](#query_error) | `?e` | 2 | 0..1 | Immediate | query last execution error code |
 | [`query_pattern`](#query_pattern) | `?p` | 2 | 0..1 | Immediate | query active pattern index |
 | [`query_step`](#query_step) | `?st` | 2 | 0..1 | Immediate | query active step index |
@@ -13110,6 +13112,41 @@ Usage: [v0 w301 f440 a-6 l1] /share
 ```text
 Shares the code from the string buffer to the specified numeric channel.
 Usage: [v0 w301 f440] 1234 /share
+```
+
+---
+
+### `const`
+
+- **Alias**: `const?`
+- **Group**: `sys`
+- **Clause Count**: 2
+
+#### Clause 1: `const()`
+
+- **Arity**: `0`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: list built-in and user-defined named constants
+
+**Description & Details**:
+
+```text
+Lists built-in musical constants (AMP..DELAY, SIN..NOISE, LP..NOTCH) and any user-defined constants in the current rack or global scope.
+Usage: const
+```
+
+#### Clause 2: `const(finite)`
+
+- **Arity**: `1`
+- **Execution Model**: `immediate (control plane)`
+- **Parser State Requirements**: `string`
+- **Summary**: define a named numeric constant in the current rack (or global) scope
+
+**Description & Details**:
+
+```text
+Defines a Forth-style named numeric constant usable anywhere a number goes (prefix, postfix, or inside compiled pattern steps).
+Usage: 60 [ROOT] const  (or [ROOT] 60 const)
 ```
 
 ---
@@ -13891,6 +13928,28 @@ Usage: /th!
 
 ```text
 Resets performance monitor counters.
+```
+
+---
+
+### `print`
+
+- **Group**: `sys`
+- **Clause Count**: 1
+
+#### Clause 1: `print(any, any, any, any, any, any, any, any)`
+
+- **Arity**: `0..8`
+- **Execution Model**: `immediate (control plane)`
+- **Parser State Requirements**: `string`
+- **Summary**: print numeric arguments (constants, vars, streams) or bracketed string
+
+**Description & Details**:
+
+```text
+Prints up to 8 numeric arguments (constants, literals, $N vars, &N streams, @0 returns) on one line, or prints the bracketed string when called with 0 numeric arguments.
+Works in both prefix (print FILT) and postfix (FILT print) order.
+Usage: print [val ...]  (or [text] print)
 ```
 
 ---

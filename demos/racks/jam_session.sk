@@ -3,17 +3,17 @@
 tempo 120
 limit 1 -1
 
-[demos/racks/909_kit.sk] ctr/load 0
-[demos/racks/acid_bass.sk] ctr/load 1
-[demos/racks/poly_pad.sk] ctr/load 2
-[demos/racks/polymetric_arp.sk] ctr/load 3
+[demos/racks/909_kit.sk] rack/load 0
+[demos/racks/acid_bass.sk] rack/load 1
+[demos/racks/poly_pad.sk] rack/load 2
+[demos/racks/polymetric_arp.sk] rack/load 3
 
 # Route stems & set polymetric rate on arp
-ctr/track 0 1
-ctr/track 1 2
-ctr/track 2 3
-ctr/track 3 4
-ctr/rate 3 1.5
+rack/track 0 1
+rack/track 1 2
+rack/track 2 3
+rack/track 3 4
+rack/rate 3 1.5
 
 # Arrange: 2 bars Section A (Scene 0) -> 2 bars Section B (Scene 1), looping
 song/step 0 0 0

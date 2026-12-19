@@ -25,7 +25,7 @@ Every voice in `sk3` follows a clean subtractive + phase/FM pipeline:
 Unified syntax:
 - **`env <target> A D S R [curve]`** — times in seconds (linear attack, RC ease-out decay/release).
 - **`(t0 l0 t1 l1 ...) menv <target>`** — multi-stage envelope from an ANDS list.
-- **`lfo <target> rate_hz depth [shape [delay_sec]]`** — shapes: `0`=tri, `1`=sine (default), `2`=saw, `3`=square; rate: `0.01..100` Hz.
+- **`lfo <target> rate_hz depth [shape [delay_sec]]`** — shapes (aligned with `w`): `0`/`SIN` (default), `1`/`SQR`, `2`/`SAW`, `3`/`SAW_UP`, `4`/`TRI`; targets: `AMP`, `FILT`, `PITCH`, `CZ`, `PWM`, `PAN`, `RES`, `NMIX`, `DELAY`; rate: `0.01..100` Hz.
 
 | Target | Name | Needs to Work | Extra Depth for `env` | `lfo` Depth Units & Sweet Spots |
 | :---: | :--- | :--- | :--- | :--- |
@@ -125,7 +125,7 @@ reverb 1 0.35 0.45 0.70
 v0 w1 pw0.5 a-8 j1,1 k900 q1.2 jk0.4
 v0 env 0 0.25 0.40 0.80 0.90
 v0 env 1 0.35 0.60 0.40 0.80 kd 1400
-v0 lfo 4 0.60 0.28 1               # 0.6 Hz sine PWM sweep
+v0 lfo PWM 0.60 0.28 SIN           # 0.6 Hz sine PWM sweep
 v0 csend 0.45 rsend 0.30
 v0 n60 on
 ```
@@ -146,7 +146,7 @@ v0 n36 on
 v2 w2 a-8 g0.065 j1,1 k1400 q1.6 jd1.2 jk0.5
 v2 env 0 0.02 0.30 0.70 0.25
 v2 env 1 0.01 0.25 0.35 0.20 kd 1800
-v2 lfo 2 5.2 0.22 1 0.20           # delayed vibrato (0.20s)
+v2 lfo PITCH 5.2 0.22 SIN 0.20     # delayed vibrato (0.20s)
 v2 csend 0.20 rsend 0.25
 v2 n64 on
 ```
@@ -175,7 +175,7 @@ v0 G1,2 H1,2 rsend 0.35 n60 on
 v0 w0 c 1 0.20 a-8
 v0 env 0 0.005 0.20 0.70 0.25
 v0 env 3 0.010 0.35 0.25 0.20 cd 0.65
-v0 lfo 3 4.5 0.12 1                # subtle CZ shimmer
+v0 lfo CZ 4.5 0.12 SIN             # subtle CZ shimmer
 v0 rsend 0.25
 v0 n64 on
 ```
@@ -189,7 +189,7 @@ v0 n64 on
 v0 w2 a-1.5 p0.18 g0.035 j1,1 k1400 q2.0 jd1.8
 v0 env 0 0.003 0.16 0.65 0.08
 v0 env 1 0.002 0.14 0.30 0.06 kd 2600
-v0 lfo 2 5.6 0.18 1 0.10
+v0 lfo PITCH 5.6 0.18 SIN 0.10
 v0 csend 0.45 rsend 0.28
 v0 >1
 v1 w1 pw0.40 N0,10 p-0.18               # +10 cents wide stereo saw+pulse stack
@@ -201,14 +201,14 @@ v0 G1 H1 n67 on
 # Option A: Classic dubstep LFO filter wobble (7.0 Hz = 1/8T @ 140 BPM)
 v0 w2 a0.5 j1,1 k1400 q4.8 jd3.2
 v0 env 0 0.005 0.10 0.95 0.05
-v0 lfo 1 7.0 1200 1
+v0 lfo FILT 7.0 1200 SIN
 v0 n36 on
 
 # Option B: Aggressive FM vowel growl (2x+1.5Hz FM + driven bandpass formant sweep)
 v1 w0 m1 a1 fr 2.0,1.5 env 0 0.005 0.35 0.70 0.06
 v0 w0 a1.0 FF2 F1,6.5,0 j3 k900 q3.8 jd3.0
 v0 env 1 0.01 0.24 0.15 0.05 kd 1500
-v0 lfo 1 7.0 700 0
+v0 lfo FILT 7.0 700 TRI
 v0 G1 H1 n36 on
 ```
 
@@ -216,7 +216,7 @@ v0 G1 H1 n36 on
 ```skode
 v0 w1 pw0.25 ns1 nt0 nm0.25 a-8 j3 k1400 q4.5
 v0 env 0 0.002 0.12 0.00 0.04
-v0 lfo 1 11.0 1200 3                  # shape 3 = square wave: stepped S&H-style filter jumps
-v0 lfo 4 7.5 0.30 3                   # stepped PWM jumps
+v0 lfo FILT 11.0 1200 SQR             # shape 1 (SQR) = stepped S&H-style filter jumps
+v0 lfo PWM 7.5 0.30 SQR               # stepped PWM jumps
 v0 n55 on
 ```

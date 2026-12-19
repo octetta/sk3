@@ -1,5 +1,5 @@
 @name     ctr_gain
-@alias    ctr/gain
+@alias    ctr/gain, rack/gain
 @group    sys
 @c_name   skode_clause_ctr_gain
 @type     immediate

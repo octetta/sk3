@@ -449,7 +449,7 @@ static void test_command_help(void) {
   consume(test, &ctx, "[lfo]/h");
   expect_substr(test, ctx.log, "# help lfo [mod]", "lfo command help");
   expect_substr(test, ctx.log, "Usage: lfo target rate_hz depth [shape [delay_sec]]", "lfo usage doc");
-  expect_substr(test, ctx.log, "Shapes: 0=tri, 1=sine (default), 2=saw, 3=square.", "lfo shapes doc");
+  expect_substr(test, ctx.log, "Shapes (aligned with w): 0=SIN (default), 1=SQR, 2=SAW, 3=SAW_UP, 4=TRI.", "lfo shapes doc");
 
   reset_log(&ctx);
   consume(test, &ctx, "[fr]/h");
@@ -4157,12 +4157,12 @@ static void test_voice_format_envelopes(void) {
   expect_int(test, sv.use_freq_envelope[0], 0, "flat pitch env disabled");
 
   /* 7. Unified env / menv / lfo composition without destination conflict */
-  consume(test, &ctx, "v0 env 0 0.01 0.2 0.5 0.3 env 1 0.01 0.3 0.2 0.2 kd 1200 lfo 2 5.5 0.25 1 0.15 lfo 1 2 600 0");
+  consume(test, &ctx, "v0 env 0 0.01 0.2 0.5 0.3 env 1 0.01 0.3 0.2 0.2 kd 1200 lfo 2 5.5 0.25 0 0.15 lfo 1 2 600 4");
   voice_format(0, out, sizeof(out), 0);
   expect_substr(test, out, "env 0,0.01,0.2,0.5,0.3", "unified env 0 formatting");
   expect_substr(test, out, "env 1,0.01,0.3,0.2,0.2", "unified env 1 formatting");
-  expect_substr(test, out, "lfo 2,5.5,0.25,1,0.15", "unified lfo 2 with delay formatting");
-  expect_substr(test, out, "lfo 1,2,600,0", "unified lfo 1 triangle formatting");
+  expect_substr(test, out, "lfo 2,5.5,0.25,0,0.15", "unified lfo 2 with delay formatting");
+  expect_substr(test, out, "lfo 1,2,600,4", "unified lfo 1 triangle formatting");
   consume(test, &ctx, "v0 lfo 2 lfo 1");
   voice_format(0, out, sizeof(out), 0);
   if (strstr(out, "lfo 2") != NULL || strstr(out, "lfo 1") != NULL) {
@@ -4957,6 +4957,55 @@ static void test_master_safety_limiter(void) {
   voice_init();
 }
 
+static void test_named_constants_and_aligned_lfo(void) {
+  const char *test = "named constants (prefix/postfix/compiled) and aligned lfo shapes";
+  skode_t ctx = new_ctx();
+  voice_init();
+  pattern_reset(-1);
+
+  /* Prefix & chained one-liner with no semicolons */
+  consume(test, &ctx, "v0 w SAW j LP k800 env FILT 0.01 0.2 0 0.1 lfo FILT 2 500 TRI lfo PITCH 5.5 0.25 SIN 0.15");
+  expect_int(test, sv.wave_table_index[0], WAVE_TABLE_SAW_DOWN, "w SAW selects WAVE_TABLE_SAW_DOWN (2)");
+  expect_int(test, sv.filter_mode[0] % 10, 1, "j LP selects filter mode 1");
+
+  char out[512];
+  voice_format(0, out, sizeof(out), 0);
+  expect_substr(test, out, "env 1,0.01,0.2,0,0.1", "env FILT formatted as target 1");
+  expect_substr(test, out, "lfo 1,2,500,4", "lfo FILT TRI formatted as target 1 shape 4");
+  expect_substr(test, out, "lfo 2,5.5,0.25,0,0.15", "lfo PITCH SIN formatted as target 2 shape 0");
+
+  /* Postfix order (chunk-separated with ;) & new SAW_UP (3) + SQR (1) shapes */
+  consume(test, &ctx, "v1; TRI w; HP j; FILT 0.5 400 SAW_UP lfo; PWM 1.5 0.2 SQR lfo");
+  expect_int(test, sv.wave_table_index[1], WAVE_TABLE_TRI, "TRI w selects WAVE_TABLE_TRI (4)");
+  expect_int(test, sv.filter_mode[1] % 10, 2, "HP j selects filter mode 2");
+  voice_format(1, out, sizeof(out), 0);
+  expect_substr(test, out, "lfo 1,0.5,400,3", "lfo FILT SAW_UP formatted as shape 3");
+  expect_substr(test, out, "lfo 4,1.5,0.2,1", "lfo PWM SQR formatted as shape 1");
+
+  /* Compiled pattern step with named constants */
+  consume(test, &ctx, "y0 [v2 w SQR j BP lfo FILT 3 300 SAW_UP] x0");
+  int v2 = 2;
+  expect_int(test, skode_execute_program_state(seq_step_program(0, 0), &v2,
+             SAMPLE_COUNT_GET(), -1, 0, 0), 0, "compiled pattern step with named constants executes");
+  expect_int(test, sv.wave_table_index[2], WAVE_TABLE_SQR, "compiled w SQR selects WAVE_TABLE_SQR (1)");
+  expect_int(test, sv.filter_mode[2] % 10, 3, "compiled j BP selects filter mode 3");
+  voice_format(2, out, sizeof(out), 0);
+  expect_substr(test, out, "lfo 1,3,300,3", "compiled lfo FILT SAW_UP active");
+
+  /* print word (prefix, postfix, multi-arg, string) and const? listing */
+  ctx.log_enable = 1;
+  reset_log(&ctx);
+  consume(test, &ctx, "print AMP FILT PITCH; TRI print; [hello] print; const?");
+  expect_substr(test, ctx.log, "# 0 1 2", "print AMP FILT PITCH prints numeric values");
+  expect_substr(test, ctx.log, "# 4", "postfix TRI print prints 4");
+  expect_substr(test, ctx.log, "# hello", "0-arg [hello] print prints string");
+  expect_substr(test, ctx.log, "built-in constants:", "const? lists constants");
+  ctx.log_enable = 0;
+
+  voice_init();
+  pattern_reset(-1);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5054,6 +5103,7 @@ int main(int argc, char **argv) {
   test_lockfree_pattern_publication();
   test_usability_hints_and_starter_aliases();
   test_master_safety_limiter();
+  test_named_constants_and_aligned_lfo();
 
   synth_free();
 

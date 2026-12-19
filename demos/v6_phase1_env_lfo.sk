@@ -10,10 +10,10 @@ M 112 16
 v0 w2 a-2.5 env 0 .004 .22 .15 .08 j1 k320 q3.2 jd 1.5 env 1 .003 .20 0 .06 kd 2000
 
 # v1: Expressive Lead (CZ phase dist + filter env + delayed vibrato LFO + filter LFO)
-v1 w0 a-3.0 c4 .18 env 0 .01 .25 .65 .25 env 3 .005 .22 .1 .15 cd .55 j1 k1500 q2.0 env 1 .01 .3 .2 .2 kd 1600 lfo 2 5.2 0.28 1 0.18 lfo 1 1.4 450 0
+v1 w0 a-3.0 c4 .18 env 0 .01 .25 .65 .25 env 3 .005 .22 .1 .15 cd .55 j1 k1500 q2.0 env 1 .01 .3 .2 .2 kd 1600 lfo 2 5.2 0.28 0 0.18 lfo 1 1.4 450 4
 
 # v2: PWM Pad (multistage menv amp + slow PWM LFO + pan LFO, zero extra voices!)
-v2 w1 a-5.5 pw .5 (0.4 0.25 0.6 1.0 -0.2 0.8 0.8 0.0) menv 0 j1 k1400 q1.2 lfo 4 0.45 0.28 1 lfo 5 0.18 0.55 1
+v2 w1 a-5.5 pw .5 (0.4 0.25 0.6 1.0 -0.2 0.8 0.8 0.0) menv 0 j1 k1400 q1.2 lfo 4 0.45 0.28 0 lfo 5 0.18 0.55 0
 
 # v3: Crisp Hat / Percussion (White noise w6 + RC decay + HPF)
 v3 w6 a-4.5 env 0 .001 .06 0 .02 j2 k5500 q1.2

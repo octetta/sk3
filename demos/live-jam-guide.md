@@ -122,7 +122,7 @@ Assign waveforms, envelopes, and filter settings to individual voices:
 - **`a<dB>`**: Voice amplitude in dBFS (e.g. `a-3.5`). Always use negative values for clean headroom.
 - **`p<pan>`**: Stereo panning from `-1.0` (hard left) to `+1.0` (hard right).
 - **`env <target> A D S R`**: Unified ADSR envelope in seconds (`env 0` = amplitude, `env 1` = filter with `kd`, `env 2` = pitch with `pd`; legacy `t` remains an alias for `env 0`).
-- **`lfo <target> rate_hz depth [shape [delay]]`**: Control-rate LFO (`0=tri, 1=sine, 2=saw, 3=square`).
+- **`lfo <target> rate_hz depth [shape [delay]]`**: Control-rate LFO (shapes aligned with `w`: `0=SIN`, `1=SQR`, `2=SAW`, `3=SAW_UP`, `4=TRI`; targets: `AMP`, `FILT`, `PITCH`, `CZ`, `PWM`, `PAN`, `RES`, `NMIX`, `DELAY`).
 - **`on [vel]` / `off`**: Readable note gate trigger with optional velocity (`0..1`, legacy `l1`/`l0`).
 - **`j<mode[,char]>`**: Multimode filter (`j1`=2-pole lowpass, `j1,1`=4-pole 24dB Moog ladder lowpass).
 - **`k<cutoff_hz>`**: Filter cutoff frequency in Hz (`jk<0..1>` adds keyboard tracking).

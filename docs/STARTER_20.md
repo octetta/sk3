@@ -11,7 +11,7 @@ Type `/h 0` (or `[starter] /h`) inside `sk3` to print this cheat-sheet at any ti
 | # | Readable | Short Alias | What it does | Example |
 |---|---|---|---|---|
 | 1 | `voice N` | `vN` | Select voice `N` | `voice 0` / `v0` |
-| 2 | `wave W` | `wW` | Waveform (`0`=sine, `1`=saw, `2`=square, `3`=tri, `4`=noise) | `wave 1` / `w1` |
+| 2 | `wave W` | `wW` | Waveform (`0`=`SIN`, `1`=`SQR`, `2`=`SAW`, `3`=`SAW_UP`, `4`=`TRI`, `5`=`NOISE`) | `wave SAW` / `w2` |
 | 3 | `note N` | `nN` | MIDI note (`60`=C4). *Note: `m` is `mute`, not MIDI!* | `note 60` / `n60` |
 | 4 | `freq HZ` | `fHZ` | Oscillator frequency in Hz | `freq 440` / `f440` |
 | 5 | `amp DB` | `aDB` | Voice output level in dB | `amp -8` / `a-8` |
@@ -30,21 +30,32 @@ Type `/h 0` (or `[starter] /h`) inside `sk3` to print this cheat-sheet at any ti
 | 13 | `[...] pat/step S` | `[...] xS` | Program step `S` of active pattern | `[v0 note 60 vel 0.8] pat/step 0` |
 | 14 | `pat/run 0\|1` | `z0\|1` | Stop (`0`) or start (`1`) active pattern | `pat/run 1` |
 
-## Containers, Scenes & Song
+## Racks (Containers), Scenes & Song
 
-| # | Readable | What it does | Example |
-|---|---|---|---|
-| 15 | `[name] ctr! ID V P` | Allocate isolated container `ID` with `V` voices and `P` patterns | `[bass] ctr! 0 4 4` |
-| 16 | `ctr ID` | Switch context into container `ID` (`ctr -1` returns to global) | `ctr 0` |
-| 17 | `ctr/gain`, `ctr/mute`, `ctr/rate`, `ctr/track`, `ctr/load`, `ctr/free` | Mix, polymetric rate, track routing, transactional load, and cleanup | `ctr/rate 0 1.5` |
-| 18 | `(p0 p1) scene/def S`, `scene/now S`, `scene/cue S` | Define and launch per-container Scenes | `(0 1) scene/def 0` |
-| 19 | `song/step`, `song/chain`, `song/now`, `song/stop` | Coordinate multi-container Scene transitions in a global Song | `song/now 0` |
+| # | Readable | Short Alias | What it does | Example |
+|---|---|---|---|---|
+| 15 | `[name] rack! ID V P` | `ctr!` | Allocate isolated rack `ID` with `V` voices and `P` patterns | `[bass] rack! 0 4 4` |
+| 16 | `rack ID` | `ctr` | Switch context into rack `ID` (`rack -1` returns to global) | `rack 0` |
+| 17 | `rack/load`, `rack/gain`, `rack/mute`, `rack/rate`, `rack/track`, `rack/free`, `rack?` | `ctr/*` | Load `.sk` rack, mix, polymetric rate, track routing, and cleanup | `[demos/racks/909_kit.sk] rack/load 0` |
+| 18 | `(p0 p1) scene/def S`, `scene/now S`, `scene/cue S` | `scene_*` | Define and launch per-rack Scenes | `(0 1) scene/def 0` |
+| 19 | `song/step`, `song/chain`, `song/now`, `song/stop` | `song_*` | Coordinate multi-rack Scene transitions in a global Song | `song/now 0` |
 
 ## Make Your Own Aliases
 
 | # | Command | What it does | Example |
 |---|---|---|---|
-| 20 | `[target] [new] alias` | Create a container-scoped (or global) alias for any existing word | `[note] [pitch] alias` |
+| 20 | `[target] [new] alias` | Create a rack-scoped (or global) alias for any existing word | `[note] [pitch] alias` |
+
+---
+
+## Named Constants (Prefix or Postfix)
+
+Use uppercase names anywhere a target, waveform, LFO shape, or filter mode number is expected — in both prefix (`lfo FILT 2 500 TRI`, `env FILT 0.01 0.2`, `w SAW`, `j LP`) and postfix (`FILT 2 500 TRI lfo`) order, including inside compiled pattern steps:
+
+- **Modulation targets (`env`, `lfo`, `menv`):** `AMP`=`0`, `FILT`=`1`, `PITCH`=`2`, `CZ`=`3`, `PWM`=`4`, `PAN`=`5`, `RES`=`6`, `NMIX`=`7`, `DELAY`=`8`
+- **Waveforms & LFO shapes (`w`, `lfo`):** `SIN`/`SINE`=`0`, `SQR`/`PULSE`=`1`, `SAW`=`2`, `SAW_UP`=`3`, `TRI`=`4`, `NOISE`=`5` *(osc only)*
+- **Filter modes (`j`):** `LP`=`1`, `HP`=`2`, `BP`=`3`, `NOTCH`=`4`
+- **Your own constants:** `60 [ROOT] const` (or `[ROOT] 60 const`) defines a rack-scoped (or global) constant; type `const` or `const?` to list all constants, or `print ROOT` / `print FILT` to print any value.
 
 ---
 
@@ -52,8 +63,8 @@ Type `/h 0` (or `[starter] /h`) inside `sk3` to print this cheat-sheet at any ti
 
 ```text
 tempo 120
-[bass] ctr! 0 4 4
-ctr 0
+[bass] rack! 0 4 4
+rack 0
 voice 0 wave 1 amp -8 env 0.005,0.14,0.1,0.08
 pat 0 %1 pat/len 8
 [v0 note 36 vel 0.9] pat/step 0

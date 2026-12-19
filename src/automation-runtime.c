@@ -515,7 +515,7 @@ int sk3_lfo_target_set(int voice, int target,
     if (lane_idx < 0) return AUTO_ERR_OVERFLOW;
     if (rate_hz < 0.01f) rate_hz = 0.01f;
     if (rate_hz > 100.0f) rate_hz = 100.0f;
-    if (shape < 0 || shape > 3) shape = AUTO_LFO_SINE;
+    if (shape < 0 || shape > 4) shape = 0; /* 0=SIN default, aligned with WAVE_TABLE_* */
     if (delay_sec < 0.0f) delay_sec = 0.0f;
 
     float center = 0.0f;
@@ -543,23 +543,28 @@ int sk3_lfo_target_set(int voice, int target,
     float v_max = center + depth;
     float v_mid = center;
 
+    /* Shapes aligned with WAVE_TABLE_* (0=SIN, 1=SQR, 2=SAW/down, 3=SAW_UP, 4=TRI) */
     switch (shape) {
-        case AUTO_LFO_TRIANGLE:
+        case 4: /* TRI */
             auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR, auto_operand_const(T * 0.25f), auto_operand_const(v_max));
             auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR, auto_operand_const(T * 0.5f),  auto_operand_const(v_min));
             auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR, auto_operand_const(T * 0.25f), auto_operand_const(v_mid));
             break;
-        case AUTO_LFO_SAW:
+        case 2: /* SAW (down) */
             auto_def_add_set(def, dest, auto_operand_const(v_max));
             auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR, auto_operand_const(T), auto_operand_const(v_min));
             break;
-        case AUTO_LFO_SQUARE:
+        case 3: /* SAW_UP */
+            auto_def_add_set(def, dest, auto_operand_const(v_min));
+            auto_def_add_ramp(def, dest, AUTO_CURVE_LINEAR, auto_operand_const(T), auto_operand_const(v_max));
+            break;
+        case 1: /* SQR */
             auto_def_add_set(def, dest, auto_operand_const(v_max));
             auto_def_add_wait(def, auto_operand_const(T * 0.5f));
             auto_def_add_set(def, dest, auto_operand_const(v_min));
             auto_def_add_wait(def, auto_operand_const(T * 0.5f));
             break;
-        case AUTO_LFO_SINE:
+        case 0: /* SIN */
         default:
             auto_def_add_ramp(def, dest, AUTO_CURVE_QUADRATIC, auto_operand_const(T * 0.25f), auto_operand_const(v_max));
             auto_def_add_ramp(def, dest, AUTO_CURVE_QUADRATIC, auto_operand_const(T * 0.5f),  auto_operand_const(v_min));

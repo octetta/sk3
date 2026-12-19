@@ -111,7 +111,7 @@ For complete automation syntax and collision rules, see [docs/07-automation.md](
 - **Targets (`0..8`):** `0=amp`, `1=filter`, `2=pitch`, `3=cz`, `4=pwm`, `5=pan`, `6=res`, `7=noise`, `8=delay_send`.
 - **`env <target> a d [s r]`**: ADSR envelope (linear attack, RC ease-out decay/release). Legacy `t`, `kt`/`ft`, `pt`, `ct`, `pwt` remain as aliases.
 - **`(t0 l0 ...) menv <target>`**: Multistage envelope (legacy `te`, `fte`, `pte`, `cte` remain as aliases).
-- **`lfo <target> rate_hz depth [shape [delay_sec]]`**: Control-rate LFO (`0=tri`, `1=sine`, `2=saw`, `3=square`) that composes additively (`base + env + lfo`) without destination collisions.
+- **`lfo <target> rate_hz depth [shape [delay_sec]]`**: Control-rate LFO (shapes aligned with `w`: `0=SIN`, `1=SQR`, `2=SAW`, `3=SAW_UP`, `4=TRI`; targets: `AMP`, `FILT`, `PITCH`, `CZ`, `PWM`, `PAN`, `RES`, `NMIX`, `DELAY`) that composes additively (`base + env + lfo`) without destination collisions.
 - **`fr <ratio> [offset_hz]`**: Frequency multiplier & linear Hz offset (`effective_hz = base_hz * ratio + offset_hz`), propagated across `G`-linked voices.
 - **`jk <0..1>`**: TPT State-Variable Filter cutoff key-tracking centered on C4 (`261.63 Hz`).
 - **`csend <0..1>` / `chorus [rate depth level fb]`**: Shared stereo chorus bus.

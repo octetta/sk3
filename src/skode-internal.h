@@ -302,6 +302,9 @@ void skode_register_words_system(skode_vocab_t *vocab);
 
 int skode_dict_show_words(skode_t *ctx, int mode);
 int skode_stream_show_helper(skode_t *ctx, int target_idx);
+int skode_const_set(int scope, const char *name, double value);
+void skode_const_clear_scope(int scope);
+void skode_const_list(skode_t *ctx, int scope);
 
 void skode_stream_set(void *ctx, int n, const double *data, int len);
 void skode_stream_copy(void *ctx, int dst, int src);

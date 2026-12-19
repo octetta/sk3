@@ -1,5 +1,5 @@
 @name     ctr_track
-@alias    ctr/track
+@alias    ctr/track, rack/track
 @group    sys
 @c_name   skode_clause_ctr_track
 @type     immediate

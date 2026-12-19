@@ -517,7 +517,7 @@ static void skode_help_show_starter(skode_t *ctx) {
   ctx->puts(ctx, "# === SK3 Starter 20 (readable name | short alias) ===");
   ctx->puts(ctx, "# Sound:");
   ctx->puts(ctx, "#   1. voice N        | vN            select voice N");
-  ctx->puts(ctx, "#   2. wave W         | wW            waveform (0=sin 1=saw 2=sqr 3=tri 4=noise)");
+  ctx->puts(ctx, "#   2. wave W         | wW            waveform (0=SIN 1=SQR 2=SAW 3=SAW_UP 4=TRI 5=NOISE)");
   ctx->puts(ctx, "#   3. note N         | nN            MIDI note (60=C4; NOT m, m is mute!)");
   ctx->puts(ctx, "#   4. freq HZ        | fHZ           frequency in Hz");
   ctx->puts(ctx, "#   5. amp DB         | aDB           output level in dB (e.g. a-8)");
@@ -531,14 +531,17 @@ static void skode_help_show_starter(skode_t *ctx) {
   ctx->puts(ctx, "#  12. pat/len N      | yl N          set pattern step length (e.g. pat/len 8)");
   ctx->puts(ctx, "#  13. [...] pat/step S | [...] xS    set pattern step S program");
   ctx->puts(ctx, "#  14. pat/run 0|1    | z0|1          stop (0) or start (1) active pattern");
-  ctx->puts(ctx, "# Containers, Scenes & Song:");
-  ctx->puts(ctx, "#  15. [name] ctr! ID V P             create isolated container ID");
-  ctx->puts(ctx, "#  16. ctr ID         | ctr -1        enter container ID (or -1 for global)");
-  ctx->puts(ctx, "#  17. ctr/gain, ctr/mute, ctr/rate, ctr/track, ctr/load, ctr/free");
+  ctx->puts(ctx, "# Racks (Containers), Scenes & Song:");
+  ctx->puts(ctx, "#  15. [name] rack! ID V P | ctr!     create isolated rack ID (V voices, P patterns)");
+  ctx->puts(ctx, "#  16. rack ID        | rack -1       enter rack ID (or -1 for global)");
+  ctx->puts(ctx, "#  17. rack/load, rack/gain, rack/mute, rack/rate, rack/track, rack/free, rack?");
   ctx->puts(ctx, "#  18. (p0 p1) scene/def S | scene/now S | scene/cue S");
   ctx->puts(ctx, "#  19. song/step, song/chain, song/now, song/stop");
   ctx->puts(ctx, "# Customization & Help:");
-  ctx->puts(ctx, "#  20. [target] [new] alias           define custom alias in current container");
+  ctx->puts(ctx, "#   20. [target] [new] alias | 60 [ROOT] const  custom aliases & named constants");
+  ctx->puts(ctx, "# Named constants (work prefix or postfix, e.g. w SAW, j LP, lfo FILT 2 500 TRI):");
+  ctx->puts(ctx, "#   Targets: AMP=0 FILT=1 PITCH=2 CZ=3 PWM=4 PAN=5 RES=6 NMIX=7 DELAY=8");
+  ctx->puts(ctx, "#   Waves/LFO: SIN=0 SQR=1 SAW=2 SAW_UP=3 TRI=4 NOISE=5 | Filter: LP=1 HP=2 BP=3 NOTCH=4");
   ctx->puts(ctx, "# Tip: type /h for all categories, or [word] /h to inspect any command.");
 }
 

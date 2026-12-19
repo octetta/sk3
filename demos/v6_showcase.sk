@@ -31,13 +31,13 @@ v2 w102 f440 a-5.0 p.15 rsend 0.18
 
 # --- Synthesized Voices (v3..v6) ----------------------------------------------
 # v3: Key-tracked TPT SVF Acid Bass (jk 0.85, RC decay/release, subtle LFO)
-v3 w2 a-2.5 j1 2 k320 q4.6 jd 2.2 jk 0.85 env 0 .003 .20 .14 .07 env 1 .002 .18 0 .06 kd 2100 lfo 1 0.5 140 0 rsend 0.12
+v3 w2 a-2.5 j1 2 k320 q4.6 jd 2.2 jk 0.85 env 0 .003 .20 .14 .07 env 1 .002 .18 0 .06 kd 2100 lfo 1 0.5 140 4 rsend 0.12
 
 # v4: Juno-Style Chorus Pad (multistage menv + PWM LFO + Pan LFO + csend + rsend)
-v4 w1 a-5.0 pw .5 (0.45 0.2 0.65 1.0 -0.2 0.8 0.9 0.0) menv 0 j1 k1450 q1.3 jk 0.5 lfo 4 0.5 0.24 1 lfo 5 0.16 0.45 1 csend 0.82 rsend 0.55
+v4 w1 a-5.0 pw .5 (0.45 0.2 0.65 1.0 -0.2 0.8 0.9 0.0) menv 0 j1 k1450 q1.3 jk 0.5 lfo 4 0.5 0.24 0 lfo 5 0.16 0.45 0 csend 0.82 rsend 0.55
 
 # v5: Expressive CZ Lead (delayed vibrato LFO + filter env + chorus + delay + reverb)
-v5 r1 w0 a-3.0 c4 .22 env 0 .008 .24 .68 .28 env 3 .005 .22 .12 .18 cd .58 j1 k1600 q2.0 jk 0.6 env 1 .01 .28 .22 .22 kd 1500 lfo 2 5.4 0.26 1 0.18 ds 0.35 csend 0.30 rsend 0.50
+v5 r1 w0 a-3.0 c4 .22 env 0 .008 .24 .68 .28 env 3 .005 .22 .12 .18 cd .58 j1 k1600 q2.0 jk 0.6 env 1 .01 .28 .22 .22 kd 1500 lfo 2 5.4 0.26 0 0.18 ds 0.35 csend 0.30 rsend 0.50
 
 # v6: Shimmering Arp Bell (stacked ds + csend + rsend)
 v6 r1 w0 a-4.5 c3 .30 env 0 .002 .42 .08 .65 env 3 .002 .25 0 .3 cd .50 j1 k4200 q1.0 ds 0.50 csend 0.40 rsend 0.65
