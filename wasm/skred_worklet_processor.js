@@ -280,6 +280,10 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       this.sendWavePreview(data.id | 0, data.points | 0);
     } else if (data.type === "wave_list_user") {
       this.sendWaveListUser();
+    } else if (data.type === "pattern_steps") {
+      this.sendPatternSteps(data.ctrId !== undefined ? (data.ctrId | 0) : -1, data.pattern | 0);
+    } else if (data.type === "pattern_edit") {
+      this.handlePatternEdit(data);
     } else if (data.type === "graph") {
       const ptr = (this.module && typeof this.module._skred_voice_graph === "function")
         ? this.module._skred_voice_graph(data.voice || 0, 1, data.depth || 0) : 0;
@@ -369,6 +373,112 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       }
     }
     this.port.postMessage({ type: "wave_list_user", items });
+  }
+
+  sendPatternSteps(ctrId, pattern) {
+    const m = this.module;
+    if (!m || !this.ready || typeof m._skred_container_pattern_step !== "function") {
+      this.port.postMessage({ type: "pattern_steps", ctrId, pattern, physId: -1, count: 0, pointer: -1, title: "", steps: [] });
+      return;
+    }
+    let count = 0;
+    let pointer = -1;
+    let physId = pattern;
+    let title = "";
+    const bufSize = 512;
+    const bufPtr = m._malloc(bufSize);
+    const pInfoPtr = (ctrId >= 0) ? m._malloc(128) : 0;
+    const steps = [];
+    try {
+      if (ctrId >= 0 && pInfoPtr && typeof m._skred_container_pattern_snapshot === "function") {
+        if (m._skred_container_pattern_snapshot(ctrId, pattern, pInfoPtr) === 0) {
+          const pdv = new DataView(m.HEAPU8.buffer, pInfoPtr, 100);
+          physId = pdv.getInt16(2, true);
+          count = pdv.getInt32(16, true);
+          pointer = pdv.getInt32(20, true);
+          title = m.UTF8ToString(pInfoPtr + 36, 64);
+        }
+      } else if (ctrId < 0) {
+        if (typeof m._skred_pattern_step_count === "function") {
+          count = m._skred_pattern_step_count(pattern) | 0;
+        }
+        if (typeof m._skred_pattern_title === "function") {
+          const tp = m._skred_pattern_title(pattern);
+          title = tp ? m.UTF8ToString(tp) : "";
+        }
+      }
+      const clamped = Math.max(0, Math.min(256, count));
+      if (bufPtr) {
+        for (let s = 0; s < clamped; s++) {
+          const rc = m._skred_container_pattern_step(ctrId, pattern, s, bufPtr, bufSize);
+          steps.push(rc === 0 ? m.UTF8ToString(bufPtr) : "");
+        }
+      }
+    } catch (err) {
+      console.warn("[SkredWorklet] sendPatternSteps error:", err);
+    } finally {
+      if (bufPtr) m._free(bufPtr);
+      if (pInfoPtr) m._free(pInfoPtr);
+    }
+    this.port.postMessage({ type: "pattern_steps", ctrId, pattern, physId, count: steps.length, pointer, title, steps });
+  }
+
+  handlePatternEdit(data) {
+    const m = this.module;
+    const ctrId = data.ctrId !== undefined ? (data.ctrId | 0) : -1;
+    const pattern = data.pattern | 0;
+    if (!m || !this.ready ||
+        typeof m._skred_pattern_edit_begin !== "function" ||
+        typeof m._skred_pattern_edit_step !== "function" ||
+        typeof m._skred_pattern_edit_commit !== "function") {
+      this.port.postMessage({ type: "pattern_edit_result", ok: false, ctrId, pattern, error: "Pattern edit API unavailable" });
+      return;
+    }
+    const edits = Array.isArray(data.edits)
+      ? data.edits
+      : [{ step: data.step | 0, text: typeof data.text === "string" ? data.text : "" }];
+    const phys = m._skred_pattern_edit_begin(ctrId, pattern);
+    if (phys < 0) {
+      this.port.postMessage({ type: "pattern_edit_result", ok: false, ctrId, pattern, error: "Pattern not found" });
+      return;
+    }
+    let failedStep = -1;
+    for (const ed of edits) {
+      const s = ed.step | 0;
+      const text = typeof ed.text === "string" ? ed.text : "";
+      const cap = Math.max(16, text.length * 4 + 4);
+      const ptr = m._malloc(cap);
+      if (!ptr) { failedStep = s; break; }
+      let rc = -1;
+      try {
+        m.stringToUTF8(text, ptr, cap);
+        rc = m._skred_pattern_edit_step(ctrId, pattern, s, ptr);
+      } finally {
+        m._free(ptr);
+      }
+      if (rc !== 0) {
+        failedStep = s;
+        break;
+      }
+    }
+    if (failedStep >= 0) {
+      if (typeof m._skred_pattern_edit_abort === "function") {
+        m._skred_pattern_edit_abort(ctrId, pattern);
+      }
+      this.port.postMessage({
+        type: "pattern_edit_result",
+        ok: false,
+        ctrId,
+        pattern,
+        step: failedStep,
+        error: `Skode compile error on step ${failedStep}`,
+      });
+      return;
+    }
+    m._skred_pattern_edit_commit(ctrId, pattern);
+    this.port.postMessage({ type: "pattern_edit_result", ok: true, ctrId, pattern });
+    this.sendPatternSteps(ctrId, pattern);
+    this.sendSeqSnapshot();
   }
 
   sendSeqSnapshot() {
