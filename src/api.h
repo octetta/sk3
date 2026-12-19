@@ -503,6 +503,9 @@ int skred_scene_active(void);
 int skred_scene_queued(void);
 const char *skred_pattern_title(int pattern);
 const char *skred_scene_title(int scene_id);
+int skred_scene_pattern(int ctr_id, int scene_id, int lane);
+const char *skred_container_scene_title(int ctr_id, int scene_id);
+int skred_pattern_active_steps(int ctr_id, int virt_p);
 
 /* --- Container inspection API (lock-free) --- */
 typedef struct {
@@ -558,6 +561,7 @@ int skred_container_set_track(int ctr_id, int track_id);
 int skred_song_cue(int step, int immediate);
 void skred_song_stop(void);
 int skred_song_active(void);
+int skred_song_step_defined(int step);
 
 int skred_pattern_edit_begin(int ctr_id, int virt_p);
 int skred_pattern_edit_step(int ctr_id, int virt_p, int step, const char *text);

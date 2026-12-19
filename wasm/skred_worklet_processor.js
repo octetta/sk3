@@ -413,7 +413,7 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
           title = tp ? m.UTF8ToString(tp) : "";
         }
       }
-      const clamped = Math.max(0, Math.min(256, count));
+      const clamped = Math.max(0, Math.min(4096, count));
       if (bufPtr) {
         for (let s = 0; s < clamped; s++) {
           const rc = m._skred_container_pattern_step(ctrId, pattern, s, bufPtr, bufSize);
@@ -556,8 +556,15 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
         const ptr = m._skred_scene_title(s);
         title = ptr ? m.UTF8ToString(ptr) : "";
       }
-      if (title || s === activeScene || s === queuedScene) {
-        scenes.push({ id: s, title });
+      const scenePats = [];
+      if (typeof m._skred_scene_pattern === "function") {
+        for (let lane = 0; lane < 8; lane++) {
+          const p = m._skred_scene_pattern(-1, s, lane);
+          if (p >= 0) scenePats.push(p);
+        }
+      }
+      if (title || scenePats.length > 0 || s === activeScene || s === queuedScene) {
+        scenes.push({ id: s, title, patterns: scenePats });
       }
     }
     for (let p = 0; p < 64; p++) {
@@ -565,19 +572,27 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       const state = (typeof m._skred_pattern_state === "function") ? m._skred_pattern_state(p) : 0;
       const queued = (typeof m._skred_pattern_queued === "function") ? m._skred_pattern_queued(p) : 0;
       const muted = (typeof m._skred_pattern_muted === "function") ? m._skred_pattern_muted(p) : 0;
+      const activeSteps = (steps > 0 && typeof m._skred_pattern_active_steps === "function")
+        ? Math.max(0, m._skred_pattern_active_steps(-1, p) | 0) : -1;
       let title = "";
       if (typeof m._skred_pattern_title === "function") {
         const ptr = m._skred_pattern_title(p);
         title = ptr ? m.UTF8ToString(ptr) : "";
       }
       if (steps > 0 || state > 0 || queued > 0 || title) {
-        patterns.push({ id: p, steps, state, queued, muted, title });
+        patterns.push({ id: p, steps, activeSteps, state, queued, muted, title });
       }
     }
     const racks = [];
     let songActive = -1;
     if (typeof m._skred_song_active === "function") {
       songActive = m._skred_song_active();
+    }
+    const songDefined = [];
+    if (typeof m._skred_song_step_defined === "function") {
+      for (let st = 0; st < 16; st++) {
+        if (m._skred_song_step_defined(st) > 0) songDefined.push(st);
+      }
     }
     if (typeof m._skred_container_list === "function" &&
         typeof m._skred_container_snapshot_by_id === "function") {
@@ -605,6 +620,7 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
               activeScene: dv.getInt32(64, true),
               pendingScene: dv.getInt32(68, true),
               patterns: [],
+              scenes: [],
             };
             if (typeof m._skred_container_pattern_snapshot === "function") {
               const pLim = Math.min(rack.patternLimit || 0, 32);
@@ -616,6 +632,8 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
                   const pMuted = pdv.getInt32(12, true) !== 0;
                   const pSteps = pdv.getInt32(16, true);
                   const pTitle = m.UTF8ToString(pInfoPtr + 36, 64);
+                  const pActiveSteps = (pSteps > 0 && typeof m._skred_pattern_active_steps === "function")
+                    ? Math.max(0, m._skred_pattern_active_steps(cid, vp) | 0) : -1;
                   if (pSteps > 0 || pState > 0 || pQueued > 0 || pTitle) {
                     rack.patterns.push({
                       id: vp,
@@ -624,10 +642,30 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
                       queued: pQueued,
                       muted: pMuted,
                       steps: pSteps,
+                      activeSteps: pActiveSteps,
                       pointer: pdv.getInt32(20, true),
                       title: pTitle,
                     });
                   }
+                }
+              }
+            }
+            if (typeof m._skred_scene_pattern === "function" || typeof m._skred_container_scene_title === "function") {
+              for (let vs = 0; vs < 16; vs++) {
+                let sTitle = "";
+                if (typeof m._skred_container_scene_title === "function") {
+                  const tp = m._skred_container_scene_title(cid, vs);
+                  sTitle = tp ? m.UTF8ToString(tp) : "";
+                }
+                const sPats = [];
+                if (typeof m._skred_scene_pattern === "function") {
+                  for (let lane = 0; lane < 8; lane++) {
+                    const vp = m._skred_scene_pattern(cid, vs, lane);
+                    if (vp >= 0) sPats.push(vp);
+                  }
+                }
+                if (sTitle || sPats.length > 0) {
+                  rack.scenes.push({ id: vs, title: sTitle, patterns: sPats });
                 }
               }
             }
@@ -639,7 +677,7 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       if (infoPtr) m._free(infoPtr);
       if (pInfoPtr) m._free(pInfoPtr);
     }
-    this.port.postMessage({ type: "seq_snapshot", activeScene, queuedScene, scenes, patterns, racks, songActive });
+    this.port.postMessage({ type: "seq_snapshot", activeScene, queuedScene, scenes, patterns, racks, songActive, songDefined });
   }
 
   ensureParentDirs(fs, path) {

@@ -1098,6 +1098,37 @@ const char *skred_scene_title(int scene_id) {
   return seq_scene_text_get(scene_id);
 }
 
+int skred_scene_pattern(int ctr_id, int scene_id, int lane) {
+  return seq_scene_pattern_get_ctr(ctr_id, scene_id, lane);
+}
+
+const char *skred_container_scene_title(int ctr_id, int scene_id) {
+  return seq_scene_text_get_ctr(ctr_id, scene_id);
+}
+
+int skred_pattern_active_steps(int ctr_id, int virt_p) {
+  int phys_p = (ctr_id >= 0) ? sk_container_xlat_pattern(ctr_id, virt_p) : virt_p;
+  if (phys_p < 0 || phys_p >= PATTERNS_MAX) return -1;
+  int len = skred_pattern_step_count(phys_p);
+  if (len <= 0) return 0;
+  int active = 0;
+  seq_edit_lock();
+  for (int s = 0; s < len; s++) {
+    const char *src = seq_step_source(phys_p, s);
+    if (!src) continue;
+    while (*src == ' ' || *src == '\t' || *src == '\r' || *src == '\n') src++;
+    if (*src == '\0') continue;
+    if (src[0] == '-') {
+      const char *p = src + 1;
+      while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+      if (*p == '\0') continue;
+    }
+    active++;
+  }
+  seq_edit_unlock();
+  return active;
+}
+
 int skred_container_snapshot(sk_container_handle_t handle, sk_container_info_t *out) {
   if (!out) return -1;
   memset(out, 0, sizeof(*out));
@@ -1222,6 +1253,14 @@ void skred_song_stop(void) {
 
 int skred_song_active(void) {
   return seq_song_active_get();
+}
+
+int skred_song_step_defined(int step) {
+  if (step < 0 || step >= SK_SONG_STEPS_MAX) return 0;
+  for (int c = 0; c < SK_SONG_CTRS_MAX; c++) {
+    if (seq_song_step_scene_get(step, c) >= 0) return 1;
+  }
+  return 0;
 }
 
 int skred_pattern_edit_begin(int ctr_id, int virt_p) {

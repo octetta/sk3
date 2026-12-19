@@ -473,6 +473,13 @@ static void test_command_help(void) {
   consume(test, &ctx, "y0 [Kick Groove] yt ( 0 -1 -1 -1 -1 -1 -1 -1 ) scene_define 2 [Drop Scene] st 2");
   expect_substr(test, skred_pattern_title(0), "Kick Groove", "skred_pattern_title(0)");
   expect_substr(test, skred_scene_title(2), "Drop Scene", "skred_scene_title(2)");
+  expect_int(test, skred_scene_pattern(-1, 2, 0), 0, "skred_scene_pattern(-1, 2, 0)");
+  expect_int(test, skred_scene_pattern(-1, 2, 1), -1, "skred_scene_pattern(-1, 2, 1)");
+  expect_substr(test, skred_container_scene_title(-1, 2), "Drop Scene", "skred_container_scene_title(-1, 2)");
+  consume(test, &ctx, "y7 yl 4; [v0 n60 l1] x0; [-] x1; [v0 n64 l1] x2; [-] x3;");
+  expect_int(test, skred_pattern_step_count(7), 4, "skred_pattern_step_count(7)");
+  expect_int(test, skred_pattern_active_steps(-1, 7), 2, "skred_pattern_active_steps(-1, 7)");
+  expect_int(test, skred_song_step_defined(0), 0, "skred_song_step_defined(0) empty");
   consume(test, &ctx, "scene_cue 2");
   expect_int(test, skred_scene_queued(), 2, "skred_scene_queued() after scene_cue 2");
   consume(test, &ctx, "scene_now 2");
