@@ -133,7 +133,7 @@ gui: gen
 	$(CMAKE) --build $(BUILD_DIR) --target sk3-gui
 
 test: gen test-schema native
-	ctest --test-dir $(BUILD_DIR) --output-on-failure
+	ctest --test-dir $(BUILD_DIR) --output-on-failure --timeout 120
 
 wasm: gen
 	./wasm/mkwasm

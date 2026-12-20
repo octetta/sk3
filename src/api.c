@@ -299,6 +299,10 @@ static void skred_control_event_notify_clear(void) {
 }
 
 static void skred_control_event_notify_refresh(void) {
+  if (atomic_load_int(&control_dispatch_stop_requested)) {
+    skred_control_event_notify_signal();
+    return;
+  }
   uint64_t read = atomic_load_uint64(&control_read_idx);
   uint64_t write = atomic_load_uint64(&control_write_idx);
   if (read < write) {
@@ -306,6 +310,10 @@ static void skred_control_event_notify_refresh(void) {
     return;
   }
   skred_control_event_notify_clear();
+  if (atomic_load_int(&control_dispatch_stop_requested)) {
+    skred_control_event_notify_signal();
+    return;
+  }
   read = atomic_load_uint64(&control_read_idx);
   write = atomic_load_uint64(&control_write_idx);
   if (read < write) skred_control_event_notify_signal();
@@ -562,8 +570,12 @@ void *skred_control_event_wait_handle(void) {
 }
 
 int skred_control_event_wait(int timeout_ms) {
+  if (atomic_load_int(&control_dispatch_stop_requested)) {
+    return 1;
+  }
   skred_control_event_notify_refresh();
-  if (atomic_load_uint64(&control_read_idx) <
+  if (atomic_load_int(&control_dispatch_stop_requested) ||
+      atomic_load_uint64(&control_read_idx) <
       atomic_load_uint64(&control_write_idx)) {
     return 1;
   }
@@ -838,7 +850,7 @@ static void *skred_control_dispatch_thread_main(void *user) {
 #endif
   atomic_store_int(&control_dispatch_running, 1);
   while (!atomic_load_int(&control_dispatch_stop_requested)) {
-    int ready = skred_control_event_wait(-1);
+    int ready = skred_control_event_wait(100);
     if (atomic_load_int(&control_dispatch_stop_requested)) break;
     if (ready > 0) {
       atomic_fetch_add_uint64(&control_dispatch_wakes, 1);
