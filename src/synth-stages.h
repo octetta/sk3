@@ -29,6 +29,7 @@ typedef struct {
     int             scope_tap_index;
     float           scope_tap_left;
     float           scope_tap_right;
+    uint64_t        scope_tap_write_pos;
 } sk_frame_ctx_t;
 
 static inline void stage_frame_init(sk_frame_ctx_t *fc) {
@@ -192,11 +193,9 @@ static inline void stage_master_record_bus(sk_frame_ctx_t *fc) {
                             : tap_l;
             }
         }
-        uint64_t wp = atomic_load_uint64(&engine->scope_tap_write_pos);
-        uint32_t slot = (uint32_t)(wp & 4095u);
+        uint32_t slot = (uint32_t)(fc->scope_tap_write_pos++ & 4095u);
         engine->scope_tap_ring_l[slot] = tap_l;
         engine->scope_tap_ring_r[slot] = tap_r;
-        atomic_store_uint64(&engine->scope_tap_write_pos, wp + 1u);
     }
 }
 
@@ -692,11 +691,7 @@ static inline void stage_voice_delay_send_and_sum(sk_frame_ctx_t *fc, sk_voice_c
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
     if (sv.disconnect[n] == 0) {
-        if (fc->scope_tap_source == 1 && fc->scope_tap_index == n) {
-        fc->scope_tap_left = vc->left;
-        fc->scope_tap_right = vc->right;
-    }
-    int track = sv.record[n];
+        int track = sv.record[n];
         if (sv.delay_send[n] > 0.0f && delay_voice_can_send(engine, n)) {
             int bus = -1;
             if (track >= 1 && track <= RECORD_TRACK_MAX) bus = track - 1;

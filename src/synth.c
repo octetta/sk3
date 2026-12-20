@@ -443,6 +443,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   fc.num_channels = num_channels;
   fc.scope_tap_source = atomic_load_int(&engine->scope_tap_source);
   fc.scope_tap_index = atomic_load_int(&engine->scope_tap_index);
+  fc.scope_tap_write_pos = atomic_load_uint64(&engine->scope_tap_write_pos);
 
   for (int i = 0; i < num_frames; i++) {
     uint64_t current_sample = callback_sample + (uint64_t)i;
@@ -490,6 +491,8 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
     SK3_PIPELINE_PHASE_OUTPUT_ROUTING(SK3_RUN_FRAME_STAGE)
 #undef SK3_RUN_FRAME_STAGE
   }
+
+  atomic_store_uint64(&engine->scope_tap_write_pos, fc.scope_tap_write_pos);
 
   if (engine->ping_requested && num_frames > 0) {
     for (int channel = 0; channel < num_channels; channel++) {
