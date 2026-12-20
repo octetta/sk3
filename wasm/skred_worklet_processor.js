@@ -171,6 +171,9 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       }
       this.ready = (startRes === 0);
       this.initializing = false;
+      if (!this.ready) {
+        throw new Error(`skred_start_headless failed (rc=${startRes})`);
+      }
       if (typeof this.module._skred_logger === "function") {
         try { this.module._skred_logger(1); } catch (e) {}
       }
@@ -660,7 +663,7 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       }
       const nextScene = (typeof m._skred_scene_next === "function") ? m._skred_scene_next(-1, s) : -1;
       const loops = (typeof m._skred_scene_loops === "function") ? m._skred_scene_loops(-1, s) : 0;
-      if (title || scenePats.length > 0 || loops > 0 || nextScene >= 0 || s === activeScene || s === queuedScene) {
+      if (title || scenePats.length > 0 || loops > 0 || s === activeScene || s === queuedScene) {
         scenes.push({ id: s, title, patterns: scenePats, nextScene, loops });
       }
     }
@@ -763,7 +766,7 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
                 }
                 const sNext = (typeof m._skred_scene_next === "function") ? m._skred_scene_next(cid, vs) : -1;
                 const sLoops = (typeof m._skred_scene_loops === "function") ? m._skred_scene_loops(cid, vs) : 0;
-                if (sTitle || sPats.length > 0 || sLoops > 0 || sNext >= 0) {
+                if (sTitle || sPats.length > 0 || sLoops > 0) {
                   rack.scenes.push({ id: vs, title: sTitle, patterns: sPats, nextScene: sNext, loops: sLoops });
                 }
               }
