@@ -31,7 +31,7 @@ int skode_compile_scheduled(skode_t *ctx, const char *text,
     skode_compile_program_ctr(text, program, ctx ? ctx->vocab : NULL,
       ctx ? ctx->container_id : -1, ctx ? ctx->container_gen : 0);
   if (result == SKODE_COMPILE_OK) return 1;
-  ctx->printf(ctx, "# command is not schedulable (%d)\n", result);
+  skode_err(ctx, "# command is not schedulable (%d)\n", result);
   return 0;
 }
 

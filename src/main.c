@@ -248,6 +248,41 @@ static void cli_status_cb(char *out, size_t cap, void *user) {
   snprintf(out, cap, "%s", buf);
 }
 
+static int cli_stdout_is_tty(void) {
+#ifdef _WIN32
+  return _isatty(_fileno(stdout));
+#else
+  return isatty(STDOUT_FILENO);
+#endif
+}
+
+static void cli_print_typed_line(int cls, const char *line, uedit_ctx_t *uctx) {
+  int use_color = cli_stdout_is_tty();
+  const char *pre = "";
+  const char *post = "";
+  if (use_color) {
+    if (cls == SKRED_OUT_ERROR) { pre = "\033[31m"; post = "\033[0m"; }
+    else if (cls == SKRED_OUT_WARN) { pre = "\033[33m"; post = "\033[0m"; }
+    else if (cls == SKRED_OUT_DEBUG) { pre = "\033[90m"; post = "\033[0m"; }
+    else if (cls == SKRED_OUT_INFO) { pre = "\033[36m"; post = "\033[0m"; }
+  }
+  if (uctx) {
+    char fmtbuf[1152];
+    snprintf(fmtbuf, sizeof(fmtbuf), "%s%s%s", pre, line, post);
+    uedit_println(uctx, fmtbuf);
+  } else {
+    printf("%s%s%s\n", pre, line, post);
+  }
+}
+
+static void cli_drain_log(uedit_ctx_t *uctx) {
+  int cls = SKRED_OUT_RESULT;
+  char line[1024];
+  while (skred_log_poll(&cls, line, (int)sizeof(line))) {
+    cli_print_typed_line(cls, line, uctx);
+  }
+}
+
 static uedit_event_action_t cli_on_event(uedit_ctx_t *ctx, void *user) {
   cli_repl_state_t *st = (cli_repl_state_t *)user;
   if (!skred_control_dispatch_running()) {
@@ -264,10 +299,7 @@ static uedit_event_action_t cli_on_event(uedit_ctx_t *ctx, void *user) {
       skred_control_response_poll();
     }
   }
-  char *log = skred_log();
-  if (log && log[0]) {
-    uedit_println(ctx, log);
-  }
+  cli_drain_log(ctx);
   return UEDIT_EV_REDRAW;
 }
 
@@ -628,8 +660,7 @@ static int run_command(const char *line) {
   char buf[8192];
   snprintf(buf, sizeof(buf), "%s", line);
   int r = skred_command(buf);
-  char *log = skred_log();
-  if (strlen(log)) printf("%s", log);
+  cli_drain_log(NULL);
   if (r > 0) printf("r = %d\n", r);
   return r;
 }

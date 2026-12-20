@@ -153,6 +153,14 @@ typedef struct {
 
 extern skode_stream_t global_stream[128];
 
+typedef enum {
+  SK_OUT_RESULT = 0, /* Explicit user-requested output (queries, help, print) */
+  SK_OUT_INFO   = 1, /* Operational / lifecycle status (loads, saves, devices) */
+  SK_OUT_WARN   = 2, /* Non-fatal warnings */
+  SK_OUT_ERROR  = 3, /* Parse / compile / runtime errors */
+  SK_OUT_DEBUG  = 4  /* Trace, verbose, internal diagnostics */
+} sk_out_class_t;
+
 typedef struct skode_s {
   int voice;
   voice_stack_t stack;
@@ -175,11 +183,15 @@ typedef struct skode_s {
   int log_max;
   int log_len;
   char log_ring[SKODE_LOG_LINES][SKODE_LOG_LINE_MAX];
+  uint8_t log_ring_class[SKODE_LOG_LINES];
   int log_head;
   int log_count;
   int log_dropped;
+  int log_poll_tail;
+  int log_poll_count;
   char log_pending[SKODE_LOG_LINE_MAX];
   int log_pending_len;
+  uint8_t log_pending_class;
   char string_slot[SKODE_STRING_SLOT_MAX][SKODE_STRING_SLOT_LEN];
   unsigned char *upload_buffer;
   int upload_len;
@@ -268,6 +280,16 @@ char *skode_err_str(int n);
 int skode_puts(skode_t *, const char *s);
 int skode_printf(skode_t *, const char *fmt, ...);
 void skode_log_message(skode_t *ctx, const char *message);
+void skode_log_message_cls(skode_t *ctx, sk_out_class_t cls, const char *message);
+int skode_emit(skode_t *ctx, sk_out_class_t cls, const char *fmt, ...);
+int skode_emit_puts(skode_t *ctx, sk_out_class_t cls, const char *s);
+int skode_log_poll(skode_t *ctx, int *cls_out, char *buf, int buf_cap);
+void skode_log_clear(skode_t *ctx);
+
+#define skode_info(ctx, ...)  skode_emit((ctx), SK_OUT_INFO,  __VA_ARGS__)
+#define skode_warn(ctx, ...)  skode_emit((ctx), SK_OUT_WARN,  __VA_ARGS__)
+#define skode_err(ctx, ...)   skode_emit((ctx), SK_OUT_ERROR, __VA_ARGS__)
+#define skode_debug(ctx, ...) skode_emit((ctx), SK_OUT_DEBUG, __VA_ARGS__)
 
 int null_puts(const char *s);
 int null_printf(const char *fmt, ...);

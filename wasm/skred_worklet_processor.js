@@ -118,6 +118,9 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     this.cmdBufferSize = 4096;
     this.midiBufferPtr = 0;
     this.midiBufferSize = 16;
+    this.logClsPtr = 0;
+    this.logLinePtr = 0;
+    this.logLineSize = 1024;
 
     this.port.onmessage = (event) => {
       this.handleMessage(event.data);
@@ -161,6 +164,8 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       this.tapRightPtr = this.module._malloc(128 * 4);
       this.cmdBufferPtr = this.module._malloc(this.cmdBufferSize);
       this.midiBufferPtr = this.module._malloc(this.midiBufferSize);
+      this.logClsPtr = this.module._malloc(4);
+      this.logLinePtr = this.module._malloc(this.logLineSize);
       if (typeof this.module._skred_control_event_poll === "function") {
         this.eventsBuffer = this.module._malloc(MAX_EVENTS_BATCH * EVENT_SIZE);
       }
@@ -828,20 +833,38 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     }
   }
 
+  drainTypedLogs() {
+    if (!this.module || typeof this.module.UTF8ToString !== "function") return;
+    if (typeof this.module._skred_log_poll === "function" && this.logClsPtr && this.logLinePtr) {
+      const lines = [];
+      while (this.module._skred_log_poll(this.logClsPtr, this.logLinePtr, this.logLineSize) > 0) {
+        const cls = this.module.HEAP32[this.logClsPtr >> 2] | 0;
+        const text = this.module.UTF8ToString(this.logLinePtr);
+        lines.push({ cls, text });
+        if (lines.length >= 256) break;
+      }
+      if (lines.length > 0) {
+        this.port.postMessage({ type: "log_lines", lines });
+      }
+      return;
+    }
+    if (typeof this.module._skred_log === "function") {
+      const logPtr = this.module._skred_log();
+      if (logPtr) {
+        const text = this.module.UTF8ToString(logPtr);
+        if (text && text.trim().length > 0) {
+          this.port.postMessage({ type: "log", text: text.trim() });
+        }
+      }
+    }
+  }
+
   executeCommand(cmd) {
     if (!this.module || !cmd) return;
     try {
       this.module.stringToUTF8(cmd, this.cmdBufferPtr, this.cmdBufferSize);
       this.module._skred_command(this.cmdBufferPtr);
-      if (typeof this.module._skred_log === "function" && typeof this.module.UTF8ToString === "function") {
-        const logPtr = this.module._skred_log();
-        if (logPtr) {
-          const text = this.module.UTF8ToString(logPtr);
-          if (text && text.trim().length > 0) {
-            this.port.postMessage({ type: "log", text: text.trim() });
-          }
-        }
-      }
+      this.drainTypedLogs();
     } catch (err) {
       console.error("[SkredWorklet] Command error:", err);
       this.port.postMessage({ type: "error", error: String(err) });

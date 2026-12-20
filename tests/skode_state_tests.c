@@ -5153,6 +5153,85 @@ static void test_scope_tap_api(void) {
   skode_free(&ctx);
 }
 
+static int enum_collect_cb(const char *name, const char *summary, int is_alias, void *user) {
+  (void)summary;
+  (void)is_alias;
+  struct { char names[64][64]; int count; } *bag = user;
+  if (bag->count < 64) {
+    snprintf(bag->names[bag->count], sizeof(bag->names[0]), "%s", name);
+    bag->count++;
+  }
+  return 0;
+}
+
+static void test_typed_log_poll_and_cli_enum(void) {
+  const char *test = "typed_log_poll_and_cli_enum";
+  skode_t ctx = new_ctx();
+  ctx.log_enable = 1;
+  int cls = -1;
+  char line[256];
+
+  /* 1. Explicit user query -> SK_OUT_RESULT */
+  consume(test, &ctx, "voice?");
+  int saw_result = 0;
+  while (skode_log_poll(&ctx, &cls, line, (int)sizeof(line))) {
+    if (cls == SK_OUT_RESULT && line[0]) saw_result = 1;
+  }
+  if (!saw_result) fail(test, "voice? should emit SK_OUT_RESULT");
+
+  /* 2. Unknown word -> SK_OUT_ERROR + SK_OUT_INFO tip */
+  skode_consume("not_a_real_skode_cmd_xyz", &ctx);
+  int saw_err = 0, saw_tip = 0;
+  while (skode_log_poll(&ctx, &cls, line, (int)sizeof(line))) {
+    if (cls == SK_OUT_ERROR && strstr(line, "SKODE_UNKNOWN_FUNCTION")) saw_err = 1;
+    if (cls == SK_OUT_INFO && strstr(line, "tip:")) saw_tip = 1;
+  }
+  if (!saw_err) fail(test, "unknown word should emit SK_OUT_ERROR");
+  if (!saw_tip) fail(test, "unknown word tip should emit SK_OUT_INFO");
+
+  /* 3. Trace output -> SK_OUT_DEBUG */
+  ctx.trace = 1;
+  consume(test, &ctx, "v0 n60");
+  int saw_dbg = 0;
+  while (skode_log_poll(&ctx, &cls, line, (int)sizeof(line))) {
+    if (cls == SK_OUT_DEBUG) saw_dbg = 1;
+  }
+  ctx.trace = 0;
+  if (!saw_dbg) fail(test, "trace output should emit SK_OUT_DEBUG");
+
+  /* 4. Direct skode_warn / skode_info helpers */
+  skode_log_clear(&ctx);
+  skode_warn(&ctx, "sample warning\n");
+  skode_info(&ctx, "sample info\n");
+  int ok1 = skode_log_poll(&ctx, &cls, line, (int)sizeof(line));
+  if (!ok1 || cls != SK_OUT_WARN || strcmp(line, "sample warning") != 0)
+    fail(test, "skode_warn did not poll SK_OUT_WARN");
+  int ok2 = skode_log_poll(&ctx, &cls, line, (int)sizeof(line));
+  if (!ok2 || cls != SK_OUT_INFO || strcmp(line, "sample info") != 0)
+    fail(test, "skode_info did not poll SK_OUT_INFO");
+  if (skode_log_poll(&ctx, &cls, line, (int)sizeof(line)) != 0)
+    fail(test, "poll should be empty after draining");
+
+  /* 5. CLI completion deduplication: 'song' -> 6 slash names, 'song_' -> 6 snake_case */
+  struct { char names[64][64]; int count; } bag;
+  memset(&bag, 0, sizeof(bag));
+  skode_command_enumerate("song", enum_collect_cb, &bag);
+  expect_int(test, bag.count, 6, "song completion deduplicated to 6");
+  for (int i = 0; i < bag.count; i++) {
+    if (strchr(bag.names[i], '_')) fail(test, "song completion should prefer slash form over snake_case");
+  }
+
+  memset(&bag, 0, sizeof(bag));
+  skode_command_enumerate("song_", enum_collect_cb, &bag);
+  expect_int(test, bag.count, 6, "song_ explicit underscore keeps 6 snake_case commands");
+
+  memset(&bag, 0, sizeof(bag));
+  skode_command_enumerate("delay", enum_collect_cb, &bag);
+  expect_int(test, bag.count, 9, "delay completion deduplicated to 9");
+
+  skode_free(&ctx);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5252,6 +5331,7 @@ int main(int argc, char **argv) {
   test_master_safety_limiter();
   test_named_constants_and_aligned_lfo();
   test_scope_tap_api();
+  test_typed_log_poll_and_cli_enum();
 
   synth_free();
 

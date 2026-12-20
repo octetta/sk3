@@ -289,9 +289,9 @@ int skode_execute_word(skode_t *ctx, ands_t *s, uint32_t atom, double *arg,
   }
   if (w && w->execute) {
     if (ctx->trace) {
-      ctx->printf(ctx, "# SKODE_DICT %s", w->name);
-      for (int i = 0; i < argc; i++) ctx->printf(ctx, " %g", arg[i]);
-      ctx->puts(ctx, "");
+      skode_debug(ctx, "# SKODE_DICT %s", w->name);
+      for (int i = 0; i < argc; i++) skode_debug(ctx, " %g", arg[i]);
+      skode_emit_puts(ctx, SK_OUT_DEBUG, "");
     }
     int r = w->execute(w, ctx, s, arg, argc);
     if (r < 0) {
@@ -349,9 +349,9 @@ int skode_execute_word(skode_t *ctx, ands_t *s, uint32_t atom, double *arg,
     const skode_clause_t *c = skode_clause_match_ex(gw, argc, arg, var_mask);
     if (c) {
       if (ctx && ctx->trace) {
-        ctx->printf(ctx, "# SKODE_DEF %s", gw->name);
-        for (int i = 0; i < argc; i++) ctx->printf(ctx, " %g", arg[i]);
-        ctx->puts(ctx, "");
+        skode_debug(ctx, "# SKODE_DEF %s", gw->name);
+        for (int i = 0; i < argc; i++) skode_debug(ctx, " %g", arg[i]);
+        skode_emit_puts(ctx, SK_OUT_DEBUG, "");
       }
       if (c->imm_handler) {
         int r = c->imm_handler(ctx, s, arg, argc);
@@ -390,7 +390,7 @@ int skode_execute_word(skode_t *ctx, ands_t *s, uint32_t atom, double *arg,
       char reason[128];
       skode_clause_explain_mismatch(gw, argc, arg, reason, sizeof(reason));
       if (ctx) {
-        ctx->printf(ctx, "# SKODE_NO_MATCHING_CLAUSE %s (argc=%d: %s)\n", name, argc, reason);
+        skode_err(ctx, "# SKODE_NO_MATCHING_CLAUSE %s (argc=%d: %s)\n", name, argc, reason);
         skode_print_clause_usage(ctx, gw);
       }
       if (out_result) *out_result = skode_set_error(ctx, SK_ERR_PARSE, "No matching clause for %s: %s", name, reason);
@@ -1075,7 +1075,7 @@ static int word_exec_m_logging(const skode_word_t *self, skode_t *ctx,
      installed -- no need for a separate skode_dict_shadow() lookup,
      `self` already IS the currently-registered instance. */
   const skode_word_t *shadowed = self->shadow;
-  if (ctx->trace) ctx->printf(ctx, "# m override: logging before delegating\n");
+  if (ctx->trace) skode_debug(ctx, "# m override: logging before delegating\n");
   return (shadowed && shadowed->execute)
     ? shadowed->execute(shadowed, ctx, s, arg, argc)
     : -1;
@@ -1370,7 +1370,7 @@ static int user_alias_exec_def(const skode_word_t *self, skode_t *ctx,
     char reason[128];
     skode_clause_explain_mismatch(gw, argc, arg, reason, sizeof(reason));
     if (ctx && ctx->printf) {
-      ctx->printf(ctx, "# SKODE_NO_MATCHING_CLAUSE %s (argc=%d: %s)\n", self->name, argc, reason);
+      skode_err(ctx, "# SKODE_NO_MATCHING_CLAUSE %s (argc=%d: %s)\n", self->name, argc, reason);
       skode_print_clause_usage(ctx, gw);
     }
     return -1;

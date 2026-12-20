@@ -2819,12 +2819,12 @@ int skred_command_ctx(char* line, skode_t* ctx) {
      */
     int audio_result = skred_audio_command(line);
     if (audio_result != 0) {
-      skode_log_message(ctx, skred_audio_message());
+      skode_log_message_cls(ctx, audio_result < 0 ? SK_OUT_ERROR : SK_OUT_RESULT, skred_audio_message());
       return 0;
     }
     int midi_result = skred_midi_command(line);
     if (midi_result != 0) {
-      skode_log_message(ctx, skred_midi_message());
+      skode_log_message_cls(ctx, midi_result < 0 ? SK_OUT_ERROR : SK_OUT_RESULT, skred_midi_message());
       return 0;
     }
 
@@ -2960,6 +2960,16 @@ int skred_version_patch(void) {
 char *skred_log(void) {
   ensure_global_skode();
   return w.log;
+}
+
+int skred_log_poll(int *cls_out, char *buf, int buf_cap) {
+  ensure_global_skode();
+  return skode_log_poll(&w, cls_out, buf, buf_cap);
+}
+
+void skred_log_clear(void) {
+  ensure_global_skode();
+  skode_log_clear(&w);
 }
 
 void skred_logger(int f) {

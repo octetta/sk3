@@ -116,8 +116,17 @@ int skred_version_major(void);
 int skred_version_minor(void);
 int skred_version_patch(void);
 
+// Output classes for skred_log_poll()
+#define SKRED_OUT_RESULT 0 /* Explicit user-requested output (queries, help, print) */
+#define SKRED_OUT_INFO   1 /* Operational / lifecycle status (loads, saves, devices) */
+#define SKRED_OUT_WARN   2 /* Non-fatal warnings */
+#define SKRED_OUT_ERROR  3 /* Parse / compile / runtime errors */
+#define SKRED_OUT_DEBUG  4 /* Trace, verbose, internal diagnostics */
+
 // did skode have anything to say?
 char *skred_log(void);
+int skred_log_poll(int *cls_out, char *buf, int buf_cap);
+void skred_log_clear(void);
 
 // dump a wavetable as a chunked base64 stream directly to skred_log/stdout
 void skred_dump_wave_base64(int wave_idx);

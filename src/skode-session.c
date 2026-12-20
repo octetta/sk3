@@ -231,10 +231,10 @@ int skode_session_save(skode_t *ctx, const char *filename) {
   }
   mz_free(archive);
   if (!ok) {
-    ctx->printf(ctx, "# session save failed\n");
+    skode_err(ctx, "# session save failed\n");
     return -1;
   }
-  ctx->printf(ctx, "# session saved to %s\n", filename);
+  skode_info(ctx, "# session saved to %s\n", filename);
   return 0;
 }
 
@@ -245,34 +245,34 @@ int skode_session_load(skode_t *ctx, const char *filename) {
   if (!ctx || !ctx->parse || !filename || !filename[0]) return -1;
   int live_capture_state = atomic_load_int(&sampling.state);
   if (live_capture_state == SAMPLE_STATE_ARMED || live_capture_state == SAMPLE_STATE_RECORDING) {
-    ctx->printf(ctx, "# cannot restore a session while <r is active\n");
+    skode_err(ctx, "# cannot restore a session while <r is active\n");
     return -1;
   }
   int recorder_state = skred_record_state();
   if (recorder_state == 1 || recorder_state == 2) {
-    ctx->printf(ctx, "# cannot restore a session while /rg is active\n");
+    skode_err(ctx, "# cannot restore a session while /rg is active\n");
     return -1;
   }
   
   if (skred_vfs_mount(saved_filename)) {
-    ctx->printf(ctx, "# vfs %s\n", skred_vfs_status());
+    skode_info(ctx, "# vfs %s\n", skred_vfs_status());
     void *data = NULL;
     size_t size = 0;
     char resolved[1024];
     if (skode_asset_read("main.sk", SKODE_ASSET_SKODE, &data, &size, resolved, sizeof(resolved))) {
-      ctx->printf(ctx, "# auto-loading %s\n", resolved[0] ? resolved : "main.sk");
+      skode_info(ctx, "# auto-loading %s\n", resolved[0] ? resolved : "main.sk");
       
       int r = skode_load_buffer(ctx, (const char *)data, size, resolved[0] ? resolved : "main.sk", 0);
       skred_vfs_free_file(data);
-      if (r == 0) ctx->printf(ctx, "# session restored [%s]\n", saved_filename);
-      else ctx->printf(ctx, "# session restore failed\n");
+      if (r == 0) skode_info(ctx, "# session restored [%s]\n", saved_filename);
+      else skode_err(ctx, "# session restore failed\n");
       return r;
     } else {
-      ctx->printf(ctx, "# session missing main.sk\n");
+      skode_err(ctx, "# session missing main.sk\n");
       return -1;
     }
   } else {
-    ctx->printf(ctx, "# cannot mount session [%s]\n", saved_filename);
+    skode_err(ctx, "# cannot mount session [%s]\n", saved_filename);
     return -1;
   }
   return 0;

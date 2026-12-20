@@ -22,8 +22,11 @@ static void skode_log_reset(skode_t *ctx) {
   ctx->log_head = 0;
   ctx->log_count = 0;
   ctx->log_dropped = 0;
+  ctx->log_poll_tail = 0;
+  ctx->log_poll_count = 0;
   ctx->log_pending[0] = '\0';
   ctx->log_pending_len = 0;
+  ctx->log_pending_class = SK_OUT_RESULT;
 }
 
 static void skode_log_append_snapshot(skode_t *ctx, const char *s) {
@@ -70,26 +73,33 @@ static void skode_log_snapshot(skode_t *ctx) {
   }
 }
 
-static void skode_log_push_line(skode_t *ctx, const char *line) {
+static void skode_log_push_line_cls(skode_t *ctx, const char *line, sk_out_class_t cls) {
   if (!ctx || !line) return;
   snprintf(ctx->log_ring[ctx->log_head], SKODE_LOG_LINE_MAX, "%s", line);
+  ctx->log_ring_class[ctx->log_head] = (uint8_t)cls;
   ctx->log_head = (ctx->log_head + 1) % SKODE_LOG_LINES;
   if (ctx->log_count < SKODE_LOG_LINES) {
     ctx->log_count++;
   } else {
     ctx->log_dropped++;
   }
+  if (ctx->log_poll_count < SKODE_LOG_LINES) {
+    ctx->log_poll_count++;
+  } else {
+    ctx->log_poll_tail = (ctx->log_poll_tail + 1) % SKODE_LOG_LINES;
+  }
 }
 
 static void skode_log_flush_pending(skode_t *ctx) {
   if (!ctx) return;
   ctx->log_pending[ctx->log_pending_len] = '\0';
-  skode_log_push_line(ctx, ctx->log_pending);
+  skode_log_push_line_cls(ctx, ctx->log_pending, (sk_out_class_t)ctx->log_pending_class);
   ctx->log_pending[0] = '\0';
   ctx->log_pending_len = 0;
+  ctx->log_pending_class = SK_OUT_RESULT;
 }
 
-static void skode_log_write(skode_t *ctx, const char *s) {
+static void skode_log_write_cls(skode_t *ctx, sk_out_class_t cls, const char *s) {
   if (!ctx || !s || ctx->log_enable == 0) return;
   if (ctx->log_len == 0 && ctx->log[0] == '\0' &&
       (ctx->log_count || ctx->log_pending_len || ctx->log_dropped)) {
@@ -98,12 +108,21 @@ static void skode_log_write(skode_t *ctx, const char *s) {
 
   for (const char *p = s; *p; p++) {
     if (*p == '\n') {
+      if (ctx->log_pending_len == 0) ctx->log_pending_class = (uint8_t)cls;
+      else if ((uint8_t)cls > ctx->log_pending_class) ctx->log_pending_class = (uint8_t)cls;
       skode_log_flush_pending(ctx);
       continue;
     }
 
+    if (ctx->log_pending_len == 0) {
+      ctx->log_pending_class = (uint8_t)cls;
+    } else if ((uint8_t)cls > ctx->log_pending_class) {
+      ctx->log_pending_class = (uint8_t)cls;
+    }
+
     if (ctx->log_pending_len >= SKODE_LOG_LINE_MAX - 1) {
       skode_log_flush_pending(ctx);
+      ctx->log_pending_class = (uint8_t)cls;
     }
 
     ctx->log_pending[ctx->log_pending_len++] = *p;
@@ -113,36 +132,34 @@ static void skode_log_write(skode_t *ctx, const char *s) {
   skode_log_snapshot(ctx);
 }
 
-int skode_puts(skode_t *ctx, const char *s) {
+int skode_emit_puts(skode_t *ctx, sk_out_class_t cls, const char *s) {
   if (!ctx || !s || ctx->log_enable == 0) return 0;
-  skode_log_write(ctx, s);
+  skode_log_write_cls(ctx, cls, s);
+  if (ctx->log_pending_len == 0) ctx->log_pending_class = (uint8_t)cls;
   skode_log_flush_pending(ctx);
   skode_log_snapshot(ctx);
   return 0;
 }
 
-int skode_printf(skode_t *ctx, const char *fmt, ...) {
+static int skode_vemit(skode_t *ctx, sk_out_class_t cls, const char *fmt, va_list ap) {
   char buf[1024];
-  va_list ap;
   va_list count_ap;
   int needed;
 
   if (!ctx || !fmt || ctx->log_enable == 0) return 0;
-  va_start(ap, fmt);
   va_copy(count_ap, ap);
   needed = vsnprintf(buf, sizeof(buf), fmt, ap);
-  va_end(ap);
   if (needed < 0) {
     va_end(count_ap);
     return 0;
   }
   if ((size_t)needed < sizeof(buf)) {
-    skode_log_write(ctx, buf);
+    skode_log_write_cls(ctx, cls, buf);
   } else {
     char *big = (char *)malloc((size_t)needed + 1);
     if (big) {
       vsnprintf(big, (size_t)needed + 1, fmt, count_ap);
-      skode_log_write(ctx, big);
+      skode_log_write_cls(ctx, cls, big);
       free(big);
     }
   }
@@ -150,14 +167,58 @@ int skode_printf(skode_t *ctx, const char *fmt, ...) {
   return 0;
 }
 
-void skode_log_message(skode_t *ctx, const char *message) {
+int skode_emit(skode_t *ctx, sk_out_class_t cls, const char *fmt, ...) {
+  va_list ap;
+  if (!ctx || !fmt || ctx->log_enable == 0) return 0;
+  va_start(ap, fmt);
+  skode_vemit(ctx, cls, fmt, ap);
+  va_end(ap);
+  return 0;
+}
+
+int skode_puts(skode_t *ctx, const char *s) {
+  return skode_emit_puts(ctx, SK_OUT_RESULT, s);
+}
+
+int skode_printf(skode_t *ctx, const char *fmt, ...) {
+  va_list ap;
+  if (!ctx || !fmt || ctx->log_enable == 0) return 0;
+  va_start(ap, fmt);
+  skode_vemit(ctx, SK_OUT_RESULT, fmt, ap);
+  va_end(ap);
+  return 0;
+}
+
+int skode_log_poll(skode_t *ctx, int *cls_out, char *buf, int buf_cap) {
+  if (!ctx || !buf || buf_cap <= 0) return 0;
+  if (ctx->log_poll_count == 0 && ctx->log_pending_len > 0) {
+    skode_log_flush_pending(ctx);
+  }
+  if (ctx->log_poll_count <= 0) return 0;
+  int idx = ctx->log_poll_tail;
+  if (cls_out) *cls_out = (int)ctx->log_ring_class[idx];
+  snprintf(buf, (size_t)buf_cap, "%s", ctx->log_ring[idx]);
+  ctx->log_poll_tail = (ctx->log_poll_tail + 1) % SKODE_LOG_LINES;
+  ctx->log_poll_count--;
+  return 1;
+}
+
+void skode_log_clear(skode_t *ctx) {
+  skode_log_reset(ctx);
+}
+
+void skode_log_message_cls(skode_t *ctx, sk_out_class_t cls, const char *message) {
   if (!ctx) return;
   skode_log_reset(ctx);
   if (message && message[0]) {
     size_t length = strlen(message);
-    ctx->printf(ctx, "%s%s", message,
+    skode_emit(ctx, cls, "%s%s", message,
       length > 0 && message[length - 1] == '\n' ? "" : "\n");
   }
+}
+
+void skode_log_message(skode_t *ctx, const char *message) {
+  skode_log_message_cls(ctx, SK_OUT_INFO, message);
 }
 
 int null_puts(const char *s) { (void)s; return 0; }
@@ -385,41 +446,111 @@ int skode_command_summary(const char *name, char *summary_out, size_t summary_ca
   return 0;
 }
 
+typedef struct {
+  const skode_doc_entry_t *doc;
+  const char *name;
+  int score;
+} skode_enum_cand_t;
+
+static int skode_ends_with(const char *s, const char *suffix) {
+  size_t sl = strlen(s);
+  size_t fl = strlen(suffix);
+  return sl >= fl && strcmp(s + sl - fl, suffix) == 0;
+}
+
+static int skode_enum_rank(const char *name, const char *prefix) {
+  int score = 0;
+  if (prefix && prefix[0] && strcmp(name, prefix) == 0) score += 1000;
+  if (strchr(name, '/') != NULL) score += 40;
+  if (strchr(name, '_') == NULL) score += 30;
+  if (skode_ends_with(name, "_alt") || skode_ends_with(name, "_legacy")) score -= 40;
+  score -= (int)strlen(name);
+  return score;
+}
+
+static int skode_enum_cmp(const void *a, const void *b) {
+  const skode_enum_cand_t *ca = (const skode_enum_cand_t *)a;
+  const skode_enum_cand_t *cb = (const skode_enum_cand_t *)b;
+  const unsigned char *pa = (const unsigned char *)ca->name;
+  const unsigned char *pb = (const unsigned char *)cb->name;
+  while (*pa && *pb) {
+    int la = tolower(*pa);
+    int lb = tolower(*pb);
+    if (la != lb) return la - lb;
+    pa++;
+    pb++;
+  }
+  if (*pa != *pb) return (int)*pa - (int)*pb;
+  return strcmp(ca->name, cb->name);
+}
+
 int skode_command_enumerate(const char *prefix, skode_suggest_cb cb, void *user) {
   if (!cb) return 0;
   size_t plen = prefix ? strlen(prefix) : 0;
-  int count = 0;
-  /* Pass 1: exact-case prefix match */
-  for (int i = 0; skode_doc_entries[i].key; i++) {
-    const skode_doc_entry_t *doc = &skode_doc_entries[i];
-    if (!skode_help_is_command_doc(doc)) continue;
-    const char *name = doc->key + 8;
-    if (plen > 0 && strncmp(name, prefix, plen) != 0) continue;
-    char summary[SKODE_HELP_FIELD_MAX];
-    char alias_of[SKODE_HELP_FIELD_MAX];
-    summary[0] = '\0';
-    alias_of[0] = '\0';
-    skode_help_field(doc, "summary", summary, sizeof(summary));
-    int is_alias = skode_help_field(doc, "alias_of", alias_of, sizeof(alias_of));
-    count++;
-    if (cb(name, summary, is_alias, user) != 0) return count;
-  }
-  /* Pass 2: case-insensitive fallback for multi-char prefixes if no exact-case hit */
-  if (count == 0 && plen >= 2) {
+  int dedup_aliases = !(prefix && strchr(prefix, '_') != NULL);
+
+  skode_enum_cand_t cands[512];
+  int n = 0;
+
+  for (int pass = 0; pass < 2 && n == 0; pass++) {
+    if (pass == 1 && plen < 2) break;
     for (int i = 0; skode_doc_entries[i].key; i++) {
       const skode_doc_entry_t *doc = &skode_doc_entries[i];
       if (!skode_help_is_command_doc(doc)) continue;
       const char *name = doc->key + 8;
-      if (skode_ascii_strncasecmp(name, prefix, plen) != 0) continue;
-      char summary[SKODE_HELP_FIELD_MAX];
-      char alias_of[SKODE_HELP_FIELD_MAX];
-      summary[0] = '\0';
-      alias_of[0] = '\0';
-      skode_help_field(doc, "summary", summary, sizeof(summary));
-      int is_alias = skode_help_field(doc, "alias_of", alias_of, sizeof(alias_of));
-      count++;
-      if (cb(name, summary, is_alias, user) != 0) return count;
+      if (plen > 0) {
+        if (pass == 0) {
+          if (strncmp(name, prefix, plen) != 0) continue;
+        } else {
+          if (skode_ascii_strncasecmp(name, prefix, plen) != 0) continue;
+        }
+      }
+      if (dedup_aliases &&
+          (skode_ends_with(name, "_alt") || skode_ends_with(name, "_legacy"))) {
+        continue;
+      }
+      int score = skode_enum_rank(name, prefix);
+      int dup_idx = -1;
+      for (int j = 0; j < n; j++) {
+        if (strcmp(cands[j].name, name) == 0) {
+          dup_idx = j;
+          break;
+        }
+        if (dedup_aliases && doc->file && cands[j].doc->file &&
+            strcmp(cands[j].doc->file, doc->file) == 0) {
+          dup_idx = j;
+          break;
+        }
+      }
+      if (dup_idx >= 0) {
+        if (score > cands[dup_idx].score) {
+          cands[dup_idx].doc = doc;
+          cands[dup_idx].name = name;
+          cands[dup_idx].score = score;
+        }
+      } else if (n < (int)(sizeof(cands) / sizeof(cands[0]))) {
+        cands[n].doc = doc;
+        cands[n].name = name;
+        cands[n].score = score;
+        n++;
+      }
     }
+  }
+
+  if (n > 1) {
+    qsort(cands, (size_t)n, sizeof(cands[0]), skode_enum_cmp);
+  }
+
+  int count = 0;
+  for (int i = 0; i < n; i++) {
+    char summary[SKODE_HELP_FIELD_MAX];
+    char alias_of[SKODE_HELP_FIELD_MAX];
+    summary[0] = '\0';
+    alias_of[0] = '\0';
+    skode_help_field(cands[i].doc, "summary", summary, sizeof(summary));
+    int is_alias = skode_help_field(cands[i].doc, "alias_of", alias_of, sizeof(alias_of));
+    count++;
+    if (cb(cands[i].name, summary, is_alias, user) != 0) return count;
   }
   return count;
 }
@@ -2666,16 +2797,16 @@ int skode_function(ands_t *s, int info) {
                         sk_strerror(dict_result));
       }
       if (ctx->trace || ctx->verbose) {
-        ctx->printf(ctx, "# ERROR %s: %s\n",
-                    name && name[0] ? name : ands_atom_string(s),
-                    skode_last_error_msg(ctx));
+        skode_err(ctx, "# ERROR %s: %s\n",
+                  name && name[0] ? name : ands_atom_string(s),
+                  skode_last_error_msg(ctx));
       }
     }
     return dict_result;
   }
   skode_set_error(ctx, SK_ERR_NOT_FOUND, "Unknown function %s", name && name[0] ? name : "?");
-  ctx->printf(ctx, "# SKODE_UNKNOWN_FUNCTION %s\n", name && name[0] ? name : "?");
-  ctx->puts(ctx, "#   tip: type /h 0 (Starter 20) or /h for all categories");
+  skode_err(ctx, "# SKODE_UNKNOWN_FUNCTION %s\n", name && name[0] ? name : "?");
+  skode_emit_puts(ctx, SK_OUT_INFO, "#   tip: type help 0 (/h 0) or help (/h) for all categories");
   return SK_ERR_NOT_FOUND;
 }
 
@@ -2709,9 +2840,9 @@ int skode_defer(ands_t *s, int info) {
   uint64_t qt = skode_u64_add(dst, relative);
   if (ctx->trace) {
 #ifdef _WIN32
-    ctx->printf(ctx, "# SKODE_DEFER %c %g(%lld/%lld) '%s' (%g)\n",
+    skode_debug(ctx, "# SKODE_DEFER %c %g(%lld/%lld) '%s' (%g)\n",
 #else
-    ctx->printf(ctx, "# SKODE_DEFER %c %g(%ld/%ld) '%s' (%g)\n",
+    skode_debug(ctx, "# SKODE_DEFER %c %g(%ld/%ld) '%s' (%g)\n",
 #endif
       mode,
       t, qt, dst,
@@ -2730,7 +2861,7 @@ int skode_defer(ands_t *s, int info) {
 
 int skode_chunk_end(ands_t *s, int info) {
   skode_t *ctx = (skode_t*)ands_user(s);
-  if (ctx->trace) ctx->printf(ctx, "# CHUNK_END %d\n", info);
+  if (ctx->trace) skode_debug(ctx, "# CHUNK_END %d\n", info);
   ctx->defer_last = 0;
   ctx->defer_sample_time = 0;
   return 0;
@@ -2738,7 +2869,7 @@ int skode_chunk_end(ands_t *s, int info) {
 
 int skode_unknown(skode_t *ctx, ands_t *s, int info) {
   (void)s;
-  ctx->printf(ctx, "# SKODE_UNKNOWN %d\n", info);
+  skode_err(ctx, "# SKODE_UNKNOWN %d\n", info);
   return 0;
 }
 
@@ -2748,9 +2879,9 @@ int skode_callback(ands_t *s, int info) {
     case FUNCTION: return skode_function(s, info);
     case DEFER: return skode_defer(s, info);
     case CHUNK_END: return skode_chunk_end(s, info);
-    case GOT_STRING: { if (ctx->trace) ctx->printf(ctx, "# -> [%s]\n", ands_string(s)); } break;
-    case GOT_ARRAY: { if (ctx->trace) ctx->printf(ctx, "# -> (..%d..)\n", ands_data_len(s)); } break;
-    case GOT_RETURN_REF: { if (ctx->trace) ctx->printf(ctx, "# -> @return\n"); } break;
+    case GOT_STRING: { if (ctx->trace) skode_debug(ctx, "# -> [%s]\n", ands_string(s)); } break;
+    case GOT_ARRAY: { if (ctx->trace) skode_debug(ctx, "# -> (..%d..)\n", ands_data_len(s)); } break;
+    case GOT_RETURN_REF: { if (ctx->trace) skode_debug(ctx, "# -> @return\n"); } break;
     case MACRO_DEFINED: {
       int index = ands_last_macro_index(s);
       char name[ANDS_MACRO_NAME_LEN];
@@ -2761,7 +2892,7 @@ int skode_callback(ands_t *s, int info) {
         skode_vocab_t *vocab = (ctx && ctx->vocab) ? ctx->vocab : skode_dict_global_vocab();
         const skode_word_t *builtin = skode_dict_find_by_name(vocab, name);
         if (builtin && !skode_dict_word_is_promoted_macro(builtin)) {
-          ctx->printf(ctx, "# WARNING: macro [%s] shadows built-in word '%s'%s%s\n",
+          skode_warn(ctx, "# WARNING: macro [%s] shadows built-in word '%s'%s%s\n",
             name, builtin->name,
             builtin->summary ? " - " : "",
             builtin->summary ? builtin->summary : "");
