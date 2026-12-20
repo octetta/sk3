@@ -25,6 +25,10 @@ typedef struct {
     float           record_dry_right;
     float           record_voice_left;
     float           record_voice_right;
+    int             scope_tap_source;
+    int             scope_tap_index;
+    float           scope_tap_left;
+    float           scope_tap_right;
 } sk_frame_ctx_t;
 
 static inline void stage_frame_init(sk_frame_ctx_t *fc) {
@@ -51,6 +55,8 @@ static inline void stage_frame_init(sk_frame_ctx_t *fc) {
     fc->record_dry_right = 0.0f;
     fc->record_voice_left = 0.0f;
     fc->record_voice_right = 0.0f;
+    fc->scope_tap_left = 0.0f;
+    fc->scope_tap_right = 0.0f;
 }
 
 static inline void stage_master_delay(sk_frame_ctx_t *fc) {
@@ -65,6 +71,10 @@ static inline void stage_master_delay(sk_frame_ctx_t *fc) {
         delay_process(engine, &delay_bus[bus],
                       fc->delay_input_left[bus], fc->delay_input_right[bus],
                       &delay_left, &delay_right);
+        if (fc->scope_tap_source == 2 && fc->scope_tap_index == bus) {
+            fc->scope_tap_left = delay_left;
+            fc->scope_tap_right = delay_right;
+        }
         if (delay_bus[bus].level > 0) {
             fc->sample_left += delay_left;
             fc->sample_right += delay_right;
@@ -158,6 +168,35 @@ static inline void stage_master_record_bus(sk_frame_ctx_t *fc) {
         if (channel + 1 >= fc->num_channels) break;
         output_frame[channel]     = fc->record_left[track] * fc->track_gain[track];
         output_frame[channel + 1] = fc->record_right[track] * fc->track_gain[track];
+    }
+
+    {
+        skred_engine_t *engine = fc->engine;
+        int tap_src = fc->scope_tap_source;
+        float tap_l = fc->scope_tap_left;
+        float tap_r = fc->scope_tap_right;
+        if (tap_src == 0) {
+            tap_l = fc->sample_left;
+            tap_r = fc->sample_right;
+        } else if (tap_src == 3) {
+            int t = fc->scope_tap_index;
+            if (t >= 1 && t <= RECORD_TRACK_MAX) {
+                tap_l = fc->record_left[t] * fc->track_gain[t];
+                tap_r = fc->record_right[t] * fc->track_gain[t];
+            }
+        } else if (tap_src == 4) {
+            if (this_capture && this_capture_channels > 0) {
+                tap_l = this_capture[(size_t)fc->frame_idx * this_capture_channels + 0];
+                tap_r = (this_capture_channels >= 2)
+                            ? this_capture[(size_t)fc->frame_idx * this_capture_channels + 1]
+                            : tap_l;
+            }
+        }
+        uint64_t wp = atomic_load_uint64(&engine->scope_tap_write_pos);
+        uint32_t slot = (uint32_t)(wp & 4095u);
+        engine->scope_tap_ring_l[slot] = tap_l;
+        engine->scope_tap_ring_r[slot] = tap_r;
+        atomic_store_uint64(&engine->scope_tap_write_pos, wp + 1u);
     }
 }
 
@@ -638,6 +677,10 @@ static inline void stage_voice_sample_tap(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc
         fc->record_dry_left += vc->left;
         fc->record_dry_right += vc->right;
     }
+    if (fc->scope_tap_source == 1 && fc->scope_tap_index == n) {
+        fc->scope_tap_left = vc->left;
+        fc->scope_tap_right = vc->right;
+    }
     int track = sv.record[n];
     if (track >= 1 && track <= RECORD_TRACK_MAX) {
         fc->record_left[track] += vc->left;
@@ -649,7 +692,11 @@ static inline void stage_voice_delay_send_and_sum(sk_frame_ctx_t *fc, sk_voice_c
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
     if (sv.disconnect[n] == 0) {
-        int track = sv.record[n];
+        if (fc->scope_tap_source == 1 && fc->scope_tap_index == n) {
+        fc->scope_tap_left = vc->left;
+        fc->scope_tap_right = vc->right;
+    }
+    int track = sv.record[n];
         if (sv.delay_send[n] > 0.0f && delay_voice_can_send(engine, n)) {
             int bus = -1;
             if (track >= 1 && track <= RECORD_TRACK_MAX) bus = track - 1;

@@ -33,6 +33,7 @@
 #include "miniaudio.h"
 #include "synth-types.h"
 #include "synth.h"
+#include "synth-internal.h"
 #include "skode.h"
 #include "skode_dict_gen.h"
 #include "polyphony.h"
@@ -3190,4 +3191,48 @@ int skred_wave_cue_delete(int wave_idx, int cue_idx) {
         sw.cues[wave_idx] = NULL;
     }
     return 0;
+}
+
+int skred_scope_tap_set(int source, int index) {
+    if (source < SKRED_SCOPE_TAP_MASTER || source > SKRED_SCOPE_TAP_INPUT) return -1;
+    if (source == SKRED_SCOPE_TAP_VOICE) {
+        int vmax = synth_config.voice_max > 0 ? synth_config.voice_max : VOICE_MAX;
+        if (index < 0 || index >= vmax) return -1;
+    } else if (source == SKRED_SCOPE_TAP_DELAY) {
+        if (index < 0 || index >= DELAY_BUS_COUNT) return -1;
+    } else if (source == SKRED_SCOPE_TAP_TRACK) {
+        if (index < 1 || index > RECORD_TRACK_MAX) return -1;
+    } else {
+        index = 0;
+    }
+    atomic_store_int(&skred_global_engine.scope_tap_index, index);
+    atomic_store_int(&skred_global_engine.scope_tap_source, source);
+    return 0;
+}
+
+int skred_scope_tap_source(void) {
+    return atomic_load_int(&skred_global_engine.scope_tap_source);
+}
+
+int skred_scope_tap_index(void) {
+    return atomic_load_int(&skred_global_engine.scope_tap_index);
+}
+
+int skred_scope_tap_read(float *out_left, float *out_right, unsigned int frame_count) {
+    if (frame_count == 0) return 0;
+    if (frame_count > SKRED_SCOPE_TAP_RING_FRAMES) frame_count = SKRED_SCOPE_TAP_RING_FRAMES;
+    uint64_t wp = atomic_load_uint64(&skred_global_engine.scope_tap_write_pos);
+    unsigned int avail = (wp < (uint64_t)frame_count) ? (unsigned int)wp : frame_count;
+    unsigned int pad = frame_count - avail;
+    for (unsigned int i = 0; i < pad; i++) {
+        if (out_left) out_left[i] = 0.0f;
+        if (out_right) out_right[i] = 0.0f;
+    }
+    uint64_t start = wp - (uint64_t)avail;
+    for (unsigned int i = 0; i < avail; i++) {
+        uint32_t slot = (uint32_t)((start + i) & (SKRED_SCOPE_TAP_RING_FRAMES - 1u));
+        if (out_left) out_left[pad + i] = skred_global_engine.scope_tap_ring_l[slot];
+        if (out_right) out_right[pad + i] = skred_global_engine.scope_tap_ring_r[slot];
+    }
+    return (int)avail;
 }

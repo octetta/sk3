@@ -5067,6 +5067,92 @@ static void test_named_constants_and_aligned_lfo(void) {
   pattern_reset(-1);
 }
 
+static void test_scope_tap_api(void) {
+  const char *test = "scope tap api";
+  skode_t ctx = {0};
+  skode_init(&ctx);
+  voice_init();
+
+  /* Validation */
+  expect_int(test, skred_scope_tap_set(-1, 0), -1, "reject negative tap source");
+  expect_int(test, skred_scope_tap_set(99, 0), -1, "reject out-of-range tap source");
+  expect_int(test, skred_scope_tap_set(SKRED_SCOPE_TAP_VOICE, -1), -1, "reject negative voice");
+  expect_int(test, skred_scope_tap_set(SKRED_SCOPE_TAP_VOICE, 9999), -1, "reject out-of-range voice");
+  expect_int(test, skred_scope_tap_set(SKRED_SCOPE_TAP_DELAY, DELAY_BUS_COUNT), -1, "reject out-of-range delay bus");
+  expect_int(test, skred_scope_tap_set(SKRED_SCOPE_TAP_TRACK, 0), -1, "reject track 0");
+  expect_int(test, skred_scope_tap_set(SKRED_SCOPE_TAP_TRACK, RECORD_TRACK_MAX + 1), -1, "reject out-of-range track");
+
+  /* Set v0 playing loud sine, v1 silent; tapping v1 should yield silence while v0 yields energy */
+  consume(test, &ctx, "v0 w0 f440 a0 l1; v1 l0");
+  expect_int(test, skred_scope_tap_set(SKRED_SCOPE_TAP_VOICE, 1), 0, "select tap voice 1");
+  expect_int(test, skred_scope_tap_source(), SKRED_SCOPE_TAP_VOICE, "tap source reports VOICE");
+  expect_int(test, skred_scope_tap_index(), 1, "tap index reports 1");
+
+  float out_buf[128 * 2];
+  float tap_l[128], tap_r[128];
+  synth_capture(&skred_global_engine, out_buf, NULL, 128, 2, 0, NULL);
+  expect_int(test, skred_scope_tap_read(tap_l, tap_r, 128), 128, "read 128 tap frames for silent v1");
+  float peak_v1 = 0.0f;
+  for (int i = 0; i < 128; i++) {
+    float a = fabsf(tap_l[i]);
+    if (a > peak_v1) peak_v1 = a;
+  }
+  expect_int(test, peak_v1 < 1e-5f ? 1 : 0, 1, "tapping silent v1 stays silent while v0 plays");
+
+  /* Tap v0: should have strong signal */
+  expect_int(test, skred_scope_tap_set(SKRED_SCOPE_TAP_VOICE, 0), 0, "select tap voice 0");
+  synth_capture(&skred_global_engine, out_buf, NULL, 128, 2, 0, NULL);
+  expect_int(test, skred_scope_tap_read(tap_l, tap_r, 128), 128, "read 128 tap frames for active v0");
+  float peak_v0 = 0.0f;
+  for (int i = 0; i < 128; i++) {
+    float a = fabsf(tap_l[i]);
+    if (a > peak_v0) peak_v0 = a;
+  }
+  expect_int(test, peak_v0 > 0.1f ? 1 : 0, 1, "tapping active v0 captures signal");
+
+  /* Tap input: should mirror stereo capture input */
+  float in_buf[128 * 2];
+  for (int i = 0; i < 128; i++) {
+    in_buf[i * 2] = 0.42f;
+    in_buf[i * 2 + 1] = -0.25f;
+  }
+  expect_int(test, skred_scope_tap_set(SKRED_SCOPE_TAP_INPUT, 0), 0, "select tap input");
+  synth_capture(&skred_global_engine, out_buf, in_buf, 128, 2, 2, NULL);
+  expect_int(test, skred_scope_tap_read(tap_l, tap_r, 128), 128, "read 128 tap frames for input");
+  expect_float(test, tap_l[64], 0.42f, 0.001f, "input tap left matches capture L");
+  expect_float(test, tap_r[64], -0.25f, 0.001f, "input tap right matches capture R");
+
+  /* Tap delay bus 0 (track 1 -> delay bus 0) */
+  consume(test, &ctx, "v0 r1 DL1,0,0,0,0,0,15 ds15");
+  expect_int(test, skred_scope_tap_set(SKRED_SCOPE_TAP_DELAY, 0), 0, "select tap delay 0");
+  for (int b = 0; b < 8; b++) {
+    synth_capture(&skred_global_engine, out_buf, NULL, 128, 2, 0, NULL);
+  }
+  expect_int(test, skred_scope_tap_read(tap_l, tap_r, 128), 128, "read 128 tap frames for delay 0");
+  float peak_dly = 0.0f;
+  for (int i = 0; i < 128; i++) {
+    float a = fabsf(tap_l[i]) + fabsf(tap_r[i]);
+    if (a > peak_dly) peak_dly = a;
+  }
+  expect_int(test, peak_dly > 0.01f ? 1 : 0, 1, "tapping delay bus 0 captures delayed signal");
+
+  /* Tap record track 1 */
+  expect_int(test, skred_scope_tap_set(SKRED_SCOPE_TAP_TRACK, 1), 0, "select tap track 1");
+  synth_capture(&skred_global_engine, out_buf, NULL, 128, 2, 0, NULL);
+  expect_int(test, skred_scope_tap_read(tap_l, tap_r, 128), 128, "read 128 tap frames for track 1");
+  float peak_trk = 0.0f;
+  for (int i = 0; i < 128; i++) {
+    float a = fabsf(tap_l[i]) + fabsf(tap_r[i]);
+    if (a > peak_trk) peak_trk = a;
+  }
+  expect_int(test, peak_trk > 0.1f ? 1 : 0, 1, "tapping record track 1 captures stem signal");
+
+  /* Restore default Master tap */
+  expect_int(test, skred_scope_tap_set(SKRED_SCOPE_TAP_MASTER, 0), 0, "restore tap master");
+  voice_init();
+  skode_free(&ctx);
+}
+
 int main(int argc, char **argv) {
   synth_init(8);
   wave_table_init(0);
@@ -5165,6 +5251,7 @@ int main(int argc, char **argv) {
   test_usability_hints_and_starter_aliases();
   test_master_safety_limiter();
   test_named_constants_and_aligned_lfo();
+  test_scope_tap_api();
 
   synth_free();
 

@@ -312,6 +312,13 @@ typedef struct skred_engine_s {
     /* Buffer sizes */
     int requested_frames_per_callback;
     int frames_per_callback;
+
+    /* Lightweight real-time scope tap (power-of-2 ring buffer) */
+    atomic_int_t scope_tap_source;
+    atomic_int_t scope_tap_index;
+    atomic_uint64_t scope_tap_write_pos;
+    float scope_tap_ring_l[4096];
+    float scope_tap_ring_r[4096];
 } skred_engine_t;
 
 extern skred_engine_t skred_global_engine;

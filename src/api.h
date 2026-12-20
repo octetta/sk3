@@ -93,6 +93,19 @@ int skred_scope_start(const char *name, uint32_t channel_mask,
                       double buffer_seconds);
 int skred_scope_stop(void);
 
+// Lightweight real-time scope tap (Master, single Voice, Delay bus, Record Track, or Audio In)
+#define SKRED_SCOPE_TAP_MASTER 0
+#define SKRED_SCOPE_TAP_VOICE  1
+#define SKRED_SCOPE_TAP_DELAY  2
+#define SKRED_SCOPE_TAP_TRACK  3
+#define SKRED_SCOPE_TAP_INPUT  4
+#define SKRED_SCOPE_TAP_RING_FRAMES 4096
+
+int skred_scope_tap_set(int source, int index);
+int skred_scope_tap_source(void);
+int skred_scope_tap_index(void);
+int skred_scope_tap_read(float *out_left, float *out_right, unsigned int frame_count);
+
 // list of included features
 char *skred_features(void);
 

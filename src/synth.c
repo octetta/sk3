@@ -441,6 +441,8 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   fc.track_gain = track_gain;
   fc.synth_random = &synth_random;
   fc.num_channels = num_channels;
+  fc.scope_tap_source = atomic_load_int(&engine->scope_tap_source);
+  fc.scope_tap_index = atomic_load_int(&engine->scope_tap_index);
 
   for (int i = 0; i < num_frames; i++) {
     uint64_t current_sample = callback_sample + (uint64_t)i;

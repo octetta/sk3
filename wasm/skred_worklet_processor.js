@@ -106,6 +106,9 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     this.rightPtr = 0;
     this.inLeftPtr = 0;
     this.inRightPtr = 0;
+    this.tapLeftPtr = 0;
+    this.tapRightPtr = 0;
+    this.scopeTapSource = 0;
     this.eventsBuffer = 0;
     this.ready = false;
     this.initializing = false;
@@ -154,6 +157,8 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       this.rightPtr = this.module._malloc(128 * 4);
       this.inLeftPtr = this.module._malloc(128 * 4);
       this.inRightPtr = this.module._malloc(128 * 4);
+      this.tapLeftPtr = this.module._malloc(128 * 4);
+      this.tapRightPtr = this.module._malloc(128 * 4);
       this.cmdBufferPtr = this.module._malloc(this.cmdBufferSize);
       this.midiBufferPtr = this.module._malloc(this.midiBufferSize);
       if (typeof this.module._skred_control_event_poll === "function") {
@@ -283,6 +288,14 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
         console.warn("[SkredWorklet] rack_action error:", err);
       }
       if (data.refresh !== false) this.sendSeqSnapshot();
+    } else if (data.type === "scope_tap" && this.ready && this.module) {
+      const src = data.source | 0;
+      const idx = data.index | 0;
+      if (typeof this.module._skred_scope_tap_set === "function") {
+        if (this.module._skred_scope_tap_set(src, idx) === 0) {
+          this.scopeTapSource = src;
+        }
+      }
     } else if (data.type === "wave_preview") {
       this.sendWavePreview(data.id | 0, data.points | 0);
     } else if (data.type === "wave_list_user") {
@@ -858,6 +871,12 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     const outLeft = output[0];
     const outRight = output[1] || output[0];
     const frameCount = outLeft.length;
+    const tapOutput = outputs && outputs.length > 1 ? outputs[1] : null;
+    const tapOutLeft = tapOutput && tapOutput.length > 0 ? tapOutput[0] : null;
+    const tapOutRight = tapOutput && tapOutput.length > 0 ? (tapOutput[1] || tapOutput[0]) : null;
+    const wantCustomTap = !!(tapOutLeft && this.scopeTapSource !== 0 &&
+      this.tapLeftPtr && this.tapRightPtr &&
+      typeof this.module._skred_scope_tap_read === "function");
 
     const input = inputs && inputs[0];
     const hasInput = !!(input && input.length > 0 && input[0] && input[0].length >= frameCount &&
@@ -886,6 +905,22 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
         outLeft[i] = heap[leftIdx + i];
         outRight[i] = heap[rightIdx + i];
       }
+      if (tapOutLeft) {
+        if (wantCustomTap) {
+          this.module._skred_scope_tap_read(this.tapLeftPtr, this.tapRightPtr, 128);
+          const tapLIdx = this.tapLeftPtr >> 2;
+          const tapRIdx = this.tapRightPtr >> 2;
+          for (let i = 0; i < 128; i++) {
+            tapOutLeft[i] = heap[tapLIdx + i];
+            tapOutRight[i] = heap[tapRIdx + i];
+          }
+        } else {
+          for (let i = 0; i < 128; i++) {
+            tapOutLeft[i] = outLeft[i];
+            tapOutRight[i] = outRight[i];
+          }
+        }
+      }
     } else {
       let offset = 0;
       while (offset < frameCount) {
@@ -908,6 +943,22 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
         for (let i = 0; i < chunk; i++) {
           outLeft[offset + i] = heap[leftIdx + i];
           outRight[offset + i] = heap[rightIdx + i];
+        }
+        if (tapOutLeft) {
+          if (wantCustomTap) {
+            this.module._skred_scope_tap_read(this.tapLeftPtr, this.tapRightPtr, chunk);
+            const tapLIdx = this.tapLeftPtr >> 2;
+            const tapRIdx = this.tapRightPtr >> 2;
+            for (let i = 0; i < chunk; i++) {
+              tapOutLeft[offset + i] = heap[tapLIdx + i];
+              tapOutRight[offset + i] = heap[tapRIdx + i];
+            }
+          } else {
+            for (let i = 0; i < chunk; i++) {
+              tapOutLeft[offset + i] = outLeft[offset + i];
+              tapOutRight[offset + i] = outRight[offset + i];
+            }
+          }
         }
         offset += chunk;
       }

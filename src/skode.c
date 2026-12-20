@@ -491,6 +491,7 @@ static void skode_help_show_doc(skode_t *ctx, const skode_doc_entry_t *doc) {
       } else {
         ctx->printf(ctx, "#   clause %d [arity: %d..%d args]", c + 1, cl->min_arity, cl->max_arity);
       }
+      ctx->printf(ctx, " [%s]", cl->rt_handler ? "RT" : "IMM");
       if (cl->summary && cl->summary[0]) ctx->printf(ctx, " - %s", cl->summary);
       ctx->puts(ctx, "");
       if (cl->doc && cl->doc[0] && (!cl->summary || strcmp(cl->doc, cl->summary) != 0)) {
@@ -510,6 +511,7 @@ static void skode_help_show_doc(skode_t *ctx, const skode_doc_entry_t *doc) {
       } else {
         ctx->printf(ctx, " [arity: %d..%d args]", cl->min_arity, cl->max_arity);
       }
+      ctx->printf(ctx, " [%s]", cl->rt_handler ? "RT" : "IMM");
     } else {
       const skode_word_t *word = skode_dict_find_by_name(ctx->vocab, lookup_name);
       if (word) {
@@ -646,6 +648,7 @@ static void skode_help_show_category(skode_t *ctx, int category_number) {
     char long_name[SKODE_HELP_FIELD_MAX] = "";
     char aliases[SKODE_HELP_FIELD_MAX] = "";
     char alias_of[SKODE_HELP_FIELD_MAX] = "";
+    char exec_mode[SKODE_HELP_FIELD_MAX] = "";
     char summary[SKODE_HELP_FIELD_MAX] = "";
     if (!skode_help_is_command_doc(&skode_doc_entries[i])) continue;
     if (skode_help_field(&skode_doc_entries[i], "alias_of", alias_of, sizeof(alias_of))) continue;
@@ -656,13 +659,18 @@ static void skode_help_show_category(skode_t *ctx, int category_number) {
     skode_help_field(&skode_doc_entries[i], "name", name, sizeof(name));
     skode_help_field(&skode_doc_entries[i], "long_name", long_name, sizeof(long_name));
     skode_help_field(&skode_doc_entries[i], "aliases", aliases, sizeof(aliases));
+    skode_help_field(&skode_doc_entries[i], "exec", exec_mode, sizeof(exec_mode));
     skode_help_field(&skode_doc_entries[i], "summary", summary, sizeof(summary));
     const char *disp_name = name[0] ? name : skode_doc_entries[i].key;
     const char *extra = aliases[0] ? aliases : long_name;
+    const char *rt_tag = "";
+    if (strcmp(exec_mode, "realtime") == 0) rt_tag = " [RT]";
+    else if (strcmp(exec_mode, "hybrid") == 0) rt_tag = " [RT/IMM]";
+    else if (strcmp(exec_mode, "immediate") == 0) rt_tag = " [IMM]";
     if (extra[0]) {
-      ctx->printf(ctx, "# %d %s (%s)", command_number, disp_name, extra);
+      ctx->printf(ctx, "# %d %s (%s)%s", command_number, disp_name, extra, rt_tag);
     } else {
-      ctx->printf(ctx, "# %d %s", command_number, disp_name);
+      ctx->printf(ctx, "# %d %s%s", command_number, disp_name, rt_tag);
     }
     if (summary[0]) ctx->printf(ctx, " - %s", summary);
     ctx->puts(ctx, "");

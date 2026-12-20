@@ -1751,6 +1751,13 @@ static void emit_doc_inc(const char *filepath) {
                 }
             }
 
+            int any_rt = 0, any_imm = 0;
+            for (c = 0; c < w->clause_count; c++) {
+                if (g_clauses[w->clauses[c]].is_realtime) any_rt = 1;
+                else any_imm = 1;
+            }
+            const char *exec_mode = (any_rt && any_imm) ? "hybrid" : (any_rt ? "realtime" : "immediate");
+
             /* Primary entry (short form) */
             char esc_short[STR_MAX * 2];
             char esc_long[STR_MAX * 2];
@@ -1766,7 +1773,7 @@ static void emit_doc_inc(const char *filepath) {
             if (aliases_buf[0]) {
                 fprintf(f, "aliases: %s\\n", esc_aliases);
             }
-            fprintf(f, "category: %s\\nsummary: %s\\n\" },\n", grp, sum_escaped);
+            fprintf(f, "category: %s\\nexec: %s\\nsummary: %s\\n\" },\n", grp, exec_mode, sum_escaped);
 
             /* Secondary lookup entry (long C name) */
             if (it->long_code[0]) {
@@ -1775,7 +1782,7 @@ static void emit_doc_inc(const char *filepath) {
                 if (aliases_buf[0]) {
                     fprintf(f, "aliases: %s, %s\\n", esc_short, esc_aliases);
                 }
-                fprintf(f, "category: %s\\nsummary: %s\\n\" },\n", grp, sum_escaped);
+                fprintf(f, "category: %s\\nexec: %s\\nsummary: %s\\n\" },\n", grp, exec_mode, sum_escaped);
             }
             /* Secondary lookup entries for every extra alias (rack, poly, midi, wave, event, etc.) */
             for (ea = 0; ea < w->extra_alias_count; ea++) {
@@ -1788,7 +1795,7 @@ static void emit_doc_inc(const char *filepath) {
                 if (aliases_buf[0]) {
                     fprintf(f, "aliases: %s, %s\\n", esc_short, esc_aliases);
                 }
-                fprintf(f, "category: %s\\nsummary: %s\\n\" },\n", grp, sum_escaped);
+                fprintf(f, "category: %s\\nexec: %s\\nsummary: %s\\n\" },\n", grp, exec_mode, sum_escaped);
             }
         }
     }
