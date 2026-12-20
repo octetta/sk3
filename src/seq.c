@@ -1077,12 +1077,13 @@ int seq_step_set(int pattern, int step, const char *source,
   char *new_source = NULL;
   event_program_t *new_program = NULL;
 
-  if (source && source[0] != '\0') {
+  int is_empty = (!source || source[0] == '\0');
+  if (!is_empty) {
       new_source = strdup(source);
       if (!new_source) return -1;
   }
 
-  if (source && source[0] != '-' && program && program->count > 0 && program->count <= SEQ_PROGRAM_OP_MAX) {
+  if (!is_empty && source[0] != '-' && program && program->count > 0 && program->count <= SEQ_PROGRAM_OP_MAX) {
       size_t prog_size = sizeof(uint16_t) + (size_t)program->count * sizeof(program_op_t);
       new_program = malloc(prog_size);
       if (!new_program) {
@@ -1090,7 +1091,7 @@ int seq_step_set(int pattern, int step, const char *source,
           return -1;
       }
       memcpy(new_program, program, prog_size);
-  } else if (source && source[0] != '-' && (!program || program->count > SEQ_PROGRAM_OP_MAX)) {
+  } else if (!is_empty && source[0] != '-' && (!program || program->count > SEQ_PROGRAM_OP_MAX)) {
       free(new_source);
       return -1;
   }
@@ -1122,6 +1123,7 @@ int seq_step_set(int pattern, int step, const char *source,
       st->capacity = new_cap;
   }
 
+  int prev_len = seq_pattern_length[pattern];
   char *old_source = st->steps[step].source;
   event_program_t *old_program = st->steps[step].program;
 
@@ -1135,8 +1137,18 @@ int seq_step_set(int pattern, int step, const char *source,
     } else {
       seq_pattern_length[pattern] = seq_explicit_length[pattern];
     }
+  } else if (is_empty && prev_len > 0 && step < prev_len) {
+    /* Clearing a step inside an implicit-length pattern keeps its length intact */
+    seq_explicit_length[pattern] = prev_len;
+    seq_pattern_length[pattern] = prev_len;
   } else {
-    seq_pattern_length[pattern] = pattern_length_compute(pattern);
+    int computed = pattern_length_compute(pattern);
+    if (is_empty && step >= prev_len) {
+      seq_explicit_length[pattern] = step + 1;
+      seq_pattern_length[pattern] = step + 1;
+    } else {
+      seq_pattern_length[pattern] = computed;
+    }
   }
   seq_publish_pattern_locked(pattern);
   seq_retire_ptr_locked(old_source);
@@ -1196,11 +1208,12 @@ int seq_step_insert(int pattern, int step, const char *source,
 
   char *new_source = NULL;
   event_program_t *new_program = NULL;
-  if (source && source[0] != '\0') {
+  int is_empty = (!source || source[0] == '\0');
+  if (!is_empty) {
     new_source = strdup(source);
     if (!new_source) return -1;
   }
-  if (source && source[0] != '-' && program && program->count > 0 && program->count <= SEQ_PROGRAM_OP_MAX) {
+  if (!is_empty && source[0] != '-' && program && program->count > 0 && program->count <= SEQ_PROGRAM_OP_MAX) {
     size_t prog_size = sizeof(uint16_t) + (size_t)program->count * sizeof(program_op_t);
     new_program = malloc(prog_size);
     if (!new_program) {
@@ -1208,7 +1221,7 @@ int seq_step_insert(int pattern, int step, const char *source,
       return -1;
     }
     memcpy(new_program, program, prog_size);
-  } else if (source && source[0] != '-' && (!program || program->count > SEQ_PROGRAM_OP_MAX)) {
+  } else if (!is_empty && source[0] != '-' && (!program || program->count > SEQ_PROGRAM_OP_MAX)) {
     free(new_source);
     return -1;
   }

@@ -104,6 +104,8 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     this.module = null;
     this.leftPtr = 0;
     this.rightPtr = 0;
+    this.inLeftPtr = 0;
+    this.inRightPtr = 0;
     this.eventsBuffer = 0;
     this.ready = false;
     this.initializing = false;
@@ -150,6 +152,8 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       const startRes = this.module._skred_start_headless(128, Math.floor(this.sampleRate));
       this.leftPtr = this.module._malloc(128 * 4);
       this.rightPtr = this.module._malloc(128 * 4);
+      this.inLeftPtr = this.module._malloc(128 * 4);
+      this.inRightPtr = this.module._malloc(128 * 4);
       this.cmdBufferPtr = this.module._malloc(this.cmdBufferSize);
       this.midiBufferPtr = this.module._malloc(this.midiBufferSize);
       if (typeof this.module._skred_control_event_poll === "function") {
@@ -283,6 +287,14 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       this.sendWavePreview(data.id | 0, data.points | 0);
     } else if (data.type === "wave_list_user") {
       this.sendWaveListUser();
+    } else if (data.type === "wave_set_loop") {
+      this.handleWaveSetLoop(data);
+    } else if (data.type === "wave_set_one_shot") {
+      this.handleWaveSetOneShot(data);
+    } else if (data.type === "wave_cue_set") {
+      this.handleWaveCueSet(data);
+    } else if (data.type === "wave_cue_delete") {
+      this.handleWaveCueDelete(data);
     } else if (data.type === "pattern_steps") {
       this.sendPatternSteps(data.ctrId !== undefined ? (data.ctrId | 0) : -1, data.pattern | 0);
     } else if (data.type === "pattern_edit") {
@@ -321,10 +333,22 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     const loopEnabled = (typeof m._skred_wave_loop_enabled === "function") ? (m._skred_wave_loop_enabled(id) | 0) : 0;
     const loopStart = (typeof m._skred_wave_loop_start === "function") ? (m._skred_wave_loop_start(id) | 0) : 0;
     const loopEnd = (typeof m._skred_wave_loop_end === "function") ? (m._skred_wave_loop_end(id) | 0) : 0;
+    const readonly = (typeof m._skred_wave_readonly === "function") ? (m._skred_wave_readonly(id) | 0) : (id < 100 ? 1 : 0);
+    const cues = [];
+    if (typeof m._skred_wave_cue_count === "function") {
+      const nCues = m._skred_wave_cue_count(id) | 0;
+      for (let c = 0; c < nCues; c++) {
+        const start = (typeof m._skred_wave_cue_start === "function") ? (m._skred_wave_cue_start(id, c) >>> 0) : 0;
+        const end = (typeof m._skred_wave_cue_end === "function") ? (m._skred_wave_cue_end(id, c) >>> 0) : start;
+        const lp = (typeof m._skred_wave_cue_label === "function") ? m._skred_wave_cue_label(id, c) : 0;
+        const label = lp ? m.UTF8ToString(lp) : `cue${c}`;
+        cues.push({ start, end, label });
+      }
+    }
     if (size <= 0 || !ptr) {
       this.port.postMessage({
         type: "wave_preview", id, size, mode: "empty",
-        name, source, oneShot, loopEnabled, loopStart, loopEnd,
+        name, source, oneShot, loopEnabled, loopStart, loopEnd, readonly, cues,
       });
       return;
     }
@@ -335,7 +359,7 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       for (let i = 0; i < size; i++) samples[i] = heap[base + i];
       this.port.postMessage({
         type: "wave_preview", id, size, mode: "line", samples,
-        name, source, oneShot, loopEnabled, loopStart, loopEnd,
+        name, source, oneShot, loopEnabled, loopStart, loopEnd, readonly, cues,
       }, [samples.buffer]);
     } else {
       const mins = new Float32Array(maxPts);
@@ -356,9 +380,59 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       }
       this.port.postMessage({
         type: "wave_preview", id, size, mode: "minmax", mins, maxs,
-        name, source, oneShot, loopEnabled, loopStart, loopEnd,
+        name, source, oneShot, loopEnabled, loopStart, loopEnd, readonly, cues,
       }, [mins.buffer, maxs.buffer]);
     }
+  }
+
+  handleWaveSetLoop(data) {
+    const m = this.module;
+    const id = data.id | 0;
+    if (m && this.ready && typeof m._skred_wave_set_loop === "function") {
+      m._skred_wave_set_loop(id, data.enabled ? 1 : 0, data.start | 0, data.end | 0);
+    }
+    this.sendWavePreview(id, data.points || 320);
+  }
+
+  handleWaveSetOneShot(data) {
+    const m = this.module;
+    const id = data.id | 0;
+    if (m && this.ready && typeof m._skred_wave_set_one_shot === "function") {
+      m._skred_wave_set_one_shot(id, data.oneShot ? 1 : 0);
+    }
+    this.sendWavePreview(id, data.points || 320);
+  }
+
+  handleWaveCueSet(data) {
+    const m = this.module;
+    const id = data.id | 0;
+    const cueIdx = data.cueIdx !== undefined ? (data.cueIdx | 0) : -1;
+    const start = Math.max(0, data.start | 0);
+    const end = Math.max(start, data.end !== undefined ? (data.end | 0) : start);
+    const label = typeof data.label === "string" ? data.label : "";
+    if (m && this.ready && typeof m._skred_wave_cue_set === "function") {
+      const cap = Math.max(16, label.length * 4 + 4);
+      const ptr = m._malloc(cap);
+      if (ptr) {
+        try {
+          m.stringToUTF8(label, ptr, cap);
+          m._skred_wave_cue_set(id, cueIdx, start >>> 0, end >>> 0, ptr);
+        } finally {
+          m._free(ptr);
+        }
+      }
+    }
+    this.sendWavePreview(id, data.points || 320);
+  }
+
+  handleWaveCueDelete(data) {
+    const m = this.module;
+    const id = data.id | 0;
+    const cueIdx = data.cueIdx | 0;
+    if (m && this.ready && typeof m._skred_wave_cue_delete === "function") {
+      m._skred_wave_cue_delete(id, cueIdx);
+    }
+    this.sendWavePreview(id, data.points || 320);
   }
 
   sendWaveListUser() {
@@ -494,7 +568,7 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     const m = this.module;
     const ctrId = data.ctrId !== undefined ? (data.ctrId | 0) : -1;
     const pattern = data.pattern | 0;
-    const len = Math.max(0, Math.min(256, data.length | 0));
+    const len = Math.max(0, Math.min(4096, data.length | 0));
     if (!m || !this.ready || typeof m._skred_pattern_set_length !== "function") {
       this.port.postMessage({ type: "pattern_edit_result", ok: false, ctrId, pattern, error: "Set length API unavailable" });
       return;
@@ -785,8 +859,26 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     const outRight = output[1] || output[0];
     const frameCount = outLeft.length;
 
+    const input = inputs && inputs[0];
+    const hasInput = !!(input && input.length > 0 && input[0] && input[0].length >= frameCount &&
+      this.inLeftPtr && this.inRightPtr &&
+      typeof this.module._skred_process_stereo_with_input === "function");
+    const inLeft = hasInput ? input[0] : null;
+    const inRight = hasInput ? (input[1] || input[0]) : null;
+
     if (frameCount === 128) {
-      this.module._skred_process_stereo(this.leftPtr, this.rightPtr, 128);
+      if (hasInput) {
+        const heapIn = this.module.HEAPF32;
+        const inLIdx = this.inLeftPtr >> 2;
+        const inRIdx = this.inRightPtr >> 2;
+        for (let i = 0; i < 128; i++) {
+          heapIn[inLIdx + i] = inLeft[i];
+          heapIn[inRIdx + i] = inRight[i];
+        }
+        this.module._skred_process_stereo_with_input(this.leftPtr, this.rightPtr, this.inLeftPtr, this.inRightPtr, 128);
+      } else {
+        this.module._skred_process_stereo(this.leftPtr, this.rightPtr, 128);
+      }
       const heap = this.module.HEAPF32;
       const leftIdx = this.leftPtr >> 2;
       const rightIdx = this.rightPtr >> 2;
@@ -798,7 +890,18 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
       let offset = 0;
       while (offset < frameCount) {
         const chunk = Math.min(128, frameCount - offset);
-        this.module._skred_process_stereo(this.leftPtr, this.rightPtr, chunk);
+        if (hasInput) {
+          const heapIn = this.module.HEAPF32;
+          const inLIdx = this.inLeftPtr >> 2;
+          const inRIdx = this.inRightPtr >> 2;
+          for (let i = 0; i < chunk; i++) {
+            heapIn[inLIdx + i] = inLeft[offset + i];
+            heapIn[inRIdx + i] = inRight[offset + i];
+          }
+          this.module._skred_process_stereo_with_input(this.leftPtr, this.rightPtr, this.inLeftPtr, this.inRightPtr, chunk);
+        } else {
+          this.module._skred_process_stereo(this.leftPtr, this.rightPtr, chunk);
+        }
         const heap = this.module.HEAPF32;
         const leftIdx = this.leftPtr >> 2;
         const rightIdx = this.rightPtr >> 2;

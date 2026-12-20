@@ -479,13 +479,33 @@ static void test_command_help(void) {
   consume(test, &ctx, "y7 yl 4; [v0 n60 l1] x0; [-] x1; [v0 n64 l1] x2; [-] x3;");
   expect_int(test, skred_pattern_step_count(7), 4, "skred_pattern_step_count(7)");
   expect_int(test, skred_pattern_active_steps(-1, 7), 2, "skred_pattern_active_steps(-1, 7)");
-  expect_int(test, skred_pattern_edit_step(-1, 7, 0, "-"), 0, "edit step to rest '-' succeeds");
-  expect_int(test, skred_pattern_active_steps(-1, 7), 1, "active steps drops to 1 after rest edit");
+  expect_int(test, skred_pattern_edit_step(-1, 7, 0, "-"), 0, "edit step to stop marker '-' succeeds");
+  expect_int(test, skred_pattern_active_steps(-1, 7), 1, "active steps drops to 1 after stop edit");
   expect_int(test, skred_pattern_edit_step(-1, 7, 2, ""), 0, "edit step to empty '' succeeds as rest");
+  {
+    char step_buf[64] = "sentinel";
+    expect_int(test, skred_pattern_get_step(7, 2, step_buf, sizeof(step_buf)), -1, "empty step stores NULL/empty source (not '-')");
+  }
   expect_int(test, skred_pattern_active_steps(-1, 7), 0, "active steps drops to 0 after empty edit");
-  expect_int(test, skred_pattern_edit_step(-1, 7, 1, "  -  "), 0, "edit step with padded rest succeeds");
-  expect_int(test, skred_pattern_insert_step(-1, 7, 0, " - "), 0, "insert padded rest step succeeds");
+  expect_int(test, skred_pattern_edit_step(-1, 7, 1, "  "), 0, "edit step with whitespace stores empty rest");
+  expect_int(test, skred_pattern_insert_step(-1, 7, 0, ""), 0, "insert empty rest step succeeds");
   expect_int(test, skred_pattern_step_count(7), 5, "step count grows to 5 after insert");
+  /* Wave cue & loop edit APIs */
+  consume(test, &ctx, "gen! [drum:kick] 250");
+  expect_int(test, skred_wave_readonly(250), 0, "generated wave 250 is writable");
+  expect_int(test, skred_wave_set_loop(250, 1, 10, 200), 0, "skred_wave_set_loop succeeds");
+  expect_int(test, skred_wave_loop_enabled(250), 1, "wave 250 loop enabled");
+  expect_int(test, skred_wave_loop_start(250), 10, "wave 250 loop start 10");
+  expect_int(test, skred_wave_loop_end(250), 200, "wave 250 loop end 200");
+  expect_int(test, skred_wave_cue_set(250, -1, 32, 96, "hit"), 0, "skred_wave_cue_set appends cue 0");
+  expect_int(test, skred_wave_cue_count(250), 1, "wave 250 cue count is 1");
+  expect_int(test, (int)skred_wave_cue_start(250, 0), 32, "cue 0 start is 32");
+  expect_int(test, (int)skred_wave_cue_end(250, 0), 96, "cue 0 end is 96");
+  expect_substr(test, skred_wave_cue_label(250, 0), "hit", "cue 0 label is hit");
+  expect_int(test, skred_wave_cue_set(250, 0, 48, 120, "hit2"), 0, "skred_wave_cue_set updates cue 0");
+  expect_int(test, (int)skred_wave_cue_start(250, 0), 48, "cue 0 updated start is 48");
+  expect_int(test, skred_wave_cue_delete(250, 0), 0, "skred_wave_cue_delete removes cue 0");
+  expect_int(test, skred_wave_cue_count(250), 0, "wave 250 cue count back to 0");
   expect_int(test, skred_song_step_defined(0), 0, "skred_song_step_defined(0) empty");
   consume(test, &ctx, "scene_cue 2");
   expect_int(test, skred_scene_queued(), 2, "skred_scene_queued() after scene_cue 2");

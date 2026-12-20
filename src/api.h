@@ -117,6 +117,15 @@ int skred_wave_one_shot(int wave_idx);
 int skred_wave_loop_enabled(int wave_idx);
 int skred_wave_loop_start(int wave_idx);
 int skred_wave_loop_end(int wave_idx);
+int skred_wave_readonly(int wave_idx);
+int skred_wave_set_loop(int wave_idx, int enabled, int start, int end);
+int skred_wave_set_one_shot(int wave_idx, int one_shot);
+int skred_wave_cue_count(int wave_idx);
+uint32_t skred_wave_cue_start(int wave_idx, int cue_idx);
+uint32_t skred_wave_cue_end(int wave_idx, int cue_idx);
+const char *skred_wave_cue_label(int wave_idx, int cue_idx);
+int skred_wave_cue_set(int wave_idx, int cue_idx, uint32_t start, uint32_t end, const char *label);
+int skred_wave_cue_delete(int wave_idx, int cue_idx);
 
 // enable / disable logging
 void skred_logger(int f);

@@ -1282,16 +1282,17 @@ int skred_pattern_edit_step(int ctr_id, int virt_p, int step, const char *text) 
   if (step < 0 || !text) return -1;
   const char *src = text;
   while (*src == ' ' || *src == '\t' || *src == '\r' || *src == '\n') src++;
-  int source_only = (src[0] == '\0' || src[0] == '-');
+  int is_empty = (src[0] == '\0');
+  int is_ctrl = (!is_empty && src[0] == '-');
   event_program_t prog = {0};
-  if (!source_only) {
+  if (!is_empty && !is_ctrl) {
     if (skode_compile_program_ctr(src, &prog, c ? c->vocab : NULL,
             ctr_id, c ? c->generation : 0) != SKODE_COMPILE_OK) {
       return -1;
     }
   }
-  const char *stored = source_only ? (src[0] == '-' ? src : "-") : src;
-  return seq_step_set(phys_p, step, stored, source_only ? NULL : &prog);
+  return seq_step_set(phys_p, step, is_empty ? "" : src,
+                      (is_empty || is_ctrl) ? NULL : &prog);
 }
 
 int skred_pattern_edit_commit(int ctr_id, int virt_p) {
@@ -1326,16 +1327,17 @@ int skred_pattern_insert_step(int ctr_id, int virt_p, int step, const char *text
   if (phys_p < 0 || phys_p >= PATTERNS_MAX || step < 0) return -1;
   const char *src = text ? text : "";
   while (*src == ' ' || *src == '\t' || *src == '\r' || *src == '\n') src++;
-  int source_only = (src[0] == '\0' || src[0] == '-');
+  int is_empty = (src[0] == '\0');
+  int is_ctrl = (!is_empty && src[0] == '-');
   event_program_t prog = {0};
-  if (!source_only) {
+  if (!is_empty && !is_ctrl) {
     if (skode_compile_program_ctr(src, &prog, c ? c->vocab : NULL,
             ctr_id, c ? c->generation : 0) != SKODE_COMPILE_OK) {
       return -1;
     }
   }
-  const char *stored = source_only ? (src[0] == '-' ? src : "-") : src;
-  return seq_step_insert(phys_p, step, stored, source_only ? NULL : &prog);
+  return seq_step_insert(phys_p, step, is_empty ? "" : src,
+                         (is_empty || is_ctrl) ? NULL : &prog);
 }
 
 static atomic_uint64_t perf_callbacks;
@@ -3097,4 +3099,95 @@ int skred_wave_loop_start(int wave_idx) {
 int skred_wave_loop_end(int wave_idx) {
     if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max || !sw.loop_end) return 0;
     return sw.loop_end[wave_idx];
+}
+
+int skred_wave_readonly(int wave_idx) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max || !sw.readonly) return 1;
+    return sw.readonly[wave_idx] ? 1 : 0;
+}
+
+int skred_wave_set_loop(int wave_idx, int enabled, int start, int end) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max) return -1;
+    if (!sw.data || !sw.size || sw.size[wave_idx] <= 0) return -1;
+    if (sw.readonly && sw.readonly[wave_idx]) return -1;
+    int size = sw.size[wave_idx];
+    if (start < 0) start = 0;
+    if (start >= size) start = size - 1;
+    if (end <= start) end = size;
+    if (end > size) end = size;
+    if (sw.loop_start) sw.loop_start[wave_idx] = start;
+    if (sw.loop_end) sw.loop_end[wave_idx] = end;
+    if (sw.loop_enabled) sw.loop_enabled[wave_idx] = enabled ? 1 : 0;
+    return 0;
+}
+
+int skred_wave_set_one_shot(int wave_idx, int one_shot) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max) return -1;
+    if (!sw.size || sw.size[wave_idx] <= 0) return -1;
+    if (sw.readonly && sw.readonly[wave_idx]) return -1;
+    if (sw.one_shot) sw.one_shot[wave_idx] = one_shot ? 1 : 0;
+    return 0;
+}
+
+int skred_wave_cue_count(int wave_idx) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max || !sw.num_cues) return 0;
+    return sw.num_cues[wave_idx];
+}
+
+uint32_t skred_wave_cue_start(int wave_idx, int cue_idx) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max || !sw.num_cues || !sw.cues) return 0;
+    if (cue_idx < 0 || cue_idx >= sw.num_cues[wave_idx] || !sw.cues[wave_idx]) return 0;
+    return sw.cues[wave_idx][cue_idx].start;
+}
+
+uint32_t skred_wave_cue_end(int wave_idx, int cue_idx) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max || !sw.num_cues || !sw.cues) return 0;
+    if (cue_idx < 0 || cue_idx >= sw.num_cues[wave_idx] || !sw.cues[wave_idx]) return 0;
+    return sw.cues[wave_idx][cue_idx].end;
+}
+
+const char *skred_wave_cue_label(int wave_idx, int cue_idx) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max || !sw.num_cues || !sw.cues) return "";
+    if (cue_idx < 0 || cue_idx >= sw.num_cues[wave_idx] || !sw.cues[wave_idx]) return "";
+    return sw.cues[wave_idx][cue_idx].label;
+}
+
+int skred_wave_cue_set(int wave_idx, int cue_idx, uint32_t start, uint32_t end, const char *label) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max) return -1;
+    if (!sw.size || sw.size[wave_idx] <= 0) return -1;
+    if (sw.readonly && sw.readonly[wave_idx]) return -1;
+    uint32_t size = (uint32_t)sw.size[wave_idx];
+    if (start >= size) start = size > 0 ? size - 1 : 0;
+    if (end < start) end = start;
+    if (end > size) end = size;
+    if (cue_idx < 0) {
+        int type = (end > start) ? SK_CUE_SLICE : SK_CUE_POINT;
+        return wave_cue_add(wave_idx, start, end, label, type);
+    }
+    if (!sw.num_cues || !sw.cues || !sw.cues[wave_idx] || cue_idx >= sw.num_cues[wave_idx]) return -1;
+    sk_cue_t *c = &sw.cues[wave_idx][cue_idx];
+    c->start = start;
+    c->end = end;
+    c->type = (end > start) ? SK_CUE_SLICE : SK_CUE_POINT;
+    if (label && label[0]) {
+        snprintf(c->label, sizeof(c->label), "%s", label);
+    }
+    return cue_idx;
+}
+
+int skred_wave_cue_delete(int wave_idx, int cue_idx) {
+    if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max) return -1;
+    if (sw.readonly && sw.readonly[wave_idx]) return -1;
+    if (!sw.num_cues || !sw.cues || !sw.cues[wave_idx]) return -1;
+    int n = sw.num_cues[wave_idx];
+    if (cue_idx < 0 || cue_idx >= n) return -1;
+    for (int i = cue_idx; i + 1 < n; i++) {
+        sw.cues[wave_idx][i] = sw.cues[wave_idx][i + 1];
+    }
+    sw.num_cues[wave_idx] = n - 1;
+    if (n - 1 == 0) {
+        free(sw.cues[wave_idx]);
+        sw.cues[wave_idx] = NULL;
+    }
+    return 0;
 }
