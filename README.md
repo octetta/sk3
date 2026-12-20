@@ -10,33 +10,37 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Credits](https://img.shields.io/badge/credits-acknowledgements-purple.svg)](CREDITS.md)
 
-`sk3` is a lightweight, deterministic C99 polyphonic synthesizer and audio engine controlled by an embedded Forth-inspired domain-specific language called **Skode**.
+`sk3` is a lightweight, deterministic C99 polyphonic synthesizer, live sampler, and modular sequencer controlled by an embedded Forth-inspired livecoding language called **Skode**.
+
+👉 **Try it in your browser (no install):** **[sk3 Web Studio](https://octetta.github.io/skred-web/)** · **[Interactive Tutorial Notebook](https://octetta.github.io/skred-web/learn.html)**
 
 ---
 
 ## Core Engineering Invariants
 
-`sk3` is designed for predictable, real-time performance on constrained systems:
+`sk3` is built for predictable, real-time performance from laptops and browsers (AudioWorklet WASM) down to embedded Linux boards:
 
-- **Zero Dynamic Allocation on the Audio Thread**: No `malloc`, `free`, or lock synchronization in the real-time audio callback.
-- **Deterministic Sample-Accurate Timing**: Discrete sample precision for notes, parameter changes, and continuous ramps.
+- **Zero Dynamic Allocation on the Audio Thread**: No `malloc`, `free`, or blocking locks inside the real-time audio callback.
+- **Deterministic Sample-Accurate Timing**: Discrete sample precision for notes, pattern steps, parameter changes, and continuous automation ramps.
+- **Clear Execution Split (`[RT]` vs. `[IMM]`)**: Every Skode word is tagged in `help` as **`[RT]`** (real-time opcode, audio-thread safe inside patterns and scheduled events), **`[IMM]`** (immediate control-plane command for setup, file I/O, and inspection), or **`[RT/IMM]`** (hybrid).
 - **Sparse Voice Rendering**: Inactive voices bypass DSP processing loops entirely.
-- **Numeric Opcode Dispatch**: Commands compile to bounded 16-bit numeric opcodes dispatched via jump tables.
-- **Schema-Driven Architecture**: Voice structs and opcode dictionaries are declaratively compiled from `.def` schemas.
+- **Schema-Driven Architecture**: Voice layouts, opcode jump tables, and help metadata are declaratively compiled from `.def` schemas.
 
 ---
 
-## What is Solid vs. What is Evolving
+## Feature Overview (`v6.1`)
 
 | Area | Status | Notes |
 | :--- | :---: | :--- |
-| **Core DSP Oscillators** | **Solid** | PolyBLEP saw/pulse/triangle, wavetable playback (`w0`–`w4`), and sine synthesis. |
-| **Noise Generators** | **Solid** | Intra-voice noise (`nm`/`ns`) and vintage Game Boy/NES/SID LFSR models (`NT`). |
-| **State-Variable Filters** | **Solid** | Multi-mode resonant filter (`k`, `q`, `m`) with hyperbolic saturation drive (`jd`). |
-| **Universal Automation** | **Solid** | Lock-free, sample-accurate continuous timeline parameter ramps (`auto!`, `aa`, `as`). |
-| **Network & Control** | **Solid** | Polymorphic TCP (port 60440: ASCII stream, HTTP/1.1, WebSocket) and 40-byte BOP structs. |
-| **Voice Pool Layer** | **Solid** | Basic voice stealing and allocation (`polyphony.c`). Advanced multi-timbral splits are evolving. |
-| **Physical Modeling Toolkit** | **Experimental** | Standalone C DSP library (`sk_dsp.h`); available in tests and offline sample rendering DSL. |
+| **Oscillators & Wavetables** | **Solid** | PolyBLEP saw/pulse/triangle, built-in DW8000/ESQ-1/drum banks, MP3/FLAC/WAV loading (`miniaudio`), loop & cue slicing (`vc`). |
+| **Filters & Shaping** | **Solid** | Multi-mode resonant SVF (`filt LP/HP/BP/NOTCH` / `j`, `cut`/`k`, `res`/`q`) with wavefold drive (`drive`/`jd`) and bit-crush (`crush`/`bc`). |
+| **Modulation & Automation** | **Solid** | Named-target `lfo` / `env` (`AMP`, `FILT`, `PITCH`, `PWM`, `PAN`, `RES`, `CZ`, `NMIX`, `DELAY`), audio-rate FM/AM/RM/PD, and lock-free automation lanes (`auto!`, `aa`, `as`). |
+| **Live RAM Sampling & Audio In** | **Solid** | Lock-free RAM capture (`<r` from input, voice, dry, or master), zero-crossing auto-trim (`w<>`, `w!`), wave install (`/r`), and stereo live input (`w7`/`w8`). |
+| **Modular Racks, Scenes & Song** | **Solid** | Isolated containers (`rack!`, `rack/load`) with private voice/pattern budgets, quantized scene switching (`scene/def`, `scene/cue`), and song conductor (`song/step`). |
+| **MIDI, Polyphony & Control Plane** | **Solid** | Voice pools (`/pg`, `/pp`), MIDI routing/bindings (`/mv`, `/mp`, `/mb`), raw MIDI injection (`skred_midi_inject_raw`), and lock-free control events (`ce` / `EVT_*`). |
+| **Scope Tap & Networking** | **Solid** | Lightweight real-time scope tap (`skred_scope_tap_set/read` for Master, Voice, Delay, Track, Audio In), 10-ch SHM scope, polymorphic TCP (port 60440), and 40-byte BOP structs. |
+| **Interactive CLI (`uedit`)** | **Solid** | Ghost-text command/file completion, persistent history, live status line, and control-plane event integration. |
+| **Physical Modeling Toolkit** | **Experimental** | Standalone C DSP library (`sk_dsp.h`); available in tests and offline sample rendering DSL (`gen!`, `ksynth`). |
 
 ---
 
@@ -45,7 +49,7 @@
 ### Build Prerequisites
 - C99 compiler (`gcc` or `clang`)
 - `make` and `cmake` (>= 3.20)
-- ALSA (Linux) or CoreAudio (macOS)
+- ALSA (Linux) or CoreAudio (macOS); Windows cross-build supported via Zig/MinGW
 
 ### Compile and Run
 
@@ -61,10 +65,29 @@ make native
 ./build/sk3
 ```
 
-In the interactive REPL:
+### First Sounds in the REPL
+
+Skode supports **readable words + named constants** as well as **terse livecoding shorthand** — mix and match freely:
+
 ```forth
-v0 w2 n60 a0 k1200 q2.0 l1   # Voice 0: Saw wave, Middle C, 0 dB (unity), resonant lowpass, trigger on
-v0 a-100 l0                  # Silence / release voice 0
+# Readable style (great for learning & scripts)
+voice 0 wave SAW note 60 amp -6 filt LP cut 1200 res 2.0 vel 1
+lfo FILT 2 450 TRI
+voice 0 vel 0
+
+# Equivalent terse shorthand (great for fast livecoding)
+v0 w2 n60 a-6 j1 k1200 q2.0 l1
+v0 l0
+```
+
+Explore inside the REPL anytime:
+```forth
+help 0          # Starter 20 commands
+help filter     # Category listing with [RT] / [IMM] indicators
+help lfo        # Detailed clauses & usage
+const?          # Built-in named constants (SAW, LP, FILT, EVT_*, ...)
+voice?          # Inspect current voice
+voices?         # Inspect all active voices
 ```
 
 ---
@@ -81,7 +104,7 @@ v0 a-100 l0                  # Silence / release voice 0
 - **[08. Sound Design & Synth Recipes](docs/08-sound-design-recipes.md)**: Practical cookbook for `env`/`lfo` targets, drums (`gen!`, `ksynth`, synth voices), classic analog, FM/CZ, and modern electronic patches.
 
 ### Secondary References & Demos
-- **[Generated Opcode Reference](reference/REFERENCE.md)**: Complete 370+ word dictionary reference generated by `mkopcodes`.
+- **[Generated Opcode Reference](reference/REFERENCE.md)**: Complete 380+ word dictionary reference with Real-Time / Immediate / Hybrid execution tags generated by `mkopcodes`.
 - **[Binary Opcode Protocol (BOP) Spec](reference/bop.md)**: Strict 40-byte binary wire layout.
 - **[DSP Toolkit Reference](reference/dsp-toolkit.md)**: `sk_dsp.h` waveguide and filter math.
 - **[Live Jam Guide](demos/live-jam-guide.md)**: Terminal workflow and arrangement guide.
