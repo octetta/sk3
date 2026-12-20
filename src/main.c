@@ -10,13 +10,17 @@
 #include <stdlib.h>
 
 #include "vendor/uedit/uedit.h"
+#include "vendor/qrcodegen/qrcodegen.h"
+#include "skred_link.h"
 #include "miniz.h"
 #include <ctype.h>
+#include <math.h>
 #include <sys/stat.h>
 
 static void usage(void) {
-  printf("Usage: sk3 [options] [file.sk | file.zip]\n");
-  printf("  [file]                   Load .sk script or mount .zip bundle at startup\n");
+  printf("Usage: sk3 [options] [file.sk | file.zip | #code=... URL]\n");
+  printf("  [file | #code= URL]      Load .sk script, mount .zip bundle, or open #code= share URL\n");
+  printf("  --link <file.sk>         Encode .sk file to a serverless #code= URL + terminal QR and exit\n");
   printf("  -c <command>             Execute Skode command after loading file\n");
   printf("  -n                       Disable interactive line editor (for subprocess mode)\n");
   printf("  -p<udp-port>             UDP control port (default 0 = disabled, e.g. -p60440)\n");
@@ -133,9 +137,12 @@ static void cli_host_quit(void *userdata) {
 typedef struct {
   int show_events;
   int show_status;
+  int stage_mode;
+  int last_pat;
+  int last_step;
 } cli_repl_state_t;
 
-static cli_repl_state_t s_cli_repl = { 0, 1 };
+static cli_repl_state_t s_cli_repl = { 0, 1, 0, -1, -1 };
 
 static const char *cli_event_type_name(uint32_t type) {
   switch (type) {
@@ -209,6 +216,34 @@ static void cli_format_event(const skred_control_event_t *ev, char *out, size_t 
   }
 }
 
+static void cli_render_stage_sparkline(char *out, size_t cap) {
+  static const char *bars[8] = {
+    "\xe2\x96\x81", "\xe2\x96\x82", "\xe2\x96\x83", "\xe2\x96\x84",
+    "\xe2\x96\x85", "\xe2\x96\x86", "\xe2\x96\x87", "\xe2\x96\x88"
+  };
+  float L[128], R[128];
+  int got = skred_scope_tap_read(L, R, 128);
+  size_t pos = 0;
+  for (int b = 0; b < 8 && pos + 4 < cap; b++) {
+    float pk = 0.0f;
+    if (got >= 128) {
+      int s0 = b * 16;
+      for (int i = s0; i < s0 + 16; i++) {
+        float a = fabsf(L[i]);
+        float c = fabsf(R[i]);
+        if (a > pk) pk = a;
+        if (c > pk) pk = c;
+      }
+    }
+    int lvl = (int)(pk * 10.0f);
+    if (lvl < 0) lvl = 0;
+    if (lvl > 7) lvl = 7;
+    memcpy(out + pos, bars[lvl], 3);
+    pos += 3;
+  }
+  out[pos] = '\0';
+}
+
 static void cli_status_cb(char *out, size_t cap, void *user) {
   cli_repl_state_t *st = (cli_repl_state_t *)user;
   if (st && !st->show_status) {
@@ -223,10 +258,41 @@ static void cli_status_cb(char *out, size_t cap, void *user) {
   float load_pct = skred_render_load() * 100.0f;
   if (load_pct < 0.0f) load_pct = 0.0f;
 
-  char buf[256];
-  int pos = snprintf(buf, sizeof(buf), "sk3 %s | %s | %.0fbpm",
-                     skred_version(), audio_on ? "ON" : "OFF",
-                     bpm > 0.0f ? bpm : 120.0f);
+  char buf[320];
+  int pos = 0;
+  if (st && st->stage_mode) {
+    char spark[40];
+    cli_render_stage_sparkline(spark, sizeof(spark));
+    pos = snprintf(buf, sizeof(buf), "STAGE %s | %.0fbpm",
+                   spark, bpm > 0.0f ? bpm : 120.0f);
+    int show_pat = st->last_pat >= 0 ? st->last_pat : 0;
+    int plen = skred_pattern_step_count(show_pat);
+    if (plen > 0 && pos < (int)sizeof(buf) - 24) {
+      int dots = plen > 16 ? 16 : plen;
+      int cur_step = (st->last_pat == show_pat && st->last_step >= 0) ? (st->last_step % dots) : -1;
+      pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | y%d [", show_pat);
+      for (int s = 0; s < dots && pos < (int)sizeof(buf) - 4; s++) {
+        buf[pos++] = (s == cur_step) ? '#' : '.';
+      }
+      buf[pos++] = ']';
+      buf[pos] = '\0';
+    }
+    if (racks > 0 && pos < (int)sizeof(buf) - 1) {
+      pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | %dr", racks);
+    }
+    if (scene >= 0 && pos < (int)sizeof(buf) - 1) {
+      pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | sc%d", scene);
+    }
+    if (pos < (int)sizeof(buf) - 1) {
+      snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | -link | -stage off");
+    }
+    snprintf(out, cap, "%s", buf);
+    return;
+  }
+
+  pos = snprintf(buf, sizeof(buf), "sk3 %s | %s | %.0fbpm",
+                 skred_version(), audio_on ? "ON" : "OFF",
+                 bpm > 0.0f ? bpm : 120.0f);
   if (racks > 0 && pos < (int)sizeof(buf) - 1) {
     pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, " | %d rack%s",
                     racks, racks == 1 ? "" : "s");
@@ -288,8 +354,12 @@ static uedit_event_action_t cli_on_event(uedit_ctx_t *ctx, void *user) {
   if (!skred_control_dispatch_running()) {
     skred_control_event_t evs[32];
     int n = skred_control_event_poll(evs, 32);
-    if (st && st->show_events) {
-      for (int i = 0; i < n; i++) {
+    for (int i = 0; i < n; i++) {
+      if (st && evs[i].type == SKRED_CONTROL_EVENT_PATTERN_STEP) {
+        st->last_pat = evs[i].pattern;
+        st->last_step = evs[i].step;
+      }
+      if (st && st->show_events) {
         char line[192];
         cli_format_event(&evs[i], line, sizeof(line));
         uedit_println(ctx, line);
@@ -310,6 +380,9 @@ typedef struct {
 
 static const cli_host_cmd_t s_cli_host_cmds[] = {
   { "-help",    "show host / shell commands" },
+  { "-link",    "encode .sk file or snippet to #code= URL + terminal QR" },
+  { "-open",    "decode and run a #code= share URL" },
+  { "-stage",   "toggle live stage sparkline & step bar [on|off]" },
   { "-events",  "toggle live control-plane event stream" },
   { "-bar",     "toggle bottom status line [on|off]" },
   { "-status",  "display engine & audio telemetry" },
@@ -612,9 +685,162 @@ static int cli_hint_cb(const char *buf, int cur,
   return 0;
 }
 
+static void cli_print_qr(const char *url) {
+  if (!url || !url[0]) return;
+  uint8_t qrcode[qrcodegen_BUFFER_LEN_MAX];
+  uint8_t temp[qrcodegen_BUFFER_LEN_MAX];
+  if (!qrcodegen_encodeText(url, temp, qrcode, qrcodegen_Ecc_LOW,
+                            qrcodegen_VERSION_MIN, qrcodegen_VERSION_MAX,
+                            qrcodegen_Mask_AUTO, true)) {
+    printf("# (QR skipped: URL too long for QR code)\n");
+    return;
+  }
+  int sz = qrcodegen_getSize(qrcode);
+  int border = 2;
+  /* Render two vertical QR rows per terminal line using Unicode half-blocks */
+  for (int y = -border; y < sz + border; y += 2) {
+    printf("  ");
+    for (int x = -border; x < sz + border; x++) {
+      int top = (x >= 0 && x < sz && y >= 0 && y < sz) ? qrcodegen_getModule(qrcode, x, y) : 0;
+      int bot = (x >= 0 && x < sz && (y + 1) >= 0 && (y + 1) < sz) ? qrcodegen_getModule(qrcode, x, y + 1) : 0;
+      if (top && bot)       fputs("\xe2\x96\x88", stdout); /* █ */
+      else if (top && !bot) fputs("\xe2\x96\x80", stdout); /* ▀ */
+      else if (!top && bot) fputs("\xe2\x96\x84", stdout); /* ▄ */
+      else                  putchar(' ');
+    }
+    putchar('\n');
+  }
+  fflush(stdout);
+}
+
+static int cli_handle_link(const char *arg) {
+  while (arg && (*arg == ' ' || *arg == '\t')) arg++;
+  char *text = NULL;
+  size_t len = 0;
+  char source_desc[128] = "history";
+
+  if (arg && arg[0]) {
+    FILE *fp = fopen(arg, "rb");
+    if (fp) {
+      fseek(fp, 0, SEEK_END);
+      long sz = ftell(fp);
+      fseek(fp, 0, SEEK_SET);
+      if (sz > 0 && sz < SKRED_LINK_MAX_DECODED) {
+        text = (char *)malloc((size_t)sz + 1);
+        if (text) {
+          len = fread(text, 1, (size_t)sz, fp);
+          text[len] = '\0';
+          snprintf(source_desc, sizeof(source_desc), "file %s", arg);
+        }
+      }
+      fclose(fp);
+    }
+    if (!text) {
+      len = strlen(arg);
+      text = (char *)malloc(len + 1);
+      if (text) {
+        memcpy(text, arg, len + 1);
+        snprintf(source_desc, sizeof(source_desc), "snippet");
+      }
+    }
+  } else {
+    /* Collect recent non-host Skode lines from uedit history */
+    size_t cap = 4096;
+    text = (char *)malloc(cap);
+    if (text) {
+      text[0] = '\0';
+      int take = uedit_h_cnt > 24 ? 24 : uedit_h_cnt;
+      int oldest = (uedit_h_head - take + uedit_h_max) % uedit_h_max;
+      for (int i = 0; i < take; i++) {
+        const char *h = uedit_hist[(oldest + i) % uedit_h_max];
+        if (!h || !h[0] || h[0] == '-' || h[0] == '.') continue;
+        size_t hl = strlen(h);
+        if (len + hl + 2 >= cap) break;
+        memcpy(text + len, h, hl);
+        len += hl;
+        text[len++] = '\n';
+      }
+      text[len] = '\0';
+    }
+  }
+
+  if (!text || len == 0) {
+    free(text);
+    printf("# usage: -link <file.sk | skode snippet> (or run some commands first)\n");
+    return 0;
+  }
+
+  char url[16384];
+  if (skred_link_encode(text, len, SKRED_WEB_BASE_URL, url, sizeof(url)) != 0) {
+    free(text);
+    printf("# error: failed to encode #code= link\n");
+    return 0;
+  }
+  printf("# share link (%s, %zu -> %zu chars):\n%s\n", source_desc, len, strlen(url), url);
+  cli_print_qr(url);
+  free(text);
+  return 0;
+}
+
+static int run_command(const char *line);
+
+static int cli_handle_open_link(const char *arg) {
+  while (arg && (*arg == ' ' || *arg == '\t')) arg++;
+  if (!arg || !arg[0]) {
+    printf("# usage: -open <https://...#code=... | #code=...>\n");
+    return 0;
+  }
+  char *script = NULL;
+  size_t slen = 0;
+  if (skred_link_decode(arg, &script, &slen) != 0 || !script) {
+    printf("# error: invalid or corrupt #code= link\n");
+    return 0;
+  }
+  printf("# opened #code= link (%zu bytes)\n", slen);
+  char *p = script;
+  while (*p) {
+    char *nl = strchr(p, '\n');
+    if (nl) *nl = '\0';
+    size_t ll = strlen(p);
+    while (ll > 0 && (p[ll - 1] == '\r' || p[ll - 1] == ' ' || p[ll - 1] == '\t')) p[--ll] = '\0';
+    char *s = p;
+    while (*s == ' ' || *s == '\t') s++;
+    if (*s && *s != '#') {
+      run_command(s);
+    }
+    if (!nl) break;
+    p = nl + 1;
+  }
+  free(script);
+  return 0;
+}
+
 static int run_command(const char *line) {
   if (strncmp(line, "-wave", 5) == 0) {
     return handle_wave_command(line);
+  }
+  if (strcmp(line, "-link") == 0 || strncmp(line, "-link ", 6) == 0) {
+    return cli_handle_link(line[5] == ' ' ? line + 6 : "");
+  }
+  if (strcmp(line, "-open") == 0 || strncmp(line, "-open ", 6) == 0) {
+    return cli_handle_open_link(line[5] == ' ' ? line + 6 : "");
+  }
+  if (strcmp(line, "-stage") == 0 || strncmp(line, "-stage ", 7) == 0) {
+    const char *arg = (line[6] == ' ') ? line + 7 : "";
+    while (*arg == ' ') arg++;
+    if (!*arg) {
+      s_cli_repl.stage_mode = !s_cli_repl.stage_mode;
+    } else if (strcmp(arg, "1") == 0 || strcasecmp(arg, "on") == 0) {
+      s_cli_repl.stage_mode = 1;
+    } else if (strcmp(arg, "0") == 0 || strcasecmp(arg, "off") == 0) {
+      s_cli_repl.stage_mode = 0;
+    } else {
+      printf("# usage: -stage [on|off|1|0]\n");
+      return 0;
+    }
+    if (s_cli_repl.stage_mode) s_cli_repl.show_status = 1;
+    printf("# CLI stage status bar: %s\n", s_cli_repl.stage_mode ? "ON" : "OFF");
+    return 0;
   }
   if (strcmp(line, "-events") == 0 || strncmp(line, "-events ", 8) == 0) {
     const char *arg = (line[7] == ' ') ? line + 8 : "";
@@ -691,6 +917,13 @@ int main(int argc, char **argv) {
         printf("# Input Devices\n");
         for (int d = 0; d < skred_devices(1); d++) printf("%d %s\n", skred_device_idx(1, d), skred_device_str(1, d));
         exit(0);
+      } else if (strcmp(argv[i], "--link") == 0) {
+        if (i + 1 < argc) {
+          cli_handle_link(argv[++i]);
+          exit(0);
+        } else {
+          usage();
+        }
       } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
         usage();
       } else if (strcmp(argv[i], "-c") == 0) {
@@ -771,7 +1004,8 @@ int main(int argc, char **argv) {
     }
   }
 
-  if (file_to_load) {
+  int file_is_link = (file_to_load && skred_link_extract_payload(file_to_load, NULL, NULL));
+  if (file_to_load && !file_is_link) {
     FILE *f = fopen(file_to_load, "rb");
     if (!f) {
       fprintf(stderr, "sk3: error: cannot open '%s'\n", file_to_load);
@@ -828,13 +1062,17 @@ int main(int argc, char **argv) {
   skred_logger(1);
 
   if (file_to_load) {
-    char load_cmd[4096];
-    if (is_zip_file(file_to_load)) {
-      snprintf(load_cmd, sizeof(load_cmd), "[%s] %%z", file_to_load);
+    if (file_is_link) {
+      cli_handle_open_link(file_to_load);
     } else {
-      snprintf(load_cmd, sizeof(load_cmd), "[%s] /ls", file_to_load);
+      char load_cmd[4096];
+      if (is_zip_file(file_to_load)) {
+        snprintf(load_cmd, sizeof(load_cmd), "[%s] %%z", file_to_load);
+      } else {
+        snprintf(load_cmd, sizeof(load_cmd), "[%s] /ls", file_to_load);
+      }
+      run_command(load_cmd);
     }
-    run_command(load_cmd);
   }
 
   if (cmd_to_run) {

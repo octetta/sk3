@@ -5153,6 +5153,8 @@ static void test_scope_tap_api(void) {
   skode_free(&ctx);
 }
 
+#include "skred_link.h"
+
 static int enum_collect_cb(const char *name, const char *summary, int is_alias, void *user) {
   (void)summary;
   (void)is_alias;
@@ -5228,6 +5230,20 @@ static void test_typed_log_poll_and_cli_enum(void) {
   memset(&bag, 0, sizeof(bag));
   skode_command_enumerate("delay", enum_collect_cb, &bag);
   expect_int(test, bag.count, 9, "delay completion deduplicated to 9");
+
+  /* 6. #code= serverless link encode/decode round-trip */
+  const char *sample = "tempo 128\nv0 w2 n48 a-6 on 1\n~0.25 v0 off\n";
+  char url[512];
+  expect_int(test, skred_link_encode(sample, strlen(sample), SKRED_WEB_BASE_URL, url, sizeof(url)),
+             0, "skred_link_encode succeeds");
+  if (strncmp(url, SKRED_WEB_BASE_URL, strlen(SKRED_WEB_BASE_URL)) != 0)
+    fail(test, "encoded URL missing base prefix");
+  char *decoded = NULL;
+  size_t dlen = 0;
+  expect_int(test, skred_link_decode(url, &decoded, &dlen), 0, "skred_link_decode succeeds");
+  if (!decoded || dlen != strlen(sample) || strcmp(decoded, sample) != 0)
+    fail(test, "skred_link_decode mismatch");
+  free(decoded);
 
   skode_free(&ctx);
 }

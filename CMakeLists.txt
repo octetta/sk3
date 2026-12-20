@@ -138,12 +138,13 @@ foreach(tgt api api_shared)
 endforeach()
 
 # sk3 CLI
-add_executable(sk3 src/main.c)
+add_executable(sk3 src/main.c src/vendor/qrcodegen/qrcodegen.c)
 target_link_libraries(sk3 PRIVATE api)
 target_include_directories(sk3 PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/gen"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/exp-vfs"
 )
 
 if(APPLE)
