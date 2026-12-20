@@ -32,18 +32,28 @@ static void skode_log_reset(skode_t *ctx) {
 static void skode_log_append_snapshot(skode_t *ctx, const char *s) {
   size_t capacity = sizeof(ctx->log);
   size_t used;
-  int written;
+  size_t slen;
+  size_t avail;
 
   if (!ctx || !s || capacity == 0) return;
-  used = strnlen(ctx->log, capacity);
+  used = (ctx->log_len >= 0 && (size_t)ctx->log_len < capacity)
+             ? (size_t)ctx->log_len
+             : strnlen(ctx->log, capacity);
   if (used >= capacity - 1) {
     ctx->log[capacity - 1] = '\0';
     ctx->log_len = (int)(capacity - 1);
     return;
   }
 
-  written = snprintf(ctx->log + used, capacity - used, "%s", s);
-  if (written > 0) ctx->log_len = (int)strnlen(ctx->log, capacity);
+  avail = (capacity - 1) - used;
+  slen = strlen(s);
+  if (slen > avail) slen = avail;
+  if (slen > 0) {
+    memcpy(ctx->log + used, s, slen);
+    used += slen;
+    ctx->log[used] = '\0';
+    ctx->log_len = (int)used;
+  }
 }
 
 static void skode_log_snapshot(skode_t *ctx) {
@@ -106,6 +116,9 @@ static void skode_log_write_cls(skode_t *ctx, sk_out_class_t cls, const char *s)
     skode_log_reset(ctx);
   }
 
+  int prev_dropped = ctx->log_dropped;
+  int line_wrapped = 0;
+
   for (const char *p = s; *p; p++) {
     if (*p == '\n') {
       if (ctx->log_pending_len == 0) ctx->log_pending_class = (uint8_t)cls;
@@ -123,21 +136,31 @@ static void skode_log_write_cls(skode_t *ctx, sk_out_class_t cls, const char *s)
     if (ctx->log_pending_len >= SKODE_LOG_LINE_MAX - 1) {
       skode_log_flush_pending(ctx);
       ctx->log_pending_class = (uint8_t)cls;
+      line_wrapped = 1;
     }
 
     ctx->log_pending[ctx->log_pending_len++] = *p;
     ctx->log_pending[ctx->log_pending_len] = '\0';
   }
 
-  skode_log_snapshot(ctx);
+  if (prev_dropped == 0 && ctx->log_dropped == 0 && !line_wrapped) {
+    skode_log_append_snapshot(ctx, s);
+  } else {
+    skode_log_snapshot(ctx);
+  }
 }
 
 int skode_emit_puts(skode_t *ctx, sk_out_class_t cls, const char *s) {
   if (!ctx || !s || ctx->log_enable == 0) return 0;
+  int prev_dropped = ctx->log_dropped;
   skode_log_write_cls(ctx, cls, s);
   if (ctx->log_pending_len == 0) ctx->log_pending_class = (uint8_t)cls;
   skode_log_flush_pending(ctx);
-  skode_log_snapshot(ctx);
+  if (prev_dropped == 0 && ctx->log_dropped == 0) {
+    skode_log_append_snapshot(ctx, "\n");
+  } else {
+    skode_log_snapshot(ctx);
+  }
   return 0;
 }
 
