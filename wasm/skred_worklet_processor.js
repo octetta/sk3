@@ -658,8 +658,10 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
           if (p >= 0) scenePats.push(p);
         }
       }
-      if (title || scenePats.length > 0 || s === activeScene || s === queuedScene) {
-        scenes.push({ id: s, title, patterns: scenePats });
+      const nextScene = (typeof m._skred_scene_next === "function") ? m._skred_scene_next(-1, s) : -1;
+      const loops = (typeof m._skred_scene_loops === "function") ? m._skred_scene_loops(-1, s) : 0;
+      if (title || scenePats.length > 0 || loops > 0 || nextScene >= 0 || s === activeScene || s === queuedScene) {
+        scenes.push({ id: s, title, patterns: scenePats, nextScene, loops });
       }
     }
     for (let p = 0; p < 64; p++) {
@@ -759,8 +761,10 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
                     if (vp >= 0) sPats.push(vp);
                   }
                 }
-                if (sTitle || sPats.length > 0) {
-                  rack.scenes.push({ id: vs, title: sTitle, patterns: sPats });
+                const sNext = (typeof m._skred_scene_next === "function") ? m._skred_scene_next(cid, vs) : -1;
+                const sLoops = (typeof m._skred_scene_loops === "function") ? m._skred_scene_loops(cid, vs) : 0;
+                if (sTitle || sPats.length > 0 || sLoops > 0 || sNext >= 0) {
+                  rack.scenes.push({ id: vs, title: sTitle, patterns: sPats, nextScene: sNext, loops: sLoops });
                 }
               }
             }

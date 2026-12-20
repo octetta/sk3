@@ -1108,6 +1108,14 @@ int skred_scene_pattern(int ctr_id, int scene_id, int lane) {
   return seq_scene_pattern_get_ctr(ctr_id, scene_id, lane);
 }
 
+int skred_scene_next(int ctr_id, int scene_id) {
+  return seq_scene_next_get_ctr(ctr_id, scene_id);
+}
+
+int skred_scene_loops(int ctr_id, int scene_id) {
+  return seq_scene_loops_get_ctr(ctr_id, scene_id);
+}
+
 const char *skred_container_scene_title(int ctr_id, int scene_id) {
   return seq_scene_text_get_ctr(ctr_id, scene_id);
 }

@@ -5245,6 +5245,14 @@ static void test_typed_log_poll_and_cli_enum(void) {
     fail(test, "skred_link_decode mismatch");
   free(decoded);
 
+  /* 7. Scene chain getter API (skred_scene_next / skred_scene_loops) */
+  consume(test, &ctx, "( 1 2 ) scene/def 3; [Chained] scene/text 3; 3 4 5 scene/chain; 5 2 -1 scene/chain;");
+  expect_int(test, skred_scene_loops(-1, 3), 4, "scene 3 loops == 4");
+  expect_int(test, skred_scene_next(-1, 3), 5, "scene 3 next == 5");
+  expect_int(test, skred_scene_loops(-1, 5), 2, "scene 5 loops == 2");
+  expect_int(test, skred_scene_next(-1, 5), -1, "scene 5 next == -1 (outro stop)");
+  consume(test, &ctx, "3 0 -1 scene/chain; 5 0 -1 scene/chain;");
+
   skode_free(&ctx);
 }
 

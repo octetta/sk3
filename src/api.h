@@ -536,6 +536,8 @@ int skred_scene_queued(void);
 const char *skred_pattern_title(int pattern);
 const char *skred_scene_title(int scene_id);
 int skred_scene_pattern(int ctr_id, int scene_id, int lane);
+int skred_scene_next(int ctr_id, int scene_id);
+int skred_scene_loops(int ctr_id, int scene_id);
 const char *skred_container_scene_title(int ctr_id, int scene_id);
 int skred_pattern_active_steps(int ctr_id, int virt_p);
 
