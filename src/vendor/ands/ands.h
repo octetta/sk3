@@ -837,7 +837,7 @@ static int ands_preprocess_macros(ands_t *s, const char *input, buffer_t *out, i
         }
 
         if (IS_COMMENT(*ptr)) {
-            while (ptr < end && *ptr != '\n' && !IS_CHUNK_END(*ptr)) {
+            while (ptr < end && *ptr != '\n' && *ptr != '\r' && *ptr != 0x04) {
                 if (!expand_buf_push(out, *ptr++)) return 0;
             }
             continue;
@@ -1299,10 +1299,8 @@ int ands_consume(ands_t *s, char *line) {
                 break;
 
             case GET_COMMENT:
-                if (IS_CHUNK_END(*ptr)) {
+                if (*ptr == '\n' || *ptr == '\r' || *ptr == 0x04) {
                     if ((parse_err = action_chunk_end(s)) < 0) goto consume_end;
-                    s->state = START;
-                } else if (*ptr == '\n') {
                     s->state = START;
                 }
                 break;

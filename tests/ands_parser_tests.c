@@ -191,7 +191,7 @@ static void test_variables_and_nan_defaults(void) {
 static void test_comments_and_chunks(void) {
   const char *test = "comments and chunks";
   recorder_t r;
-  char input[] = "v0 # ignore this; f220";
+  char input[] = "v0 # ignore this; still ignored\nf220";
   run_parse(test, input, &r);
 
   expect_len(test, &r, 4);
