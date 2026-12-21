@@ -116,12 +116,9 @@ v26 w110 f440 a-1.5 p.44  r0 rsend 0.16 [simmons lo tom] vt
 # Sweeping Bandpass White-Noise Riser (into Chorus drops)
 v27 w6 a-8.5 p0 j3 1 k460 q3.0 env 0 1.40 .20 .50 .30 env 1 1.50 .20 .40 .25 kd 4600 r4 ds.24 csend 0.30 rsend 0.34 [noise sweep riser] vt
 
-# --- BASS (Juicy Analog-Resonant PolyBLEP Saw w2 + Square w1 — SH-101 / Pro-One!) ---
-# TPT SVF LP Screamer (j1 2) + high-Q resonant bark (q5.8 / jd 2.5) sweeping 1950 -> 160 Hz
-v6  w2 a-2.4 p0 r0 j1 2 k160 q5.8 jd 2.5 jk 0.35 env 0 .001 .19 0 .04 env 1 .001 .14 0 .04 kd 1850 lfo 1 0.35 110 0 g.008 rsend 0.03 [sh101 res saw bass] vt
-v6 >7
-v7  w1 pw .48 a-4.5 N12,4 p0 r0 j1 2 k180 q4.2 jd 2.0 jk 0.35 env 0 .001 .21 0 .04 env 1 .001 .12 0 .04 kd 1350 [pro-one +1oct sqr bass] vt
-v6 G7 H7
+v6 w2 n31 a0 G7 H7 B1 csend1 rsend1 env 0,0.01,0.25,0,0 [joe's polyblep bass pair] vt
+v7 w15 n31 a0 N12,15 csend1 rsend1 env 0,0.01,0.25,0,0 pw 0.01 [joe's esq bass pair] vt
+
 
 # --- STAR #1: CRYSTALLINE JUPITER-8 / PRO-ONE 16TH ARPEGGIO (Front & Center!) ---
 # Bright crisp PWM pulse L + sparkling clavi/chime R feeding dotted-8th ping-pong
@@ -173,7 +170,6 @@ v22 G23 H23
 # MACROS (Native scene/chain playback — zero conductor pattern needed!)
 # ----------------------------------------------------------------------
 [play] : Z0 O DQ DF 1 0 DF 4 0 v8 k1800 v12 k1500 /SP 8,0 /SP 9,0 /SP 10,0 /SP 11,0 /SP 12,0 /SP 14,0 Z! scene/now 0 ;
-[stop] : Z0 O DQ DF 1 0 DF 4 0 ;
 
 # ----------------------------------------------------------------------
 # STREAMS (16th-Note Arpeggios, Scale Riser & Dynamic Filter Sweep)
@@ -818,7 +814,7 @@ y36 yl 128
 # SCENE TRANSITION, BUILD & FINALE PATTERNS (Pure Scene Arranger — No y0!)
 # ----------------------------------------------------------------------
 
-# Pattern 41: Pre-Chorus Bar-8 Riser & Snare Build (128 steps; fires on Bar 8)
+# Pattern 41: Pre-Chorus Bar-8 Riser & Snare Build (128 steps fires on Bar 8)
 y41 yl 128
 [pre-chorus bar8 riser] yt
 [/SP 12,0 v27 l.80 v12 n&12 l.88 v1 l.50] x112
@@ -829,7 +825,7 @@ y41 yl 128
 [v12 n&12 l.96 v1 l.90 z*2] x126
 [v12 n&12 l1.0 v1 l1.0 z*4 v27 l0] x127
 
-# Pattern 42: Chorus Bar-8 Simmons Tom Turnaround (128 steps; fires on Bar 8)
+# Pattern 42: Chorus Bar-8 Simmons Tom Turnaround (128 steps fires on Bar 8)
 y42 yl 128
 [chorus bar8 tom fill] yt
 [v24 l.92] x120,121
@@ -865,7 +861,7 @@ y44 yl 32
 
 # ----------------------------------------------------------------------
 # NATIVE SCENE ARRANGER (20 Scenes, 146 Bars — Zero Conductor Pattern!)
-# Lane 0 of each scene sets the loop length; scene/chain advances on downbeat
+# Lane 0 of each scene sets the loop length scene/chain advances on downbeat
 # ----------------------------------------------------------------------
 ( 10 3 12 15 )                        scene/def 0
 [Intro Hats]                          scene/text 0
