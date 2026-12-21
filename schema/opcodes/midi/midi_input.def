@@ -16,6 +16,6 @@ Usage: /mi port
     int port = (int)args[0];
     int result = skred_midi_init("pulp");
     if (result == 0) result = skred_midi_input_open(port);
-    if (result != 0) ctx->printf(ctx, "# MIDI open failed (%d)\n", result);
+    if (result != 0) skode_err(ctx, "# MIDI open failed (%d)\n", result);
     return 0;
 @end

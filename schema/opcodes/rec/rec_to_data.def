@@ -14,13 +14,13 @@ Usage: r>d (or rec_to_data)
     (void)s; (void)args; (void)argc;
     extern synth_sample_t sampling;
     if (atomic_load_int(&sampling.state) != SAMPLE_STATE_COMPLETE) {
-        ctx->printf(ctx, "# recording buffer is not complete\n");
+        skode_err(ctx, "# recording buffer is not complete\n");
         return 0;
     }
     int channels = sampling.channels == 2 ? 2 : 1;
     int data_len = sampling.len - sampling.offset - sampling.trim;
     if (data_len <= 0) {
-        ctx->printf(ctx, "# recording buffer is empty\n");
+        skode_err(ctx, "# recording buffer is empty\n");
         return 0;
     }
     if (data_len > ands_data_cap(ctx->parse)) ands_data_resize(ctx->parse, data_len);
@@ -51,17 +51,17 @@ Usage: r>d channel
     extern synth_sample_t sampling;
     int channel = (int)args[0];
     if (atomic_load_int(&sampling.state) != SAMPLE_STATE_COMPLETE) {
-        ctx->printf(ctx, "# recording buffer is not complete\n");
+        skode_err(ctx, "# recording buffer is not complete\n");
         return 0;
     }
     int channels = sampling.channels == 2 ? 2 : 1;
     if (channel < -1 || channel >= channels) {
-        ctx->printf(ctx, "# recording channel must be -1..%d\n", channels - 1);
+        skode_err(ctx, "# recording channel must be -1..%d\n", channels - 1);
         return 0;
     }
     int data_len = sampling.len - sampling.offset - sampling.trim;
     if (data_len <= 0) {
-        ctx->printf(ctx, "# recording buffer is empty\n");
+        skode_err(ctx, "# recording buffer is empty\n");
         return 0;
     }
     if (data_len > ands_data_cap(ctx->parse)) ands_data_resize(ctx->parse, data_len);

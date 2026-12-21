@@ -13,7 +13,7 @@ Usage: [set pitch 440, ramp filter 1500 0.5] 1 auto!
     if (!ctx || !ctx->parse) return -1;
     const char *dsl = ands_string(ctx->parse);
     if (!dsl || !dsl[0]) {
-        if (ctx->printf) ctx->printf(ctx, "# auto!: requires bracketed DSL string, e.g. [set pitch 440] 1 auto!\n");
+        skode_err(ctx, "# auto!: requires bracketed DSL string, e.g. [set pitch 440] 1 auto!\n");
         return -1;
     }
     uint16_t virt_id = (uint16_t)args[0];
@@ -25,7 +25,7 @@ Usage: [set pitch 440, ramp filter 1500 0.5] 1 auto!
     char err[256];
     int res = auto_compile_dsl(&def, def_id, NULL, dsl, err, sizeof(err));
     if (res != AUTO_OK) {
-        if (ctx->printf) ctx->printf(ctx, "# auto!: compilation error: %s (code %d)\n", err, res);
+        skode_err(ctx, "# auto!: compilation error: %s (code %d)\n", err, res);
         return res;
     }
     int reg = auto_registry_register(&def);
@@ -56,7 +56,7 @@ Usage: [set pitch 440] auto!
     char err[256];
     int res = auto_compile_dsl(&def, def_id, NULL, dsl, err, sizeof(err));
     if (res != AUTO_OK) {
-        if (ctx->printf) ctx->printf(ctx, "# auto!: compilation error: %s (code %d)\n", err, res);
+        skode_err(ctx, "# auto!: compilation error: %s (code %d)\n", err, res);
         return res;
     }
     int reg = auto_registry_register(&def);

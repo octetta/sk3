@@ -5253,6 +5253,49 @@ static void test_typed_log_poll_and_cli_enum(void) {
   expect_int(test, skred_scene_next(-1, 5), -1, "scene 5 next == -1 (outro stop)");
   consume(test, &ctx, "3 0 -1 scene/chain; 5 0 -1 scene/chain;");
 
+  /* 8. Log class migration: gen!, control-plane, and skode_load_buffer preservation */
+  skode_log_clear(&ctx);
+  consume(test, &ctx, "[drum:kick] 100 gen!");
+  int gen_info = 0, gen_res = 0;
+  while (skode_log_poll(&ctx, &cls, line, (int)sizeof(line))) {
+    if (cls == SK_OUT_INFO && strstr(line, "# gen:")) gen_info++;
+    if (cls == SK_OUT_RESULT) gen_res++;
+  }
+  if (gen_info < 2) fail(test, "gen! should emit SK_OUT_INFO lines");
+  expect_int(test, gen_res, 0, "gen! should emit 0 SK_OUT_RESULT lines");
+
+  skode_log_clear(&ctx);
+  consume(test, &ctx, "/ce!");
+  int ce_info = 0, ce_res = 0;
+  while (skode_log_poll(&ctx, &cls, line, (int)sizeof(line))) {
+    if (cls == SK_OUT_INFO && strstr(line, "ce bindings cleared")) ce_info++;
+    if (cls == SK_OUT_RESULT) ce_res++;
+  }
+  expect_int(test, ce_info, 1, "/ce! emits SK_OUT_INFO");
+  expect_int(test, ce_res, 0, "/ce! emits 0 SK_OUT_RESULT");
+
+  skode_log_clear(&ctx);
+  const char *script =
+    "[drum:snare] 101 gen!\n"
+    "[testctr] ctr! 1 2 2\n"
+    "[hello_from_script] puts\n";
+  expect_int(test, skode_load_buffer(&ctx, script, strlen(script), "test_log.sk", 1),
+             0, "skode_load_buffer succeeds");
+  int buf_dbg = 0, buf_info = 0, buf_res = 0, buf_puts = 0;
+  while (skode_log_poll(&ctx, &cls, line, (int)sizeof(line))) {
+    if (cls == SK_OUT_DEBUG) buf_dbg++;
+    else if (cls == SK_OUT_INFO) buf_info++;
+    else if (cls == SK_OUT_RESULT) {
+      buf_res++;
+      if (strstr(line, "hello_from_script")) buf_puts++;
+    }
+  }
+  if (buf_dbg < 3) fail(test, "skode_load_buffer(verbose=1) should emit SK_OUT_DEBUG");
+  if (buf_info < 3) fail(test, "skode_load_buffer should preserve SK_OUT_INFO from gen! and ctr!");
+  expect_int(test, buf_res, 1, "skode_load_buffer should only emit 1 SK_OUT_RESULT (puts)");
+  expect_int(test, buf_puts, 1, "skode_load_buffer preserved puts SK_OUT_RESULT");
+  consume(test, &ctx, "ctr/free 1");
+
   skode_free(&ctx);
 }
 

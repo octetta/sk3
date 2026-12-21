@@ -439,8 +439,8 @@ int skode_load_buffer(skode_t *ctx, const char *text, size_t text_len,
 
   char diag[256];
   if (!skode_is_text(text, text_len, diag, sizeof(diag))) {
-    ctx->printf(ctx, "# cannot load %s: %s\n",
-                label ? label : "(buffer)", diag);
+    skode_err(ctx, "# cannot load %s: %s\n",
+              label ? label : "(buffer)", diag);
     skode_set_error(ctx, SK_ERR_INVALID_PARAM, "%s: %s",
                     label ? label : "(buffer)", diag);
     return SK_ERR_INVALID_PARAM;
@@ -449,11 +449,13 @@ int skode_load_buffer(skode_t *ctx, const char *text, size_t text_len,
   int r = 0;
   skode_t *loader = (skode_t *)calloc(1, sizeof(*loader));
   if (!loader) {
-    ctx->printf(ctx, "# cannot allocate patch loader\n");
+    skode_err(ctx, "# cannot allocate patch loader\n");
     return -1;
   }
   skode_init(loader);
   loader->log_enable = 1;
+  loader->trace = ctx->trace;
+  loader->verbose = ctx->verbose;
   if (ctx->container_id >= 0) {
     loader->container_id = ctx->container_id;
     loader->container_gen = ctx->container_gen;
@@ -490,32 +492,37 @@ int skode_load_buffer(skode_t *ctx, const char *text, size_t text_len,
       
       char *chunk = (char *)malloc(len + 1);
       if (!chunk) {
-        ctx->printf(ctx, "# allocation failed\n");
+        skode_err(ctx, "# allocation failed\n");
         r = -1;
         break;
       }
       memcpy(chunk, text + start, len);
       chunk[len] = '\0';
       
-      if (verbose) {
+      if (verbose || loader->trace) {
          char preview[128];
          snprintf(preview, sizeof(preview), "%s", chunk);
          for (int i=0; preview[i]; i++) if (preview[i] == '\n' || preview[i] == '\r') preview[i] = ' ';
-         ctx->printf(ctx, "# %s # (%d)\n", preview, line_no);
+         skode_debug(ctx, "# %s # (%d)\n", preview, line_no);
       }
       
       r = skode_consume(chunk, loader);
       
-      if (loader->log_len > 0) {
+      if (loader->log_len > 0 || loader->log_poll_count > 0 || loader->log_pending_len > 0) {
         if (strstr(loader->log, "contains an immediate-only word") ||
             strstr(loader->log, "could not be compiled") ||
             (loader->container_id >= 0 && strstr(loader->log, "SKODE_"))) {
           r = -1;
         }
-        ctx->printf(ctx, "%s", loader->log);
+        int log_cls = SK_OUT_RESULT;
+        char log_line[SKODE_LOG_LINE_MAX];
+        while (skode_log_poll(loader, &log_cls, log_line, (int)sizeof(log_line)) > 0) {
+          skode_emit(ctx, (sk_out_class_t)log_cls, "%s\n", log_line);
+        }
+        skode_log_clear(loader);
       }
       if (r != 0) {
-        ctx->printf(ctx, "# load aborted at %s:%d\n",
+        skode_err(ctx, "# load aborted at %s:%d\n",
           label ? label : "(unknown)", line_no);
         free(chunk);
         r = -1;
@@ -533,7 +540,7 @@ int skode_load_buffer(skode_t *ctx, const char *text, size_t text_len,
       }
     }
   } else {
-    ctx->printf(ctx, "# cannot load %s\n", label ? label : "(null)");
+    skode_err(ctx, "# cannot load %s\n", label ? label : "(null)");
     r = -1;
   }
   if (r == 0) {
@@ -563,7 +570,7 @@ int skode_load_name(skode_t *ctx, const char *name, int verbose) {
     skode_init(ctx);
   }
   if (!name || name[0] == '\0') {
-    ctx->printf(ctx, "# cannot load empty filename\n");
+    skode_err(ctx, "# cannot load empty filename\n");
     skode_set_error(ctx, SK_ERR_INVALID_PARAM, "cannot load empty filename");
     return SK_ERR_INVALID_PARAM;
   }
@@ -574,7 +581,7 @@ int skode_load_name(skode_t *ctx, const char *name, int verbose) {
   snprintf(file, sizeof(file), "%s", name);
   if (!skode_asset_read(file, SKODE_ASSET_SKODE, &data, &size,
       resolved, sizeof(resolved))) {
-    ctx->printf(ctx, "# cannot load %s\n", file);
+    skode_err(ctx, "# cannot load %s\n", file);
     skode_set_error(ctx, SK_ERR_NOT_FOUND, "cannot load %s", file);
     return SK_ERR_NOT_FOUND;
   }
@@ -630,8 +637,8 @@ int sk_container_load_buffer(skode_t *ctx, int id, int voices, int patterns,
   if (req_p <= 0) req_p = 8;
 
   if (sk_container_alloc(id, req_v, req_p, req_name[0] ? req_name : NULL) != 0) {
-    ctx->printf(ctx, "# ctr_load: cannot allocate container %d (v=%d p=%d)\n",
-                id, req_v, req_p);
+    skode_err(ctx, "# ctr_load: cannot allocate container %d (v=%d p=%d)\n",
+              id, req_v, req_p);
     return -1;
   }
   const sk_container_t *c = sk_container_get(id);
@@ -667,7 +674,7 @@ int sk_container_load_buffer(skode_t *ctx, int id, int voices, int patterns,
 
   if (r != 0) {
     sk_container_free(id);
-    ctx->printf(ctx, "# ctr_load: rolled back container %d\n", id);
+    skode_err(ctx, "# ctr_load: rolled back container %d\n", id);
     return r;
   }
   return 0;
@@ -682,18 +689,18 @@ int sk_container_load_file(skode_t *ctx, int id, int voices, int patterns,
   size_t plen = strlen(path);
   if (plen > 4 && strcmp(path + plen - 4, ".zip") == 0) {
     if (!skred_vfs_mount(path)) {
-      ctx->printf(ctx, "# ctr_load: cannot mount %s\n", path);
+      skode_err(ctx, "# ctr_load: cannot mount %s\n", path);
       return SK_ERR_NOT_FOUND;
     }
     if (!skode_asset_read("main.sk", SKODE_ASSET_SKODE, &data, &size,
                           resolved, sizeof(resolved))) {
-      ctx->printf(ctx, "# ctr_load: main.sk not found in %s\n", path);
+      skode_err(ctx, "# ctr_load: main.sk not found in %s\n", path);
       return SK_ERR_NOT_FOUND;
     }
   } else {
     if (!skode_asset_read(path, SKODE_ASSET_SKODE, &data, &size,
                           resolved, sizeof(resolved))) {
-      ctx->printf(ctx, "# ctr_load: cannot read %s\n", path);
+      skode_err(ctx, "# ctr_load: cannot read %s\n", path);
       return SK_ERR_NOT_FOUND;
     }
   }
@@ -718,7 +725,7 @@ int skode_load(skode_t *ctx, int voice, int n, int verbose) {
   sprintf(file, "%d.sk", n);
   if (!skode_asset_read(file, SKODE_ASSET_SKODE, &data, &size,
       resolved, sizeof(resolved))) {
-    ctx->printf(ctx, "# cannot load %s\n", file);
+    skode_err(ctx, "# cannot load %s\n", file);
     skode_set_error(ctx, SK_ERR_NOT_FOUND, "cannot load %s", file);
     return SK_ERR_NOT_FOUND;
   }
@@ -782,44 +789,45 @@ void wave_install_memory(int wave_slot, float *table, int len,
 
 int rec_load(skode_t *ctx, int wave_slot, int one_shot, int channel, int verbose) {
   wave_slot = sk_container_xlat_wave(ctx ? ctx->container_id : -1, wave_slot);
-  if (verbose) ctx->printf(ctx, "# rec_load(ctx, %d, %d, %d, %d)\n", wave_slot, one_shot, channel, verbose);
+  if (verbose || (ctx && ctx->trace))
+    skode_debug(ctx, "# rec_load(ctx, %d, %d, %d, %d)\n", wave_slot, one_shot, channel, verbose);
   if (!skode_wave_valid(wave_slot)) {
-    ctx->printf(ctx, "# invalid slot %d\n", wave_slot);
+    skode_err(ctx, "# invalid slot %d\n", wave_slot);
     return -1;
   }
   if (atomic_load_int(&sampling.state) != SAMPLE_STATE_COMPLETE) {
-    ctx->printf(ctx, "# recording buffer is not complete\n");
+    skode_err(ctx, "# recording buffer is not complete\n");
     return -1;
   }
   if (!sampling.where || sampling.offset < 0 || sampling.trim < 0 ||
       sampling.offset > sampling.len ||
       sampling.trim > sampling.len - sampling.offset) {
-    ctx->printf(ctx, "# invalid recording bounds\n");
+    skode_err(ctx, "# invalid recording bounds\n");
     return -1;
   }
   int channels = sampling.channels == 2 ? 2 : 1;
   int data_len = sampling.len - sampling.offset - sampling.trim;
   if (data_len <= 0) {
-    ctx->printf(ctx, "# no data len\n");
+    skode_err(ctx, "# no data len\n");
     return SK_ERR_INVALID_PARAM;
   }
   if (channel < -1 || channel >= channels) {
-    ctx->printf(ctx, "# recording channel must be -1..%d\n", channels - 1);
+    skode_err(ctx, "# recording channel must be -1..%d\n", channels - 1);
     return -1;
   }
   if (sw.readonly[wave_slot] == 1) {
-    ctx->printf(ctx, "# cannot write to w%d r/o\n", wave_slot);
+    skode_err(ctx, "# cannot write to w%d r/o\n", wave_slot);
     return -1;
   }
   if (sw.refcount[wave_slot] > 0) {
-    ctx->printf(ctx, "# cannot write to w%d ref > 0\n", wave_slot);
+    skode_err(ctx, "# cannot write to w%d ref > 0\n", wave_slot);
     return -1;
   } else {
     wave_free_one(wave_slot);
   }
   float *table = calloc(data_len, sizeof(float));
   if (!table) {
-    ctx->printf(ctx, "# allocation failed\n");
+    skode_err(ctx, "# allocation failed\n");
     return -1;
   }
   float *table_r = NULL;
@@ -847,31 +855,32 @@ int rec_load(skode_t *ctx, int wave_slot, int one_shot, int channel, int verbose
   wave_install_memory_stereo(wave_slot, table, table_r, len, (float)MAIN_SAMPLE_RATE,
     one_shot, wave_name, one_shot ? 69.0f : 0.0f, 0.0f);
   char *name = "data";
-  if (verbose) ctx->printf(ctx, "# read %d frames from %s to %d (ch:%d)\n",
-              data_len, name, wave_slot, table_r ? 2 : 1);
+  if (verbose || (ctx && ctx->trace))
+    skode_debug(ctx, "# read %d frames from %s to w%d (ch:%d)\n",
+                data_len, name, wave_slot, table_r ? 2 : 1);
   return 0;
 }
 
 int data_load(skode_t *ctx, int wave_slot, int one_shot, float rate, float offset) {
   if (ctx == NULL) return SK_ERR_INVALID_PARAM;
   wave_slot = sk_container_xlat_wave(ctx->container_id, wave_slot);
-  if (0) ctx->printf(ctx, "# data_load(ctx, %d, %d, %g, %g)\n", wave_slot, one_shot, rate, offset);
+  if (ctx->trace) skode_debug(ctx, "# data_load(ctx, %d, %d, %g, %g)\n", wave_slot, one_shot, rate, offset);
   if (!skode_wave_valid(wave_slot)) {
-    ctx->printf(ctx, "# invalid slot %d\n", wave_slot);
+    skode_err(ctx, "# invalid slot %d\n", wave_slot);
     return -1;
   }
   double *data = ands_data(ctx->parse);
   int data_len = ands_data_len(ctx->parse);
   if (data == NULL) {
-    ctx->printf(ctx, "# no data\n");
+    skode_err(ctx, "# no data\n");
     return SK_ERR_NOT_FOUND;
   }
   if (data_len <= 0) {
-    ctx->printf(ctx, "# no data len\n");
+    skode_err(ctx, "# no data len\n");
     return SK_ERR_INVALID_PARAM;
   }
   if (sw.readonly[wave_slot] == 1) {
-    ctx->printf(ctx, "# cannot write to w%d r/o\n", wave_slot);
+    skode_err(ctx, "# cannot write to w%d r/o\n", wave_slot);
     return -1;
   }
 
@@ -898,18 +907,18 @@ int data_load(skode_t *ctx, int wave_slot, int one_shot, float rate, float offse
     rate = (float)MAIN_SAMPLE_RATE;
   }
   if (rate <= 0) {
-    ctx->printf(ctx, "# invalid rate %g > 0\n", rate);
+    skode_err(ctx, "# invalid rate %g > 0\n", rate);
     return -1;
   }
   if (sw.refcount[wave_slot] > 0) {
-    ctx->printf(ctx, "# cannot write to w%d ref > 0\n", wave_slot);
+    skode_err(ctx, "# cannot write to w%d ref > 0\n", wave_slot);
     return -1;
   } else {
     wave_free_one(wave_slot);
   }
   float *table = calloc(data_len, sizeof(float));
   if (!table) {
-    ctx->printf(ctx, "# allocation failed\n");
+    skode_err(ctx, "# allocation failed\n");
     return -1;
   }
   for (int i=0; i<data_len; i++) table[i] = (float)data[i];
@@ -1110,7 +1119,7 @@ static void wave_load_apply_metadata(skode_t *ctx, const char *name,
     sw.loop_end[wave_index] = loop.end;
     sw.direction[wave_index] = loop.type == 1 ? 2.0f :
       (loop.type == 2 ? 1.0f : 0.0f);
-    ctx->printf(ctx, "# smpl loop %d..%d type:%d play:%d\n",
+    skode_info(ctx, "# smpl loop %d..%d type:%d play:%d\n",
       loop.start, loop.end, loop.type, loop.play_count);
   }
 
@@ -1138,7 +1147,7 @@ static void wave_load_apply_metadata(skode_t *ctx, const char *name,
         memcpy(sw.cues[wave_index], meta.cues, meta.num_cues * sizeof(sk_cue_t));
         sw.num_cues[wave_index] = meta.num_cues;
       }
-      ctx->printf(ctx, "# loaded %d cues\n", meta.num_cues);
+      skode_info(ctx, "# loaded %d cues\n", meta.num_cues);
     }
   }
 
@@ -1162,15 +1171,15 @@ int wave_load_string(skode_t *ctx, char *name, int wave_index, int ch, int norma
   if (ctx == NULL) return SK_ERR_INVALID_PARAM;
   wave_index = sk_container_xlat_wave(ctx->container_id, wave_index);
   if (!skode_wave_valid(wave_index)) {
-    ctx->printf(ctx, "# invalid slot %d\n", wave_index);
+    skode_err(ctx, "# invalid slot %d\n", wave_index);
     return -1;
   }
   if (sw.readonly[wave_index] == 1) {
-    ctx->printf(ctx, "# cannot write to w%d r/o\n", wave_index);
+    skode_err(ctx, "# cannot write to w%d r/o\n", wave_index);
     return -1;
   }
   if (sw.refcount[wave_index] > 0) {
-    ctx->printf(ctx, "# cannot write to w%d ref > 0\n", wave_index);
+    skode_err(ctx, "# cannot write to w%d ref > 0\n", wave_index);
     return -1;
   } else {
     wave_free_one(wave_index);
@@ -1180,21 +1189,21 @@ int wave_load_string(skode_t *ctx, char *name, int wave_index, int ch, int norma
   char resolved[1024];
   if (!skode_asset_read(name, SKODE_ASSET_WAVE, &data, &data_size,
       resolved, sizeof(resolved))) {
-    ctx->printf(ctx, "# cannot open %s\n", name);
+    skode_err(ctx, "# cannot open %s\n", name);
     skode_set_error(ctx, SK_ERR_NOT_FOUND, "cannot open %s", name);
     return SK_ERR_NOT_FOUND;
   }
   if (data_size >= 4 && ((const unsigned char *)data)[0] == 'P' &&
       ((const unsigned char *)data)[1] == 'K' &&
       (((const unsigned char *)data)[2] == 3 || ((const unsigned char *)data)[2] == 5 || ((const unsigned char *)data)[2] == 7)) {
-    ctx->printf(ctx, "# cannot load %s: file is a ZIP archive, not an audio file\n", resolved);
+    skode_err(ctx, "# cannot load %s: file is a ZIP archive, not an audio file\n", resolved);
     skode_set_error(ctx, SK_ERR_INVALID_PARAM, "%s: file is a ZIP archive", resolved);
     skred_vfs_free_file(data);
     return SK_ERR_INVALID_PARAM;
   }
   char text_diag[256];
   if (skode_is_text(data, data_size, text_diag, sizeof(text_diag))) {
-    ctx->printf(ctx, "# cannot load %s: file is a text script, not an audio file\n", resolved);
+    skode_err(ctx, "# cannot load %s: file is a text script, not an audio file\n", resolved);
     skode_set_error(ctx, SK_ERR_INVALID_PARAM, "%s: file is a text script", resolved);
     skred_vfs_free_file(data);
     return SK_ERR_INVALID_PARAM;
@@ -1204,7 +1213,7 @@ int wave_load_string(skode_t *ctx, char *name, int wave_index, int ch, int norma
   char out[4096];
   float *table = mw_get_mem(data, data_size, resolved, &len, &wav, ch, out, sizeof(out));
   if (table == NULL) {
-    ctx->printf(ctx, "# cannot read %s\n", resolved);
+    skode_err(ctx, "# cannot read %s\n", resolved);
     skode_set_error(ctx, SK_ERR_IO, "cannot read %s", resolved);
     skred_vfs_free_file(data);
     return SK_ERR_IO;
@@ -1224,7 +1233,7 @@ int wave_load_string(skode_t *ctx, char *name, int wave_index, int ch, int norma
         resolved, 69.0f, (float)len / (float)wav.SamplesRate * 440.0f);
     }
     wave_load_apply_metadata(ctx, resolved, data, data_size, wave_index, len, (float)wav.SamplesRate);
-    if (0) ctx->printf(ctx, "# read %d frames from %s to %d (ch:%d sr:%d)\n",
+    skode_debug(ctx, "# read %d frames from %s to w%d (ch:%d sr:%d)\n",
       len, resolved, wave_index, wav.Channels, wav.SamplesRate);
     normalize_preserve_zero(table, len);
   }
@@ -1262,22 +1271,22 @@ int wave_load(skode_t *ctx, int file_num, int wave_index, int ch, int normalize)
   if (ctx == NULL) return SK_ERR_INVALID_PARAM;
   wave_index = sk_container_xlat_wave(ctx->container_id, wave_index);
   if (!skode_wave_valid(wave_index)) {
-    ctx->printf(ctx, "# invalid slot %d\n", wave_index);
+    skode_err(ctx, "# invalid slot %d\n", wave_index);
     return -1;
   }
   if (sw.readonly[wave_index] == 1) {
-    ctx->printf(ctx, "# cannot write to w%d r/o\n", wave_index);
+    skode_err(ctx, "# cannot write to w%d r/o\n", wave_index);
     return -1;
   }
   if (sw.refcount[wave_index] > 0) {
-    ctx->printf(ctx, "# cannot write to w%d ref > 0\n", wave_index);
+    skode_err(ctx, "# cannot write to w%d ref > 0\n", wave_index);
     return -1;
   } else {
     wave_free_one(wave_index);
   }
   char name[1024];
   if (wave_try_open_number(file_num, name, sizeof(name)) < 0) {
-    ctx->printf(ctx, "# cannot open %d.wav or wav/%d.wav\n", file_num, file_num);
+    skode_err(ctx, "# cannot open %d.wav or wav/%d.wav\n", file_num, file_num);
     return -1;
   }
   void *data = NULL;
@@ -1285,21 +1294,21 @@ int wave_load(skode_t *ctx, int file_num, int wave_index, int ch, int normalize)
   char resolved[1024];
   if (!skode_asset_read(name, SKODE_ASSET_WAVE, &data, &data_size,
       resolved, sizeof(resolved))) {
-    ctx->printf(ctx, "# cannot open %s\n", name);
+    skode_err(ctx, "# cannot open %s\n", name);
     skode_set_error(ctx, SK_ERR_NOT_FOUND, "cannot open %s", name);
     return SK_ERR_NOT_FOUND;
   }
   if (data_size >= 4 && ((const unsigned char *)data)[0] == 'P' &&
       ((const unsigned char *)data)[1] == 'K' &&
       (((const unsigned char *)data)[2] == 3 || ((const unsigned char *)data)[2] == 5 || ((const unsigned char *)data)[2] == 7)) {
-    ctx->printf(ctx, "# cannot load %s: file is a ZIP archive, not an audio file\n", resolved);
+    skode_err(ctx, "# cannot load %s: file is a ZIP archive, not an audio file\n", resolved);
     skode_set_error(ctx, SK_ERR_INVALID_PARAM, "%s: file is a ZIP archive", resolved);
     skred_vfs_free_file(data);
     return SK_ERR_INVALID_PARAM;
   }
   char text_diag[256];
   if (skode_is_text(data, data_size, text_diag, sizeof(text_diag))) {
-    ctx->printf(ctx, "# cannot load %s: file is a text script, not an audio file\n", resolved);
+    skode_err(ctx, "# cannot load %s: file is a text script, not an audio file\n", resolved);
     skode_set_error(ctx, SK_ERR_INVALID_PARAM, "%s: file is a text script", resolved);
     skred_vfs_free_file(data);
     return SK_ERR_INVALID_PARAM;
@@ -1309,7 +1318,7 @@ int wave_load(skode_t *ctx, int file_num, int wave_index, int ch, int normalize)
   char out[4096];
   float *table = mw_get_mem(data, data_size, resolved, &len, &wav, ch, out, sizeof(out));
   if (table == NULL) {
-    ctx->printf(ctx, "# cannot read %s\n", resolved);
+    skode_err(ctx, "# cannot read %s\n", resolved);
     skode_set_error(ctx, SK_ERR_IO, "cannot read %s", resolved);
     skred_vfs_free_file(data);
     return SK_ERR_IO;
@@ -1329,7 +1338,7 @@ int wave_load(skode_t *ctx, int file_num, int wave_index, int ch, int normalize)
         resolved, 69.0f, (float)len / (float)wav.SamplesRate * 440.0f);
     }
     wave_load_apply_metadata(ctx, resolved, data, data_size, wave_index, len, (float)wav.SamplesRate);
-    if (0) ctx->printf(ctx, "# read %d frames from %s to %d (ch:%d sr:%d)\n",
+    skode_debug(ctx, "# read %d frames from %s to w%d (ch:%d sr:%d)\n",
       len, resolved, wave_index, wav.Channels, wav.SamplesRate);
     normalize_preserve_zero(table, len);
   }

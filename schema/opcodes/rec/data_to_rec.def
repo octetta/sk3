@@ -18,12 +18,12 @@ Usage: d>r (or data_to_rec)
     if (!data || data_len <= 0) return 0;
     int sample_state = atomic_load_int(&sampling.state);
     if (sample_state == SAMPLE_STATE_ARMED || sample_state == SAMPLE_STATE_RECORDING) {
-        ctx->printf(ctx, "# recording buffer busy\n");
+        skode_err(ctx, "# recording buffer busy\n");
         return 0;
     }
     if (data_len > sampling.capacity) skode_sample_alloc(data_len);
     if (!sampling.where || data_len > sampling.capacity) {
-        ctx->printf(ctx, "# recording buffer allocation failed\n");
+        skode_err(ctx, "# recording buffer allocation failed\n");
         return 0;
     }
     for (int i = 0; i < data_len; i++) sampling.where[i] = (float)data[i];

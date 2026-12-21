@@ -16,7 +16,7 @@ Usage: /ai index
     int result = 0;
     if (x >= 0) result = skred_audio_refresh();
     if (result == 0) result = skred_audio_select(1, x);
-    if (result == 0) ctx->printf(ctx, "# %s\n", skred_audio_status());
-    else ctx->printf(ctx, "# audio selection failed: /ai %d\n", x);
+    if (result == 0) skode_info(ctx, "# %s\n", skred_audio_status());
+    else skode_err(ctx, "# audio selection failed: /ai %d\n", x);
     return 0;
 @end

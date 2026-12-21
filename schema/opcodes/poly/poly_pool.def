@@ -27,7 +27,7 @@ Usage: /pp pool group base count
         }
     }
     if (!ok || skred_poly_pool_set(pool, group, base, count, SKRED_POLY_STEAL_RELEASE_OLDEST) != 0)
-        ctx->printf(ctx, "# usage: /pp pool,group,base,count[,steal-policy]\n");
+        skode_err(ctx, "# usage: /pp pool,group,base,count[,steal-policy]\n");
     return 0;
 @end
 
@@ -60,6 +60,6 @@ Usage: /pp pool group base count policy
         }
     }
     if (!ok || skred_poly_pool_set(pool, group, base, count, policy) != 0)
-        ctx->printf(ctx, "# usage: /pp pool,group,base,count[,steal-policy]\n");
+        skode_err(ctx, "# usage: /pp pool,group,base,count[,steal-policy]\n");
     return 0;
 @end

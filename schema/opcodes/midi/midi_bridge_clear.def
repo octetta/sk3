@@ -15,6 +15,6 @@ Usage: /mbC
     (void)s; (void)args; (void)argc;
     if (ctx->container_id >= 0) skred_midi_binding_free_ctr(ctx->container_id);
     else skred_midi_binding_clear();
-    ctx->printf(ctx, "# MIDI Skode bindings cleared\n");
+    skode_info(ctx, "# MIDI Skode bindings cleared\n");
     return 0;
 @end

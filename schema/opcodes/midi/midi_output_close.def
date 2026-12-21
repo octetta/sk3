@@ -13,6 +13,6 @@ Usage: /moc
 @code
     if (!ctx) return -1;
     (void)s; (void)args; (void)argc;
-    if (skred_midi_output_close() != 0) ctx->printf(ctx, "# MIDI output close failed\n");
+    if (skred_midi_output_close() != 0) skode_err(ctx, "# MIDI output close failed\n");
     return 0;
 @end

@@ -23,7 +23,7 @@ Usage: /pg group source width
         }
     }
     if (!ok || skred_poly_group_set(group, source, width, 0) != 0)
-        ctx->printf(ctx, "# usage: /pg group,source,width[,root-offset]\n");
+        skode_err(ctx, "# usage: /pg group,source,width[,root-offset]\n");
     return 0;
 @end
 
@@ -52,6 +52,6 @@ Usage: /pg group source width root
         }
     }
     if (!ok || skred_poly_group_set(group, source, width, root) != 0)
-        ctx->printf(ctx, "# usage: /pg group,source,width[,root-offset]\n");
+        skode_err(ctx, "# usage: /pg group,source,width[,root-offset]\n");
     return 0;
 @end

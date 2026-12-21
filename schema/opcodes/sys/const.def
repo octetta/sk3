@@ -32,20 +32,20 @@ Usage: 60 [ROOT] const  (or [ROOT] 60 const)
     (void)s; (void)argc;
     const char *name = ands_string(ctx->parse);
     if (!name || !name[0]) {
-        ctx->puts(ctx, "# const requires a bracketed name, e.g. 60 [ROOT] const");
+        skode_err(ctx, "# const requires a bracketed name, e.g. 60 [ROOT] const\n");
         return -1;
     }
     int rc = skode_const_set(ctx->container_id, name, args[0]);
     if (rc == -2) {
-        ctx->printf(ctx, "# const: cannot shadow built-in command '%s'\n", name);
+        skode_err(ctx, "# const: cannot shadow built-in command '%s'\n", name);
         return -1;
     }
     if (rc == -4) {
-        ctx->printf(ctx, "# const: name '%s' cannot contain digits (use letters/_//, e.g. [ROOT] or [BASS_NOTE])\n", name);
+        skode_err(ctx, "# const: name '%s' cannot contain digits (use letters/_//, e.g. [ROOT] or [BASS_NOTE])\n", name);
         return -1;
     }
     if (rc != 0) {
-        ctx->printf(ctx, "# const: invalid name or table full ('%s')\n", name);
+        skode_err(ctx, "# const: invalid name or table full ('%s')\n", name);
         return -1;
     }
     return 0;

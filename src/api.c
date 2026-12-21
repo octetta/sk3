@@ -2761,9 +2761,9 @@ int skred_command_ctx(char* line, skode_t* ctx) {
                   ctx->upload_cap = expected_comp;
                   ctx->upload_len = 0;
                   ctx->flag = expected_uncomp; // Hack: reuse flag for uncompressed bytes
-                  ctx->printf(ctx, "# upload started: %d comp, %d uncomp\n", expected_comp, expected_uncomp);
+                  skode_info(ctx, "# upload started: %d comp, %d uncomp\n", expected_comp, expected_uncomp);
               } else {
-                  ctx->printf(ctx, "# upload start failed: invalid size\n");
+                  skode_err(ctx, "# upload start failed: invalid size\n");
               }
           }
       } else if (strncmp(arg, "DATA ", 5) == 0) {
@@ -2776,14 +2776,14 @@ int skred_command_ctx(char* line, skode_t* ctx) {
               free(ctx->upload_buffer);
               ctx->upload_buffer = NULL;
               ctx->upload_len = 0;
-              ctx->printf(ctx, "# upload cancelled\n");
+              skode_info(ctx, "# upload cancelled\n");
           }
       } else if (strncmp(arg, "COMMIT ", 7) == 0) {
           int slot = atoi(arg + 7);
           if (slot < 0 || slot >= synth_config.wave_table_max) {
-              ctx->printf(ctx, "# invalid slot\n");
+              skode_err(ctx, "# invalid slot\n");
           } else if (sw.refcount[slot] > 0) {
-              ctx->printf(ctx, "# slot %d is busy\n", slot);
+              skode_err(ctx, "# slot %d is busy\n", slot);
           } else if (ctx->upload_buffer && ctx->upload_len > 0 && ctx->flag > 0) {
               uLongf decomp_len = ctx->flag;
               float *decomp_data = malloc(decomp_len);
@@ -2801,17 +2801,17 @@ int skred_command_ctx(char* line, skode_t* ctx) {
                       sw.direction[slot] = 0.0f;
                       strncpy(sw.name[slot], "upload", WAVE_NAME_MAX);
                       sw.name[slot][WAVE_NAME_MAX-1] = '\0';
-                      ctx->printf(ctx, "# upload committed to slot %d (%d frames)\n", slot, sw.size[slot]);
+                      skode_info(ctx, "# upload committed to slot %d (%d frames)\n", slot, sw.size[slot]);
                       
                       free(ctx->upload_buffer);
                       ctx->upload_buffer = NULL;
                       ctx->upload_len = 0;
                   } else {
                       free(decomp_data);
-                      ctx->printf(ctx, "# decompression failed\n");
+                      skode_err(ctx, "# decompression failed\n");
                   }
               } else {
-                  ctx->printf(ctx, "# out of memory for decompression\n");
+                  skode_err(ctx, "# out of memory for decompression\n");
               }
           }
       }
@@ -2827,12 +2827,31 @@ int skred_command_ctx(char* line, skode_t* ctx) {
      */
     int audio_result = skred_audio_command(line);
     if (audio_result != 0) {
-      skode_log_message_cls(ctx, audio_result < 0 ? SK_OUT_ERROR : SK_OUT_RESULT, skred_audio_message());
+      int cls = SK_OUT_ERROR;
+      if (audio_result > 0) {
+        char cmd[16] = {0};
+        const char *p = line;
+        while (*p && isspace((unsigned char)*p)) p++;
+        sscanf(p, "%15s", cmd);
+        int is_query = (strcmp(cmd, "/als") == 0 || strcmp(cmd, "/a?") == 0);
+        cls = is_query ? SK_OUT_RESULT : SK_OUT_INFO;
+      }
+      skode_log_message_cls(ctx, cls, skred_audio_message());
       return 0;
     }
     int midi_result = skred_midi_command(line);
     if (midi_result != 0) {
-      skode_log_message_cls(ctx, midi_result < 0 ? SK_OUT_ERROR : SK_OUT_RESULT, skred_midi_message());
+      int cls = SK_OUT_ERROR;
+      if (midi_result > 0) {
+        char cmd[16] = {0};
+        const char *p = line;
+        while (*p && isspace((unsigned char)*p)) p++;
+        sscanf(p, "%15s", cmd);
+        int is_query = (strcmp(cmd, "/ml") == 0 || strcmp(cmd, "/m?") == 0 ||
+                        strcmp(cmd, "/mR") == 0 || strcmp(cmd, "/mb?") == 0);
+        cls = is_query ? SK_OUT_RESULT : SK_OUT_INFO;
+      }
+      skode_log_message_cls(ctx, cls, skred_midi_message());
       return 0;
     }
 

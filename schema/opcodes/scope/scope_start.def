@@ -18,10 +18,10 @@ Usage: /sg
     if (scope_ipc_start(name, SKRED_SCOPE_ALL_CHANNELS, SKRED_SCOPE_DEFAULT_SECONDS) == 0) {
         skred_scope_status_t status;
         scope_ipc_status(&status);
-        ctx->printf(ctx, "# scope [%s] channels=%u mask=%u capacity=%u frames\n",
-                    status.name, status.channel_count, status.channel_mask, status.capacity_frames);
+        skode_info(ctx, "# scope [%s] channels=%u mask=%u capacity=%u frames\n",
+                   status.name, status.channel_count, status.channel_mask, status.capacity_frames);
     } else {
-        ctx->printf(ctx, "# scope start failed [%s]\n", name);
+        skode_err(ctx, "# scope start failed [%s]\n", name);
     }
     return 0;
 @end
@@ -44,16 +44,16 @@ Usage: /sg mask
     if (!name || name[0] == '\0') name = SKRED_SCOPE_DEFAULT_NAME;
     int mask = (int)args[0];
     if (mask <= 0 || (uint32_t)mask > SKRED_SCOPE_ALL_CHANNELS) {
-        ctx->printf(ctx, "# /sg channel mask must be 1..%u\n", SKRED_SCOPE_ALL_CHANNELS);
+        skode_err(ctx, "# /sg channel mask must be 1..%u\n", SKRED_SCOPE_ALL_CHANNELS);
         return 0;
     }
     if (scope_ipc_start(name, (uint32_t)mask, SKRED_SCOPE_DEFAULT_SECONDS) == 0) {
         skred_scope_status_t status;
         scope_ipc_status(&status);
-        ctx->printf(ctx, "# scope [%s] channels=%u mask=%u capacity=%u frames\n",
-                    status.name, status.channel_count, status.channel_mask, status.capacity_frames);
+        skode_info(ctx, "# scope [%s] channels=%u mask=%u capacity=%u frames\n",
+                   status.name, status.channel_count, status.channel_mask, status.capacity_frames);
     } else {
-        ctx->printf(ctx, "# scope start failed [%s]\n", name);
+        skode_err(ctx, "# scope start failed [%s]\n", name);
     }
     return 0;
 @end
@@ -77,18 +77,18 @@ Usage: /sg mask seconds
     int mask = (int)args[0];
     double buffer_seconds = args[1];
     if (mask <= 0 || (uint32_t)mask > SKRED_SCOPE_ALL_CHANNELS) {
-        ctx->printf(ctx, "# /sg channel mask must be 1..%u\n", SKRED_SCOPE_ALL_CHANNELS);
+        skode_err(ctx, "# /sg channel mask must be 1..%u\n", SKRED_SCOPE_ALL_CHANNELS);
         return 0;
     }
     if (!isfinite(buffer_seconds) || buffer_seconds <= 0.0) {
-        ctx->printf(ctx, "# /sg buffer seconds must be > 0\n");
+        skode_err(ctx, "# /sg buffer seconds must be > 0\n");
     } else if (scope_ipc_start(name, (uint32_t)mask, buffer_seconds) == 0) {
         skred_scope_status_t status;
         scope_ipc_status(&status);
-        ctx->printf(ctx, "# scope [%s] channels=%u mask=%u capacity=%u frames\n",
-                    status.name, status.channel_count, status.channel_mask, status.capacity_frames);
+        skode_info(ctx, "# scope [%s] channels=%u mask=%u capacity=%u frames\n",
+                   status.name, status.channel_count, status.channel_mask, status.capacity_frames);
     } else {
-        ctx->printf(ctx, "# scope start failed [%s]\n", name);
+        skode_err(ctx, "# scope start failed [%s]\n", name);
     }
     return 0;
 @end

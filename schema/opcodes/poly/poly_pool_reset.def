@@ -14,6 +14,6 @@ Usage: /pp! pool
     (void)s; (void)argc;
     int pool = sk_container_xlat_poly_pool(ctx->container_id, (int)args[0], 0);
     if (pool < 0 || skred_poly_pool_refresh(pool) != 0)
-        ctx->printf(ctx, "# usage: /pp! pool\n");
+        skode_err(ctx, "# usage: /pp! pool\n");
     return 0;
 @end

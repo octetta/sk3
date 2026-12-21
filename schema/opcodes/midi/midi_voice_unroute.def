@@ -16,7 +16,7 @@ Usage: /mvd channel voice
     int channel = -1;
     if (isfinite(args[0])) channel = (int)args[0];
     int target = sk_container_xlat_voice(ctx->container_id, (int)args[1]);
-    ctx->printf(ctx, "# MIDI routes removed: %d\n",
-                target >= 0 ? skred_midi_route_remove(channel, SKRED_MIDI_ROUTE_VOICE, target) : 0);
+    skode_info(ctx, "# MIDI routes removed: %d\n",
+               target >= 0 ? skred_midi_route_remove(channel, SKRED_MIDI_ROUTE_VOICE, target) : 0);
     return 0;
 @end

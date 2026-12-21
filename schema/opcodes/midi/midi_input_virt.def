@@ -16,6 +16,6 @@ Usage: [name] /miV
     const char *name = ands_string(ctx->parse);
     int result = skred_midi_init(name[0] ? name : "pulp");
     if (result == 0) result = skred_midi_input_open_virtual(name);
-    if (result != 0) ctx->printf(ctx, "# MIDI virtual open failed (%d)\n", result);
+    if (result != 0) skode_err(ctx, "# MIDI virtual open failed (%d)\n", result);
     return 0;
 @end

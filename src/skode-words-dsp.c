@@ -554,7 +554,7 @@ static int word_exec_VS(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
         if (skode_double_to_int(arg[0], &start) &&
             skode_double_to_int(arg[1], &end)) {
           if (voice_wave_range_set(voice, start, end) != 0) {
-            ctx->printf(ctx,
+            skode_err(ctx,
               "# VS rejected for v%d: %d..%d must be within 0..%d\n",
               voice, start, end, sv.table_size[voice]);
           }
@@ -578,7 +578,7 @@ static int word_exec_VL(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
         if (skode_double_to_int(arg[0], &start) &&
             skode_double_to_int(arg[1], &end)) {
           if (voice_loop_points_set(voice, start, end) != 0) {
-            ctx->printf(ctx,
+            skode_err(ctx,
               "# VL rejected for v%d: %d..%d must be within VS %d..%d\n",
               voice, start, end, sv.wave_range_start[voice],
               sv.wave_range_end[voice]);
@@ -614,7 +614,7 @@ static int word_exec_VC(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
           voice_loop_points_set(voice, (int)c->start, (int)c->end);
         }
       } else {
-        ctx->printf(ctx, "# cue index %d out of range (0..%d)\n", cue_idx, sw.num_cues[wave] - 1);
+        skode_err(ctx, "# cue index %d out of range (0..%d)\n", cue_idx, sw.num_cues[wave] - 1);
       }
     }
   } else if (ands_string_fresh(ctx->parse) && strlen(ands_string(ctx->parse)) > 0) {
@@ -635,7 +635,7 @@ static int word_exec_VC(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
       }
     }
     if (!found) {
-      ctx->printf(ctx, "# cue label '%s' not found on wave %d\n", label, wave);
+      skode_err(ctx, "# cue label '%s' not found on wave %d\n", label, wave);
     }
   } else {
     voice_wave_range_reset(voice);
@@ -672,7 +672,7 @@ static int word_exec_ca(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   }
 
   if (!skode_wave_valid(slot) || !sw.data[slot] || sw.size[slot] <= 0) {
-    ctx->printf(ctx, "# invalid wavetable slot %d for ca\n", slot);
+    skode_err(ctx, "# invalid wavetable slot %d for ca\n", slot);
     return 0;
   }
 
@@ -685,17 +685,17 @@ static int word_exec_ca(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   int idx = wave_cue_add(slot, (uint32_t)(start < 0 ? 0 : start),
                          (uint32_t)(end < 0 ? 0 : end), label, type);
   if (idx < 0) {
-    ctx->printf(ctx, "# failed to add cue to w%d\n", slot);
+    skode_err(ctx, "# failed to add cue to w%d\n", slot);
     return 0;
   }
 
   const char *lbl = sw.cues[slot][idx].label;
   if (end > start) {
-    ctx->printf(ctx, "# cue %d added to w%d: %s@%u..%u (slice)\n",
-                idx, slot, lbl, sw.cues[slot][idx].start, sw.cues[slot][idx].end);
+    skode_info(ctx, "# cue %d added to w%d: %s@%u..%u (slice)\n",
+               idx, slot, lbl, sw.cues[slot][idx].start, sw.cues[slot][idx].end);
   } else {
-    ctx->printf(ctx, "# cue %d added to w%d: %s@%u\n",
-                idx, slot, lbl, sw.cues[slot][idx].start);
+    skode_info(ctx, "# cue %d added to w%d: %s@%u\n",
+               idx, slot, lbl, sw.cues[slot][idx].start);
   }
   return 0;
 }
@@ -711,12 +711,12 @@ static int word_exec_cc(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   }
 
   if (!skode_wave_valid(slot)) {
-    ctx->printf(ctx, "# invalid wavetable slot %d for cc\n", slot);
+    skode_err(ctx, "# invalid wavetable slot %d for cc\n", slot);
     return 0;
   }
 
   wave_cue_clear(slot);
-  ctx->printf(ctx, "# cleared cues on w%d\n", slot);
+  skode_info(ctx, "# cleared cues on w%d\n", slot);
   return 0;
 }
 
@@ -792,7 +792,7 @@ static int word_exec_w_gtr(const skode_word_t *self, skode_t *ctx, ands_t *s, do
         if (sample_state == SAMPLE_STATE_ARMED ||
             sample_state == SAMPLE_STATE_RECORDING) {
           valid = 0;
-          ctx->printf(ctx, "# recording buffer busy\n");
+          skode_err(ctx, "# recording buffer busy\n");
         } else if (sw.size[x] > sampling.capacity) {
           skode_sample_alloc(sw.size[x]);
           valid = sampling.where != NULL && sampling.capacity >= sw.size[x];
@@ -818,10 +818,10 @@ static int word_exec_w_gtw(const skode_word_t *self, skode_t *ctx, ands_t *s, do
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (!ands_string(ctx->parse) || !ands_string(ctx->parse)[0]) {
-        ctx->printf(ctx, "# w>w requires [filename]\n");
+        skode_err(ctx, "# w>w requires [filename]\n");
       } else if (!x_valid || (x = xlat_dsp_wave(ctx, x)) < 0 || !skode_wave_valid(x) ||
                  !sw.data[x] || sw.size[x] <= 0) {
-        ctx->printf(ctx, "# invalid wavetable for w>w\n");
+        skode_err(ctx, "# invalid wavetable for w>w\n");
       } else {
         skode_export_wave_wav(ctx, ands_string(ctx->parse), x);
       }
@@ -841,7 +841,7 @@ static int word_exec_w_bang(const skode_word_t *self, skode_t *ctx, ands_t *s, d
             !sampling.where || sampling.offset < 0 || sampling.trim < 0 ||
             sampling.offset > sampling.len ||
             sampling.trim > sampling.len - sampling.offset) {
-          ctx->printf(ctx, "# invalid recording bounds\n");
+          skode_err(ctx, "# invalid recording bounds\n");
           return 0;
         }
         int channels = sampling.channels == 2 ? 2 : 1;
@@ -868,7 +868,7 @@ static int word_exec_w_star(const skode_word_t *self, skode_t *ctx, ands_t *s, d
         sampling.offset = 0;
         sampling.trim = 0;
       } else {
-        ctx->printf(ctx, "# recording buffer is not complete\n");
+        skode_err(ctx, "# recording buffer is not complete\n");
       }
       return 0;
 }
@@ -882,7 +882,7 @@ static int word_exec_w_gt(const skode_word_t *self, skode_t *ctx, ands_t *s, dou
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (atomic_load_int(&sampling.state) != SAMPLE_STATE_COMPLETE) {
-        ctx->printf(ctx, "# recording buffer is not complete\n");
+        skode_err(ctx, "# recording buffer is not complete\n");
         return 0;
       }
       if (argc == 0) x = 1;
@@ -906,7 +906,7 @@ static int word_exec_w_lt(const skode_word_t *self, skode_t *ctx, ands_t *s, dou
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (atomic_load_int(&sampling.state) != SAMPLE_STATE_COMPLETE) {
-        ctx->printf(ctx, "# recording buffer is not complete\n");
+        skode_err(ctx, "# recording buffer is not complete\n");
         return 0;
       }
       if (argc == 0) x = 1;
@@ -983,15 +983,15 @@ static int word_exec_W(const skode_word_t *self, skode_t *ctx, ands_t *s, double
           }
         } else {
           if (atomic_load_int(&sampling.state) != SAMPLE_STATE_COMPLETE) {
-            ctx->printf(ctx, "# recording buffer is not complete\n");
+            skode_err(ctx, "# recording buffer is not complete\n");
           } else if (sampling.where) {
             if ((sampling.offset > sampling.len) || (sampling.len - sampling.trim <= 0)) {
-              ctx->printf(ctx,"NO!\n");
-              ctx->printf(ctx, "offset:%d\n", sampling.offset);
-              ctx->printf(ctx, "trim:%d\n", sampling.trim);
-              ctx->printf(ctx, "len:%d\n", sampling.len);
-              ctx->printf(ctx, "where:%p\n", sampling.where);
-              ctx->printf(ctx, "state:%d\n",
+              skode_debug(ctx, "NO!\n");
+              skode_debug(ctx, "offset:%d\n", sampling.offset);
+              skode_debug(ctx, "trim:%d\n", sampling.trim);
+              skode_debug(ctx, "len:%d\n", sampling.len);
+              skode_debug(ctx, "where:%p\n", sampling.where);
+              skode_debug(ctx, "state:%d\n",
                           atomic_load_int(&sampling.state));
             } else {
               float *display = sampling.where;
@@ -1270,7 +1270,7 @@ int skode_exec_tts(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   const char *phrase = ands_string(ctx->parse);
   if (!phrase || phrase[0] == '\0') {
     skode_set_error(ctx, SK_ERR_INVALID_PARAM, "tts! requires bracketed phonetic string");
-    ctx->printf(ctx, "# tts: error: requires bracketed phonetic DSL string, e.g. [HH:70 EH1:110 L:70 OW1:150] tts!\n");
+    skode_err(ctx, "# tts: error: requires bracketed phonetic DSL string, e.g. [HH:70 EH1:110 L:70 OW1:150] tts!\n");
     return SK_ERR_INVALID_PARAM;
   }
 
@@ -1313,11 +1313,11 @@ int skode_exec_tts(skode_t *ctx, ands_t *s, const double *arg, int argc) {
                                                   bad_token, sizeof(bad_token),
                                                   cues, SK_MAX_CUES, &num_cues);
   if (bad_token[0] != '\0') {
-    ctx->printf(ctx, "# tts: warning: unrecognized phoneme token '%s' (fallback to silence)\n", bad_token);
+    skode_warn(ctx, "# tts: warning: unrecognized phoneme token '%s' (fallback to silence)\n", bad_token);
   }
   if (num_frames <= 0) {
     skode_set_error(ctx, SK_ERR_INVALID_PARAM, "tts: no valid phonemes parsed from [%s]", phrase);
-    ctx->printf(ctx, "# tts: error: no valid phonemes parsed from [%s]\n", phrase);
+    skode_err(ctx, "# tts: error: no valid phonemes parsed from [%s]\n", phrase);
     return SK_ERR_INVALID_PARAM;
   }
 
@@ -1327,13 +1327,13 @@ int skode_exec_tts(skode_t *ctx, ands_t *s, const double *arg, int argc) {
     total_ms += frames[i].duration_ms;
   }
   if (total_ms > 30000.0f) {
-    ctx->printf(ctx, "# tts: duration %.1f ms exceeds 30s limit; clamping\n", total_ms);
+    skode_warn(ctx, "# tts: duration %.1f ms exceeds 30s limit; clamping\n", total_ms);
     total_ms = 30000.0f;
   }
 
   int total_samples = (int)((total_ms / 1000.0f) * rate) + (int)(rate * 0.1f);
   if (total_samples <= 0 || total_samples > (int)(rate * 30.0f)) {
-    ctx->printf(ctx, "# tts: invalid sample count %d\n", total_samples);
+    skode_err(ctx, "# tts: invalid sample count %d\n", total_samples);
     return 0;
   }
 
@@ -1351,7 +1351,7 @@ int skode_exec_tts(skode_t *ctx, ands_t *s, const double *arg, int argc) {
 
   float *audio_buf = (float *)calloc((size_t)total_samples, sizeof(float));
   if (!audio_buf) {
-    ctx->printf(ctx, "# tts: memory allocation failed\n");
+    skode_err(ctx, "# tts: memory allocation failed\n");
     return 0;
   }
 
@@ -1360,7 +1360,7 @@ int skode_exec_tts(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   int rendered = sk_phoneme_render_frames_voice(frames, num_frames, audio_buf, total_samples, rate, &voice, &rng);
   if (rendered <= 0) {
     free(audio_buf);
-    ctx->printf(ctx, "# tts: synthesis produced 0 samples\n");
+    skode_err(ctx, "# tts: synthesis produced 0 samples\n");
     return 0;
   }
 
@@ -1372,7 +1372,7 @@ int skode_exec_tts(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   double *d = ands_data(ctx->parse);
   if (!d || ands_data_cap(ctx->parse) < rendered) {
     free(audio_buf);
-    ctx->printf(ctx, "# tts: failed to allocate data buffer\n");
+    skode_err(ctx, "# tts: failed to allocate data buffer\n");
     return 0;
   }
   for (int i = 0; i < rendered; i++) {
@@ -1398,12 +1398,12 @@ int skode_exec_tts(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   sk_format_metadata(&meta, meta_str, sizeof(meta_str));
   ands_string_from_external(ctx->parse, meta_str, (int)strlen(meta_str));
 
-  ctx->printf(ctx, "# tts: rendered %d samples (%.2fs) to data\n", rendered, (double)rendered / rate);
+  skode_info(ctx, "# tts: rendered %d samples (%.2fs) to data\n", rendered, (double)rendered / rate);
 
   /* If a valid wave slot was provided, install directly as one-shot sample */
   if (wave_slot >= 0 && skode_wave_valid(wave_slot)) {
     data_load(ctx, wave_slot, 1 /* one_shot */, rate, 0.0f);
-    ctx->printf(ctx, "# tts: installed to w%d\n", wave_slot);
+    skode_info(ctx, "# tts: installed to w%d\n", wave_slot);
   }
 
   return 0;
@@ -1851,7 +1851,7 @@ int skode_exec_wave_findloop(skode_t *ctx, ands_t *s, const double *arg, int arg
   }
 
   if (!skode_wave_valid(wave_slot) || !sw.data[wave_slot] || sw.size[wave_slot] < 512) {
-    ctx->printf(ctx, "# findloop: invalid or empty wave slot %d\n", wave_slot);
+    skode_err(ctx, "# findloop: invalid or empty wave slot %d\n", wave_slot);
     return -1;
   }
 
@@ -1886,7 +1886,7 @@ int skode_exec_wave_findloop(skode_t *ctx, ands_t *s, const double *arg, int arg
   int ok = find_sustain_loop_correlate(audio, len, pitch_hint, rate, &loop_start, &loop_end, &best_corr, &detected_freq);
 
   if (!ok) {
-    ctx->printf(ctx, "# findloop: no stable sustain loop detected for w%d (%d samples)\n", wave_slot, len);
+    skode_warn(ctx, "# findloop: no stable sustain loop detected for w%d (%d samples)\n", wave_slot, len);
     return 0;
   }
 
@@ -1912,10 +1912,10 @@ int skode_exec_wave_findloop(skode_t *ctx, ands_t *s, const double *arg, int arg
            loop_start, loop_end, rate, root_note);
   ands_string_from_external(ctx->parse, meta_buf, (int)strlen(meta_buf));
 
-  ctx->printf(ctx, "# findloop: w%d (pitch=%.1f Hz, MIDI %.1f) loop points set to %d..%d (len=%d samples, %.2f ms, corr=%.3f)\n",
-              wave_slot, detected_freq > 0.0f ? detected_freq : (root_note > 0.0f ? sk_mtof(root_note) : 0.0f),
-              root_note, loop_start, loop_end, loop_end - loop_start,
-              (double)(loop_end - loop_start) * 1000.0 / rate, best_corr);
+  skode_info(ctx, "# findloop: w%d (pitch=%.1f Hz, MIDI %.1f) loop points set to %d..%d (len=%d samples, %.2f ms, corr=%.3f)\n",
+             wave_slot, detected_freq > 0.0f ? detected_freq : (root_note > 0.0f ? sk_mtof(root_note) : 0.0f),
+             root_note, loop_start, loop_end, loop_end - loop_start,
+             (double)(loop_end - loop_start) * 1000.0 / rate, best_corr);
   return 0;
 }
 
@@ -2212,7 +2212,7 @@ int skode_exec_sample_render(skode_t *ctx, ands_t *s, const double *arg, int arg
   const char *raw_dsl = ands_string(ctx->parse);
   if (!raw_dsl || raw_dsl[0] == '\0') {
     skode_set_error(ctx, SK_ERR_INVALID_PARAM, "/render requires bracketed instrument DSL string");
-    ctx->printf(ctx, "# render: error: requires bracketed instrument DSL string, e.g. [drum:kick] /render\n");
+    skode_err(ctx, "# render: error: requires bracketed instrument DSL string, e.g. [drum:kick] /render\n");
     return SK_ERR_INVALID_PARAM;
   }
 
@@ -2683,7 +2683,7 @@ int skode_exec_sample_render(skode_t *ctx, ands_t *s, const double *arg, int arg
 
   float *buf = (float *)calloc((size_t)total_samples, sizeof(float));
   if (!buf) {
-    ctx->printf(ctx, "# render: memory allocation failed\n");
+    skode_err(ctx, "# render: memory allocation failed\n");
     return 0;
   }
 
@@ -2729,7 +2729,7 @@ int skode_exec_sample_render(skode_t *ctx, ands_t *s, const double *arg, int arg
   double *d = ands_data(ctx->parse);
   if (!d || ands_data_cap(ctx->parse) < total_samples) {
     free(buf);
-    ctx->printf(ctx, "# render: failed to allocate data buffer\n");
+    skode_err(ctx, "# render: failed to allocate data buffer\n");
     return 0;
   }
   for (int i = 0; i < total_samples; i++) {
@@ -2764,11 +2764,11 @@ int skode_exec_sample_render(skode_t *ctx, ands_t *s, const double *arg, int arg
   ands_string_from_external(ctx->parse, meta_str, (int)strlen(meta_str));
 
   if (has_loop) {
-    ctx->printf(ctx, "# gen: %s [%d samples, %.2fs, loop: %d..%d]\n",
-                p.preset_name, total_samples, (double)total_samples / rate, loop_start, loop_end);
+    skode_info(ctx, "# gen: %s [%d samples, %.2fs, loop: %d..%d]\n",
+               p.preset_name, total_samples, (double)total_samples / rate, loop_start, loop_end);
   } else {
-    ctx->printf(ctx, "# gen: %s [%d samples, %.2fs, one-shot]\n",
-                p.preset_name, total_samples, (double)total_samples / rate);
+    skode_info(ctx, "# gen: %s [%d samples, %.2fs, one-shot]\n",
+               p.preset_name, total_samples, (double)total_samples / rate);
   }
 
   /* Install to wave slot if slot argument provided */
@@ -2781,7 +2781,7 @@ int skode_exec_sample_render(skode_t *ctx, ands_t *s, const double *arg, int arg
         if (skode_double_to_int(arg[1], &os)) one_shot = os;
       }
       data_load(ctx, wave_slot, one_shot, rate, 0.0f);
-      ctx->printf(ctx, "# gen: installed to w%d\n", wave_slot);
+      skode_info(ctx, "# gen: installed to w%d\n", wave_slot);
     }
   }
 

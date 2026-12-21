@@ -144,7 +144,7 @@ int skode_session_save(skode_t *ctx, const char *filename) {
   mz_zip_archive zip;
   memset(&zip, 0, sizeof(zip));
   if (!mz_zip_writer_init_heap(&zip, 0, 64 * 1024)) {
-    ctx->printf(ctx, "# session ZIP initialization failed\n");
+    skode_err(ctx, "# session ZIP initialization failed\n");
     return -1;
   }
   int ok = 1;

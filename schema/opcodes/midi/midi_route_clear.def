@@ -15,6 +15,6 @@ Usage: /mC
     (void)s; (void)args; (void)argc;
     if (ctx->container_id >= 0) skred_midi_route_free_ctr(ctx->container_id);
     else skred_midi_route_clear();
-    ctx->printf(ctx, "# MIDI routes cleared\n");
+    skode_info(ctx, "# MIDI routes cleared\n");
     return 0;
 @end

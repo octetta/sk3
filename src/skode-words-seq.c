@@ -316,7 +316,7 @@ static int word_exec__qce_bang(const skode_word_t *self, skode_t *ctx, ands_t *s
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      ctx->printf(ctx, "# control events cleared:%d\n",
+      skode_info(ctx, "# control events cleared:%d\n",
         skred_control_event_clear());
       return 0;
 }
@@ -345,14 +345,14 @@ static int word_exec__qo(const skode_word_t *self, skode_t *ctx, ands_t *s, doub
         opcode_queue_show(ctx);
       } else {
         if (!x_valid) {
-          ctx->printf(ctx, "# invalid opcode pattern\n");
+          skode_err(ctx, "# invalid opcode pattern\n");
           return 0;
         }
         int pattern = x;
         int step = -1;
         if (pattern == -1) pattern = ctx->pattern;
         if (argc > 1 && !skode_double_to_int(arg[1], &step)) {
-          ctx->printf(ctx, "# invalid opcode step\n");
+          skode_err(ctx, "# invalid opcode step\n");
           return 0;
         }
         opcode_pattern_show(ctx, pattern, step);
@@ -376,21 +376,21 @@ static int word_exec__slashrg(const skode_word_t *self, skode_t *ctx, ands_t *s,
           skode_double_to_int(arg[1], &channels);
         }
         if (!filename || filename[0] == '\0') {
-          ctx->printf(ctx, "# /rg requires [filename]\n");
+          skode_err(ctx, "# /rg requires [filename]\n");
         } else if (!isfinite(max_seconds) || max_seconds < 0.0) {
-          ctx->printf(ctx, "# /rg duration must be >= 0\n");
+          skode_err(ctx, "# /rg duration must be >= 0\n");
         } else if (channels != 0 && channels != 2 && channels != RECORD_CHANNELS) {
-          ctx->printf(ctx, "# /rg channels must be 2 (stereo) or %d (multitrack)\n", RECORD_CHANNELS);
+          skode_err(ctx, "# /rg channels must be 2 (stereo) or %d (multitrack)\n", RECORD_CHANNELS);
         } else if (recorder_start_channels(filename, max_seconds, channels) == 0) {
           const char *mode = (channels == 2) ? "stereo" : "multitrack";
           if (max_seconds > 0.0) {
-            ctx->printf(ctx, "# recording [%s] (%s) max=%g seconds\n",
-                        filename, mode, max_seconds);
+            skode_info(ctx, "# recording [%s] (%s) max=%g seconds\n",
+                       filename, mode, max_seconds);
           } else {
-            ctx->printf(ctx, "# recording [%s] (%s)\n", filename, mode);
+            skode_info(ctx, "# recording [%s] (%s)\n", filename, mode);
           }
         } else {
-          ctx->printf(ctx, "# recording start failed [%s]\n", filename);
+          skode_err(ctx, "# recording start failed [%s]\n", filename);
         }
       }
       return 0;
@@ -408,18 +408,18 @@ static int word_exec__slashrw(const skode_word_t *self, skode_t *ctx, ands_t *s,
         const char *filename = ands_string(ctx->parse);
         double max_seconds = argc ? arg[0] : 0.0;
         if (!filename || filename[0] == '\0') {
-          ctx->printf(ctx, "# /rw requires [filename]\n");
+          skode_err(ctx, "# /rw requires [filename]\n");
         } else if (!isfinite(max_seconds) || max_seconds < 0.0) {
-          ctx->printf(ctx, "# /rw duration must be >= 0\n");
+          skode_err(ctx, "# /rw duration must be >= 0\n");
         } else if (recorder_start_channels(filename, max_seconds, 2) == 0) {
           if (max_seconds > 0.0) {
-            ctx->printf(ctx, "# recording [%s] (stereo) max=%g seconds\n",
-                        filename, max_seconds);
+            skode_info(ctx, "# recording [%s] (stereo) max=%g seconds\n",
+                       filename, max_seconds);
           } else {
-            ctx->printf(ctx, "# recording [%s] (stereo)\n", filename);
+            skode_info(ctx, "# recording [%s] (stereo)\n", filename);
           }
         } else {
-          ctx->printf(ctx, "# recording start failed [%s]\n", filename);
+          skode_err(ctx, "# recording start failed [%s]\n", filename);
         }
       }
       return 0;
@@ -434,9 +434,9 @@ static int word_exec__slashrs(const skode_word_t *self, skode_t *ctx, ands_t *s,
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (recorder_stop() == 0) {
-        ctx->printf(ctx, "# recording stopped\n");
+        skode_info(ctx, "# recording stopped\n");
       } else {
-        ctx->printf(ctx, "# recording stop failed\n");
+        skode_err(ctx, "# recording stop failed\n");
       }
       return 0;
 }
@@ -482,12 +482,12 @@ static int word_exec__slashr(const skode_word_t *self, skode_t *ctx, ands_t *s, 
         if (argc > 1 &&
             (!skode_double_to_int(arg[1], &one_shot) ||
              (one_shot != 0 && one_shot != 1))) {
-          ctx->printf(ctx, "# /r mode must be 0=cycle or 1=one-shot\n");
+          skode_err(ctx, "# /r mode must be 0=cycle or 1=one-shot\n");
           return 0;
         }
         if (argc > 2 && !skode_double_to_int(arg[2], &channel)) return 0;
         if (argc > 3) {
-          ctx->printf(ctx, "# usage: /r slot[,mode[,channel]]\n");
+          skode_err(ctx, "# usage: /r slot[,mode[,channel]]\n");
           return 0;
         }
         rec_load(ctx, wave_slot, one_shot, channel, 0);
@@ -536,13 +536,13 @@ static int word_exec__slashce_bang(const skode_word_t *self, skode_t *ctx, ands_
         } else {
           skred_control_response_clear();
         }
-        ctx->printf(ctx, "# ce bindings cleared\n");
+        skode_info(ctx, "# ce bindings cleared\n");
       } else if (argc > 1 && x_valid) {
         int key;
         if (skode_double_to_int(arg[1], &key)) {
           int removed = skred_control_response_remove_ctr((uint32_t)x, key,
               ctx->container_id);
-          ctx->printf(ctx, "# ce bindings removed %d\n", removed);
+          skode_info(ctx, "# ce bindings removed %d\n", removed);
         }
       }
       return 0;
@@ -562,12 +562,12 @@ static int word_exec__slashceb(const skode_word_t *self, skode_t *ctx, ands_t *s
             skred_control_response_bind_ctr((uint32_t)x, key,
               ands_string(ctx->parse), ctx->container_id, ctx->container_gen) == 0) {
           (void)skred_control_dispatch_start();
-          // ctx->printf(ctx, "# ce bound %d,%d -> %s\n", x, key, ands_string(ctx->parse));
+          skode_debug(ctx, "# ce bound %d,%d -> %s\n", x, key, ands_string(ctx->parse));
         } else {
-          ctx->printf(ctx, "# ce binding failed\n");
+          skode_err(ctx, "# ce binding failed\n");
         }
       } else {
-        ctx->printf(ctx, "# usage: [skode-command] /ceb type key\n");
+        skode_err(ctx, "# usage: [skode-command] /ceb type key\n");
       }
       return 0;
 }
@@ -591,12 +591,12 @@ static int word_exec__slashcex(const skode_word_t *self, skode_t *ctx, ands_t *s
             skred_control_response_bind_ctr((uint32_t)type, key, command,
               ctx->container_id, ctx->container_gen) == 0) {
           (void)skred_control_dispatch_start();
-          // ctx->printf(ctx, "# ce bound %d,%d -> %s\n", type, key, command);
+          skode_debug(ctx, "# ce bound %d,%d -> %s\n", type, key, command);
         } else {
-          ctx->printf(ctx, "# ce binding failed\n");
+          skode_err(ctx, "# ce binding failed\n");
         }
       } else {
-        ctx->printf(ctx, "# usage: /cex external type key\n");
+        skode_err(ctx, "# usage: /cex external type key\n");
       }
       return 0;
 }
@@ -611,11 +611,11 @@ static int word_exec__gtr(const skode_word_t *self, skode_t *ctx, ands_t *s, dou
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (!ands_string_fresh(ctx->parse) ||
           !ands_string(ctx->parse)[0]) {
-        ctx->printf(ctx, "# >r requires [filename]\n");
+        skode_err(ctx, "# >r requires [filename]\n");
       } else {
         int state = atomic_load_int(&sampling.state);
         if (state != SAMPLE_STATE_COMPLETE) {
-          ctx->printf(ctx, "# recording buffer is not complete\n");
+          skode_err(ctx, "# recording buffer is not complete\n");
         } else {
           skode_write_wav(ctx, ands_string(ctx->parse),
                           sampling.where, sampling.len,
@@ -651,27 +651,27 @@ static int word_exec__ltr(const skode_word_t *self, skode_t *ctx, ands_t *s, dou
         int source = SAMPLE_SOURCE_DRY;
         int sample_voice = -1;
         if (argc > 1 && !skode_double_to_int(arg[1], &source)) {
-          ctx->printf(ctx, "# <r source must be 0=dry, 1=voice, 2=master, or 3=input\n");
+          skode_err(ctx, "# <r source must be 0=dry, 1=voice, 2=master, or 3=input\n");
           return 0;
         }
         if (source < SAMPLE_SOURCE_DRY || source > SAMPLE_SOURCE_INPUT) {
-          ctx->printf(ctx, "# <r source must be 0=dry, 1=voice, 2=master, or 3=input\n");
+          skode_err(ctx, "# <r source must be 0=dry, 1=voice, 2=master, or 3=input\n");
           return 0;
         }
         if (source == SAMPLE_SOURCE_VOICE) {
           if (argc != 3 ||
               !skode_double_to_int(arg[2], &sample_voice) ||
               !skode_voice_valid(sample_voice)) {
-            ctx->printf(ctx, "# usage: <r seconds,1,voice\n");
+            skode_err(ctx, "# usage: <r seconds,1,voice\n");
             return 0;
           }
         } else if (argc > 2) {
-          ctx->printf(ctx, "# usage: <r seconds[,source[,voice]]\n");
+          skode_err(ctx, "# usage: <r seconds[,source[,voice]]\n");
           return 0;
         }
         if (!skode_sample_go((int)(arg[0] * (double)MAIN_SAMPLE_RATE),
                              source, sample_voice)) {
-          ctx->printf(ctx, "# recording buffer busy or allocation failed\n");
+          skode_err(ctx, "# recording buffer busy or allocation failed\n");
         }
       } else {
         int state = atomic_load_int(&sampling.state);

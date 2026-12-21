@@ -16,12 +16,12 @@ Usage: d>MO
     double *data = ands_data(ctx->parse);
     int data_len = ands_data_len(ctx->parse);
     if (!data || data_len <= 0 || data_len > 65536) {
-        ctx->printf(ctx, "# d>MO requires 1..65536 data bytes\n");
+        skode_err(ctx, "# d>MO requires 1..65536 data bytes\n");
         return 0;
     }
     uint8_t *bytes = (uint8_t*)malloc((size_t)data_len);
     if (!bytes) {
-        ctx->printf(ctx, "# d>MO allocation failed\n");
+        skode_err(ctx, "# d>MO allocation failed\n");
         return 0;
     }
     int valid = 1;
@@ -36,6 +36,6 @@ Usage: d>MO
     }
     int result = valid ? skred_midi_send_raw(bytes, data_len) : -2;
     free(bytes);
-    if (result != 0) ctx->printf(ctx, "# MIDI output failed (%d)\n", result);
+    if (result != 0) skode_err(ctx, "# MIDI output failed (%d)\n", result);
     return 0;
 @end

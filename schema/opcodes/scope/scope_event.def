@@ -17,10 +17,10 @@ Usage: [string] /sm
         const char *text = ands_string(ctx->parse);
         if (text) {
             scope_ipc_publish_event(text);
-            ctx->printf(ctx, "# scope event published: %s\n", text);
+            skode_info(ctx, "# scope event published: %s\n", text);
         }
     } else {
-        ctx->printf(ctx, "# /sm requires a string argument, e.g. /sm \"hello\"\n");
+        skode_err(ctx, "# /sm requires a string argument, e.g. /sm \"hello\"\n");
     }
     return 0;
 @end

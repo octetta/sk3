@@ -14,6 +14,6 @@ Usage: /ss
     if (!ctx) return -1;
     (void)s; (void)args; (void)argc;
     scope_ipc_stop();
-    ctx->printf(ctx, "# scope stopped\n");
+    skode_info(ctx, "# scope stopped\n");
     return 0;
 @end

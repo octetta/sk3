@@ -16,7 +16,7 @@ Usage: /mpd channel pool
     int channel = -1;
     if (isfinite(args[0])) channel = (int)args[0];
     int target = sk_container_xlat_poly_pool(ctx->container_id, (int)args[1], 0);
-    ctx->printf(ctx, "# MIDI routes removed: %d\n",
-                target >= 0 ? skred_midi_route_remove(channel, SKRED_MIDI_ROUTE_POOL, target) : 0);
+    skode_info(ctx, "# MIDI routes removed: %d\n",
+               target >= 0 ? skred_midi_route_remove(channel, SKRED_MIDI_ROUTE_POOL, target) : 0);
     return 0;
 @end

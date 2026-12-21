@@ -9,7 +9,7 @@ ks_ctx *skode_ks_ctx(skode_t *ctx) {
   if (!ctx->ks) {
     ctx->ks = ks_create(16 * 1024 * 1024, 10000000, (double)MAIN_SAMPLE_RATE);
     if (!ctx->ks) {
-      ctx->printf(ctx, "# ksynth context allocation failed\n");
+      skode_err(ctx, "# ksynth context allocation failed\n");
     } else {
       bind_scalar(ctx->ks, 'S', (double)MAIN_SAMPLE_RATE);
       bind_scalar(ctx->ks, 'R', (double)MAIN_SAMPLE_RATE);
@@ -48,7 +48,7 @@ int skode_ks_eval(skode_t *ctx, char *cmd, int len) {
   ctx->ks_last_eval_ms = (float)((t1.tv_sec - t0.tv_sec) * 1000.0 + (t1.tv_nsec - t0.tv_nsec) * 1e-6);
 
   if (ks->last_status != KS_OK) {
-    ctx->printf(ctx, "# ksynth status %d error %s\n",
+    skode_err(ctx, "# ksynth status %d error %s\n",
                 ks->last_status, ks_strerror(ks->last_status));
   }
   skode_ks_result_clear(ctx);
@@ -132,7 +132,7 @@ int skode_ks_result_append_data(skode_t *ctx) {
     if (str && ctx->parse) {
       int n = (int)strlen(str);
       if (n > 0 && ands_string_append(ctx->parse, str, n) == 0) {
-        ctx->printf(ctx, "# k>>d: string append exceeds the string limit\n");
+        skode_err(ctx, "# k>>d: string append exceeds the string limit\n");
         return 0;
       }
     }
@@ -140,7 +140,7 @@ int skode_ks_result_append_data(skode_t *ctx) {
   }
   if (result->n <= 0) return 0;
   if (ands_data_append(ctx->parse, result->f, result->n) == 0) {
-    ctx->printf(ctx, "# k>>d: appending %d values exceeds the data limit\n", (int)result->n);
+    skode_err(ctx, "# k>>d: appending %d values exceeds the data limit\n", (int)result->n);
     return 0;
   }
   return 1;
@@ -149,24 +149,24 @@ int skode_ks_result_append_data(skode_t *ctx) {
 int skode_ks_bind_values(skode_t *ctx, int variable,
                          const double *values, size_t len) {
   if (variable < 0 || variable >= 26) {
-    ctx->printf(ctx, "# invalid ksynth variable %d (expected 0..25)\n",
-                variable);
+    skode_err(ctx, "# invalid ksynth variable %d (expected 0..25)\n",
+              variable);
     return 0;
   }
   if (!values || len == 0) {
-    ctx->printf(ctx, "# no data to bind\n");
+    skode_err(ctx, "# no data to bind\n");
     return 0;
   }
   if (len > 1000000) {
-    ctx->printf(ctx, "# ksynth vector too large: %zu\n", len);
+    skode_err(ctx, "# ksynth vector too large: %zu\n", len);
     return 0;
   }
   ks_ctx *ks = skode_ks_ctx(ctx);
   if (!ks) return 0;
   ks_status status = ks_bind_vector(ks, (char)('A' + variable), values, len);
   if (status != KS_OK) {
-    ctx->printf(ctx, "# bind %c status %d error %s\n",
-                (char)('A' + variable), status, ks_strerror(status));
+    skode_err(ctx, "# bind %c status %d error %s\n",
+              (char)('A' + variable), status, ks_strerror(status));
     return 0;
   }
   return 1;
@@ -178,8 +178,8 @@ int ksynth_loader(skode_t *ctx, const char *text, size_t text_len,
 
   char diag[256];
   if (!skode_is_text(text, text_len, diag, sizeof(diag))) {
-    ctx->printf(ctx, "# cannot load %s: %s\n",
-                label ? label : "(buffer)", diag);
+    skode_err(ctx, "# cannot load %s: %s\n",
+              label ? label : "(buffer)", diag);
     skode_set_error(ctx, SK_ERR_INVALID_PARAM, "%s: %s",
                     label ? label : "(buffer)", diag);
     return SK_ERR_INVALID_PARAM;
@@ -210,7 +210,7 @@ int ksynth_loader(skode_t *ctx, const char *text, size_t text_len,
     if (len >= sizeof(line)) len = sizeof(line) - 1;
     memcpy(line, text + start, len);
     line[len] = '\0';
-    if (verbose) ctx->printf(ctx, "  %s\n", line);
+    if (verbose || ctx->trace) skode_debug(ctx, "  %s\n", line);
     if (len > 0) skode_ks_eval(ctx, line, (int)len);
   }
 
@@ -225,7 +225,7 @@ int ksynth_load_name(skode_t *ctx, char *file, int verbose) {
   char resolved[1024];
   if (!skode_asset_read(file, SKODE_ASSET_KSYNTH, &data, &size,
       resolved, sizeof(resolved))) {
-    ctx->printf(ctx, "# cannot load %s\n", file ? file : "(null)");
+    skode_err(ctx, "# cannot load %s\n", file ? file : "(null)");
     skode_set_error(ctx, SK_ERR_NOT_FOUND, "cannot load %s", file ? file : "(null)");
     return SK_ERR_NOT_FOUND;
   }
@@ -242,7 +242,7 @@ int ksynth_load(skode_t *ctx, int n, int verbose) {
   sprintf(file, "%d.ks", n);
   if (!skode_asset_read(file, SKODE_ASSET_KSYNTH, &data, &size,
       resolved, sizeof(resolved))) {
-    ctx->printf(ctx, "# cannot load %d.ks or ks/%d.ks\n", n, n);
+    skode_err(ctx, "# cannot load %d.ks or ks/%d.ks\n", n, n);
     skode_set_error(ctx, SK_ERR_NOT_FOUND, "cannot load %d.ks", n);
     return SK_ERR_NOT_FOUND;
   }

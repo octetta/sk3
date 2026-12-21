@@ -22,7 +22,7 @@ Usage: [code] /mb type channel data1
         skred_midi_binding_set_ctr(type, channel, data1, ands_string(ctx->parse),
             ctx->container_id, ctx->container_gen) == 0 &&
         skred_control_dispatch_start() == 0)
-        ctx->printf(ctx, "# MIDI Skode binding installed\n");
-    else ctx->printf(ctx, "# usage: [skode-command] /mb type channel data1\n");
+        skode_info(ctx, "# MIDI Skode binding installed\n");
+    else skode_err(ctx, "# usage: [skode-command] /mb type channel data1\n");
     return 0;
 @end

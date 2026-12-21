@@ -13,6 +13,6 @@ Usage: /mic
 @code
     if (!ctx) return -1;
     (void)s; (void)args; (void)argc;
-    if (skred_midi_input_close() != 0) ctx->printf(ctx, "# MIDI input close failed\n");
+    if (skred_midi_input_close() != 0) skode_err(ctx, "# MIDI input close failed\n");
     return 0;
 @end

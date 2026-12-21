@@ -18,7 +18,7 @@ Usage: /mbd type channel data1
     if (isfinite(args[1])) channel = (int)args[1];
     int data1 = -1;
     if (isfinite(args[2])) data1 = (int)args[2];
-    ctx->printf(ctx, "# MIDI Skode bindings removed: %d\n",
-                skred_midi_binding_remove_ctr(type, channel, data1, ctx->container_id));
+    skode_info(ctx, "# MIDI Skode bindings removed: %d\n",
+               skred_midi_binding_remove_ctr(type, channel, data1, ctx->container_id));
     return 0;
 @end

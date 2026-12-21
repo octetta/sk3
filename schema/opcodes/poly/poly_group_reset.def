@@ -14,6 +14,6 @@ Usage: /pg! group
     (void)s; (void)argc;
     int group = sk_container_xlat_poly_group(ctx->container_id, (int)args[0], 0);
     if (group < 0 || skred_poly_group_refresh(group) != 0)
-        ctx->printf(ctx, "# usage: /pg! group\n");
+        skode_err(ctx, "# usage: /pg! group\n");
     return 0;
 @end

@@ -29,6 +29,6 @@ Usage: /mL (or /mls)
             if (skred_midi_output_name(i, name, sizeof(name)) == 0)
                 ctx->printf(ctx, "#   %d %s\n", i, name);
         }
-    } else ctx->printf(ctx, "# MIDI init failed (%d)\n", result);
+    } else skode_err(ctx, "# MIDI init failed (%d)\n", result);
     return 0;
 @end

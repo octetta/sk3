@@ -27,7 +27,7 @@ Usage: ctr id (or id ctr)
     }
     const sk_container_t *c = sk_container_get(id);
     if (!c) {
-        ctx->printf(ctx, "# ctr %d is not active\n", id);
+        skode_err(ctx, "# ctr %d is not active\n", id);
         return -1;
     }
     ctx->container_id = c->id;

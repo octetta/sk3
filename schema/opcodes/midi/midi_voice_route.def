@@ -20,8 +20,8 @@ Usage: /mv channel voice
         skred_midi_route_set_ctr(channel, SKRED_MIDI_ROUTE_VOICE, target, 2.0f,
             ctx->container_id, ctx->container_gen) == 0 &&
         skred_control_dispatch_start() == 0)
-        ctx->printf(ctx, "# MIDI route installed\n");
-    else ctx->printf(ctx, "# MIDI route failed\n");
+        skode_info(ctx, "# MIDI route installed\n");
+    else skode_err(ctx, "# MIDI route failed\n");
     return 0;
 @end
 
@@ -47,7 +47,7 @@ Usage: /mv channel voice bend
         skred_midi_route_set_ctr(channel, SKRED_MIDI_ROUTE_VOICE, target, bend,
             ctx->container_id, ctx->container_gen) == 0 &&
         skred_control_dispatch_start() == 0)
-        ctx->printf(ctx, "# MIDI route installed\n");
-    else ctx->printf(ctx, "# MIDI route failed\n");
+        skode_info(ctx, "# MIDI route installed\n");
+    else skode_err(ctx, "# MIDI route failed\n");
     return 0;
 @end

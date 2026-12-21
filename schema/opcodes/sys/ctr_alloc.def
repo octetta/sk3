@@ -17,13 +17,13 @@ Usage: [name] ctr! id voices patterns
     int patterns = (int)args[2];
     const char *name = ctx->parse ? ands_string(ctx->parse) : NULL;
     if (sk_container_alloc(id, voices, patterns, name) != 0) {
-        ctx->printf(ctx, "# ctr! %d failed (capacity or already active)\n", id);
+        skode_err(ctx, "# ctr! %d failed (capacity or already active)\n", id);
         return -1;
     }
     const sk_container_t *c = sk_container_get(id);
     if (c) {
-        ctx->printf(ctx, "# ctr %d [%s] gen=%u voices=%u patterns=%u\n",
-                    c->id, c->name, c->generation, c->voice_limit, c->pattern_limit);
+        skode_info(ctx, "# ctr %d [%s] gen=%u voices=%u patterns=%u\n",
+                   c->id, c->name, c->generation, c->voice_limit, c->pattern_limit);
     }
     return 0;
 @end

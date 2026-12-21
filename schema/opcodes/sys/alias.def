@@ -15,7 +15,7 @@ Usage: [target] [new_name] alias   or   [new_name target] alias
     const char *curr = ands_string(ctx->parse);
     const char *prev = ands_string_prev(ctx->parse);
     if (!curr || !curr[0]) {
-        ctx->printf(ctx, "# usage: [target] [new_name] alias  or  [new_name target] alias\n");
+        skode_err(ctx, "# usage: [target] [new_name] alias  or  [new_name target] alias\n");
         return -1;
     }
     char new_name[64] = {0};
@@ -26,7 +26,7 @@ Usage: [target] [new_name] alias   or   [new_name target] alias
     } else {
         const char *sp = strpbrk(curr, " \t");
         if (!sp) {
-            ctx->printf(ctx, "# usage: [target] [new_name] alias  or  [new_name target] alias\n");
+            skode_err(ctx, "# usage: [target] [new_name] alias  or  [new_name target] alias\n");
             return -1;
         }
         size_t nlen = (size_t)(sp - curr);
@@ -38,7 +38,7 @@ Usage: [target] [new_name] alias   or   [new_name target] alias
         snprintf(target_name, sizeof(target_name), "%s", sp);
     }
     if (skode_dict_define_alias(ctx->vocab, new_name, target_name) != 0) {
-        ctx->printf(ctx, "# alias failed: unknown target '%s'\n", target_name);
+        skode_err(ctx, "# alias failed: unknown target '%s'\n", target_name);
         return -1;
     }
     return 0;

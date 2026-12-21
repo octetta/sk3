@@ -11,7 +11,7 @@ int skode_exec_slashmd(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   if (argc == 0) x = skred_midi_debug_get() ? 0 : 1;
   else if (!skode_double_to_int(arg[0], &x)) return 0;
   skred_midi_debug_set(x);
-  ctx->printf(ctx, "# midi debug %s\n", skred_midi_debug_get() ? "on" : "off");
+  skode_info(ctx, "# midi debug %s\n", skred_midi_debug_get() ? "on" : "off");
   return 0;
 }
 
@@ -64,7 +64,7 @@ int skode_exec_log(skode_t *ctx, ands_t *s, const double *arg, int argc) {
 int skode_exec_GS_gt(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   (void)s; (void)arg; (void)argc;
   if (!ands_string_fresh(ctx->parse) || !ands_string(ctx->parse)[0])
-    ctx->printf(ctx, "# GS> requires [filename.zip]\n");
+    skode_err(ctx, "# GS> requires [filename.zip]\n");
   else
     (void)skode_session_save(ctx, ands_string(ctx->parse));
   return 0;
@@ -73,7 +73,7 @@ int skode_exec_GS_gt(skode_t *ctx, ands_t *s, const double *arg, int argc) {
 int skode_exec_GS_lt(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   (void)s; (void)arg; (void)argc;
   if (!ands_string_fresh(ctx->parse) || !ands_string(ctx->parse)[0])
-    ctx->printf(ctx, "# GS< requires [filename.zip]\n");
+    skode_err(ctx, "# GS< requires [filename.zip]\n");
   else
     (void)skode_session_load(ctx, ands_string(ctx->parse));
   return 0;
@@ -107,16 +107,16 @@ int skode_exec_x(skode_t *ctx, ands_t *s, const double *arg, int argc) {
       }
     } else if (result == SKODE_COMPILE_IMMEDIATE_ONLY) {
       if (hint[0])
-        ctx->printf(ctx,
+        skode_err(ctx,
           "# pattern %d step %d: '%s' is immediate-only and cannot be compiled into step [%s]\n"
           "# use 'ce N' in the step and bind N with '/ceb 4 N'\n", ctx->pattern, ctx->step, hint, source);
       else
-        ctx->printf(ctx,
+        skode_err(ctx,
           "# pattern %d step %d: step [%s] contains an immediate-only word\n"
           "# use 'ce N' in the step and bind N with '/ceb 4 N'\n", ctx->pattern, ctx->step, source);
       return -1;
     } else {
-      ctx->printf(ctx, "# pattern %d step %d: step could not be compiled (%d): [%s]\n",
+      skode_err(ctx, "# pattern %d step %d: step could not be compiled (%d): [%s]\n",
         ctx->pattern, ctx->step, result, source);
       return -1;
     }
@@ -166,16 +166,16 @@ int skode_exec_x_data(skode_t *ctx, ands_t *s, const double *arg, int argc) {
     }
   } else if (result == SKODE_COMPILE_IMMEDIATE_ONLY) {
     if (hint[0])
-      ctx->printf(ctx,
+      skode_err(ctx,
         "# pattern %d: '%s' is immediate-only and cannot be compiled into step [%s]\n"
         "# use 'ce N' in the step and bind N with '/ceb 4 N'\n", target_pattern, hint, source);
     else
-      ctx->printf(ctx,
+      skode_err(ctx,
         "# pattern %d: step [%s] contains an immediate-only word\n"
         "# use 'ce N' in the step and bind N with '/ceb 4 N'\n", target_pattern, source);
     return -1;
   } else {
-    ctx->printf(ctx, "# pattern %d: step could not be compiled (%d): [%s]\n",
+    skode_err(ctx, "# pattern %d: step could not be compiled (%d): [%s]\n",
       target_pattern, result, source);
     return -1;
   }
@@ -277,7 +277,7 @@ int skode_exec_slashth_q(skode_t *ctx, ands_t *s, const double *arg, int argc) {
 int skode_exec_slashth_bang(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   (void)s; (void)arg; (void)argc;
   skred_performance_reset();
-  ctx->printf(ctx, "# performance counters reset\n");
+  skode_info(ctx, "# performance counters reset\n");
   return 0;
 }
 
@@ -336,7 +336,7 @@ int skode_exec_slashls(skode_t *ctx, ands_t *s, const double *arg, int argc) {
     if (argc > 0) skode_double_to_int(arg[0], &verbose);
     return skode_load_name(ctx, ands_string(ctx->parse), verbose);
   } else {
-    ctx->printf(ctx, "# /ls requires [filename]\n");
+    skode_err(ctx, "# /ls requires [filename]\n");
     return SK_ERR_INVALID_PARAM;
   }
 }
@@ -428,20 +428,20 @@ int skode_exec_pctz(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   if (argc > 0) skode_double_to_int(arg[0], &verbose);
   if (strlen(ands_string(ctx->parse))) {
     if (skred_vfs_mount(ands_string(ctx->parse))) {
-      ctx->printf(ctx, "# vfs %s\n", skred_vfs_status());
+      skode_info(ctx, "# vfs %s\n", skred_vfs_status());
       void *data = NULL;
       size_t size = 0;
       char resolved[1024];
       if (skode_asset_read("main.sk", SKODE_ASSET_SKODE, &data, &size, resolved, sizeof(resolved))) {
-        ctx->printf(ctx, "# auto-loading %s\n", resolved[0] ? resolved : "main.sk");
+        skode_info(ctx, "# auto-loading %s\n", resolved[0] ? resolved : "main.sk");
         skode_load_buffer(ctx, (const char *)data, size, resolved[0] ? resolved : "main.sk", verbose);
         skred_vfs_free_file(data);
       }
     } else {
-      ctx->printf(ctx, "# cannot mount %s\n", ands_string(ctx->parse));
+      skode_err(ctx, "# cannot mount %s\n", ands_string(ctx->parse));
     }
   } else {
-    ctx->printf(ctx, "# %%z requires [zip-or-directory]\n");
+    skode_err(ctx, "# %%z requires [zip-or-directory]\n");
   }
   return 0;
 }
@@ -449,7 +449,7 @@ int skode_exec_pctz(skode_t *ctx, ands_t *s, const double *arg, int argc) {
 int skode_exec_pctzu(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   (void)s; (void)arg; (void)argc;
   skred_vfs_unmount();
-  ctx->printf(ctx, "# vfs %s\n", skred_vfs_status());
+  skode_info(ctx, "# vfs %s\n", skred_vfs_status());
   return 0;
 }
 
@@ -495,12 +495,12 @@ int skode_exec_pctcat(skode_t *ctx, ands_t *s, const double *arg, int argc) {
 
 int skode_exec_pctcd(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   (void)s; (void)arg; (void)argc;
-  ctx->printf(ctx, "# [%s] %%cd\n", ands_string(ctx->parse));
+  skode_info(ctx, "# [%s] %%cd\n", ands_string(ctx->parse));
   if (strlen(ands_string(ctx->parse))) {
     if (!skred_chdir(ands_string(ctx->parse)))
-      ctx->printf(ctx, "# cannot cd %s\n", ands_string(ctx->parse));
+      skode_err(ctx, "# cannot cd %s\n", ands_string(ctx->parse));
   }
-  ctx->printf(ctx, "# vfs %s\n", skred_vfs_status());
+  skode_info(ctx, "# vfs %s\n", skred_vfs_status());
   return 0;
 }
 
@@ -617,7 +617,7 @@ int skode_exec_share(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   if (!ctx) return -1;
   const char *payload = ands_string(ctx->parse);
   if (!payload || !payload[0]) {
-    ctx->printf(ctx, "# /share: string buffer is empty. Usage: [your code] /share\n");
+    skode_err(ctx, "# /share: string buffer is empty. Usage: [your code] /share\n");
     return -1;
   }
   char code[16] = {0};
@@ -673,27 +673,27 @@ int skode_exec_load(skode_t *ctx, ands_t *s, const double *arg, int argc) {
     }
   }
   if (!code[0]) {
-    ctx->printf(ctx, "# /load: code missing. Usage: [code] /load or 1234 /load\n");
+    skode_err(ctx, "# /load: code missing. Usage: [code] /load or 1234 /load\n");
     return -1;
   }
 
   // Check local cache first
   for (int i = 0; i < 16; i++) {
     if (g_local_clips[i].used && strcmp(g_local_clips[i].code, code) == 0) {
-      ctx->printf(ctx, "# Loaded from local cache [%s]: %s\n", code, g_local_clips[i].payload);
+      skode_info(ctx, "# Loaded from local cache [%s]: %s\n", code, g_local_clips[i].payload);
       return skode_load_buffer(ctx, g_local_clips[i].payload, strlen(g_local_clips[i].payload), code, 0);
     }
   }
 
 #if defined(__EMSCRIPTEN__)
-  ctx->printf(ctx, "# /load: clipboard [%s] not found in local cache\n", code);
+  skode_err(ctx, "# /load: clipboard [%s] not found in local cache\n", code);
   return -1;
 #else
   char cmd[256];
   snprintf(cmd, sizeof(cmd), "curl -s -m 2 \"https://ntfy.sh/sk-%s/raw?poll=1\"", code);
   FILE *fp = popen(cmd, "r");
   if (!fp) {
-    ctx->printf(ctx, "# /load: error invoking curl\n");
+    skode_err(ctx, "# /load: error invoking curl\n");
     return -1;
   }
   char buf[8192];
@@ -706,15 +706,15 @@ int skode_exec_load(skode_t *ctx, ands_t *s, const double *arg, int argc) {
   }
 
   if (n == 0) {
-    ctx->printf(ctx, "# /load: clipboard [%s] is empty or expired\n", code);
+    skode_err(ctx, "# /load: clipboard [%s] is empty or expired\n", code);
     return -1;
   }
   if (strncmp(buf, "{\"code\":", 8) == 0 || strncmp(buf, "<!DOCTYPE", 9) == 0 || strncmp(buf, "<html", 5) == 0) {
-    ctx->printf(ctx, "# /load: clipboard service rate limited or unavailable\n");
+    skode_err(ctx, "# /load: clipboard service rate limited or unavailable\n");
     return -1;
   }
 
-  ctx->printf(ctx, "# Loaded from clipboard [%s]: %s\n", code, buf);
+  skode_info(ctx, "# Loaded from clipboard [%s]: %s\n", code, buf);
   return skode_load_buffer(ctx, buf, (size_t)n, code, 0);
 #endif
 }

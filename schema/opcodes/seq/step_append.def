@@ -23,15 +23,15 @@ Usage: [program] xa (or [program] step_append)
       seq_step_append(ctx->pattern, source, source_only ? NULL : &program);
     } else if (result == SKODE_COMPILE_IMMEDIATE_ONLY) {
       if (hint[0])
-        ctx->printf(ctx,
+        skode_err(ctx,
           "# '%s' is immediate-only and cannot be compiled into a pattern step\n"
           "# use 'ce N' in the step and bind N with '/ceb 4 N'\n", hint);
       else
-        ctx->printf(ctx,
+        skode_err(ctx,
           "# step contains an immediate-only word (e.g. a string bracket or word like >u, e>, /ceb)\n"
           "# use 'ce N' in the step and bind N with '/ceb 4 N'\n");
     } else {
-      ctx->printf(ctx, "# step could not be compiled (%d): [%s]\n", result, source);
+      skode_err(ctx, "# step could not be compiled (%d): [%s]\n", result, source);
     }
     return 0;
 @end

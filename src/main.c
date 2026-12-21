@@ -341,11 +341,39 @@ static void cli_print_typed_line(int cls, const char *line, uedit_ctx_t *uctx) {
   }
 }
 
+/* CLI log verbosity filter:
+ * 0 = quiet  (RESULT + ERROR)
+ * 1 = normal (RESULT + WARN + ERROR) [default: suppresses noisy INFO/DEBUG on script load]
+ * 2 = info   (RESULT + WARN + ERROR + INFO)
+ * 3 = debug  (all classes including DEBUG)
+ */
+static int s_cli_log_level = 1;
+
+static int cli_log_allows(int cls) {
+  if (cls == SKRED_OUT_RESULT || cls == SKRED_OUT_ERROR) return 1;
+  if (cls == SKRED_OUT_WARN) return s_cli_log_level >= 1;
+  if (cls == SKRED_OUT_INFO) return s_cli_log_level >= 2;
+  if (cls == SKRED_OUT_DEBUG) return s_cli_log_level >= 3;
+  return 1;
+}
+
+static const char *cli_log_level_name(int lvl) {
+  switch (lvl) {
+    case 0: return "quiet";
+    case 1: return "normal";
+    case 2: return "info";
+    case 3: return "debug";
+    default: return "normal";
+  }
+}
+
 static void cli_drain_log(uedit_ctx_t *uctx) {
   int cls = SKRED_OUT_RESULT;
   char line[1024];
   while (skred_log_poll(&cls, line, (int)sizeof(line))) {
-    cli_print_typed_line(cls, line, uctx);
+    if (cli_log_allows(cls)) {
+      cli_print_typed_line(cls, line, uctx);
+    }
   }
 }
 
@@ -384,6 +412,7 @@ static const cli_host_cmd_t s_cli_host_cmds[] = {
   { "-open",    "decode and run a #code= share URL" },
   { "-stage",   "toggle live stage sparkline & step bar [on|off]" },
   { "-events",  "toggle live control-plane event stream" },
+  { "-log",     "set CLI log level [quiet|normal|info|debug]" },
   { "-bar",     "toggle bottom status line [on|off]" },
   { "-status",  "display engine & audio telemetry" },
   { "-panic",   "silence all active voices" },
@@ -856,6 +885,28 @@ static int run_command(const char *line) {
       return 0;
     }
     printf("# CLI control-plane event logging: %s\n", s_cli_repl.show_events ? "ON" : "OFF");
+    return 0;
+  }
+  if (strcmp(line, "-log") == 0 || strncmp(line, "-log ", 5) == 0) {
+    const char *arg = (line[4] == ' ') ? line + 5 : "";
+    while (*arg == ' ') arg++;
+    if (!*arg) {
+      printf("# CLI log level: %s (options: quiet, normal, info, debug)\n",
+             cli_log_level_name(s_cli_log_level));
+      return 0;
+    } else if (strcasecmp(arg, "quiet") == 0 || strcmp(arg, "0") == 0) {
+      s_cli_log_level = 0;
+    } else if (strcasecmp(arg, "normal") == 0 || strcmp(arg, "1") == 0) {
+      s_cli_log_level = 1;
+    } else if (strcasecmp(arg, "info") == 0 || strcmp(arg, "2") == 0) {
+      s_cli_log_level = 2;
+    } else if (strcasecmp(arg, "debug") == 0 || strcmp(arg, "3") == 0) {
+      s_cli_log_level = 3;
+    } else {
+      printf("# usage: -log [quiet|normal|info|debug]\n");
+      return 0;
+    }
+    printf("# CLI log level: %s\n", cli_log_level_name(s_cli_log_level));
     return 0;
   }
   if (strcmp(line, "-bar") == 0 || strncmp(line, "-bar ", 5) == 0) {
