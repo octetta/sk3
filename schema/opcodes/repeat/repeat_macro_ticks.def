@@ -1,14 +1,32 @@
 @name     repeat_macro_ticks
 @alias    eRR
 @group    repeat
-@c_name   skode_clause_repeat_macro_ticks
+@c_name   skode_clause_repeat_macro_ticks_3
 @type     immediate
-@arity    1
-@match    (any)
+@arity    3
+@match    (finite, finite, finite)
 @summary  repeat user macro at beat subdivision interval
 @doc
 Repeats user macro at beat subdivision interval.
 Usage: macro_id count beats eRR
+@code
+    if (!ctx) return -1;
+    (void)s;
+    skode_repeat_macro(ctx, args, argc, 1);
+    return 0;
+@end
+
+@name     repeat_macro_ticks
+@alias    eRR
+@group    repeat
+@c_name   skode_clause_repeat_macro_ticks_4
+@type     immediate
+@arity    4
+@match    (finite, finite, finite, finite)
+@summary  repeat user macro at beat subdivision interval with tag
+@doc
+Repeats user macro at beat subdivision interval with event tag.
+Usage: macro_id count beats tag eRR
 @code
     if (!ctx) return -1;
     (void)s;

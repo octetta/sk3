@@ -196,6 +196,7 @@ int auto_def_init_lfo(auto_def_t *def, uint16_t def_id, const char *name,
 int auto_def_seal(auto_def_t *def);
 
 /* Text compiler frontend (Stage 6) */
+void auto_set_beat_seconds(float sec);
 int auto_compile_dsl(auto_def_t *def, uint16_t def_id, const char *name,
                      const char *text, char *err_buf, size_t err_len);
 
@@ -974,6 +975,14 @@ static int parse_curve(const char *tok, auto_curve_type_t *out_curve) {
     return -1;
 }
 
+static float s_auto_beat_seconds = 0.5f;
+
+void auto_set_beat_seconds(float sec) {
+    if (isfinite(sec) && sec > 0.001f && sec < 60.0f) {
+        s_auto_beat_seconds = sec;
+    }
+}
+
 static int parse_operand(const auto_def_t *def, const char *tok, auto_operand_t *out_op) {
     if (!tok || !tok[0]) return -1;
     // Check p0..p7
@@ -1000,6 +1009,27 @@ static int parse_operand(const auto_def_t *def, const char *tok, auto_operand_t 
     out_op->param_idx = 0;
     out_op->value = val;
     return 0;
+}
+
+static int parse_duration_operand(const auto_def_t *def, const char *tok, auto_operand_t *out_op) {
+    if (!tok || !tok[0]) return -1;
+    if (parse_operand(def, tok, out_op) == 0) return 0;
+    char *endptr = NULL;
+    float val = strtof(tok, &endptr);
+    if (endptr == tok || !isfinite(val) || val < 0.0f) return -1;
+    if (strcasecmp(endptr, "s") == 0 || strcasecmp(endptr, "sec") == 0) {
+        out_op->type = AUTO_OPERAND_CONST; out_op->param_idx = 0; out_op->value = val; return 0;
+    }
+    if (strcasecmp(endptr, "ms") == 0) {
+        out_op->type = AUTO_OPERAND_CONST; out_op->param_idx = 0; out_op->value = val * 0.001f; return 0;
+    }
+    if (strcasecmp(endptr, "b") == 0 || strcasecmp(endptr, "beat") == 0 || strcasecmp(endptr, "beats") == 0) {
+        out_op->type = AUTO_OPERAND_CONST; out_op->param_idx = 0; out_op->value = val * s_auto_beat_seconds; return 0;
+    }
+    if (strcasecmp(endptr, "bar") == 0 || strcasecmp(endptr, "bars") == 0) {
+        out_op->type = AUTO_OPERAND_CONST; out_op->param_idx = 0; out_op->value = val * 4.0f * s_auto_beat_seconds; return 0;
+    }
+    return -1;
 }
 
 int auto_compile_dsl(auto_def_t *def, uint16_t def_id, const char *name,
@@ -1095,7 +1125,7 @@ int auto_compile_dsl(auto_def_t *def, uint16_t def_id, const char *name,
                 tdur = strtok_r(NULL, " \t\r\n,;", &saveptr);
             }
             auto_operand_t target_op, dur_op;
-            if (parse_operand(def, ttgt, &target_op) != 0 || parse_operand(def, tdur, &dur_op) != 0) {
+            if (parse_operand(def, ttgt, &target_op) != 0 || parse_duration_operand(def, tdur, &dur_op) != 0) {
                 if (err_buf && err_len > 0) snprintf(err_buf, err_len, "invalid ramp operands for '%s'", tdest ? tdest : "");
                 return AUTO_ERR_MALFORMED;
             }
@@ -1113,7 +1143,7 @@ int auto_compile_dsl(auto_def_t *def, uint16_t def_id, const char *name,
         } else if (strcasecmp(tok, "wait") == 0) {
             char *tdur = strtok_r(NULL, " \t\r\n,;", &saveptr);
             auto_operand_t dur_op;
-            if (parse_operand(def, tdur, &dur_op) != 0) {
+            if (parse_duration_operand(def, tdur, &dur_op) != 0) {
                 if (err_buf && err_len > 0) snprintf(err_buf, err_len, "invalid wait duration '%s'", tdur ? tdur : "");
                 return AUTO_ERR_MALFORMED;
             }

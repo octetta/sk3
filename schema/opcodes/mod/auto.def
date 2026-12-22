@@ -1,5 +1,5 @@
 @name     auto_def
-@alias    auto!
+@alias    auto!, auto/def
 @group    mod
 @c_name   skode_clause_auto_def_1
 @type     immediate
@@ -7,8 +7,8 @@
 @match    (finite)
 @summary  compile and register automation definition from bracketed DSL string
 @doc
-Compiles an automation definition DSL string into an immutable sealed resource registered under the specified def_id.
-Usage: [set pitch 440, ramp filter 1500 0.5] 1 auto!
+Compiles an automation definition DSL string into an immutable sealed resource registered under the specified def_id. Supports seconds (1.5), ms (250ms), beats (4b), and bars (2bar).
+Usage: [set filter 400, ramp filter 2400 in 4b exp] 1 auto!
 @code
     if (!ctx || !ctx->parse) return -1;
     const char *dsl = ands_string(ctx->parse);
@@ -21,6 +21,7 @@ Usage: [set pitch 440, ramp filter 1500 0.5] 1 auto!
     int phys_id = sk_container_xlat_auto(ctr_id, (int)virt_id, 1);
     if (phys_id < 0) return -1;
     uint16_t def_id = (uint16_t)phys_id;
+    auto_set_beat_seconds(tempo_step_seconds_get() * 4.0f);
     auto_def_t def;
     char err[256];
     int res = auto_compile_dsl(&def, def_id, NULL, dsl, err, sizeof(err));
@@ -34,7 +35,7 @@ Usage: [set pitch 440, ramp filter 1500 0.5] 1 auto!
 @end
 
 @name     auto_def
-@alias    auto!
+@alias    auto!, auto/def
 @group    mod
 @c_name   skode_clause_auto_def_0
 @type     immediate
@@ -43,7 +44,7 @@ Usage: [set pitch 440, ramp filter 1500 0.5] 1 auto!
 @summary  compile and register automation definition with auto ID 1
 @doc
 Compiles an automation definition DSL string with default def_id 1.
-Usage: [set pitch 440] auto!
+Usage: [set filter 400, ramp filter 2400 in 4b exp] auto!
 @code
     if (!ctx || !ctx->parse) return -1;
     const char *dsl = ands_string(ctx->parse);
@@ -52,6 +53,7 @@ Usage: [set pitch 440] auto!
     int phys_id = sk_container_xlat_auto(ctr_id, 1, 1);
     if (phys_id < 0) return -1;
     uint16_t def_id = (uint16_t)phys_id;
+    auto_set_beat_seconds(tempo_step_seconds_get() * 4.0f);
     auto_def_t def;
     char err[256];
     int res = auto_compile_dsl(&def, def_id, NULL, dsl, err, sizeof(err));
@@ -64,8 +66,70 @@ Usage: [set pitch 440] auto!
     return reg;
 @end
 
+@name     auto_run
+@alias    auto/run
+@group    mod
+@c_name   skode_clause_auto_run_0
+@type     immediate
+@arity    0
+@match    ()
+@summary  compile, attach to free/matching lane, and start automation in one step
+@doc
+One-shot automation helper: compiles a bracketed DSL string, replaces any lane on the active voice with a conflicting destination mask (or picks the first free lane 0..7), and starts immediately.
+Usage: v0 [set filter 400, ramp filter 3200 in 4b exp] auto/run
+@code
+    if (!ctx || !ctx->parse) return -1;
+    const char *dsl = ands_string(ctx->parse);
+    if (!dsl || !dsl[0]) {
+        skode_err(ctx, "# auto/run: requires bracketed DSL string, e.g. v0 [ramp filter 2400 in 4b exp] auto/run\n");
+        return -1;
+    }
+    int v = ctx->voice;
+    int ctr_id = ctx->container_id;
+    /* Choose a reusable def slot (240..255) cycling per voice so concurrent voices don't clobber each other */
+    int virt_id = 240 + (v & 15);
+    int phys_id = sk_container_xlat_auto(ctr_id, virt_id, 1);
+    if (phys_id < 0) return -1;
+    uint16_t def_id = (uint16_t)phys_id;
+    auto_set_beat_seconds(tempo_step_seconds_get() * 4.0f);
+    auto_def_t def;
+    char err[256];
+    int res = auto_compile_dsl(&def, def_id, NULL, dsl, err, sizeof(err));
+    if (res != AUTO_OK) {
+        skode_err(ctx, "# auto/run: compilation error: %s (code %d)\n", err, res);
+        return res;
+    }
+    int reg = auto_registry_register(&def);
+    if (reg < 0) return reg;
+    skode_auto_source_set(def_id, dsl);
+    const auto_def_t *rdef = auto_registry_find(def_id);
+    if (!rdef) return -1;
+    /* Detach any lane on this voice whose destination mask conflicts so re-running never throws DEST_CONFLICT */
+    int target_lane = -1;
+    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+        const auto_lane_t *ln = auto_lane_get(v, l);
+        if (ln && ln->state != AUTO_LANE_STATE_FREE && (ln->dest_mask & rdef->dest_mask)) {
+            auto_instance_t *old_inst = ln->instance;
+            if (auto_lane_detach(v, l) == AUTO_OK && old_inst) auto_instance_destroy(old_inst);
+            if (target_lane < 0) target_lane = l;
+        }
+    }
+    if (target_lane < 0) {
+        for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+            const auto_lane_t *ln = auto_lane_get(v, l);
+            if (!ln || ln->state == AUTO_LANE_STATE_FREE) { target_lane = l; break; }
+        }
+    }
+    if (target_lane < 0) target_lane = 0;
+    auto_instance_t *inst = auto_instance_create(rdef);
+    if (!inst) return -1;
+    int rc = auto_lane_attach(v, target_lane, inst);
+    if (rc != AUTO_OK) { auto_instance_destroy(inst); return rc; }
+    return auto_lane_start(v, target_lane, SAMPLE_COUNT_GET());
+@end
+
 @name     auto_attach
-@alias    aa
+@alias    aa, auto/attach
 @group    mod
 @c_name   skode_clause_auto_attach
 @type     realtime
@@ -99,7 +163,7 @@ Usage: <lane> <def_id> aa
 @end
 
 @name     auto_start
-@alias    as
+@alias    as, auto/start
 @group    mod
 @c_name   skode_clause_auto_start_1
 @type     realtime
@@ -115,7 +179,7 @@ Usage: <lane> as
 @end
 
 @name     auto_start
-@alias    as
+@alias    as, auto/start
 @group    mod
 @c_name   skode_clause_auto_start_2
 @type     realtime
@@ -134,7 +198,7 @@ Usage: <lane> <p0> as
 @end
 
 @name     auto_start
-@alias    as
+@alias    as, auto/start
 @group    mod
 @c_name   skode_clause_auto_start_3
 @type     realtime
@@ -154,7 +218,7 @@ Usage: <lane> <p0> <p1> as
 @end
 
 @name     auto_stop
-@alias    ap
+@alias    ap, auto/stop
 @group    mod
 @c_name   skode_clause_auto_stop
 @type     realtime
@@ -170,7 +234,7 @@ Usage: <lane> ap
 @end
 
 @name     auto_detach
-@alias    ad
+@alias    ad, auto/detach
 @group    mod
 @c_name   skode_clause_auto_detach
 @type     realtime
@@ -192,7 +256,7 @@ Usage: <lane> ad
 @end
 
 @name     auto_param
-@alias    av
+@alias    av, auto/param
 @group    mod
 @c_name   skode_clause_auto_param
 @type     realtime
@@ -212,7 +276,7 @@ Usage: <lane> <param_idx> <val> av
 @end
 
 @name     auto_pause
-@alias    au
+@alias    au, auto/pause
 @group    mod
 @c_name   skode_clause_auto_pause
 @type     realtime
@@ -228,7 +292,7 @@ Usage: <lane> au
 @end
 
 @name     auto_resume
-@alias    ar
+@alias    ar, auto/resume
 @group    mod
 @c_name   skode_clause_auto_resume
 @type     realtime
@@ -244,7 +308,7 @@ Usage: <lane> ar
 @end
 
 @name     auto_lanes
-@alias    al
+@alias    al, auto/lanes?
 @group    mod
 @c_name   skode_clause_auto_lanes_0
 @type     immediate
@@ -252,8 +316,8 @@ Usage: <lane> ar
 @match    ()
 @summary  list all automation lanes on active voice
 @doc
-Prints the status, attached definition, PC, destination mask, and parameters of all 4 lanes on the active voice.
-Usage: al (or auto_lanes)
+Prints the status, attached definition, PC, destination mask, and parameters of all 8 lanes on the active voice.
+Usage: al (or auto/lanes?)
 @code
     int voice = ctx ? ctx->voice : 0;
     if (ctx && ctx->printf) {
@@ -265,7 +329,7 @@ Usage: al (or auto_lanes)
 @end
 
 @name     auto_lanes
-@alias    al
+@alias    al, auto/lanes?
 @group    mod
 @c_name   skode_clause_auto_lanes_1
 @type     immediate
@@ -273,7 +337,7 @@ Usage: al (or auto_lanes)
 @match    (finite)
 @summary  list all automation lanes on specified voice
 @doc
-Prints the status of all 4 automation lanes on the specified voice.
+Prints the status of all 8 automation lanes on the specified voice.
 Usage: <voice> al
 @code
     int voice = (int)args[0];
@@ -286,7 +350,7 @@ Usage: <voice> al
 @end
 
 @name     auto_lanes
-@alias    al
+@alias    al, auto/lanes?
 @group    mod
 @c_name   skode_clause_auto_lanes_2
 @type     immediate
@@ -438,7 +502,7 @@ Usage: <voice> <lane> al?
 @end
 
 @name     auto_defs
-@alias    defs?
+@alias    defs?, auto/defs?
 @group    mod
 @c_name   skode_clause_auto_defs
 @type     immediate
@@ -458,7 +522,7 @@ Usage: defs? (or auto_defs)
 @end
 
 @name     auto_def_query
-@alias    def?
+@alias    def?, auto/def?
 @group    mod
 @c_name   skode_clause_auto_def_query_0
 @type     immediate
@@ -486,7 +550,7 @@ Usage: def?
 @end
 
 @name     auto_def_query
-@alias    def?
+@alias    def?, auto/def?
 @group    mod
 @c_name   skode_clause_auto_def_query_1
 @type     immediate
