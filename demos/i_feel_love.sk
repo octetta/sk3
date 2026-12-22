@@ -1,0 +1,959 @@
+# ======================================================================
+#  DONNA SUMMER - I FEEL LOVE (1977) — sk3 v6.1 Moroder Club Tribute
+#  126 BPM | C7 -> Eb7 -> F7 -> G7 | 94 Bars (~3:00)
+#  Tribute to Giorgio Moroder, Pete Bellotte, Donna Summer & Keith Forsey
+# ======================================================================
+#
+#  A gut-pounding 1977 Munich Musicland Studios electronic disco showcase:
+#    - Authentic Moroder Moog Modular 3P 8th-note bassline (C-C-G-Bb)
+#      fed into sk3's real tempo-synced 16th-note stereo ping-pong tape
+#      delay (Robbie Wedel's Roland Space Echo trick!), anchored by a
+#      dead-center mono 16th sub-bass pulse for massive club weight
+#    - Keith Forsey four-on-the-floor disco kick + sub-chest thump,
+#      crisp multi-burst 1977 studio handclap/snare, sizzling offbeat
+#      open hi-hats, 16th maracas, disco cowbell & sweeping tom fills
+#    - Dynamic resonant Moog ladder filter sweeps across the entire set,
+#      high-register Moog sequencer ticker, syncopated Polymoog stabs,
+#      lush Solina String Ensemble, sci-fi laser zaps & noise swooshes
+#    - Authentic Moroder 1977 analog synth hook (ARP Odyssey / Moog
+#      dual-VCO lead) carrying the true hypnotic C -> Eb -> F -> G
+#      melody + blazing Minimoog club solo over open-5th Solina strings
+#    - 23 interactive labeled Scenes via native scene/def & scene/chain
+#      (zero conductor pattern, zero stuck notes, reload-safe!)
+#
+#  Load:    [demos/i_feel_love.sk] /ls
+#  Play:    play             (full 94-bar 12" club tribute via scene/chain!)
+#  Stop:    stop             (clean built-in stop)
+#  Scenes:  scene/now 0..22  (click any Scene or Chain card in skred-web!)
+# ======================================================================
+
+[DONNA SUMMER x GIORGIO MORODER - I FEEL LOVE (sk3 v6.1 Club Tribute)] puts
+[Commands: play | stop | scene/now 0..22 (or click Scenes in skred-web Grid)] puts
+
+Z0 O DQ
+V -4.2
+limit 1 -1
+tempo 126 16
+
+# ----------------------------------------------------------------------
+# GLOBAL FX & TEMPO-SYNCED DELAY BUSES (126 BPM — Musicland Studios 1977)
+# ----------------------------------------------------------------------
+# Solina / Juno Ensemble Chorus (lush wide disco shimmer, dead in tune)
+chorus 0.52 1.8 0.42 0.08
+
+# Warm 1977 Studio Plate Reverb (type 2: glossy disco air, tight tail)
+reverb 2 0.34 0.28 0.48
+
+# Bus 1: THE MORODER SECRET — Real 16th-Note Stereo Ping-Pong Tape Delay
+# Adds authentic Roland RE-201 Space Echo tape depth behind our L/R Moog 3P gallop!
+DL 1 0 0 4 0 0 11
+DS 1 126 0.25
+DD 1 4 2
+DP 1 1
+DF 1 0
+
+# Bus 2: Sparkling Dotted-Eighth Ping-Pong (High Moog Ticker & Disco Stabs)
+DL 2 0 0 6 0 0 10
+DS 2 126 0.75
+DD 2 5 3
+DP 2 1
+DF 2 0
+
+# Bus 3: Musicland Roland Space Echo (Dotted-Eighth Vocal & Minimoog Solo)
+DL 3 0 0 7 1 2 10
+DS 3 126 0.75
+DD 3 6 3
+DP 3 1
+DF 3 0
+
+# Bus 4: Wide 1/4-Note Cosmic Delay (Sci-Fi Laser Zaps, Noise Swooshes & Toms)
+DL 4 0 0 8 0 0 10
+DS 4 126 0.50
+DD 4 5 3
+DP 4 1
+DF 4 0
+
+# ----------------------------------------------------------------------
+# PROCEDURAL 1977 MUNICH DISCO DRUM KIT & SCI-FI FX (gen! w100..w112)
+# Detach voices first so reloading the script is 100% clean
+# ----------------------------------------------------------------------
+v0 l0 w0; v1 l0 w0; v2 l0 w0; v3 l0 w0; v4 l0 w0; v11 l0 w0; v16 l0 w0; v17 l0 w0; v21 l0 w0; v22 l0 w0; v24 l0 w0; v25 l0 w0; v26 l0 w0
+
+gen! 100 [drum:kick f:205 end:52 d:0.20 pdecay:0.024 c:0.65 drive:1.55]
+[Keith Forsey Kick] wt 100
+gen! 101 [drum:snare f1:200 f2:265 snap:0.94 d:0.070 tail:0.18 f:4200]
+[77 Disco Snare] wt 101
+gen! 102 [drum:clap bursts:4 spread:9 tail:0.20 f:1850]
+[77 Studio Clap] wt 102
+gen! 103 [drum:hat open:0 d:0.045]
+[Moog Closed Hat] wt 103
+gen! 104 [drum:hat open:1 d:0.24]
+[Sizzle Open Hat] wt 104
+gen! 105 [drum:rim f:2050 d:0.032 c:0.70]
+[Disco Rim Click] wt 105
+gen! 106 [drum:maraca f:8200 d:0.044]
+[16th Disco Shaker] wt 106
+gen! 107 [drum:crash d:2.1 tone:0.68 sizzle:0.84]
+[77 Disco Crash] wt 107
+gen! 108 [drum:simmons f:580 end:145 d:0.24 pdecay:0.055 noise:0.18 c:0.45]
+[Disco Hi Tom] wt 108
+gen! 109 [drum:simmons f:430 end:100 d:0.26 pdecay:0.058 noise:0.18 c:0.45]
+[Disco Mid Tom] wt 109
+gen! 110 [drum:simmons f:310 end:68 d:0.30 pdecay:0.062 noise:0.18 c:0.45]
+[Disco Lo Tom] wt 110
+gen! 111 [drum:zap f:3600 end:55 d:0.15 drive:1.55]
+[77 Moog Laser Zap] wt 111
+gen! 112 [drum:cowbell f1:523.25 f2:783.99 d:0.15]
+[Disco Cowbell C] wt 112
+
+# ----------------------------------------------------------------------
+# VOICES (v0..v29 — fits default 32-voice sk3 & skred-web!)
+# All bass/stab/ticker/perc voices use sustain=0 so nothing ever sticks
+# ----------------------------------------------------------------------
+
+# --- KEITH FORSEY 1977 FOUR-ON-THE-FLOOR DISCO KIT ---
+v0  w100 f440 a-1.4 p0    r0                         [Forsey 4/4 Kick] vt
+v5  w0   n31  a-8.5 p0    t.001,.15,0,.04 j1 k130 q.8 [Kick Chest Sub] vt
+v1  w101 f440 a0.6  p-.05 r0 rsend 0.22              [77 Disco Snare] vt
+v4  w102 f440 a0.4  p.07  r0 rsend 0.26              [77 Studio Clap] vt
+v2  w103 f440 a-0.8 p.24  r0                         [Moog Closed Hat] vt
+v3  w104 f440 a1.2  p-.24 r0 rsend 0.12              [Sizzle Open Hat] vt
+v11 w105 f440 a-2.4 p-.32 r0 rsend 0.10              [Disco Rim Click] vt
+v16 w106 f440 a-1.8 p.38  r0                         [16th Disco Shaker] vt
+v17 w107 f440 a-1.0 p.18  r0 rsend 0.34              [77 Disco Crash] vt
+v21 w111 f440 a-2.2 p-.35 r4 ds.46 rsend 0.26        [77 Moog Laser Zap] vt
+v22 w112 f440 a-2.6 p.28  r2 ds.28 rsend 0.14        [Disco Cowbell] vt
+v24 w108 f440 a-0.6 p-.48 r4 ds.24 rsend 0.20        [Disco Hi Tom] vt
+v25 w109 f440 a-0.4 p0    r4 ds.24 rsend 0.20        [Disco Mid Tom] vt
+v26 w110 f440 a-0.2 p.48  r4 ds.24 rsend 0.20        [Disco Lo Tom] vt
+
+# --- MOOG WHITE-NOISE BANDPASS SWOOSH (Studio 54 Transitions) ---
+v27 w6 a-5.2 p0 j3 1 k480 q3.2 env 0 1.45 .25 .55 .32 env 1 1.50 .25 .40 .25 kd 5200 r4 ds.36 csend 0.30 rsend 0.40 [Moog Noise Swoosh] vt
+
+# --- THE IMMORTAL MORODER MOOG MODULAR 3P BASSLINE ---
+# v6 (Dry Moog 3P Saw LEFT) plays the 8th-note sequence (C-C-G-Bb)
+# v7 (Space Echo Tape-Head Twin RIGHT) fires 1/16th later (Robbie Wedel stereo ping-pong!)
+# Both kiss Bus 1 real 16th tape delay, while v10 locks dead-center mono sub weight!
+v6  w2 a1.0  p-.56 j1,1 k540 q3.5 jd 2.6 jk 0.38 env 0 .001 .135 0 .032 env 1 .001 .105 0 .030 kd 3200 r1 ds.34 csend 0.06 rsend 0.04 [Moog 3P Bass L] vt
+v7  w1 pw .36 a-0.4 N0,6 p.56 j1,1 k460 q3.0 jd 2.2 jk 0.38 env 0 .001 .125 0 .032 env 1 .001 .095 0 .030 kd 2700 r1 ds.34 csend 0.06 rsend 0.04 [Moog 16th Echo R] vt
+v10 w0 a-5.5 p0    j1 k175 q1.0 env 0 .001 .110 0 .028 [Mono Sub 16th Pulse] vt
+
+# --- HIGH MOOG SEQUENCER TICKER (Sparkling 1977 Counter-Arp) ---
+v8  w1 pw .22 a-2.8 p-.42 j1 k2600 q2.2 jk 0.65 env 0 .001 .095 0 .030 env 1 .001 .075 0 .025 kd 4000 r2 ds.44 csend 0.24 rsend 0.18 [Moog Ticker L] vt
+v8  >9
+v9  w2 a-4.8 N0,5 p.42 j1 k2800 q1.8 jk 0.65 env 0 .001 .090 0 .028 env 1 .001 .070 0 .024 kd 3600 r0 csend 0.26 rsend 0.18 [Moog Ticker R] vt
+v8  G9 H9
+
+# --- POLYMOOG SYNCOPATED DISCO CHORD STABS (Parallel 5th — 100% In Key!) ---
+v15 w2 a-2.8 p-.36 j1,1 k1900 q2.0 jd 1.5 jk 0.55 env 0 .003 .175 0 .055 env 1 .004 .135 0 .045 kd 3800 r2 ds.32 csend 0.30 rsend 0.22 [Polymoog Stab L] vt
+v15 >29
+v29 w1 pw .30 a-4.8 N7,5 p.36 j1 k2200 q1.6 jk 0.55 env 0 .004 .170 0 .055 env 1 .005 .130 0 .045 kd 3400 r0 csend 0.30 rsend 0.22 [Polymoog Stab 5th R] vt
+v15 G29 H29
+
+# --- 1977 SOLINA STRING ENSEMBLE (Sleek Open-5th Cosmic Disco Pad) ---
+v18 w2        a-9.4  p0    j1 k2400 q1.1 jk 0.40 env 0 .14 .30 .72 .28 r0 csend 0.52 rsend 0.34 [Solina Root] vt
+v19 w2        a-10.0 p-.62 N0,7  j1 k2700 q1.0   env 0 .16 .30 .70 .28 r0 csend 0.54 rsend 0.36 [Solina Fifth L] vt
+v20 w1 pw .36 a-10.4 p.62  N0,-7 j1 k2800 q1.0   env 0 .16 .30 .70 .28 r0 csend 0.54 rsend 0.36 [Solina Octave R] vt
+
+# --- 1977 ARP ODYSSEY / MOOG ANALOG HOOK LEAD (Pure Electronic, Zero Cheese!) ---
+# Crisp detuned stereo saw+pulse synth hook with snappy filter pluck + Space Echo
+v13 w2        a-3.2 p-.24 j1,1 k2600 q1.8 jd 1.5 jk 0.55 env 0 .004 .18 .42 .14 env 1 .003 .14 .22 .10 kd 2800 r3 ds.30 csend 0.24 rsend 0.28 [Odyssey Hook L] vt
+v13 >14
+v14 w1 pw .30 a-5.4 N0,6  p.24 j1 k2900 q1.5 jk 0.55 env 0 .004 .18 .40 .14 env 1 .003 .14 .20 .10 kd 2400 r0 csend 0.26 rsend 0.28 [Odyssey Hook R] vt
+v13 G14 H14
+
+# Peak Chorus Upper-Octave Synth Sparkle (glassy crisp pulse pluck on peaks)
+v28 w1 pw .20 a-7.2 p-.34 j1 k3600 q1.6 jk 0.60 env 0 .002 .14 .20 .10 env 1 .002 .11 .15 .08 kd 2600 r2 ds.34 csend 0.28 rsend 0.30 [Peak Octave Sparkle] vt
+
+# --- MORODER MINIMOOG CLUB SOLO (Fat Gliding Dual-VCO Lead) ---
+v12 w2        a-1.8 p-.22 j1,1 k2600 q2.4 jd 1.9 jk 0.55 env 0 .006 .24 .58 .14 env 1 .004 .18 .32 .12 kd 3400 lfo 2 5.6 0.08 0 0.16 g.030 r3 ds.36 csend 0.26 rsend 0.28 [Minimoog Solo L] vt
+v12 >23
+v23 w1 pw .34 a-4.2 N0,7 p.24 j1,1 k2800 q2.0 jd 1.5 jk 0.55 env 0 .006 .24 .55 .14 env 1 .004 .18 .30 .12 kd 2900 lfo 2 5.6 0.08 0 0.16 g.030 r0 csend 0.28 rsend 0.28 [Minimoog Solo R] vt
+v12 G23 H23
+
+# ======================================================================
+# PATTERNS — DRUMS, PERCUSSION & FILLS (y1..y9)
+# ======================================================================
+
+# Pattern 1: Gut-Pounding 4/4 Kick + Clap/Snare Backbeat (1 bar, 16 steps)
+y1 yl 16
+[4/4 kick + clap] yt
+[v0 l1.0 v5 l.92] x0,8
+[v0 l1.0 v5 l.92 v1 l.94 v4 l.96] x4,12
+
+# Pattern 2: Four-on-the-Floor Kick Only (Intro & Build, 1 bar, 16 steps)
+y2 yl 16
+[4/4 kick only] yt
+[v0 l1.0 v5 l.92] x0,4,8,12
+
+# Pattern 3: Sizzling 1977 Disco Hi-Hats + 16th Shaker (1 bar, 16 steps)
+# Iconic offbeat open hat on x2,6,10,14 ("ts-ts-TSS-ts, ts-ts-TSS-ts")!
+y3 yl 16
+[disco sizzle hats] yt
+[v2 l.72 v16 l.60] x0,4,8,12
+[v2 l.42 v16 l.40] x1,5,9,13
+[v3 l.92 v16 l.72] x2,6,10,14
+[v2 l.56 v16 l.48] x3,7,11,15
+
+# Pattern 4: Intro Shaker + Subtle Closed Hat Pulse (1 bar, 16 steps)
+y4 yl 16
+[intro shaker] yt
+[v16 l.52 v2 l.38] x0,4,8,12
+[v16 l.34] x1,3,5,7,9,11,13,15
+[v16 l.66 v2 l.54] x2,6,10,14
+
+# Pattern 5: Peak Disco Percussion (Sizzle Hats + Syncopated Cowbell & Rim, 2 bars, 32 steps)
+y5 yl 32
+[peak hats + bell] yt
+[v2 l.74 v16 l.64] x0,4,8,12,16,20,24,28
+[v2 l.44 v16 l.42] x1,5,9,13,17,21,25,29
+[v3 l.94 v16 l.74] x2,6,10,14,18,22,26,30
+[v2 l.58 v16 l.50] x3,7,11,15,19,23,27,31
+[v11 l.68] x3,11,19,27
+[v22 l.66] x2,10,14,18,26,30
+
+# Pattern 6: 4-Bar Full Kit + Classic 1977 Disco Tom Fill on Bar 4 (64 steps)
+y6 yl 64
+[4b kit + tom fill] yt
+[v0 l1.0 v5 l.92] x0,8,16,24,32,40,48
+[v0 l1.0 v5 l.92 v1 l.94 v4 l.96] x4,12,20,28,36,44,52
+# Bar 4 beat 3..4: cascading stereo Simmons/Moog disco tom fill!
+[v0 l1.0 v5 l.90 v24 l.88] x56
+[v24 l.84] x57
+[v25 l.90] x58,59
+[v0 l1.0 v5 l.90 v1 l.96 v4 l.92 v25 l.86] x60
+[v26 l.94] x61,62
+[v1 l1.0 v4 l.98 v26 l.96] x63
+
+# Pattern 7: Studio 54 Breakdown Build Kit (4 bars, 64 steps: 4/4 kick + accelerating snare/tom roll!)
+y7 yl 64
+[4b build snare roll] yt
+[v0 l1.0 v5 l.92] x0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60
+[v1 l.50 v4 l.48] x20,28
+[v1 l.62 v4 l.60] x34,36,38,40,42,44,46
+[v1 l.74 v4 l.70] x48,50,52,54
+[v1 l.82 v24 l.78] x56,57
+[v1 l.88 v25 l.84] x58,59
+[v1 l.94 v4 l.90 v25 l.88] x60,61
+[v1 l1.0 v4 l.98 v26 l.96] x62,63
+
+# Pattern 8: Outro 8-Bar Kick Fade-Out (128 steps: 4 bars 4/4 kick -> 4 bars kickless hypnotic Moog!)
+y8 yl 128
+[outro kick drop] yt
+[v0 l1.0 v5 l.92] x0,8,16,24,32,40,48,56
+[v0 l1.0 v5 l.92 v1 l.90 v4 l.92] x4,12,20,28,36,44,52,60
+
+# Pattern 9: Outro 8-Bar Hats Fade-Out (128 steps: 4 bars sizzle -> 2 bars shaker -> 2 bars pure Moog!)
+y9 yl 128
+[outro hats fade] yt
+[v2 l.70 v16 l.56] x0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60
+[v3 l.86 v16 l.68] x2,6,10,14,18,22,26,30,34,38,42,46,50,54,58,62
+[v2 l.45 v16 l.40] x1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63
+[v16 l.46] x64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94
+
+# ======================================================================
+# PATTERNS — THE IMMORTAL MORODER MOOG BASSLINE (y10..y13)
+# Dry 8th notes on v6/v7 (C-C-G-Bb) -> Bus 1 16th stereo ping-pong delay!
+# Mono sub v10 drives all 16 steps dead-center for chest-rattling club low end!
+# ======================================================================
+
+# Pattern 10: Moroder Moog Bass — C (1 bar, 16 steps: L dry 8ths -> R 16th tape echo!)
+y10 yl 16
+[moog bass C] yt
+[v6 n36 l1.0 v10 n36 l.94] x0,8
+[v7 n36 l.86 v10 n36 l.58] x1,9
+[v6 n36 l.88 v10 n36 l.86] x2,10
+[v7 n36 l.78 v10 n36 l.54] x3,11
+[v6 n43 l.96 v10 n43 l.92] x4,12
+[v7 n43 l.84 v10 n43 l.56] x5,13
+[v6 n46 l.98 v10 n46 l.94] x6,14
+[v7 n46 l.86 v10 n46 l.58] x7,15
+
+# Pattern 11: Moroder Moog Bass — Eb (1 bar, 16 steps: L dry 8ths -> R 16th tape echo!)
+y11 yl 16
+[moog bass Eb] yt
+[v6 n39 l1.0 v10 n39 l.94] x0,8
+[v7 n39 l.86 v10 n39 l.58] x1,9
+[v6 n39 l.88 v10 n39 l.86] x2,10
+[v7 n39 l.78 v10 n39 l.54] x3,11
+[v6 n46 l.96 v10 n46 l.92] x4,12
+[v7 n46 l.84 v10 n46 l.56] x5,13
+[v6 n49 l.98 v10 n49 l.94] x6,14
+[v7 n49 l.86 v10 n49 l.58] x7,15
+
+# Pattern 12: Moroder Moog Bass — F (1 bar, 16 steps: L dry 8ths -> R 16th tape echo!)
+y12 yl 16
+[moog bass F] yt
+[v6 n41 l1.0 v10 n41 l.94] x0,8
+[v7 n41 l.86 v10 n41 l.58] x1,9
+[v6 n41 l.88 v10 n41 l.86] x2,10
+[v7 n41 l.78 v10 n41 l.54] x3,11
+[v6 n48 l.96 v10 n48 l.92] x4,12
+[v7 n48 l.84 v10 n48 l.56] x5,13
+[v6 n51 l.98 v10 n51 l.94] x6,14
+[v7 n51 l.86 v10 n51 l.58] x7,15
+
+# Pattern 13: Moroder Moog Bass — G (1 bar, 16 steps: L dry 8ths -> R 16th tape echo!)
+y13 yl 16
+[moog bass G] yt
+[v6 n43 l1.0 v10 n43 l.94] x0,8
+[v7 n43 l.86 v10 n43 l.58] x1,9
+[v6 n43 l.88 v10 n43 l.86] x2,10
+[v7 n43 l.78 v10 n43 l.54] x3,11
+[v6 n50 l.96 v10 n50 l.92] x4,12
+[v7 n50 l.84 v10 n50 l.56] x5,13
+[v6 n53 l.98 v10 n53 l.94] x6,14
+[v7 n53 l.86 v10 n53 l.58] x7,15
+
+# ======================================================================
+# PATTERNS — HIGH MOOG SEQUENCER TICKER / COUNTER-ARP (y14..y17)
+# ======================================================================
+
+# Pattern 14: High Moog Ticker — C (1 bar, 16 steps: C4/G4/Bb4/C5/Eb5 sparkle)
+y14 yl 16
+[moog ticker C] yt
+[v8 n60 l.86] x0,8
+[v8 n72 l.72] x2,10
+[v8 n67 l.82] x4,12
+[v8 n70 l.88] x6
+[v8 n75 l.78] x11
+[v8 n70 l.86] x14
+[v8 n72 l.66] x15
+
+# Pattern 15: High Moog Ticker — Eb (1 bar, 16 steps: Eb4/Bb4/Db5/Eb5/Gb5 sparkle)
+y15 yl 16
+[moog ticker Eb] yt
+[v8 n63 l.86] x0,8
+[v8 n75 l.72] x2,10
+[v8 n70 l.82] x4,12
+[v8 n73 l.88] x6
+[v8 n78 l.78] x11
+[v8 n73 l.86] x14
+[v8 n75 l.66] x15
+
+# Pattern 16: High Moog Ticker — F (1 bar, 16 steps: F4/C5/Eb5/F5/Ab5 sparkle)
+y16 yl 16
+[moog ticker F] yt
+[v8 n65 l.86] x0,8
+[v8 n77 l.72] x2,10
+[v8 n72 l.82] x4,12
+[v8 n75 l.88] x6
+[v8 n80 l.78] x11
+[v8 n75 l.86] x14
+[v8 n77 l.66] x15
+
+# Pattern 17: High Moog Ticker — G (1 bar, 16 steps: G4/D5/F5/G5/Bb5 sparkle)
+y17 yl 16
+[moog ticker G] yt
+[v8 n67 l.86] x0,8
+[v8 n79 l.72] x2,10
+[v8 n74 l.82] x4,12
+[v8 n77 l.88] x6
+[v8 n82 l.78] x11
+[v8 n77 l.86] x14
+[v8 n79 l.66] x15
+
+# ======================================================================
+# PATTERNS — SYNCOPATED POLYMOOG DISCO STABS & SCI-FI ZAPS (y18..y22)
+# ======================================================================
+
+# Pattern 18: Polymoog Disco Stabs — C (2 bars, 32 steps)
+y18 yl 32
+[disco stabs C] yt
+[v15 n60 l.92] x2,10,18,26
+[v15 n67 l.78] x7,23
+[v15 n72 l.86] x14,30
+
+# Pattern 19: Polymoog Disco Stabs — Eb (2 bars, 32 steps)
+y19 yl 32
+[disco stabs Eb] yt
+[v15 n63 l.92] x2,10,18,26
+[v15 n70 l.78] x7,23
+[v15 n75 l.86] x14,30
+
+# Pattern 20: Polymoog Disco Stabs — F (2 bars, 32 steps)
+y20 yl 32
+[disco stabs F] yt
+[v15 n65 l.92] x2,10,18,26
+[v15 n72 l.78] x7,23
+[v15 n77 l.86] x14,30
+
+# Pattern 21: Polymoog Disco Stabs — G (2 bars, 32 steps)
+y21 yl 32
+[disco stabs G] yt
+[v15 n67 l.92] x2,10,18,26
+[v15 n74 l.78] x7,23
+[v15 n79 l.86] x14,30
+
+# Pattern 22: 1977 Studio 54 Sci-Fi Laser Zaps (4 bars, 64 steps, stereo pings!)
+y22 yl 64
+[scifi laser zaps] yt
+[v21 p-.55 f480 l.88] x6
+[v21 p.55  f580 l.82] x22
+[v21 p-.42 f440 l.92] x38
+[v21 p.48  f660 l.86] x54
+[v21 p0    f520 l.95] x60
+
+# ======================================================================
+# PATTERNS — 1977 SOLINA STRING ENSEMBLE PADS (y23..y26, 4 bars each)
+# Explicit release on x62 so chord changes breathe cleanly & never stick!
+# ======================================================================
+
+# Pattern 23: Solina Strings — C Open-5th Shimmer (C4, G4, C5)
+y23 yl 64
+[solina strings C] yt
+[v18 n60 l.86 v19 n67 l.82 v20 n72 l.78] x0
+[v18 l0 v19 l0 v20 l0] x62
+
+# Pattern 24: Solina Strings — Eb Open-5th Shimmer (Eb4, Bb4, Eb5)
+y24 yl 64
+[solina strings Eb] yt
+[v18 n63 l.88 v19 n70 l.84 v20 n75 l.80] x0
+[v18 l0 v19 l0 v20 l0] x62
+
+# Pattern 25: Solina Strings — F Open-5th Shimmer (F4, C5, F5)
+y25 yl 64
+[solina strings F] yt
+[v18 n65 l.92 v19 n72 l.88 v20 n77 l.84] x0
+[v18 l0 v19 l0 v20 l0] x62
+
+# Pattern 26: Solina Strings — G Open-5th Shimmer (G4, D5, G5)
+y26 yl 64
+[solina strings G] yt
+[v18 n67 l.96 v19 n74 l.92 v20 n79 l.88] x0
+[v18 l0 v19 l0 v20 l0] x62
+
+# ======================================================================
+# PATTERNS — AUTHENTIC "I FEEL LOVE" SYNTH HOOK (y27..y33, 4 bars each)
+# True 1977 modal 5th -> b7th -> Root 5-repeat cadence locked to 4/4 kick:
+#   C:  G4-Bb4-C5  |  Eb: Bb4-Db5-Eb5  |  F: C5-Eb5-F5  |  G: D5-F5-G5
+# Played on crisp ARP Odyssey / Moog dual-VCO lead (zero faux-vocal cheese!)
+# ======================================================================
+
+# Pattern 27: Synth Hook — C ("Ooh..." -> 5x G4-Bb4-C5)
+y27 yl 64
+[hook C (G-Bb-C)] yt
+# Bar 1: Soaring opening sigh (G5 -> Eb5 -> C5)
+[v13 n79 l.96] x0
+[v13 n75 l.88] x6
+[v13 n72 l.82] x10
+[v13 l0] x12
+# 5x hypnotic "it's so good" cadence (offbeat pickup -> downbeat kick!)
+[v13 n67 l.82] x14
+[v13 n70 l.88] x15
+[v13 n72 l.98] x16
+[v13 l0] x20
+[v13 n67 l.82] x22
+[v13 n70 l.88] x23
+[v13 n72 l.96] x24
+[v13 l0] x28
+[v13 n67 l.82] x30
+[v13 n70 l.88] x31
+[v13 n72 l.98] x32
+[v13 l0] x36
+[v13 n67 l.84] x38
+[v13 n70 l.90] x39
+[v13 n72 l.96] x40
+[v13 l0] x44
+[v13 n67 l.86] x46
+[v13 n70 l.92] x47
+[v13 n72 l1.0] x48
+[v13 l0] x56
+
+# Pattern 28: Synth Hook — Eb ("Ooh..." -> 5x Bb4-Db5-Eb5)
+y28 yl 64
+[hook Eb (Bb-Db-Eb)] yt
+[v13 n82 l.96] x0
+[v13 n78 l.88] x6
+[v13 n75 l.82] x10
+[v13 l0] x12
+[v13 n70 l.82] x14
+[v13 n73 l.88] x15
+[v13 n75 l.98] x16
+[v13 l0] x20
+[v13 n70 l.82] x22
+[v13 n73 l.88] x23
+[v13 n75 l.96] x24
+[v13 l0] x28
+[v13 n70 l.82] x30
+[v13 n73 l.88] x31
+[v13 n75 l.98] x32
+[v13 l0] x36
+[v13 n70 l.84] x38
+[v13 n73 l.90] x39
+[v13 n75 l.96] x40
+[v13 l0] x44
+[v13 n70 l.86] x46
+[v13 n73 l.92] x47
+[v13 n75 l1.0] x48
+[v13 l0] x56
+
+# Pattern 29: Synth Hook — F ("Ooh..." -> 5x C5-Eb5-F5)
+y29 yl 64
+[hook F (C-Eb-F)] yt
+[v13 n84 l.98] x0
+[v13 n80 l.90] x6
+[v13 n77 l.84] x10
+[v13 l0] x12
+[v13 n72 l.84] x14
+[v13 n75 l.90] x15
+[v13 n77 l.98] x16
+[v13 l0] x20
+[v13 n72 l.84] x22
+[v13 n75 l.90] x23
+[v13 n77 l.96] x24
+[v13 l0] x28
+[v13 n72 l.84] x30
+[v13 n75 l.90] x31
+[v13 n77 l.98] x32
+[v13 l0] x36
+[v13 n72 l.86] x38
+[v13 n75 l.92] x39
+[v13 n77 l.98] x40
+[v13 l0] x44
+[v13 n72 l.88] x46
+[v13 n75 l.94] x47
+[v13 n77 l1.0] x48
+[v13 l0] x56
+
+# Pattern 30: Synth Hook — G Climax ("Ooh..." -> 5x D5-F5-G5 + Octave Sparkle!)
+y30 yl 64
+[hook G climax + oct] yt
+[v13 n86 l1.0 v28 n86 l.82] x0
+[v13 n82 l.92 v28 n82 l.78] x6
+[v13 n79 l.86 v28 n79 l.74] x10
+[v13 l0 v28 l0] x12
+[v13 n74 l.86 v28 n86 l.72] x14
+[v13 n77 l.92 v28 n89 l.76] x15
+[v13 n79 l1.0 v28 n91 l.84] x16
+[v13 l0 v28 l0] x20
+[v13 n74 l.86 v28 n86 l.72] x22
+[v13 n77 l.92 v28 n89 l.76] x23
+[v13 n79 l.98 v28 n91 l.84] x24
+[v13 l0 v28 l0] x28
+[v13 n74 l.86 v28 n86 l.72] x30
+[v13 n77 l.92 v28 n89 l.76] x31
+[v13 n79 l1.0 v28 n91 l.86] x32
+[v13 l0 v28 l0] x36
+[v13 n74 l.88 v28 n86 l.76] x38
+[v13 n77 l.94 v28 n89 l.80] x39
+[v13 n79 l.98 v28 n91 l.86] x40
+[v13 l0 v28 l0] x44
+[v13 n74 l.90 v28 n86 l.80] x46
+[v13 n77 l.96 v28 n89 l.84] x47
+[v13 n79 l1.0 v28 n91 l.90] x48
+[v13 n86 l.96 v28 n86 l.86] x52
+[v13 l0 v28 l0] x58
+
+# Pattern 31: Peak Synth Hook + Octave Sparkle — C (4 bars, 64 steps)
+y31 yl 64
+[peak hook+oct C] yt
+[v13 n79 l1.0 v28 n79 l.80] x0
+[v13 n75 l.90 v28 n75 l.76] x6
+[v13 n72 l.84 v28 n72 l.72] x10
+[v13 l0 v28 l0] x12
+[v13 n67 l.84 v28 n79 l.72] x14
+[v13 n70 l.90 v28 n82 l.76] x15
+[v13 n72 l1.0 v28 n84 l.84] x16
+[v13 l0 v28 l0] x20
+[v13 n67 l.84 v28 n79 l.72] x22
+[v13 n70 l.90 v28 n82 l.76] x23
+[v13 n72 l.98 v28 n84 l.84] x24
+[v13 l0 v28 l0] x28
+[v13 n67 l.84 v28 n79 l.72] x30
+[v13 n70 l.90 v28 n82 l.76] x31
+[v13 n72 l1.0 v28 n84 l.84] x32
+[v13 l0 v28 l0] x36
+[v13 n67 l.86 v28 n79 l.74] x38
+[v13 n70 l.92 v28 n82 l.78] x39
+[v13 n72 l.98 v28 n84 l.84] x40
+[v13 l0 v28 l0] x44
+[v13 n67 l.88 v28 n79 l.76] x46
+[v13 n70 l.94 v28 n82 l.80] x47
+[v13 n72 l1.0 v28 n84 l.88] x48
+[v13 n79 l.94 v28 n79 l.84] x52
+[v13 l0 v28 l0] x58
+
+# Pattern 32: Peak Synth Hook + Octave Sparkle — Eb (4 bars, 64 steps)
+y32 yl 64
+[peak hook+oct Eb] yt
+[v13 n82 l1.0 v28 n82 l.80] x0
+[v13 n78 l.90 v28 n78 l.76] x6
+[v13 n75 l.84 v28 n75 l.72] x10
+[v13 l0 v28 l0] x12
+[v13 n70 l.84 v28 n82 l.72] x14
+[v13 n73 l.90 v28 n85 l.76] x15
+[v13 n75 l1.0 v28 n87 l.84] x16
+[v13 l0 v28 l0] x20
+[v13 n70 l.84 v28 n82 l.72] x22
+[v13 n73 l.90 v28 n85 l.76] x23
+[v13 n75 l.98 v28 n87 l.84] x24
+[v13 l0 v28 l0] x28
+[v13 n70 l.84 v28 n82 l.72] x30
+[v13 n73 l.90 v28 n85 l.76] x31
+[v13 n75 l1.0 v28 n87 l.84] x32
+[v13 l0 v28 l0] x36
+[v13 n70 l.86 v28 n82 l.74] x38
+[v13 n73 l.92 v28 n85 l.78] x39
+[v13 n75 l.98 v28 n87 l.84] x40
+[v13 l0 v28 l0] x44
+[v13 n70 l.88 v28 n82 l.76] x46
+[v13 n73 l.94 v28 n85 l.80] x47
+[v13 n75 l1.0 v28 n87 l.88] x48
+[v13 n82 l.94 v28 n82 l.84] x52
+[v13 l0 v28 l0] x58
+
+# Pattern 33: Peak Synth Hook + Octave Sparkle — F (4 bars, 64 steps)
+y33 yl 64
+[peak hook+oct F] yt
+[v13 n84 l1.0 v28 n84 l.82] x0
+[v13 n80 l.92 v28 n80 l.78] x6
+[v13 n77 l.86 v28 n77 l.74] x10
+[v13 l0 v28 l0] x12
+[v13 n72 l.86 v28 n84 l.74] x14
+[v13 n75 l.92 v28 n87 l.78] x15
+[v13 n77 l1.0 v28 n89 l.86] x16
+[v13 l0 v28 l0] x20
+[v13 n72 l.86 v28 n84 l.74] x22
+[v13 n75 l.92 v28 n87 l.78] x23
+[v13 n77 l.98 v28 n89 l.86] x24
+[v13 l0 v28 l0] x28
+[v13 n72 l.86 v28 n84 l.74] x30
+[v13 n75 l.92 v28 n87 l.78] x31
+[v13 n77 l1.0 v28 n89 l.86] x32
+[v13 l0 v28 l0] x36
+[v13 n72 l.88 v28 n84 l.76] x38
+[v13 n75 l.94 v28 n87 l.80] x39
+[v13 n77 l.98 v28 n89 l.86] x40
+[v13 l0 v28 l0] x44
+[v13 n72 l.90 v28 n84 l.78] x46
+[v13 n75 l.96 v28 n87 l.82] x47
+[v13 n77 l1.0 v28 n89 l.90] x48
+[v13 n84 l.94 v28 n84 l.86] x52
+[v13 l0 v28 l0] x58
+
+# ======================================================================
+# PATTERNS — MORODER MINIMOOG CLUB SOLO (y34..y37, 4 bars each)
+# Expressive 1977 Mixolydian/Blues disco solo with gliding runs & rests!
+# ======================================================================
+
+# Pattern 34: Minimoog Solo — C (4 bars, 64 steps: C5/Eb5/E5/G5/Bb5/C6)
+y34 yl 64
+[minimoog solo C] yt
+[v12 n72 l.96] x0
+[v12 n75 l.92] x4
+[v12 n76 l.96] x6
+[v12 n79 l1.0] x8
+[v12 l0] x13
+[v12 n70 l.88] x14
+[v12 n72 l.94] x16
+[v12 n79 l.98] x18
+[v12 n82 l.96] x20
+[v12 n84 l1.0] x22
+[v12 l0] x28
+[v12 n82 l.92] x30
+[v12 n79 l.94] x32
+[v12 n76 l.90] x34
+[v12 n75 l.88] x36
+[v12 n72 l.94] x38
+[v12 n70 l.90] x40
+[v12 n72 l.98] x42
+[v12 l0] x46
+[v12 n76 l.92] x48
+[v12 n79 l.96] x50
+[v12 n82 l.98] x52
+[v12 n84 l1.0] x54
+[v12 n82 l.92] x58
+[v12 l0] x61
+
+# Pattern 35: Minimoog Solo — Eb (4 bars, 64 steps: Eb5/Gb5/G5/Bb5/Db6/Eb6)
+y35 yl 64
+[minimoog solo Eb] yt
+[v12 n75 l.96] x0
+[v12 n78 l.92] x4
+[v12 n79 l.96] x6
+[v12 n82 l1.0] x8
+[v12 l0] x13
+[v12 n73 l.88] x14
+[v12 n75 l.94] x16
+[v12 n82 l.98] x18
+[v12 n85 l.96] x20
+[v12 n87 l1.0] x22
+[v12 l0] x28
+[v12 n85 l.92] x30
+[v12 n82 l.94] x32
+[v12 n79 l.90] x34
+[v12 n78 l.88] x36
+[v12 n75 l.94] x38
+[v12 n73 l.90] x40
+[v12 n75 l.98] x42
+[v12 l0] x46
+[v12 n79 l.92] x48
+[v12 n82 l.96] x50
+[v12 n85 l.98] x52
+[v12 n87 l1.0] x54
+[v12 n85 l.92] x58
+[v12 l0] x61
+
+# Pattern 36: Minimoog Solo — F (4 bars, 64 steps: F5/Ab5/A5/C6/Eb6/F6)
+y36 yl 64
+[minimoog solo F] yt
+[v12 n77 l.96] x0
+[v12 n80 l.92] x4
+[v12 n81 l.96] x6
+[v12 n84 l1.0] x8
+[v12 l0] x13
+[v12 n75 l.88] x14
+[v12 n77 l.94] x16
+[v12 n84 l.98] x18
+[v12 n87 l.96] x20
+[v12 n89 l1.0] x22
+[v12 l0] x28
+[v12 n87 l.92] x30
+[v12 n84 l.94] x32
+[v12 n81 l.90] x34
+[v12 n80 l.88] x36
+[v12 n77 l.94] x38
+[v12 n75 l.90] x40
+[v12 n77 l.98] x42
+[v12 l0] x46
+[v12 n81 l.92] x48
+[v12 n84 l.96] x50
+[v12 n87 l.98] x52
+[v12 n89 l1.0] x54
+[v12 n87 l.92] x58
+[v12 l0] x61
+
+# Pattern 37: Minimoog Solo — G (4 bars, 64 steps: blazing high G5..G6 climax -> C!)
+y37 yl 64
+[minimoog solo G] yt
+[v12 n79 l.98] x0
+[v12 n82 l.94] x4
+[v12 n83 l.98] x6
+[v12 n86 l1.0] x8
+[v12 l0] x13
+[v12 n77 l.90] x14
+[v12 n79 l.96] x16
+[v12 n83 l.96] x18
+[v12 n86 l.98] x20
+[v12 n89 l1.0] x22
+[v12 l0] x28
+[v12 n89 l.94] x30
+[v12 n86 l.96] x32
+[v12 n83 l.94] x34
+[v12 n82 l.90] x36
+[v12 n79 l.96] x38
+[v12 n83 l.96] x42
+[v12 n86 l1.0] x46
+[v12 n89 l1.0] x50
+[v12 n91 l1.0] x54
+[v12 l0] x60
+
+# ======================================================================
+# PATTERNS — CLOCK, FILTER SWEEPS, CRASHES & TRANSITIONS (y38..y47)
+# Lane 0 always defines the exact bar length for native scene/chain!
+# ======================================================================
+
+# Pattern 38: Intro Pulse 4-Bar Moog Filter Rise (420 Hz -> 860 Hz)
+y38 yl 64
+[intro filter rise 1] yt
+[v12 l0 v13 l0 v28 l0 v27 l0 v18 l0 v19 l0 v20 l0 v6 k420 q3.5 v7 k360] x0
+[v6 k520 v7 k450] x16
+[v6 k640 v7 k560] x32
+[v6 k760 v7 k680] x48
+[v6 k860 v7 k760] x56
+
+# Pattern 39: Intro Kick 4-Bar Moog Filter Rise (880 Hz -> 1360 Hz)
+y39 yl 64
+[intro filter rise 2] yt
+[v12 l0 v13 l0 v28 l0 v27 l0 v6 k880 v7 k780] x0
+[v6 k1020 v7 k900] x16
+[v6 k1180 v7 k1040] x32
+[v6 k1360 v7 k1200] x48
+
+# Pattern 40: Intro Full Groove 4-Bar Filter Lift + Noise Swoosh Into Verse 1
+y40 yl 64
+[intro build + swoosh] yt
+[v17 l.92 v12 l0 v13 l0 v28 l0 v27 l0 v6 k1120 v7 k1180] x0
+[v6 k1240 v7 k1300] x16
+[v6 k1360 v7 k1420] x32
+[v27 l.90 v6 k1480 v7 k1540] x48
+[v27 l0] x63
+
+# Pattern 41: 4-Bar Section Clock + Downbeat Crash + Clean Moog Tone
+y41 yl 64
+[4b crash + open moog] yt
+[v17 l.95 v12 l0 v27 l0 v6 k1280 v7 k1360] x0
+
+# Pattern 42: 4-Bar Section Clock (Clean 4-bar groove, subtle Moog brightness)
+y42 yl 64
+[4b groove clock] yt
+[v12 l0 v27 l0 v6 k1360 v7 k1440] x0
+
+# Pattern 43: 4-Bar Climax G Clock + Pre-Drop Noise Swoosh (lifts into next drop!)
+y43 yl 64
+[4b G lift + swoosh] yt
+[v12 l0 v27 l0 v6 k1480 v7 k1560] x0
+[v6 k1620 v7 k1700] x32
+[v27 l.85 v6 k1780 v7 k1860] x48
+[v27 l0] x63
+
+# Pattern 44: Studio 54 Breakdown 4-Bar Hypnotic Moog Filter Dive & Rise (340 -> 720 Hz)
+y44 yl 64
+[studio 54 break sweep] yt
+[v17 l.95 v12 l0 v13 l0 v28 l0 v27 l0 v18 l0 v19 l0 v20 l0 v6 k340 q4.2 v7 k400] x0
+[v6 k420 v7 k480] x16
+[v6 k540 v7 k600] x32
+[v6 k680 v7 k740] x48
+
+# Pattern 45: Moog Supernova 4-Bar Filter Build (760 -> 2400 Hz + Screaming Q + Swoosh!)
+y45 yl 64
+[moog supernova build] yt
+[v12 l0 v13 l0 v28 l0 v27 l0 v6 k760 q4.5 v7 k820] x0
+[v6 k960 v7 k1020] x8
+[v6 k1180 v7 k1240] x16
+[v6 k1420 v7 k1480] x24
+[v6 k1680 v7 k1740] x32
+[v6 k1960 v7 k2020] x40
+[v27 l1.0 v6 k2220 v7 k2280] x48
+[v6 k2400 v7 k2460] x56
+[v27 l0 v6 q3.2] x63
+
+# Pattern 46: 4-Bar Solo Clock (resets vocal voices cleanly so Minimoog shines!)
+y46 yl 64
+[4b solo clock] yt
+[v17 l.95 v13 l0 v28 l0 v27 l0 v6 k1320 q3.2 v7 k1400] x0
+
+# Pattern 47: 4-Bar Solo Continuation Clock
+y47 yl 64
+[4b solo cont clock] yt
+[v13 l0 v28 l0 v27 l0 v6 k1420 v7 k1500] x0
+
+# Pattern 48: 8-Bar 12" Club Outro Filter Close-Down (128 steps: 1400 Hz -> 280 Hz!)
+y48 yl 128
+[8b outro filter close] yt
+[v17 l.92 v12 l0 v13 l0 v28 l0 v27 l0 v18 l0 v19 l0 v20 l0 v6 k1400 q3.2 v7 k1460] x0
+[v6 k1220 v7 k1280] x16
+[v6 k1020 v7 k1080] x32
+[v6 k840 v7 k900] x48
+[v6 k680 q3.6 v7 k740] x64
+[v6 k520 v7 k580] x80
+[v6 k390 v7 k450] x96
+[v6 k280 v7 k340] x112
+
+# Pattern 49: Finale — Munich Midnight Open-5th C Club Button Hit & Clean Tail (2 bars, 32 steps)
+y49 yl 32
+[finale C button] yt
+[v0 l1.0 v5 l.92 v17 l1.0 v6 n36 k1200 q3.2 l1.0 v7 n36 k1050 l.85 v10 n36 l.95 v15 n60 l.92 v18 n60 l.94 v19 n67 l.92 v20 n72 l.90 v13 n72 l.92 v28 n84 l.84] x0
+[v13 l0 v28 l0 v18 l0 v19 l0 v20 l0 v12 l0 v27 l0] x14
+
+# ======================================================================
+# NATIVE SCENE ARRANGER (23 Scenes, 94 Bars = ~2:59 @ 126 BPM)
+# Consistent 8-track lane layout across every scene:
+#   L0: Clock/Filter/Crash  L1: Kick/Clap/Fill  L2: Hats/Perc  L3: Moog Bass
+#   L4: High Ticker         L5: Stabs/Zaps      L6: Solina     L7: Vocal/Solo
+# ======================================================================
+
+# --- INTRO: HYPNOTIC MUNICH IGNITION (Bars 0-11: 12 bars) ---
+( 38 -1  4 10 )                        scene/def 0
+[Intro: Moog Pulse]                    scene/text 0
+0 1 1                                  scene/chain
+
+( 39  2  3 10 )                        scene/def 1
+[Intro: 4/4 Kick]                      scene/text 1
+1 1 2                                  scene/chain
+
+( 40  6  3 10 14 )                     scene/def 2
+[Intro: Full Groove]                   scene/text 2
+2 1 3                                  scene/chain
+
+# --- VERSE 1 & CHORUS 1: C -> Eb -> F -> G (Bars 12-27: 16 bars) ---
+( 41  1  3 10 14 -1 23 27 )            scene/def 3
+[Verse 1: C (So Good)]                 scene/text 3
+3 1 4                                  scene/chain
+
+( 42  1  3 11 15 -1 24 28 )            scene/def 4
+[Verse 1: Eb (Heaven)]                 scene/text 4
+4 1 5                                  scene/chain
+
+( 42  1  5 12 16 20 25 29 )            scene/def 5
+[Chorus 1: F (Feel Love)]              scene/text 5
+5 1 6                                  scene/chain
+
+( 43  6  5 13 17 21 26 30 )            scene/def 6
+[Chorus 1: G (Climax)]                 scene/text 6
+6 1 7                                  scene/chain
+
+# --- STUDIO 54 BREAKDOWN & MOOG SUPERNOVA BUILD (Bars 28-35: 8 bars) ---
+( 44 -1  4 10 -1 22 )                  scene/def 7
+[Studio 54 Breakdown]                  scene/text 7
+7 1 8                                  scene/chain
+
+( 45  7  3 10 14 22 )                  scene/def 8
+[Moog Filter Build]                    scene/text 8
+8 1 9                                  scene/chain
+
+# --- PEAK DROP: FULL EUPHORIA C -> Eb -> F -> G (Bars 36-51: 16 bars) ---
+( 41  1  5 10 14 18 23 31 )            scene/def 9
+[Peak Drop: C]                         scene/text 9
+9 1 10                                 scene/chain
+
+( 42  1  5 11 15 19 24 32 )            scene/def 10
+[Peak Drop: Eb]                        scene/text 10
+10 1 11                                scene/chain
+
+( 42  1  5 12 16 20 25 33 )            scene/def 11
+[Peak Drop: F]                         scene/text 11
+11 1 12                                scene/chain
+
+( 43  6  5 13 17 21 26 30 )            scene/def 12
+[Peak Drop: G]                         scene/text 12
+12 1 13                                scene/chain
+
+# --- MORODER MINIMOOG CLUB SOLO: C -> Eb -> F -> G (Bars 52-67: 16 bars) ---
+( 46  1  5 10 14 18 23 34 )            scene/def 13
+[Moroder Solo: C]                      scene/text 13
+13 1 14                                scene/chain
+
+( 47  1  5 11 15 19 24 35 )            scene/def 14
+[Moroder Solo: Eb]                     scene/text 14
+14 1 15                                scene/chain
+
+( 47  1  5 12 16 20 25 36 )            scene/def 15
+[Moroder Solo: F]                      scene/text 15
+15 1 16                                scene/chain
+
+( 43  6  5 13 17 21 26 37 )            scene/def 16
+[Moroder Solo: G]                      scene/text 16
+16 1 17                                scene/chain
+
+# --- FINAL EUPHORIC CHORUS: C -> Eb -> F -> G (Bars 68-83: 16 bars) ---
+( 41  1  5 10 14 18 23 31 )            scene/def 17
+[Final Chorus: C]                      scene/text 17
+17 1 18                                scene/chain
+
+( 42  1  5 11 15 19 24 32 )            scene/def 18
+[Final Chorus: Eb]                     scene/text 18
+18 1 19                                scene/chain
+
+( 42  1  5 12 16 20 25 33 )            scene/def 19
+[Final Chorus: F]                      scene/text 19
+19 1 20                                scene/chain
+
+( 43  6  5 13 17 21 26 30 )            scene/def 20
+[Final Chorus: G]                      scene/text 20
+20 1 21                                scene/chain
+
+# --- 12" CLUB OUTRO & FINALE (Bars 84-93: 10 bars -> clean stop!) ---
+( 48  8  9 10 )                        scene/def 21
+[12" Club Outro]                       scene/text 21
+21 1 22                                scene/chain
+
+( 49 )                                 scene/def 22
+[Finale: Munich 1977]                  scene/text 22
+22 1 -1                                scene/chain
+
+# ----------------------------------------------------------------------
+# PLAY MACRO (Use built-in 'stop' to halt cleanly)
+# ----------------------------------------------------------------------
+[play] : Z0 O DQ DF 1 0 DF 2 0 DF 3 0 DF 4 0 v6 k420 q3.5 v7 k360 v12 l0 v13 l0 v28 l0 v27 l0 v18 l0 v19 l0 v20 l0 Z! scene/now 0 ;
