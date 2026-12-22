@@ -9,7 +9,8 @@
 #      sizzling offbeat open hats + sleigh shaker + physical-modeled
 #      vibraphone/tubular sleigh chimes (gen! bell:vibe)
 #    - Rubbery PolyBLEP octave disco bass + mono sub pulse + Juno-60
-#      16th arpeggio + Oberheim brass stabs + lush Solina strings
+#      16th arpeggio + iconic 1985 Casio CZ-101 Phase-Distortion brass
+#      stabs (c1 + c4 DCW swell!) + lush Solina strings
 #    - Unmistakable holiday hooks reimagined for Studio 54 & 80s club:
 #        * Jingle Bells (G Major New Wave Disco)
 #        * Carol of the Bells (E Minor Deep Club Modular)
@@ -119,11 +120,14 @@ v8  >9
 v9  w20       a-5.6 N0,5 p.42 j1 k3200 q1.5 jk 0.65 env 0 .001 .095 0 .028 env 1 .001 .075 0 .024 kd 3400 r0 csend 0.28 rsend 0.24 [Crystal Chime R] vt
 v8  G9 H9
 
-# --- OBERHEIM SYNTH BRASS DISCO STABS (v15+v29 stereo unison) ---
-v15 w2        a-3.6 p-.36 j1,1 k1800 q1.8 jd 1.4 jk 0.60 env 0 .004 .190 0 .060 env 1 .005 .145 0 .050 kd 3800 r2 ds.30 csend 0.30 rsend 0.24 [Oberheim Stab L] vt
+# --- 1985 CASIO CZ-101 PHASE-DISTORTION BRASS ENSEMBLE (v15 + v29 + v11) ---
+# Iconic sine -> CZ Saw (c1) & CZ Resonant Saw (c4) with 48ms DCW brass swell!
+v15 w0 c 1 0.14 a-1.4 p-.42 env 0 .014 .36 0 .12 env 3 .046 .28 0 .10 cd 0.80 r2 ds.30 csend 0.34 rsend 0.26 [CZ-101 Brass L] vt
 v15 >29
-v29 w1 pw .32 a-5.4 N0,7 p.36 j1 k2100 q1.5 jk 0.60 env 0 .005 .185 0 .060 env 1 .006 .140 0 .050 kd 3400 r0 csend 0.30 rsend 0.24 [Oberheim Stab R] vt
-v15 G29 H29
+v15 >11
+v29 w0 c 4 0.12 a-3.0 N0,9  p.42 env 0 .016 .36 0 .12 env 3 .050 .28 0 .10 cd 0.76 r0 csend 0.36 rsend 0.26 [CZ-101 Brass Res R] vt
+v11 w0 c 1 0.12 a-4.4 N7,-5 p0   env 0 .018 .34 0 .12 env 3 .054 .26 0 .10 cd 0.74 r0 csend 0.34 rsend 0.24 [CZ-101 Brass 5th] vt
+v15 G29,11 H29,11
 
 # --- LUSH 80s JUNO / SOLINA CHORD STRINGS (v18, v19, v20 wide triad) ---
 v18 w2        a-10.2 p0    j1 k2400 q1.0 jk 0.45 env 0 .08 .28 .72 .26 r0 csend 0.50 rsend 0.34 [Juno String Root] vt
@@ -323,27 +327,43 @@ y15 yl 128
 [v8 n66 l.88] x100,108,116,124
 [v8 n71 l.92] x102,110,118,126
 
-# Pattern 16: Syncopated Oberheim Disco Stabs — G Major (8 bars, 128 steps for Jingle!)
+# Pattern 16: Iconic Casio CZ-101 Brass Fanfare — Jingle Bells (8 bars, 128 steps)
 y16 yl 128
-[stabs jingle 8b] yt
-[v15 n67 l.88] x2,10,18,26,34,42,50,58,82,90,114,122
-[v15 n74 l.80] x7,23,39,55,87,119
-[v15 n72 l.90] x66,74
-[v15 n67 l.82] x71
-[v15 n74 l.92] x98,106
-[v15 n69 l.84] x103
+[cz brass jingle 8b] yt
+# Bold 80s CZ brass punctuation answering the tinkly Jingle Bells melody!
+[v15 n55 l.94] x0,12,16,28,32,80
+[v15 n62 l.88] x14,30
+[v15 n55 l.96] x48,54,58
+[v15 n60 l.96] x64,70,74
+[v15 n55 l.92] x86,90
+[v15 n62 l.98] x96,102,106
+[v15 n55 l1.0] x112,118
+[v15 n62 l.90] x124
 
-# Pattern 17: Syncopated Oberheim Disco Stabs — Carol Em (8 bars, 128 steps)
+# Pattern 17: Casio CZ-101 Brass Stabs — Carol of the Synths Em (8 bars, 128 steps)
 y17 yl 128
-[stabs carol 8b] yt
-[v15 n64 l.88] x2,10,18,26
-[v15 n71 l.82] x7,23
-[v15 n62 l.88] x34,42,50,58
-[v15 n69 l.82] x39,55
-[v15 n60 l.88] x66,74,82,90
-[v15 n67 l.82] x71,87
-[v15 n59 l.92] x98,106,114,122
-[v15 n66 l.86] x103,119
+[cz brass carol 8b] yt
+[v15 n52 l.94] x0,10,16,26
+[v15 n59 l.86] x14,30
+[v15 n50 l.94] x32,42,48,58
+[v15 n57 l.86] x46,62
+[v15 n48 l.96] x64,74,80,90
+[v15 n55 l.88] x78,94
+[v15 n47 l.98] x96,106,112,120,124
+
+# Pattern 22: Casio CZ-101 Brass Fanfare — Merry New Wave (8 bars, 128 steps: G->C->Am->D->Em->C/D->G)
+y22 yl 128
+[cz brass merry 8b] yt
+[v15 n55 l.94] x4,12
+[v15 n60 l.96] x16,24
+[v15 n57 l.94] x32,40
+[v15 n50 l.96] x48,56
+[v15 n52 l.96] x64,72
+[v15 n60 l.96] x80
+[v15 n50 l.98] x88
+[v15 n55 l1.0] x96,102,108
+[v15 n62 l.92] x118
+[v15 n55 l.96] x124
 
 # ======================================================================
 # PATTERNS — LUSH 80s JUNO CHORD STRINGS (y18..y21)
@@ -591,10 +611,10 @@ y39 yl 64
 [v6 k2100 v7 k2300] x56
 [v27 l0 v6 q3.0] x63
 
-# Pattern 40: 2-Bar Festive Finale G-Major Chime Hit & Clean Tail (32 steps)
+# Pattern 40: 2-Bar Festive Finale G-Major CZ Brass & Chime Hit (32 steps)
 y40 yl 32
 [finale happy holidays] yt
-[v0 l1.0 v5 l.92 v17 l1.0 v6 n31 k1200 q2.8 l1.0 v10 n31 l.95 v15 n67 l.92 v18 n55 l.94 v19 n59 l.92 v20 n62 l.92 v13 n79 l.96 v28 n83 l.88 v22 f1568 l.95] x0
+[v0 l1.0 v5 l.92 v17 l1.0 v6 n31 k1200 q2.8 l1.0 v10 n31 l.95 v15 n55 l1.0 v18 n55 l.94 v19 n59 l.92 v20 n62 l.92 v13 n79 l.96 v28 n83 l.88 v22 f1568 l.95] x0
 [v22 f1175 l.78] x4
 [v22 f1568 l.86] x8
 [v13 l0 v28 l0 v18 l0 v19 l0 v20 l0 v27 l0] x14
@@ -625,11 +645,11 @@ y40 yl 32
 [Blizzard Break]                       scene/text 4
 4 1 5                                  scene/chain
 
-( 37  5  6 13 14 16 20 29 )            scene/def 5
+( 37  5  6 13 14 22 20 29 )            scene/def 5
 [Merry New Wave]                       scene/text 5
 5 1 6                                  scene/chain
 
-( 37  5  6 11 14 30 18 27 )            scene/def 6
+( 37  5  6 11 16 30 18 27 )            scene/def 6
 [Jingle Peak Drop]                     scene/text 6
 6 1 7                                  scene/chain
 
@@ -637,7 +657,7 @@ y40 yl 32
 [Carol Club Encore]                    scene/text 7
 7 1 8                                  scene/chain
 
-( 37  5  6 13 14 16 20 29 )            scene/def 8
+( 37  5  6 13 14 22 20 29 )            scene/def 8
 [Midnight Sleigh Finale]               scene/text 8
 8 1 9                                  scene/chain
 
