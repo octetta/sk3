@@ -1,0 +1,651 @@
+# ======================================================================
+#  OSKO'S MIDNIGHT SLEIGH — Deep Club Disco x New Wave Holiday Tribute
+#  124 BPM | G Major & E Minor | 62 Bars (~2:00) | sk3 v6.1.24 Showcase
+#  "Happy Holidays from Osko!"
+# ======================================================================
+#
+#  100% live-synthesized in sk3 (zero audio files!):
+#    - Deep four-on-the-floor disco kick + 80s gated clap/snare +
+#      sizzling offbeat open hats + sleigh shaker + physical-modeled
+#      vibraphone/tubular sleigh chimes (gen! bell:vibe)
+#    - Rubbery PolyBLEP octave disco bass + mono sub pulse + Juno-60
+#      16th arpeggio + Oberheim brass stabs + lush Solina strings
+#    - Unmistakable holiday hooks reimagined for Studio 54 & 80s club:
+#        * Jingle Bells (G Major New Wave Disco)
+#        * Carol of the Bells (E Minor Deep Club Modular)
+#        * We Wish You a Merry Christmas (Euphoric Synthpop Anthem)
+#    - Interactive labeled Scenes 0..9 via native scene/def & scene/chain
+#
+#  Load:    [demos/holiday_club.sk] /ls
+#  Play:    play
+#  Stop:    stop
+#  Scenes:  scene/now 0..9
+# ======================================================================
+
+[HAPPY HOLIDAYS FROM OSKO! (sk3 v6.1.24 Club Disco x New Wave)] puts
+[Commands: play | stop | scene/now 0..9] puts
+
+Z0 O DQ
+V -3.8
+limit 1 -1
+tempo 124 16
+
+# ----------------------------------------------------------------------
+# GLOBAL SPACE & TEMPO-SYNCED DELAY BUSES (124 BPM)
+# ----------------------------------------------------------------------
+# Glossy Juno-106 Chorus + Bright Studio Plate Reverb
+chorus 0.50 1.6 0.44 0.07
+reverb 2 0.34 0.26 0.52
+
+# Bus 1: Dotted-8th sparkling ping-pong (Jupiter Arp & Sleigh Chimes)
+DL 1 0 0 6 0 0 11
+DS 1 124 0.75
+DD 1 4 3
+DP 1 1
+DF 1 0
+
+# Bus 2: Crisp 8th-note ping-pong Space Echo (Holiday Bell-Lead & Stabs)
+DL 2 0 0 6 1 2 10
+DS 2 124 0.50
+DD 2 5 3
+DP 2 1
+DF 2 0
+
+# Bus 3: Wide 1/4-note winter shimmer (Blizzard Swoosh & Disco Toms)
+DL 3 0 0 7 0 0 10
+DS 3 124 1.0
+DD 3 5 3
+DP 3 1
+DF 3 0
+
+# ----------------------------------------------------------------------
+# PROCEDURAL CLUB DISCO KIT & SLEIGH BELLS (gen! w100..w111)
+# ----------------------------------------------------------------------
+v0 l0 w0; v1 l0 w0; v2 l0 w0; v3 l0 w0; v4 l0 w0; v16 l0 w0; v17 l0 w0; v22 l0 w0; v24 l0 w0; v25 l0 w0; v26 l0 w0
+
+gen! 100 [drum:kick f:195 end:50 d:0.21 pdecay:0.024 c:0.62 drive:1.55]
+[Club Disco Kick] wt 100
+gen! 101 [drum:snare f1:205 f2:270 snap:0.94 d:0.075 tail:0.19 f:4200]
+[New Wave Snare] wt 101
+gen! 102 [drum:clap bursts:4 spread:9 tail:0.20 f:1800]
+[Studio Clap] wt 102
+gen! 103 [drum:hat open:0 d:0.044]
+[Closed Hat] wt 103
+gen! 104 [drum:hat open:1 d:0.23]
+[Sizzle Open Hat] wt 104
+gen! 106 [drum:maraca f:8600 d:0.048]
+[Sleigh Shaker] wt 106
+gen! 107 [drum:crash d:2.2 tone:0.70 sizzle:0.86]
+[Holiday Crash] wt 107
+gen! 108 [drum:simmons f:600 end:150 d:0.23 pdecay:0.052 noise:0.18 c:0.46]
+[Disco Hi Tom] wt 108
+gen! 109 [drum:simmons f:450 end:105 d:0.25 pdecay:0.055 noise:0.18 c:0.46]
+[Disco Mid Tom] wt 109
+gen! 110 [drum:simmons f:320 end:72 d:0.28 pdecay:0.060 noise:0.18 c:0.46]
+[Disco Lo Tom] wt 110
+gen! 111 [bell:vibe f:783.99 d:0.85 b:0.85]
+[Sleigh Chime G5] wt 111
+
+# ----------------------------------------------------------------------
+# VOICES (v0..v29 — zero stuck notes on all bass/arp/stab/perc voices!)
+# ----------------------------------------------------------------------
+# --- FOUR-ON-THE-FLOOR DISCO x NEW WAVE KIT ---
+v0  w100 f440 a-1.2 p0    r0                         [Club 4/4 Kick] vt
+v5  w0   n31  a-8.0 p0    t.001,.15,0,.04 j1 k135 q.8 [Kick Chest Sub] vt
+v1  w101 f440 a0.5  p-.05 r0 rsend 0.24              [New Wave Snare] vt
+v4  w102 f440 a0.3  p.07  r0 rsend 0.28              [Studio Clap] vt
+v2  w103 f440 a-1.0 p.24  r0                         [Closed Hat] vt
+v3  w104 f440 a1.0  p-.24 r0 rsend 0.14              [Sizzle Open Hat] vt
+v16 w106 f440 a-1.4 p.38  r0 rsend 0.14              [Sleigh Shaker] vt
+v17 w107 f440 a-1.2 p.18  r0 rsend 0.36              [Holiday Crash] vt
+v22 w111 f784 a-3.5 p-.32 r1 ds.44 rsend 0.36        [Sleigh Chime] vt
+v24 w108 f440 a-0.8 p-.48 r3 ds.24 rsend 0.22        [Disco Hi Tom] vt
+v25 w109 f440 a-0.6 p0    r3 ds.24 rsend 0.22        [Disco Mid Tom] vt
+v26 w110 f440 a-0.4 p.48  r3 ds.24 rsend 0.22        [Disco Lo Tom] vt
+
+# --- WINTER BLIZZARD WHITE-NOISE SWOOSH ---
+v27 w6 a-5.0 p0 j3 1 k520 q3.2 env 0 1.45 .25 .55 .30 env 1 1.50 .25 .40 .25 kd 5200 r3 ds.36 csend 0.30 rsend 0.42 [Blizzard Swoosh] vt
+
+# --- RUBBERY OCTAVE DISCO / NEW WAVE BASS (v6+v7 + dead-center mono sub v10) ---
+v6  w2        a0.4  p-.18 j1,1 k920  q3.0 jd 2.1 jk 0.45 env 0 .001 .135 0 .032 env 1 .001 .100 0 .030 kd 3100 r0 csend 0.08 rsend 0.04 [Disco Bass Saw] vt
+v6  >7
+v7  w1 pw .34 a-2.4 N12,6 p.18 j1,1 k1150 q2.4 jd 1.6 jk 0.45 env 0 .001 .120 0 .030 env 1 .001 .090 0 .028 kd 2600 r0 csend 0.10 [Disco Bass Oct] vt
+v6  G7 H7
+v10 w0        a-4.8 p0    j1 k175 q1.0 env 0 .001 .120 0 .030 [Mono Sub Pulse] vt
+
+# --- SPARKLING JUPITER-8 / NEW ORDER 16TH ARPEGGIO (v8+v9 stereo pair) ---
+v8  w1 pw .22 a-3.8 p-.42 j1 k2500 q2.0 jk 0.65 env 0 .001 .105 0 .032 env 1 .001 .080 0 .025 kd 3800 r1 ds.44 csend 0.26 rsend 0.22 [Jupiter Arp L] vt
+v8  >9
+v9  w20       a-5.6 N0,5 p.42 j1 k3200 q1.5 jk 0.65 env 0 .001 .095 0 .028 env 1 .001 .075 0 .024 kd 3400 r0 csend 0.28 rsend 0.24 [Crystal Chime R] vt
+v8  G9 H9
+
+# --- OBERHEIM SYNTH BRASS DISCO STABS (v15+v29 stereo unison) ---
+v15 w2        a-3.6 p-.36 j1,1 k1800 q1.8 jd 1.4 jk 0.60 env 0 .004 .190 0 .060 env 1 .005 .145 0 .050 kd 3800 r2 ds.30 csend 0.30 rsend 0.24 [Oberheim Stab L] vt
+v15 >29
+v29 w1 pw .32 a-5.4 N0,7 p.36 j1 k2100 q1.5 jk 0.60 env 0 .005 .185 0 .060 env 1 .006 .140 0 .050 kd 3400 r0 csend 0.30 rsend 0.24 [Oberheim Stab R] vt
+v15 G29 H29
+
+# --- LUSH 80s JUNO / SOLINA CHORD STRINGS (v18, v19, v20 wide triad) ---
+v18 w2        a-10.2 p0    j1 k2400 q1.0 jk 0.45 env 0 .08 .28 .72 .26 r0 csend 0.50 rsend 0.34 [Juno String Root] vt
+v19 w2        a-10.8 p-.60 N0,6  j1 k2700 q1.0   env 0 .10 .28 .70 .26 r0 csend 0.52 rsend 0.36 [Juno String 3rd L] vt
+v20 w1 pw .36 a-11.0 p.60  N0,-6 j1 k2800 q1.0   env 0 .10 .28 .70 .26 r0 csend 0.52 rsend 0.36 [Juno String 5th R] vt
+
+# --- CRYSTALLINE HOLIDAY SYNTHPOP LEAD (v13+v14 glassy bell-pulse stack) ---
+v13 w1 pw .32 a-2.4 p-.18 j1 k3400 q1.6 jk 0.60 env 0 .004 .22 .46 .16 env 1 .003 .16 .24 .12 kd 3200 r2 ds.34 csend 0.26 rsend 0.32 [Holiday Lead L] vt
+v13 >14
+v14 w20       a-4.8 N0,5  p.22 j1 k4200 q1.3 jk 0.60 env 0 .003 .20 .40 .16 env 1 .003 .14 .20 .12 kd 2800 r0 csend 0.30 rsend 0.34 [Holiday Bell R] vt
+v13 G14 H14
+
+# --- EUPHORIC HARMONY SPARKLE (v28: 3rds/6ths/octaves on Climax!) ---
+v28 w20       a-5.6 p-.36 j1 k4000 q1.4 jk 0.60 env 0 .003 .18 .36 .14 env 1 .002 .13 .18 .10 kd 2600 r1 ds.36 csend 0.30 rsend 0.34 [Climax Harmony] vt
+
+# ======================================================================
+# PATTERNS — DRUMS, SLEIGH BELLS & FILLS (y1..y7)
+# ======================================================================
+
+# Pattern 1: Club 4/4 Kick + Crisp New Wave Clap/Snare (1 bar, 16 steps)
+y1 yl 16
+[club 4/4 kit] yt
+[v0 l1.0 v5 l.92] x0,8
+[v0 l1.0 v5 l.92 v1 l.94 v4 l.96] x4,12
+
+# Pattern 2: Intro 4/4 Kick Only (1 bar, 16 steps)
+y2 yl 16
+[intro 4/4 kick] yt
+[v0 l1.0 v5 l.92] x0,4,8,12
+
+# Pattern 3: Sizzling Disco Hats + 16th Sleigh Shaker (1 bar, 16 steps)
+y3 yl 16
+[sleigh hats] yt
+[v2 l.74 v16 l.68] x0,4,8,12
+[v2 l.44 v16 l.48] x1,5,9,13
+[v3 l.92 v16 l.82] x2,6,10,14
+[v2 l.56 v16 l.56] x3,7,11,15
+
+# Pattern 4: Intro Sparkling Sleigh Shaker + Chime Ticks (2 bars, 32 steps)
+y4 yl 32
+[snowfall sleigh] yt
+[v16 l.66] x0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30
+[v16 l.40] x1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31
+[v22 f784 l.78] x0,16
+[v22 f1175 l.68] x6,22
+[v22 f1568 l.62] x12,28
+
+# Pattern 5: 8-Bar Full Kit + Disco Tom Cascade on Bar 8 (128 steps)
+y5 yl 128
+[8b kit + tom fill] yt
+[v0 l1.0 v5 l.92] x0,8,16,24,32,40,48,56,64,72,80,88,96,104,112
+[v0 l1.0 v5 l.92 v1 l.94 v4 l.96] x4,12,20,28,36,44,52,60,68,76,84,92,100,108,116
+[v0 l1.0 v5 l.90 v24 l.88] x120
+[v24 l.84] x121
+[v25 l.90] x122,123
+[v0 l1.0 v5 l.90 v1 l.96 v4 l.94 v25 l.86] x124
+[v26 l.94] x125,126
+[v1 l1.0 v4 l1.0 v26 l.96] x127
+
+# Pattern 6: Peak Sleigh Hats + Rhythmic Sleigh Chimes (2 bars, 32 steps)
+y6 yl 32
+[peak sleigh + chimes] yt
+[v2 l.74 v16 l.72] x0,4,8,12,16,20,24,28
+[v2 l.46 v16 l.50] x1,5,9,13,17,21,25,29
+[v3 l.94 v16 l.86] x2,6,10,14,18,22,26,30
+[v2 l.58 v16 l.58] x3,7,11,15,19,23,27,31
+[v22 f1568 l.64] x0,8,16,24
+[v22 f1175 l.56] x6,14,22,30
+
+# Pattern 7: 4-Bar Blizzard Breakdown Build Roll (64 steps)
+y7 yl 64
+[4b blizzard build] yt
+[v0 l.95 v5 l.85] x32,36,40,44,48,52,56,60
+[v1 l.56 v4 l.52] x36,40,44
+[v1 l.70 v4 l.66] x48,50,52,54
+[v1 l.82 v24 l.80] x56,57
+[v1 l.88 v25 l.86] x58,59
+[v1 l.94 v4 l.92 v25 l.88] x60,61
+[v1 l1.0 v4 l1.0 v26 l.98] x62,63
+
+# ======================================================================
+# PATTERNS — OCTAVE DISCO / NEW WAVE BASSLINES (y10..y13)
+# ======================================================================
+
+# Pattern 10: Intro G-Pedal Bouncing Disco Octave Bass (1 bar, 16 steps)
+y10 yl 16
+[bass G pedal] yt
+[v6 n31 l1.0 v10 n31 l.94] x0,4,8,12
+[v6 n43 l.86 v10 n31 l.58] x2,6,10,14
+[v6 n38 l.74] x7
+[v6 n41 l.78] x15
+
+# Pattern 11: Jingle Bells 8-Bar Disco Octave Bass (G -> G -> G -> G -> C -> G -> D -> G)
+y11 yl 128
+[bass jingle 8b] yt
+# Bars 1-4: G (n31/n43)
+[v6 n31 l1.0 v10 n31 l.94] x0,4,8,12,16,20,24,28,32,36,40,44,48,52,56,60
+[v6 n43 l.86 v10 n31 l.58] x2,6,10,14,18,22,26,30,34,38,42,46,50,54,58,62
+[v6 n38 l.76] x15,31,47
+[v6 n35 l.82] x63
+# Bar 5: C (n36/n48)
+[v6 n36 l1.0 v10 n36 l.94] x64,68,72,76
+[v6 n48 l.86 v10 n36 l.58] x66,70,74,78
+# Bar 6: G (n31/n43)
+[v6 n31 l1.0 v10 n31 l.94] x80,84,88,92
+[v6 n43 l.86 v10 n31 l.58] x82,86,90,94
+# Bar 7: D (n38/n50)
+[v6 n38 l1.0 v10 n38 l.94] x96,100,104,108
+[v6 n50 l.86 v10 n38 l.58] x98,102,106,110
+# Bar 8: G (n31/n43) with funky turnaround
+[v6 n31 l1.0 v10 n31 l.94] x112,116,120,124
+[v6 n43 l.86 v10 n31 l.58] x114,118,122
+[v6 n38 l.88 v10 n38 l.80] x126
+
+# Pattern 12: Carol of the Synths 8-Bar E-Minor Deep Club Bass (Em -> D -> C -> B)
+y12 yl 128
+[bass carol Em 8b] yt
+# Bars 1-2: Em (E1=28 / E2=40)
+[v6 n40 l1.0 v10 n28 l.94] x0,4,8,12,16,20,24,28
+[v6 n52 l.84 v10 n40 l.58] x2,6,10,14,18,22,26,30
+[v6 n47 l.78] x15,31
+# Bars 3-4: D (D2=38 / D3=50)
+[v6 n38 l1.0 v10 n38 l.94] x32,36,40,44,48,52,56,60
+[v6 n50 l.84 v10 n38 l.58] x34,38,42,46,50,54,58,62
+[v6 n45 l.78] x47,63
+# Bars 5-6: C (C2=36 / C3=48)
+[v6 n36 l1.0 v10 n36 l.94] x64,68,72,76,80,84,88,92
+[v6 n48 l.84 v10 n36 l.58] x66,70,74,78,82,86,90,94
+[v6 n43 l.78] x79,95
+# Bars 7-8: B (B1=35 / B2=47)
+[v6 n35 l1.0 v10 n35 l.94] x96,100,104,108,112,116,120,124
+[v6 n47 l.86 v10 n35 l.58] x98,102,106,110,114,118,122
+[v6 n42 l.84] x126
+
+# Pattern 13: We Wish You 8-Bar New Wave Bass (G -> C -> A -> D -> B -> C -> D -> G)
+y13 yl 128
+[bass merry 8b] yt
+# Bar 1: G
+[v6 n31 l1.0 v10 n31 l.94] x0,4,8,12
+[v6 n43 l.86 v10 n31 l.58] x2,6,10,14
+# Bar 2: C
+[v6 n36 l1.0 v10 n36 l.94] x16,20,24,28
+[v6 n48 l.86 v10 n36 l.58] x18,22,26,30
+# Bar 3: Am (A1=33/A2=45)
+[v6 n33 l1.0 v10 n33 l.94] x32,36,40,44
+[v6 n45 l.86 v10 n33 l.58] x34,38,42,46
+# Bar 4: D
+[v6 n38 l1.0 v10 n38 l.94] x48,52,56,60
+[v6 n50 l.86 v10 n38 l.58] x50,54,58,62
+# Bar 5: Em (E2=40/E3=52)
+[v6 n40 l1.0 v10 n28 l.94] x64,68,72,76
+[v6 n52 l.86 v10 n40 l.58] x66,70,74,78
+# Bar 6: C (beat 1-2) -> D (beat 3-4)
+[v6 n36 l1.0 v10 n36 l.94] x80,84
+[v6 n48 l.86 v10 n36 l.58] x82,86
+[v6 n38 l1.0 v10 n38 l.94] x88,92
+[v6 n50 l.86 v10 n38 l.58] x90,94
+# Bars 7-8: G (triumphant home bounce!)
+[v6 n31 l1.0 v10 n31 l.94] x96,100,104,108,112,116,120,124
+[v6 n43 l.86 v10 n31 l.58] x98,102,106,110,114,118,122,126
+
+# ======================================================================
+# PATTERNS — SPARKLING JUPITER-8 16TH ARPEGGIOS (y14..y16)
+# ======================================================================
+
+# Pattern 14: Sparkling G Major Winter Arp (1 bar, 16 steps: G4-B4-D5-G5)
+y14 yl 16
+[arp G winter] yt
+[v8 n67 l.84] x0,8
+[v8 n71 l.78] x2,10
+[v8 n74 l.86] x4,12
+[v8 n79 l.90] x6,14
+[v8 n74 l.66] x3,11
+[v8 n83 l.74] x15
+
+# Pattern 15: Sparkling E Minor Carol Arp (8 bars, 128 steps: Em -> D -> C -> B)
+y15 yl 128
+[arp carol 8b] yt
+# Bars 1-2: Em (E4-G4-B4-E5)
+[v8 n64 l.82] x0,8,16,24
+[v8 n67 l.78] x2,10,18,26
+[v8 n71 l.86] x4,12,20,28
+[v8 n76 l.90] x6,14,22,30
+# Bars 3-4: D (D4-F#4-A4-D5)
+[v8 n62 l.82] x32,40,48,56
+[v8 n66 l.78] x34,42,50,58
+[v8 n69 l.86] x36,44,52,60
+[v8 n74 l.90] x38,46,54,62
+# Bars 5-6: C (C4-E4-G4-C5)
+[v8 n60 l.82] x64,72,80,88
+[v8 n64 l.78] x66,74,82,90
+[v8 n67 l.86] x68,76,84,92
+[v8 n72 l.90] x70,78,86,94
+# Bars 7-8: B7 (B3-D#4-F#4-B4)
+[v8 n59 l.84] x96,104,112,120
+[v8 n63 l.80] x98,106,114,122
+[v8 n66 l.88] x100,108,116,124
+[v8 n71 l.92] x102,110,118,126
+
+# Pattern 16: Syncopated Oberheim Disco Stabs — G Major (8 bars, 128 steps for Jingle!)
+y16 yl 128
+[stabs jingle 8b] yt
+[v15 n67 l.88] x2,10,18,26,34,42,50,58,82,90,114,122
+[v15 n74 l.80] x7,23,39,55,87,119
+[v15 n72 l.90] x66,74
+[v15 n67 l.82] x71
+[v15 n74 l.92] x98,106
+[v15 n69 l.84] x103
+
+# Pattern 17: Syncopated Oberheim Disco Stabs — Carol Em (8 bars, 128 steps)
+y17 yl 128
+[stabs carol 8b] yt
+[v15 n64 l.88] x2,10,18,26
+[v15 n71 l.82] x7,23
+[v15 n62 l.88] x34,42,50,58
+[v15 n69 l.82] x39,55
+[v15 n60 l.88] x66,74,82,90
+[v15 n67 l.82] x71,87
+[v15 n59 l.92] x98,106,114,122
+[v15 n66 l.86] x103,119
+
+# ======================================================================
+# PATTERNS — LUSH 80s JUNO CHORD STRINGS (y18..y21)
+# ======================================================================
+
+# Pattern 18: Juno Strings — Jingle Bells 8-Bar Chords (G -> C -> G -> D -> G)
+y18 yl 128
+[strings jingle 8b] yt
+[v18 n55 l.86 v19 n59 l.82 v20 n62 l.82] x0
+[v18 n60 l.90 v19 n64 l.86 v20 n67 l.86] x64
+[v18 n55 l.88 v19 n59 l.84 v20 n62 l.84] x80
+[v18 n57 l.92 v19 n62 l.88 v20 n66 l.88] x96
+[v18 n55 l.92 v19 n59 l.88 v20 n62 l.88] x112
+[v18 l0 v19 l0 v20 l0] x126
+
+# Pattern 19: Juno Strings — Carol of the Synths 8-Bar Chords (Em -> D -> C -> B)
+y19 yl 128
+[strings carol 8b] yt
+[v18 n52 l.88 v19 n55 l.84 v20 n59 l.84] x0
+[v18 n50 l.88 v19 n54 l.84 v20 n57 l.84] x32
+[v18 n48 l.90 v19 n52 l.86 v20 n55 l.86] x64
+[v18 n47 l.94 v19 n51 l.90 v20 n54 l.90] x96
+[v18 l0 v19 l0 v20 l0] x126
+
+# Pattern 20: Juno Strings — We Wish You 8-Bar Chords (G->C->Am->D->Em->C/D->G)
+y20 yl 128
+[strings merry 8b] yt
+[v18 n55 l.88 v19 n59 l.84 v20 n62 l.84] x0
+[v18 n60 l.90 v19 n64 l.86 v20 n67 l.86] x16
+[v18 n57 l.88 v19 n60 l.84 v20 n64 l.84] x32
+[v18 n50 l.90 v19 n54 l.86 v20 n57 l.86] x48
+[v18 n52 l.90 v19 n55 l.86 v20 n59 l.86] x64
+[v18 n60 l.92 v19 n64 l.88 v20 n67 l.88] x80
+[v18 n50 l.94 v19 n54 l.90 v20 n57 l.90] x88
+[v18 n55 l.94 v19 n59 l.90 v20 n62 l.90] x96
+[v18 l0 v19 l0 v20 l0] x126
+
+# Pattern 21: Blizzard Breakdown 4-Bar Lush Em -> D Floating Strings (64 steps)
+y21 yl 64
+[strings blizzard 4b] yt
+[v18 n52 l.90 v19 n59 l.86 v20 n67 l.84] x0
+[v18 n50 l.94 v19 n57 l.90 v20 n66 l.88] x32
+[v18 l0 v19 l0 v20 l0] x62
+
+# ======================================================================
+# PATTERNS — RECOGNIZABLE HOLIDAY SYNTHPOP MELODIES (y27..y31)
+# ======================================================================
+
+# Pattern 27: JINGLE BELLS (G Major, 8 bars, 128 steps — sparkling octave 5/6!)
+y27 yl 128
+[melody jingle bells] yt
+# Bar 1: "Jin-gle bells!" (B5 B5 B5)
+[v13 n83 l.96] x0
+[v13 l0] x3
+[v13 n83 l.92] x4
+[v13 l0] x7
+[v13 n83 l.98] x8
+[v13 l0] x14
+# Bar 2: "Jin-gle bells!" (B5 B5 B5)
+[v13 n83 l.96] x16
+[v13 l0] x19
+[v13 n83 l.92] x20
+[v13 l0] x23
+[v13 n83 l.98] x24
+[v13 l0] x30
+# Bar 3: "Jin-gle all the..." (B5 D6 G5 A5)
+[v13 n83 l.96] x32
+[v13 n86 l.98] x36
+[v13 n79 l.94] x40
+[v13 n81 l.90] x46
+# Bar 4: "...way!" (B5 held)
+[v13 n83 l1.0] x48
+[v13 l0] x60
+# Bar 5: "Oh what fun it..." (C6 C6 C6 C6)
+[v13 n84 l.96] x64
+[v13 l0] x67
+[v13 n84 l.92] x68
+[v13 l0] x71
+[v13 n84 l.98] x72
+[v13 l0] x77
+[v13 n84 l.90] x78
+# Bar 6: "...is to ride in a..." (C6 B5 B5 B5 B5)
+[v13 n84 l.96] x80
+[v13 n83 l.94] x84
+[v13 l0] x87
+[v13 n83 l.92] x88
+[v13 n83 l.88] x92
+[v13 n83 l.88] x94
+# Bar 7: "...one horse o-pen..." (D6 D6 C6 A5)
+[v13 n86 l.98] x96
+[v13 l0] x99
+[v13 n86 l.96] x100
+[v13 n84 l.94] x104
+[v13 n81 l.92] x108
+# Bar 8: "...sleigh!" (G5 held + sparkle release)
+[v13 n79 l1.0] x112
+[v13 l0] x124
+
+# Pattern 28: CAROL OF THE BELLS (E Minor, 8 bars, 128 steps — hypnotic club hook!)
+y28 yl 128
+[melody carol of bells] yt
+# Bars 1-2 (Em): Iconic G5-F#5-G5-E5 ostinato x2
+[v13 n79 l.96] x0,16
+[v13 n78 l.88] x4,20
+[v13 n79 l.92] x6,22
+[v13 n76 l.96] x8,24
+[v13 l0] x14,30
+# Bars 3-4 (D): Iconic G5-F#5-G5-E5 / F#5-E5-F#5-D5 lift!
+[v13 n78 l.96] x32,48
+[v13 n76 l.88] x36,52
+[v13 n78 l.92] x38,54
+[v13 n74 l.96] x40,56
+[v13 l0] x46,62
+# Bars 5-6 (C): Soaring Carol climax B5-A5-B5-G5 -> C6-B5-A5-G5!
+[v13 n83 l.98 v28 n79 l.78] x64
+[v13 n81 l.90 v28 n76 l.74] x68
+[v13 n83 l.94 v28 n79 l.76] x70
+[v13 n79 l.98 v28 n76 l.78] x72
+[v13 l0 v28 l0] x78
+[v13 n84 l1.0 v28 n79 l.82] x80
+[v13 n83 l.94 v28 n79 l.78] x84
+[v13 n81 l.92 v28 n76 l.76] x88
+[v13 n79 l.96 v28 n76 l.78] x92
+# Bars 7-8 (B7): Electric B5-A5-G5-F#5 -> F#5-G5-A5-B5 launch!
+[v13 n83 l1.0 v28 n78 l.84] x96
+[v13 n81 l.92 v28 n75 l.78] x100
+[v13 n79 l.92 v28 n75 l.78] x104
+[v13 n78 l.98 v28 n71 l.84] x108
+[v13 n78 l.92 v28 n71 l.80] x112
+[v13 n79 l.94 v28 n75 l.82] x116
+[v13 n81 l.96 v28 n78 l.84] x120
+[v13 n83 l1.0 v28 n78 l.86] x124
+[v13 l0 v28 l0] x127
+
+# Pattern 29: WE WISH YOU A MERRY CHRISTMAS (G Major, 8 bars, 128 steps + Harmony!)
+y29 yl 128
+[melody merry christmas] yt
+# Bar 1 (G): "We wish you a Mer-ry" (D5 G5 G5 A5 G5 F#5)
+[v13 n74 l.88] x0
+[v13 n79 l.98 v28 n71 l.78] x4
+[v13 n79 l.94 v28 n71 l.76] x8
+[v13 n81 l.94 v28 n74 l.76] x10
+[v13 n79 l.94 v28 n71 l.76] x12
+[v13 n78 l.92 v28 n71 l.74] x14
+# Bar 2 (C): "Christ-mas, we wish" (E5 E5 E5 A5)
+[v13 n76 l.98 v28 n72 l.82] x16
+[v13 l0 v28 l0] x19
+[v13 n76 l.96 v28 n72 l.80] x20
+[v13 l0 v28 l0] x23
+[v13 n76 l.92 v28 n72 l.78] x24
+[v13 n81 l.98 v28 n76 l.82] x28
+# Bar 3 (Am): "you a Mer-ry Christ-mas, we" (A5 B5 A5 G5 F#5 D5)
+[v13 n81 l.94 v28 n76 l.78] x32
+[v13 n83 l.96 v28 n76 l.80] x34
+[v13 n81 l.94 v28 n76 l.78] x36
+[v13 n79 l.92 v28 n72 l.76] x38
+[v13 n78 l.98 v28 n74 l.82] x40
+[v13 n74 l.92 v28 n69 l.76] x44
+# Bar 4 (D): "wish you a Mer-ry" (D5 B5 B5 C6 B5 A5)
+[v13 n74 l.90 v28 n69 l.74] x48
+[v13 n83 l.98 v28 n78 l.82] x52
+[v13 n83 l.96 v28 n78 l.80] x54
+[v13 n84 l.98 v28 n78 l.82] x56
+[v13 n83 l.96 v28 n78 l.80] x58
+[v13 n81 l.94 v28 n74 l.78] x60
+# Bar 5 (Em): "Christ-mas and a" (G5 E5 D5 D5)
+[v13 n79 l1.0 v28 n76 l.84] x64
+[v13 n76 l.96 v28 n71 l.80] x68
+[v13 n74 l.90 v28 n71 l.76] x72
+[v13 n74 l.92 v28 n71 l.78] x76
+# Bar 6 (C -> D): "Hap-py New" (E5 A5 F#5)
+[v13 n76 l.98 v28 n72 l.84] x80
+[v13 n81 l1.0 v28 n76 l.86] x84
+[v13 n78 l1.0 v28 n74 l.86] x88
+# Bars 7-8 (G): "Year!" (G5 held + joyous sleigh chime sparkle!)
+[v13 n79 l1.0 v28 n74 l.88] x96
+[v13 l0 v28 l0] x108
+[v22 f784 l.85] x112
+[v22 f988 l.82] x116
+[v22 f1175 l.86] x120
+[v22 f1568 l.90] x124
+
+# Pattern 30: JINGLE BELLS PEAK HARMONY (8 bars, 128 steps — 3rds/6ths sparkle!)
+y30 yl 128
+[jingle peak harmony] yt
+[v28 n79 l.84] x0,4,8,16,20,24,32
+[v28 l0] x3,7,14,19,23,30
+[v28 n83 l.86] x36
+[v28 n74 l.82] x40
+[v28 n78 l.80] x46
+[v28 n79 l.88] x48
+[v28 l0] x60
+[v28 n79 l.86] x64,68,72,78,80
+[v28 l0] x67,71,77
+[v28 n79 l.84] x84,88,92,94
+[v28 l0] x87
+[v28 n81 l.88] x96,100
+[v28 l0] x99
+[v28 n78 l.86] x104
+[v28 n74 l.84] x108
+[v28 n74 l.90] x112
+[v28 l0] x124
+
+# ======================================================================
+# PATTERNS — CLOCK, FILTER SWEEPS, CRASHES & FINALE (y35..y42)
+# ======================================================================
+
+# Pattern 35: Intro 4-Bar Rising Filter + Clean Reset (64 steps)
+y35 yl 64
+[intro 4b sweep] yt
+[v13 l0 v28 l0 v27 l0 v18 l0 v19 l0 v20 l0 v6 k380 q3.4 v7 k480] x0
+[v6 k540 v7 k660] x16
+[v6 k740 v7 k880] x32
+[v6 k960 v7 k1120] x48
+
+# Pattern 36: Club Ignition 4-Bar Build + Blizzard Swoosh (64 steps)
+y36 yl 64
+[ignition 4b + swoosh] yt
+[v17 l.92 v13 l0 v28 l0 v27 l0 v6 k1040 q3.0 v7 k1220] x0
+[v6 k1220 v7 k1400] x32
+[v27 l.90 v6 k1420 v7 k1600] x48
+[v27 l0] x63
+
+# Pattern 37: 8-Bar Section Clock + Downbeat Crash (128 steps)
+y37 yl 128
+[8b crash clock] yt
+[v17 l.96 v27 l0 v6 k1180 q2.8 v7 k1380] x0
+[v6 k1360 v7 k1560] x64
+
+# Pattern 38: 8-Bar Carol Clock + Acid Filter Lift (128 steps)
+y38 yl 128
+[8b carol clock] yt
+[v17 l.94 v27 l0 v6 k980 q3.4 v7 k1180] x0
+[v6 k1240 v7 k1440] x64
+[v27 l.86 v6 k1580 v7 k1780] x112
+[v27 l0] x127
+
+# Pattern 39: 4-Bar Blizzard Breakdown Filter Supernova + Swoosh (64 steps)
+y39 yl 64
+[4b blizzard sweep] yt
+[v17 l.95 v13 l0 v28 l0 v27 l0 v6 k420 q4.0 v7 k540] x0
+[v6 k680 v7 k820] x16
+[v6 k1060 v7 k1240] x32
+[v27 l1.0 v6 k1640 v7 k1880] x48
+[v6 k2100 v7 k2300] x56
+[v27 l0 v6 q3.0] x63
+
+# Pattern 40: 2-Bar Festive Finale G-Major Chime Hit & Clean Tail (32 steps)
+y40 yl 32
+[finale happy holidays] yt
+[v0 l1.0 v5 l.92 v17 l1.0 v6 n31 k1200 q2.8 l1.0 v10 n31 l.95 v15 n67 l.92 v18 n55 l.94 v19 n59 l.92 v20 n62 l.92 v13 n79 l.96 v28 n83 l.88 v22 f1568 l.95] x0
+[v22 f1175 l.78] x4
+[v22 f1568 l.86] x8
+[v13 l0 v28 l0 v18 l0 v19 l0 v20 l0 v27 l0] x14
+
+# ======================================================================
+# NATIVE SCENE ARRANGER (9 Scenes, 62 Bars = ~2:00 @ 124 BPM)
+#   L0: Clock/Filter/Crash  L1: Kick/Clap/Fill  L2: Hats/Sleigh  L3: Bass
+#   L4: Jupiter Arp         L5: Oberheim Stabs  L6: Juno Strings L7: Holiday Lead
+# ======================================================================
+
+( 35 -1  4 10 14 )                     scene/def 0
+[Snowfall Intro]                       scene/text 0
+0 1 1                                  scene/chain
+
+( 36  2  3 10 14 )                     scene/def 1
+[Club Ignition]                        scene/text 1
+1 1 2                                  scene/chain
+
+( 37  5  3 11 14 16 18 27 )            scene/def 2
+[Jingle Club]                          scene/text 2
+2 1 3                                  scene/chain
+
+( 38  5  6 12 15 17 19 28 )            scene/def 3
+[Carol of the Synths]                  scene/text 3
+3 1 4                                  scene/chain
+
+( 39  7  4 10 14 -1 21 )               scene/def 4
+[Blizzard Break]                       scene/text 4
+4 1 5                                  scene/chain
+
+( 37  5  6 13 14 16 20 29 )            scene/def 5
+[Merry New Wave]                       scene/text 5
+5 1 6                                  scene/chain
+
+( 37  5  6 11 14 30 18 27 )            scene/def 6
+[Jingle Peak Drop]                     scene/text 6
+6 1 7                                  scene/chain
+
+( 38  5  6 12 15 17 19 28 )            scene/def 7
+[Carol Club Encore]                    scene/text 7
+7 1 8                                  scene/chain
+
+( 37  5  6 13 14 16 20 29 )            scene/def 8
+[Midnight Sleigh Finale]               scene/text 8
+8 1 9                                  scene/chain
+
+( 40 )                                 scene/def 9
+[Happy Holidays!]                      scene/text 9
+9 1 -1                                 scene/chain
+
+# ----------------------------------------------------------------------
+# PLAY MACRO (Use built-in 'stop' to halt cleanly)
+# ----------------------------------------------------------------------
+[play] : Z0 O DQ DF 1 0 DF 2 0 DF 3 0 v6 k380 q3.4 v7 k480 v13 l0 v28 l0 v27 l0 v18 l0 v19 l0 v20 l0 Z! scene/now 0 ;
