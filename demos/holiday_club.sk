@@ -571,12 +571,18 @@ y30 yl 128
 # PATTERNS — CLOCK, FILTER SWEEPS, CRASHES & FINALE (y35..y42)
 # ======================================================================
 
-# Pattern 35: Intro 4-Bar Rising Filter + Clean Reset (64 steps)
+# Pattern 35: Intro 4-Bar Rising Filter + Twinkling Sleigh Chimes (64 steps)
 y35 yl 64
 [intro 4b sweep] yt
-[v13 l0 v28 l0 v27 l0 v18 l0 v19 l0 v20 l0 v6 k380 q3.4 v7 k480] x0
+[v13 l0 v28 l0 v27 l0 v18 l0 v19 l0 v20 l0 v6 k380 q3.4 v7 k480 v22 f784 l.78] x0
+[v22 f988 l.72] x4
+[v22 f1175 l.76] x8
+[v22 f1568 l.82] x12
 [v6 k540 v7 k660] x16
-[v6 k740 v7 k880] x32
+[v6 k740 v7 k880 v22 f784 l.80] x32
+[v22 f988 l.74] x36
+[v22 f1175 l.78] x40
+[v22 f1568 l.85] x44
 [v6 k960 v7 k1120] x48
 
 # Pattern 36: Club Ignition 4-Bar Build + Blizzard Swoosh (64 steps)
@@ -611,13 +617,17 @@ y39 yl 64
 [v6 k2100 v7 k2300] x56
 [v27 l0 v6 q3.0] x63
 
-# Pattern 40: 2-Bar Festive Finale G-Major CZ Brass & Chime Hit (32 steps)
+# Pattern 40: 2-Bar Festive Finale G-Major CZ Brass & Music-Box Bow (32 steps)
 y40 yl 32
 [finale happy holidays] yt
 [v0 l1.0 v5 l.92 v17 l1.0 v6 n31 k1200 q2.8 l1.0 v10 n31 l.95 v15 n67 l1.0 v18 n55 l.94 v19 n59 l.92 v20 n62 l.92 v13 n79 l.96 v28 n83 l.88 v22 f1568 l.95] x0
 [v22 f1175 l.78] x4
 [v22 f1568 l.86] x8
 [v13 l0 v28 l0 v18 l0 v19 l0 v20 l0 v27 l0] x14
+[v22 f784 l.82] x16
+[v22 f988 l.84] x20
+[v22 f1175 l.86] x24
+[v22 f1568 l.94] x28
 
 # ======================================================================
 # NATIVE SCENE ARRANGER (9 Scenes, 62 Bars = ~2:00 @ 124 BPM)
