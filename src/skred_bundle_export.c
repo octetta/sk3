@@ -105,6 +105,21 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
         vp.cz_distortion = sv.cz_distortion ? sv.cz_distortion[v] : 0.0f;
         vp.fm_adder = sv.freq_mod_adder ? sv.freq_mod_adder[v] : 0.0f;
         vp.am_adder = sv.amp_mod_adder ? sv.amp_mod_adder[v] : 0.0f;
+        vp.glissando_mode = sv.glissando_mode ? (uint8_t)sv.glissando_mode[v] : 0;
+        vp.glissando_time = sv.glissando_time ? sv.glissando_time[v] : 0.0f;
+        vp.filter_env_depth = (sv.use_filter_envelope && sv.use_filter_envelope[v] && sv.filter_env_depth) ? sv.filter_env_depth[v] : 0.0f;
+        vp.freq_env_depth = (sv.use_freq_envelope && sv.use_freq_envelope[v] && sv.freq_env_depth) ? sv.freq_env_depth[v] : 0.0f;
+        vp.cz_env_depth = (sv.use_cz_envelope && sv.use_cz_envelope[v] && sv.cz_env_depth) ? sv.cz_env_depth[v] : 0.0f;
+        vp.pwm_env_depth = (sv.use_pwm_envelope && sv.use_pwm_envelope[v] && sv.pwm_env_depth) ? sv.pwm_env_depth[v] : 0.0f;
+        for (int l = 0; l < 4; l++) {
+            vp.env_lane_valid[l] = (uint8_t)sk3_env_adsr_get(v, l + 1,
+                &vp.env_lane_a[l], &vp.env_lane_d[l], &vp.env_lane_s[l], &vp.env_lane_r[l]);
+        }
+        for (int l = 0; l < 8; l++) {
+            vp.link_midi[l] = (l < SYNTH_VOICE_LINKS_MAX && sv.link_midi) ? (int16_t)sv.link_midi[l][v] : -1;
+            vp.link_velo[l] = (l < SYNTH_VOICE_LINKS_MAX && sv.link_velo) ? (int16_t)sv.link_velo[l][v] : -1;
+            vp.link_sync[l] = (l < SYNTH_VOICE_LINKS_MAX && sv.link_sync) ? (int16_t)sv.link_sync[l][v] : -1;
+        }
 
         if (skred_bundle_write_voice_patch(&w, &vp) != 0) {
             free(buf);
@@ -136,18 +151,23 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
             d->freeze = (uint8_t)delay_freeze_get(&skred_global_engine, b);
         }
     }
+    float cr = 0.0f, cd = 0.0f, cl = 0.0f, cf = 0.0f;
+    int rtype = 1;
+    float rl = 0.0f, rd = 0.0f, rr = 0.0f;
+    chorus_bus_get(&cr, &cd, &cl, &cf);
+    reverb_bus_get(&rtype, &rl, &rd, &rr);
     skb_fx_t fx = {
-        .chorus_on = chorus_bus_active ? 1 : 0,
-        .reverb_on = reverb_bus_active ? 1 : 0,
+        .chorus_on = (cl > 0.0f) ? 1 : 0,
+        .reverb_on = (rl > 0.0f) ? 1 : 0,
         .limiter_on = synth_master_limiter_enabled() ? 1 : 0,
-        .chorus_rate = 0.5f,
-        .chorus_depth = 1.6f,
-        .chorus_level = 0.4f,
-        .chorus_feedback = 0.05f,
-        .reverb_type = 2,
-        .reverb_level = 0.32f,
-        .reverb_damp = 0.25f,
-        .reverb_room = 0.50f,
+        .chorus_rate = cr,
+        .chorus_depth = cd,
+        .chorus_level = cl,
+        .chorus_feedback = cf,
+        .reverb_type = (uint8_t)rtype,
+        .reverb_level = rl,
+        .reverb_damp = rd,
+        .reverb_room = rr,
         .limiter_ceiling_db = synth_master_limiter_ceiling_db(),
         .delay_count = dcount,
         .delays = dbuses,

@@ -1,6 +1,7 @@
 #include "skred_bundle.h"
 #include "synth.h"
 #include "synth-state.h"
+#include "automation-runtime.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -204,8 +205,21 @@ int skred_bundle_write_voice_patch(skred_bundle_writer_t *w,
         wr_f32(w, p->amp_linear) != 0 || wr_f32(w, p->freq_hz) != 0) return -1;
     if (wr_u8(w, p->record_track) != 0 || wr_u8(w, p->muted) != 0 ||
         wr_u8(w, p->cz_mode) != 0 || wr_u32(w, (uint32_t)p->quantize) != 0) return -1;
-    return (wr_f32(w, p->pulse_width) != 0 || wr_f32(w, p->cz_distortion) != 0 ||
-            wr_f32(w, p->fm_adder) != 0 || wr_f32(w, p->am_adder) != 0) ? -1 : 0;
+    if (wr_f32(w, p->pulse_width) != 0 || wr_f32(w, p->cz_distortion) != 0 ||
+        wr_f32(w, p->fm_adder) != 0 || wr_f32(w, p->am_adder) != 0) return -1;
+    if (wr_u8(w, p->glissando_mode) != 0 || wr_f32(w, p->glissando_time) != 0 ||
+        wr_f32(w, p->filter_env_depth) != 0 || wr_f32(w, p->freq_env_depth) != 0 ||
+        wr_f32(w, p->cz_env_depth) != 0 || wr_f32(w, p->pwm_env_depth) != 0) return -1;
+    for (int i = 0; i < 4; i++) {
+        if (wr_u8(w, p->env_lane_valid[i]) != 0 || wr_f32(w, p->env_lane_a[i]) != 0 ||
+            wr_f32(w, p->env_lane_d[i]) != 0 || wr_f32(w, p->env_lane_s[i]) != 0 ||
+            wr_f32(w, p->env_lane_r[i]) != 0) return -1;
+    }
+    for (int i = 0; i < 8; i++) {
+        if (wr_i16(w, p->link_midi[i]) != 0 || wr_i16(w, p->link_velo[i]) != 0 ||
+            wr_i16(w, p->link_sync[i]) != 0) return -1;
+    }
+    return 0;
 }
 
 int skred_bundle_write_fx(skred_bundle_writer_t *w, const skb_fx_t *fx) {
@@ -497,7 +511,19 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
                 rd_u8(&r, &p.record_track) != 0 || rd_u8(&r, &p.muted) != 0 ||
                 rd_u8(&r, &p.cz_mode) != 0 || rd_u32(&r, &q_u32) != 0 ||
                 rd_f32(&r, &p.pulse_width) != 0 || rd_f32(&r, &p.cz_distortion) != 0 ||
-                rd_f32(&r, &p.fm_adder) != 0 || rd_f32(&r, &p.am_adder) != 0) return -1;
+                rd_f32(&r, &p.fm_adder) != 0 || rd_f32(&r, &p.am_adder) != 0 ||
+                rd_u8(&r, &p.glissando_mode) != 0 || rd_f32(&r, &p.glissando_time) != 0 ||
+                rd_f32(&r, &p.filter_env_depth) != 0 || rd_f32(&r, &p.freq_env_depth) != 0 ||
+                rd_f32(&r, &p.cz_env_depth) != 0 || rd_f32(&r, &p.pwm_env_depth) != 0) return -1;
+            for (int i = 0; i < 4; i++) {
+                if (rd_u8(&r, &p.env_lane_valid[i]) != 0 || rd_f32(&r, &p.env_lane_a[i]) != 0 ||
+                    rd_f32(&r, &p.env_lane_d[i]) != 0 || rd_f32(&r, &p.env_lane_s[i]) != 0 ||
+                    rd_f32(&r, &p.env_lane_r[i]) != 0) return -1;
+            }
+            for (int i = 0; i < 8; i++) {
+                if (rd_i16(&r, &p.link_midi[i]) != 0 || rd_i16(&r, &p.link_velo[i]) != 0 ||
+                    rd_i16(&r, &p.link_sync[i]) != 0) return -1;
+            }
             p.quantize = (int32_t)q_u32;
             int v = (int)p.voice;
             if (v < 0 || v >= synth_config.voice_max) return -1;
@@ -526,6 +552,41 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
             }
             if (p.am_mod_osc >= 0) amp_mod_set(v, (int)p.am_mod_osc, p.am_depth, p.am_adder);
             if (p.cz_mod_osc >= 0) cmod_set(v, (int)p.cz_mod_osc, p.cz_depth);
+            if (p.glissando_time > 0.0f && sv.glissando_time) {
+                sv.glissando_time[v] = p.glissando_time;
+                if (sv.glissando_mode) sv.glissando_mode[v] = (int)p.glissando_mode;
+            }
+            if (p.filter_env_depth != 0.0f && sv.filter_env_depth) {
+                sv.filter_env_depth[v] = p.filter_env_depth;
+                if (sv.use_filter_envelope) sv.use_filter_envelope[v] = 1;
+            }
+            if (p.freq_env_depth != 0.0f && sv.freq_env_depth) {
+                sv.freq_env_depth[v] = p.freq_env_depth;
+                if (sv.use_freq_envelope) sv.use_freq_envelope[v] = 1;
+            }
+            if (p.cz_env_depth != 0.0f && sv.cz_env_depth) {
+                sv.cz_env_depth[v] = p.cz_env_depth;
+                if (sv.use_cz_envelope) sv.use_cz_envelope[v] = 1;
+            }
+            if (p.pwm_env_depth != 0.0f && sv.pwm_env_depth) {
+                sv.pwm_env_depth[v] = p.pwm_env_depth;
+                if (sv.use_pwm_envelope) sv.use_pwm_envelope[v] = 1;
+            }
+            static const uint8_t lane_dests[4] = {
+                SYNTH_OP_FILTER_ENV, SYNTH_OP_FREQ_ENV, SYNTH_OP_CZ_ENV, SYNTH_OP_PWM_ENV
+            };
+            for (int l = 0; l < 4; l++) {
+                if (p.env_lane_valid[l]) {
+                    sk3_env_adsr_set(v, l + 1, lane_dests[l],
+                                     p.env_lane_a[l], p.env_lane_d[l],
+                                     p.env_lane_s[l], p.env_lane_r[l], 0);
+                }
+            }
+            for (int l = 0; l < 8 && l < SYNTH_VOICE_LINKS_MAX; l++) {
+                if (sv.link_midi && p.link_midi[l] >= 0) sv.link_midi[l][v] = p.link_midi[l];
+                if (sv.link_velo && p.link_velo[l] >= 0) sv.link_velo[l][v] = p.link_velo[l];
+                if (sv.link_sync && p.link_sync[l] >= 0) sv.link_sync[l][v] = p.link_sync[l];
+            }
             if (sv.link_trig) sv.link_trig[v] = (int)p.link_voice;
             if (p.muted) wave_mute(v, 1);
             pan_set(v, p.pan);

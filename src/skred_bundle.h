@@ -73,6 +73,20 @@ typedef struct {
     float cz_distortion;
     float fm_adder;
     float am_adder;
+    uint8_t glissando_mode;
+    float glissando_time;
+    float filter_env_depth;
+    float freq_env_depth;
+    float cz_env_depth;
+    float pwm_env_depth;
+    uint8_t env_lane_valid[4]; /* lanes 1..4: filter, freq, cz, pwm */
+    float env_lane_a[4];
+    float env_lane_d[4];
+    float env_lane_s[4];
+    float env_lane_r[4];
+    int16_t link_midi[8];
+    int16_t link_velo[8];
+    int16_t link_sync[8];
 } skb_voice_patch_t;
 
 typedef struct {

@@ -455,6 +455,13 @@ int chorus_bus_set(float rate_hz, float depth_ms, float level, float feedback) {
   return 0;
 }
 
+void chorus_bus_get(float *rate_hz, float *depth_ms, float *level, float *feedback) {
+  if (rate_hz) *rate_hz = s_chorus_bus.rate_hz;
+  if (depth_ms) *depth_ms = s_chorus_bus.depth_ms;
+  if (level) *level = s_chorus_bus.level;
+  if (feedback) *feedback = s_chorus_bus.feedback;
+}
+
 static inline float chorus_read_linear(const float *buf, int write_idx, float delay_samples) {
   float read_pos = (float)write_idx - delay_samples;
   while (read_pos < 0.0f) read_pos += (float)CHORUS_BUF_SIZE;
@@ -624,6 +631,13 @@ int reverb_bus_set(int type, float level, float damp, float room) {
   s_reverb_bus.damp = (damp >= 0.0f) ? clampf(damp, 0.0f, 0.95f) : preset_damp;
   s_reverb_bus.room = (room >= 0.0f) ? clampf(room, 0.0f, 0.98f) : preset_room;
   return 0;
+}
+
+void reverb_bus_get(int *type, float *level, float *damp, float *room) {
+  if (type) *type = s_reverb_bus.type;
+  if (level) *level = s_reverb_bus.level;
+  if (damp) *damp = s_reverb_bus.damp;
+  if (room) *room = s_reverb_bus.room;
 }
 
 static inline float reverb_comb_step(float *buf, int len, int *idx, float *lp,
