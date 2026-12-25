@@ -41,6 +41,8 @@
 #include "portable_atomic.h"
 #include "midi.h"
 #include "seq.h"
+#include "seq-internal.h"
+#include "skred_clock.h"
 #ifdef UDP
 #include "udp.h"
 #endif
@@ -316,6 +318,9 @@ static const skred_event_sink_t g_api_dsp_event_sink;
 
 void skred_control_event_reset(void) {
   synth_dsp_global_event_sink_set(&g_api_dsp_event_sink);
+  seq_event_sink_set(&g_api_dsp_event_sink);
+  seq_stream_pull_hook_set(skode_stream_pull_ctr);
+  seq_global_var_ptr_set(global_var);
   atomic_store_uint64(&control_write_idx, 0);
   atomic_store_uint64(&control_read_idx, 0);
   atomic_store_uint64(&control_sequence, 0);
@@ -462,17 +467,33 @@ static void api_sink_cue_event(void *user, uint64_t sample, int voice, int wave,
   skred_control_cue_event(sample, voice, wave, cue_index, cue_start, cue_end, cue_type);
 }
 
+static void api_sink_pattern_event(void *user, uint32_t type, uint64_t sample, int pattern, int step) {
+  (void)user;
+  skred_control_pattern_event(type, sample, pattern, step);
+}
+
+static void api_sink_rack_event(void *user, uint32_t type, uint64_t sample, int id,
+                                int step, int tag, double value) {
+  (void)user;
+  skred_control_rack_event(type, sample, id, step, tag, value);
+}
+
 static const skred_event_sink_t g_api_dsp_event_sink = {
   .user = NULL,
   .voice_reset = api_sink_voice_reset,
   .voice_event = api_sink_voice_event,
+  .pattern_event = api_sink_pattern_event,
   .cue_event = api_sink_cue_event,
+  .rack_event = api_sink_rack_event,
 };
 
 #if defined(__GNUC__) || defined(__clang__)
 __attribute__((constructor))
 static void api_register_dsp_event_sink(void) {
   synth_dsp_global_event_sink_set(&g_api_dsp_event_sink);
+  seq_event_sink_set(&g_api_dsp_event_sink);
+  seq_stream_pull_hook_set(skode_stream_pull_ctr);
+  seq_global_var_ptr_set(global_var);
 }
 #endif
 
@@ -2511,6 +2532,9 @@ int skred_start(unsigned int req_audio_frames, unsigned int voices, int port) {
   voice_init();
   skred_poly_reset();
   skred_startup_trace("seq_init");
+  seq_event_sink_set(&g_api_dsp_event_sink);
+  seq_stream_pull_hook_set(skode_stream_pull_ctr);
+  seq_global_var_ptr_set(global_var);
   seq_init();
   skred_startup_trace("tempo_set");
   tempo_set(120.0);
@@ -2579,6 +2603,9 @@ int skred_start_headless(unsigned int voices, int sample_rate) {
   voice_init();
   skred_poly_reset();
   
+  seq_event_sink_set(&g_api_dsp_event_sink);
+  seq_stream_pull_hook_set(skode_stream_pull_ctr);
+  seq_global_var_ptr_set(global_var);
   seq_init();
   tempo_set(120.0);
   memset(pattern_voice, 0, sizeof(pattern_voice));

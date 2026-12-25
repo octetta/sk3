@@ -47,7 +47,7 @@ typedef struct {
   opcode_event_t opcode;
 } program_op_t;
 
-typedef struct {
+typedef struct event_program {
   uint16_t count;
   int16_t container_id;
   uint32_t container_gen;

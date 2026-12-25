@@ -41,4 +41,6 @@ src/synth-ops.c
 src/automation-def.c
 src/automation-runtime.c
 src/seq.c
+src/seq-arranger.c
+src/skred_clock.c
 src/recorder.c

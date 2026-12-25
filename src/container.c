@@ -1,4 +1,5 @@
 #include "container.h"
+#include "seq-internal.h"
 #include "synth.h"
 #include "synth-internal.h"
 #include "sk_dsp.h"
@@ -40,6 +41,10 @@ void sk_containers_init(void) {
   synth_dsp_container_hooks_set(sk_container_voice_gain,
                                 sk_container_owner_delay,
                                 sk_container_owner_voice);
+  seq_container_hooks_set(sk_container_owner_pattern,
+                          sk_container_rate_scale,
+                          sk_container_var_bank);
+  seq_arranger_init();
   memset(s_containers, 0, sizeof(s_containers));
   for (int i = 0; i < SK_CONTAINER_MAX; i++) {
     s_containers[i].id = i;

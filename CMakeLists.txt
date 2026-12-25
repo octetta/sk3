@@ -88,6 +88,24 @@ if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
     target_link_libraries(sk3_dsp PUBLIC m)
 endif()
 
+# Layer 2 standalone clock & event kernel library (links sk3_dsp only)
+set(SK3_CLOCK_SOURCES
+    src/skred_clock.c
+    src/seq.c
+    src/skqueue.c
+)
+add_library(sk3_clock STATIC ${SK3_CLOCK_SOURCES})
+set_target_properties(sk3_clock PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(sk3_clock PUBLIC
+    "${CMAKE_CURRENT_BINARY_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/gen"
+)
+target_link_libraries(sk3_clock PUBLIC sk3_dsp)
+if(NOT WIN32 AND NOT EMSCRIPTEN)
+    target_link_libraries(sk3_clock PUBLIC pthread)
+endif()
+
 # Static library
 add_library(api STATIC ${API_SOURCES})
 set_target_properties(api PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -344,6 +362,11 @@ add_executable(dsp_kernel_tests tests/dsp_kernel_tests.c)
 target_link_libraries(dsp_kernel_tests PRIVATE sk3_dsp)
 target_include_directories(dsp_kernel_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
 add_test(NAME dsp.standalone-kernel COMMAND dsp_kernel_tests)
+
+add_executable(clock_kernel_tests tests/clock_kernel_tests.c)
+target_link_libraries(clock_kernel_tests PRIVATE sk3_clock)
+target_include_directories(clock_kernel_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+add_test(NAME clock.standalone-kernel COMMAND clock_kernel_tests)
 
 add_executable(automation_def_tests tests/automation_def_tests.c)
 target_link_libraries(automation_def_tests PRIVATE api)
