@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>sk3 Musical Machine — SKB1 Player Card</title>
+<style>
+  :root {
+    --bg: #0f1116; --card: #181c24; --border: #2a3140;
+    --text: #e6ebf5; --muted: #8b95a8; --accent: #ff5a36; --accent2: #2dd4bf;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    display: flex; justify-content: center;
+  }
+  .card {
+    width: 100%; max-width: 720px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+  }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.03em; }
+  .badge { font-size: 0.75rem; color: var(--accent2); background: rgba(45,212,191,0.12); padding: 4px 10px; border-radius: 999px; }
+  .drop {
+    margin: 14px 0; padding: 14px; border: 1.5px dashed var(--border);
+    border-radius: 10px; text-align: center; cursor: pointer; color: var(--muted);
+    transition: border-color .15s, background .15s;
+  }
+  .drop.drag { border-color: var(--accent); background: rgba(255,90,54,0.08); color: var(--text); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+  button {
+    background: #232936; color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent2); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.active { background: var(--accent2); border-color: var(--accent2); color: #091314; }
+  .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 12px 0; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  canvas { width: 100%; height: 64px; background: #0a0c10; border-radius: 8px; border: 1px solid var(--border); display: block; }
+  .section-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 14px 0 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .pad { padding: 12px 8px; font-size: 0.8rem; text-align: center; user-select: none; }
+  .keys { display: flex; gap: 4px; flex-wrap: wrap; }
+  .key { flex: 1 1 42px; padding: 12px 4px; text-align: center; font-size: 0.78rem; }
+  .status { font-size: 0.8rem; color: var(--muted); margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head">
+    <h1>sk3 Musical Machine</h1>
+    <span class="badge" id="metaBadge">skred_player.wasm</span>
+  </div>
+
+  <div class="drop" id="dropZone">
+    Drop any <strong>.skb</strong> bundle here or click to choose a file
+    <input type="file" id="fileInput" accept=".skb" hidden>
+  </div>
+
+  <canvas id="scope" width="680" height="64"></canvas>
+
+  <div class="row">
+    <button id="playBtn" class="primary" disabled>Play</button>
+    <button id="pauseBtn" disabled>Pause</button>
+    <button id="stopBtn" disabled>Stop</button>
+  </div>
+
+  <div class="sliders">
+    <label>Tempo (<span id="bpmVal">120</span> BPM)
+      <input type="range" id="bpmSlider" min="50" max="200" step="1" value="120">
+    </label>
+    <label>Master Volume (<span id="volVal">-3.0</span> dB)
+      <input type="range" id="volSlider" min="-36" max="6" step="0.5" value="-3">
+    </label>
+  </div>
+
+  <div class="section-title">Scenes</div>
+  <div class="grid" id="sceneGrid"></div>
+
+  <div class="section-title">Live Drum / Voice Triggers (v0..v7)</div>
+  <div class="grid" id="padGrid"></div>
+
+  <div class="section-title">Live Synth Keys (Voice <input type="number" id="keyVoice" value="6" min="0" max="255" style="width:52px;background:#0a0c10;color:#e6ebf5;border:1px solid #2a3140;border-radius:4px;padding:2px 4px;">)</div>
+  <div class="keys" id="keyRow"></div>
+
+  <div class="status" id="status">Initializing skred_player.wasm...</div>
+</div>
+
+<script type="module">
+import createPlayerModule from '../build_wasm/skred_player.js';
+
+const SYNTH_OP_PITCH = 0;
+const SYNTH_OP_TRIGGER = 7;
+const SYNTH_OP_RELEASE = 8;
+
+const statusEl = document.getElementById('status');
+const playBtn = document.getElementById('playBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const stopBtn = document.getElementById('stopBtn');
+const bpmSlider = document.getElementById('bpmSlider');
+const bpmVal = document.getElementById('bpmVal');
+const volSlider = document.getElementById('volSlider');
+const volVal = document.getElementById('volVal');
+const sceneGrid = document.getElementById('sceneGrid');
+const padGrid = document.getElementById('padGrid');
+const keyRow = document.getElementById('keyRow');
+const keyVoice = document.getElementById('keyVoice');
+const scopeCanvas = document.getElementById('scope');
+const scopeCtx = scopeCanvas.getContext('2d');
+
+let mod = null;
+let handle = 0;
+let audioCtx = null;
+let procNode = null;
+let outPtr = 0;
+const BLOCK = 1024;
+const latestWave = new Float32Array(BLOCK);
+
+function setStatus(msg) { statusEl.textContent = msg; }
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    if (!handle) {
+      handle = mod._skred_player_open(audioCtx.sampleRate);
+      outPtr = mod._malloc(BLOCK * 2 * 4);
+    }
+    procNode = audioCtx.createScriptProcessor(BLOCK, 0, 2);
+    procNode.onaudioprocess = (ev) => {
+      const L = ev.outputBuffer.getChannelData(0);
+      const R = ev.outputBuffer.getChannelData(1);
+      if (!handle) { L.fill(0); R.fill(0); return; }
+      mod._skred_player_render(handle, outPtr, BLOCK);
+      const base = outPtr >> 2;
+      const heap = mod.HEAPF32;
+      for (let i = 0; i < BLOCK; i++) {
+        const sL = heap[base + i * 2];
+        const sR = heap[base + i * 2 + 1];
+        L[i] = sL; R[i] = sR;
+        latestWave[i] = 0.5 * (sL + sR);
+      }
+    };
+    procNode.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function refreshScenes() {
+  sceneGrid.innerHTML = '';
+  const active = mod._skred_player_active_scene(handle);
+  for (let s = 0; s < 32; s++) {
+    const titlePtr = mod._skred_player_scene_title(handle, s);
+    const title = titlePtr ? mod.UTF8ToString(titlePtr) : '';
+    if (!title && s !== active) continue;
+    const btn = document.createElement('button');
+    btn.textContent = title ? `${s}: ${title}` : `Scene ${s}`;
+    if (s === active) btn.classList.add('active');
+    btn.onclick = () => {
+      ensureAudio();
+      mod._skred_player_scene_now(handle, s);
+      mod._skred_player_set_playing(handle, 1);
+      refreshScenes();
+    };
+    sceneGrid.appendChild(btn);
+  }
+}
+
+async function loadSkbBytes(bytes, label) {
+  ensureAudio();
+  const ptr = mod._malloc(bytes.length);
+  mod.HEAPU8.set(bytes, ptr);
+  const rc = mod._skred_player_load_skb(handle, ptr, bytes.length);
+  mod._free(ptr);
+  if (rc !== 0) {
+    setStatus(`Failed to load ${label} (rc=${rc})`);
+    return;
+  }
+  const bpm = Math.round(mod._skred_player_get_tempo(handle));
+  bpmSlider.value = bpm; bpmVal.textContent = bpm;
+  playBtn.disabled = pauseBtn.disabled = stopBtn.disabled = false;
+  refreshScenes();
+  setStatus(`Loaded ${label} (${(bytes.length / 1024).toFixed(1)} KB) — ready.`);
+}
+
+// Drum pads v0..v7
+for (let v = 0; v < 8; v++) {
+  const b = document.createElement('button');
+  b.className = 'pad';
+  b.textContent = `Voice ${v}`;
+  b.onpointerdown = () => {
+    ensureAudio();
+    mod._skred_player_exec_op(handle, v, SYNTH_OP_TRIGGER, 1.0);
+  };
+  padGrid.appendChild(b);
+}
+
+// Mini synth keyboard (C3..C4)
+const notes = [
+  ['C3', 48], ['D3', 50], ['Eb3', 51], ['F3', 53], ['G3', 55],
+  ['Ab3', 56], ['Bb3', 58], ['C4', 60], ['D4', 62], ['Eb4', 63], ['G4', 67]
+];
+for (const [name, midi] of notes) {
+  const b = document.createElement('button');
+  b.className = 'key';
+  b.textContent = name;
+  b.onpointerdown = () => {
+    ensureAudio();
+    const v = parseInt(keyVoice.value, 10) || 0;
+    const hz = 440.0 * Math.pow(2.0, (midi - 69) / 12.0);
+    mod._skred_player_exec_op(handle, v, SYNTH_OP_PITCH, hz);
+    mod._skred_player_exec_op(handle, v, SYNTH_OP_TRIGGER, 1.0);
+  };
+  b.onpointerup = () => {
+    if (!handle) return;
+    const v = parseInt(keyVoice.value, 10) || 0;
+    mod._skred_player_exec_op(handle, v, SYNTH_OP_RELEASE, 0.0);
+  };
+  keyRow.appendChild(b);
+}
+
+playBtn.onclick = () => { ensureAudio(); mod._skred_player_set_playing(handle, 1); setStatus('Playing'); };
+pauseBtn.onclick = () => { if (handle) mod._skred_player_set_playing(handle, 0); setStatus('Paused'); };
+stopBtn.onclick = () => { if (handle) mod._skred_player_stop(handle); setStatus('Stopped'); };
+bpmSlider.oninput = () => {
+  bpmVal.textContent = bpmSlider.value;
+  if (handle) mod._skred_player_set_tempo(handle, parseFloat(bpmSlider.value));
+};
+volSlider.oninput = () => {
+  volVal.textContent = parseFloat(volSlider.value).toFixed(1);
+  if (handle) mod._skred_player_set_volume(handle, parseFloat(volSlider.value));
+};
+
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+dropZone.onclick = () => fileInput.click();
+dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('drag'); };
+dropZone.ondragleave = () => dropZone.classList.remove('drag');
+dropZone.ondrop = async (e) => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f) loadSkbBytes(new Uint8Array(await f.arrayBuffer()), f.name);
+};
+fileInput.onchange = async () => {
+  const f = fileInput.files[0];
+  if (f) loadSkbBytes(new Uint8Array(await f.arrayBuffer()), f.name);
+};
+
+function drawScope() {
+  const w = scopeCanvas.width, h = scopeCanvas.height;
+  scopeCtx.fillStyle = '#0a0c10';
+  scopeCtx.fillRect(0, 0, w, h);
+  scopeCtx.strokeStyle = '#2dd4bf';
+  scopeCtx.lineWidth = 1.5;
+  scopeCtx.beginPath();
+  for (let i = 0; i < BLOCK; i += 2) {
+    const x = (i / BLOCK) * w;
+    const y = (0.5 - latestWave[i] * 0.45) * h;
+    if (i === 0) scopeCtx.moveTo(x, y); else scopeCtx.lineTo(x, y);
+  }
+  scopeCtx.stroke();
+  requestAnimationFrame(drawScope);
+}
+drawScope();
+
+(async () => {
+  mod = await createPlayerModule();
+  handle = mod._skred_player_open(48000);
+  outPtr = mod._malloc(BLOCK * 2 * 4);
+  setStatus('skred_player.wasm ready — drop a .skb file to play.');
+  const params = new URLSearchParams(location.search);
+  const url = params.get('skb');
+  if (url) {
+    const res = await fetch(url);
+    if (res.ok) loadSkbBytes(new Uint8Array(await res.arrayBuffer()), url);
+  }
+})();
+</script>
+</body>
+</html>
