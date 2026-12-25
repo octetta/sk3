@@ -129,6 +129,7 @@ function ensureAudio() {
     if (!handle) {
       handle = mod._skred_player_open(audioCtx.sampleRate);
       outPtr = mod._malloc(BLOCK * 2 * 4);
+      document.getElementById('metaBadge').textContent = `skred_player.wasm @ ${audioCtx.sampleRate} Hz`;
     }
     procNode = audioCtx.createScriptProcessor(BLOCK, 0, 2);
     procNode.onaudioprocess = (ev) => {
@@ -269,8 +270,6 @@ drawScope();
 
 (async () => {
   mod = await createPlayerModule();
-  handle = mod._skred_player_open(48000);
-  outPtr = mod._malloc(BLOCK * 2 * 4);
   setStatus('skred_player.wasm ready — drop a .skb file to play.');
   const params = new URLSearchParams(location.search);
   const url = params.get('skb');
