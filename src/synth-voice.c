@@ -945,14 +945,14 @@ int voice_set(int n, int *old_voice) {
 int voice_control_events_set(int voice, int enabled) {
   if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
   sv.control_events[voice] = enabled ? 1 : 0;
-  if (!sv.control_events[voice]) skred_control_voice_reset(voice);
+  if (!sv.control_events[voice]) synth_emit_voice_reset(voice);
   return 0;
 }
 
 int voice_trigger(int voice) {
   if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
   osc_trigger(&skred_global_engine, voice);
-  skred_control_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER,
+  synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER,
     SAMPLE_COUNT_GET(), voice);
   return 0;
 }
@@ -1215,11 +1215,11 @@ int envelope_velocity(int voice, float f) {
     if (skode_float_is_tie(f)) {
         if (sv.paused && sv.paused[voice]) {
             sv.paused[voice] = 0;
-            skred_control_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER,
+            synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER,
               SAMPLE_COUNT_GET(), voice);
         } else {
             if (sv.paused) sv.paused[voice] = 1;
-            skred_control_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE,
+            synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE,
               SAMPLE_COUNT_GET(), voice);
         }
         return 0;
@@ -1236,7 +1236,7 @@ int envelope_velocity(int voice, float f) {
         sv.finished[voice] = 1;
         sv.sample[voice] = 0.0f;
         if (sv.sample_r) sv.sample_r[voice] = 0.0f;
-        skred_control_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE,
+        synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE,
           SAMPLE_COUNT_GET(), voice);
         return 0;
     }
@@ -1246,7 +1246,7 @@ int envelope_velocity(int voice, float f) {
             sv.loop_stop_requested[voice] = 1;
             sv.loop_release_tail[voice] = 1;
         }
-        skred_control_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE,
+        synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE,
           SAMPLE_COUNT_GET(), voice);
         if (!one_shot_loop_release) {
             auto_voice_release(voice);
@@ -1264,7 +1264,7 @@ int envelope_velocity(int voice, float f) {
       if (sv.one_shot[voice]) {
           osc_trigger(&skred_global_engine, voice);
       }
-      skred_control_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER,
+      synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER,
         SAMPLE_COUNT_GET(), voice);
       auto_voice_trigger(voice);
     }

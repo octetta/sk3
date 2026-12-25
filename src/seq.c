@@ -991,6 +991,7 @@ void pattern_reset(int p) {
 }
 
 void seq_init(void) {
+  synth_dsp_tempo_hook_set(tempo_bpm_get);
   if (!seq_edit_mutex_ready) {
     simple_mutex_init(&seq_edit_mutex);
     seq_edit_mutex_ready = 1;

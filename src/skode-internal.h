@@ -325,6 +325,8 @@ int skode_sample_go(int frames, int source, int voice);
 #define EXTRA_PTR(n) skode_extra_ptr(n)
 #define EXTRA_INIT() { _skode_extra_invalid[0] = '\0'; for (int i=0; i<STRING_BUF_IDX_MAX; i++) EXTRA_PTR(i)[0] = '\0';}
 void skode_show(skode_t *ctx);
+void synth_mem_report(skode_t *ctx);
+void synth_mem_summary(skode_t *ctx);
 void skode_help(skode_t *ctx, double *arg, int argc);
 float record_frame_mono(int frame);
 
@@ -532,6 +534,8 @@ int skode_sample_go(int frames, int source, int voice);
 #define EXTRA_PTR(n) skode_extra_ptr(n)
 #define EXTRA_INIT() { _skode_extra_invalid[0] = '\0'; for (int i=0; i<STRING_BUF_IDX_MAX; i++) EXTRA_PTR(i)[0] = '\0';}
 void skode_show(skode_t *ctx);
+void synth_mem_report(skode_t *ctx);
+void synth_mem_summary(skode_t *ctx);
 void skode_help(skode_t *ctx, double *arg, int argc);
 float record_frame_mono(int frame);
 

@@ -1,6 +1,7 @@
 #include "api.h"
 #include "container.h"
 #include "automation-runtime.h"
+#include "skred_dsp.h"
 #include "synth-state.h"
 #include "sk_thread.h"
 
@@ -311,7 +312,10 @@ static void skred_control_event_notify_refresh(void) {
   if (read < write) skred_control_event_notify_signal();
 }
 
+static const skred_event_sink_t g_api_dsp_event_sink;
+
 void skred_control_event_reset(void) {
+  synth_dsp_global_event_sink_set(&g_api_dsp_event_sink);
   atomic_store_uint64(&control_write_idx, 0);
   atomic_store_uint64(&control_read_idx, 0);
   atomic_store_uint64(&control_sequence, 0);
@@ -441,6 +445,36 @@ void skred_control_cue_event(uint64_t sample, int voice, int wave, int cue_index
     control_voice_pattern[voice], control_voice_step[voice], wave,
     control_voice_opcode[voice], cue_index, 3, values);
 }
+
+static void api_sink_voice_reset(void *user, int voice) {
+  (void)user;
+  skred_control_voice_reset(voice);
+}
+
+static void api_sink_voice_event(void *user, uint32_t type, uint64_t sample, int voice) {
+  (void)user;
+  skred_control_voice_event(type, sample, voice);
+}
+
+static void api_sink_cue_event(void *user, uint64_t sample, int voice, int wave, int cue_index,
+                               uint32_t cue_start, uint32_t cue_end, uint32_t cue_type) {
+  (void)user;
+  skred_control_cue_event(sample, voice, wave, cue_index, cue_start, cue_end, cue_type);
+}
+
+static const skred_event_sink_t g_api_dsp_event_sink = {
+  .user = NULL,
+  .voice_reset = api_sink_voice_reset,
+  .voice_event = api_sink_voice_event,
+  .cue_event = api_sink_cue_event,
+};
+
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((constructor))
+static void api_register_dsp_event_sink(void) {
+  synth_dsp_global_event_sink_set(&g_api_dsp_event_sink);
+}
+#endif
 
 void skred_control_rack_event(uint32_t type, uint64_t sample, int id,
     int step, int tag, double value) {
@@ -2468,7 +2502,9 @@ int skred_start(unsigned int req_audio_frames, unsigned int voices, int port) {
   }
 
   skred_startup_trace("synth_init");
+  synth_dsp_global_event_sink_set(&g_api_dsp_event_sink);
   synth_init(vc);
+  sk_containers_init();
   skred_startup_trace("wave_table_init");
   wave_table_init(0);
   skred_startup_trace("voice_init");
@@ -2536,7 +2572,9 @@ int skred_start_headless(unsigned int voices, int sample_rate) {
   
   synth_sample_rate_set(sample_rate);
   
+  synth_dsp_global_event_sink_set(&g_api_dsp_event_sink);
   synth_init(voices);
+  sk_containers_init();
   wave_table_init(0);
   voice_init();
   skred_poly_reset();
@@ -2903,6 +2941,7 @@ void skred_stop(void) {
   skode_free(&w);
   w_initialized = 0;
   wave_free();
+  sk_containers_free_all();
   synth_free();
 }
 

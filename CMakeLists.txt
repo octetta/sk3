@@ -58,6 +58,36 @@ if(SKRED_KSYNTH)
     list(APPEND API_SOURCES src/vendor/ksynth/ksynth.c)
 endif()
 
+# Layer 1 standalone DSP kernel library (no Skode, sequencer, MIDI, net, or audio drivers)
+set(SK3_DSP_SOURCES
+    src/skred_dsp.c
+    src/synth.c
+    src/synth-ops.c
+    src/synth-voice.c
+    src/synth-osc.c
+    src/synth-filter.c
+    src/synth-delay.c
+    src/synth-wave.c
+    src/synth-alloc.c
+    src/automation-runtime.c
+    src/automation-def.c
+    src/util.c
+)
+if(SKRED_KSYNTH)
+    list(APPEND SK3_DSP_SOURCES src/vendor/ksynth/ksynth.c)
+endif()
+
+add_library(sk3_dsp STATIC ${SK3_DSP_SOURCES})
+set_target_properties(sk3_dsp PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(sk3_dsp PUBLIC
+    "${CMAKE_CURRENT_BINARY_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/gen"
+)
+if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
+    target_link_libraries(sk3_dsp PUBLIC m)
+endif()
+
 # Static library
 add_library(api STATIC ${API_SOURCES})
 set_target_properties(api PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -309,6 +339,11 @@ add_executable(synth_ops_tests tests/synth_ops_tests.c)
 target_link_libraries(synth_ops_tests PRIVATE api)
 target_include_directories(synth_ops_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
 add_test(NAME synth.shared-operations COMMAND synth_ops_tests)
+
+add_executable(dsp_kernel_tests tests/dsp_kernel_tests.c)
+target_link_libraries(dsp_kernel_tests PRIVATE sk3_dsp)
+target_include_directories(dsp_kernel_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+add_test(NAME dsp.standalone-kernel COMMAND dsp_kernel_tests)
 
 add_executable(automation_def_tests tests/automation_def_tests.c)
 target_link_libraries(automation_def_tests PRIVATE api)

@@ -16,6 +16,7 @@ src/skqueue.c
 src/http.c
 src/api.c
 src/synth.c
+src/skred_dsp.c
 src/synth-delay.c
 src/synth-osc.c
 src/synth-filter.c

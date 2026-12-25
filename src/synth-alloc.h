@@ -54,14 +54,9 @@ void synth_mem_unregister(const char *name);
 /* Clear static allocations (called on synth_free_voices/synth_free_waves). */
 void synth_mem_clear_static(void);
 
-/* Forward declaration for skode context */
-struct skode_s;
-
-/* Print large (>= 4 KiB) records to Skode context (for /s 8). */
-void synth_mem_report(struct skode_s *ctx);
-
-/* Print compact memory summary line (for /s 0). */
-void synth_mem_summary(struct skode_s *ctx);
+/* Query tracked allocation records (for diagnostics/reporting in upper layers). */
+int synth_mem_record_count(void);
+const synth_mem_rec_t *synth_mem_record_get(int index);
 
 /* Total bytes currently tracked by the registry. */
 size_t synth_mem_total_bytes(void);
