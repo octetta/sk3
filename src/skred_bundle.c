@@ -321,7 +321,7 @@ void skred_bundle_exec_step(void *user, int pattern, int step,
                             const event_program_t *program) {
     (void)program;
     skred_bundle_player_t *player = (skred_bundle_player_t *)user;
-    if (!player || !player->dsp) return;
+    if (!player) return;
     if (pattern < 0 || pattern >= PATTERNS_MAX) return;
     const skb_compiled_pattern_t *pat = &player->patterns[pattern];
     if (!pat->steps || step < 0 || step >= (int)pat->length) return;
