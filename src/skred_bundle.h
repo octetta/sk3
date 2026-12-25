@@ -35,6 +35,7 @@ typedef enum {
     SKB_REC_WAVE        = 5,
     SKB_REC_VOICE_PATCH = 6,
     SKB_REC_FX          = 7,
+    SKB_REC_WAVE_I16    = 8,
 } skb_rec_type_t;
 
 typedef struct {
@@ -62,6 +63,8 @@ typedef struct {
     float delay_send;
     float chorus_send;
     float reverb_send;
+    float amp_linear;
+    float freq_hz;
     uint8_t record_track;
 } skb_voice_patch_t;
 
@@ -134,6 +137,9 @@ int skred_bundle_write_transport(skred_bundle_writer_t *w, float bpm,
 int skred_bundle_write_wave(skred_bundle_writer_t *w, uint16_t wave_slot,
                               uint8_t one_shot, uint32_t sample_rate,
                               uint32_t frame_count, const float *pcm);
+int skred_bundle_write_wave_i16(skred_bundle_writer_t *w, uint16_t wave_slot,
+                                  uint8_t one_shot, uint32_t sample_rate,
+                                  uint32_t frame_count, const float *pcm);
 int skred_bundle_write_voice_patch(skred_bundle_writer_t *w,
                                      const skb_voice_patch_t *patch);
 int skred_bundle_write_fx(skred_bundle_writer_t *w, const skb_fx_t *fx);

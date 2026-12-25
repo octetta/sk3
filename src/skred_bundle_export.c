@@ -5,6 +5,7 @@
 #include "synth-internal.h"
 #include "seq.h"
 #include "seq-internal.h"
+#include "automation-runtime.h"
 #include "skode.h"
 #include "skode_dict_gen.h"
 
@@ -31,23 +32,22 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
     skred_bundle_writer_t w;
     skred_bundle_writer_init(&w, buf, cap);
 
-    /* 1. Export user/procedural wavetables (slots >= 100, or >= 16 if referenced by a voice) */
-    uint8_t wave_used[256];
+    /* 1. Export only user/procedural wavetables referenced by a configured voice (16-bit compact PCM) */
+    uint8_t wave_used[1024];
     memset(wave_used, 0, sizeof(wave_used));
     if (sv.wave_table_index) {
         for (int v = 0; v < synth_config.voice_max; v++) {
             int wi = sv.wave_table_index[v];
-            if (wi >= 16 && wi < 256) wave_used[wi] = 1;
+            if (wi >= 16 && wi < 1024) wave_used[wi] = 1;
         }
     }
     if (sw.data && sw.size && sw.is_heap) {
-        for (int wi = 16; wi < synth_config.wave_table_max; wi++) {
-            int want = (wi >= 100) || (wi < 256 && wave_used[wi]);
-            if (want && sw.data[wi] && sw.size[wi] > 0 && sw.is_heap[wi]) {
+        for (int wi = 16; wi < synth_config.wave_table_max && wi < 1024; wi++) {
+            if (wave_used[wi] && sw.data[wi] && sw.size[wi] > 0 && sw.is_heap[wi]) {
                 uint8_t os = (sw.one_shot && sw.one_shot[wi]) ? 1 : 0;
-                if (skred_bundle_write_wave(&w, (uint16_t)wi, os,
-                                            (uint32_t)synth_sample_rate_get(),
-                                            (uint32_t)sw.size[wi], sw.data[wi]) != 0) {
+                if (skred_bundle_write_wave_i16(&w, (uint16_t)wi, os,
+                                                (uint32_t)synth_sample_rate_get(),
+                                                (uint32_t)sw.size[wi], sw.data[wi]) != 0) {
                     fprintf(stderr, "skred_bundle_export_file: write_wave(%d, size=%d) overflow at pos=%zu\n",
                             wi, sw.size[wi], w.pos);
                     free(buf);
@@ -76,10 +76,12 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
         vp.fm_mod_osc = sv.freq_mod_osc ? (int16_t)sv.freq_mod_osc[v] : -1;
         vp.am_mod_osc = sv.amp_mod_osc ? (int16_t)sv.amp_mod_osc[v] : -1;
         vp.cz_mod_osc = sv.cz_mod_osc ? (int16_t)sv.cz_mod_osc[v] : -1;
-        vp.attack = 0.002f;
-        vp.decay = (sv.use_amp_envelope && sv.use_amp_envelope[v]) ? 0.15f : 0.0f;
-        vp.sustain = (sv.use_amp_envelope && sv.use_amp_envelope[v]) ? 0.35f : 1.0f;
-        vp.release = (sv.use_amp_envelope && sv.use_amp_envelope[v]) ? 0.06f : 0.0f;
+        if (!sk3_env_adsr_get(v, 0, &vp.attack, &vp.decay, &vp.sustain, &vp.release)) {
+            vp.attack = 0.0f;
+            vp.decay = 0.0f;
+            vp.sustain = 1.0f;
+            vp.release = 0.0f;
+        }
         vp.filter_freq = sv.filter_freq ? sv.filter_freq[v] : 1000.0f;
         vp.filter_res = sv.filter_res ? sv.filter_res[v] : 0.0f;
         vp.filter_drive = sv.filter_drive ? sv.filter_drive[v] : 0.0f;
