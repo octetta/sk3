@@ -3,6 +3,8 @@
 #include "seq.h"
 #include "synth.h"
 #include "synth-state.h"
+#include "automation-runtime.h"
+#include "vendor/sk_auto/sk_auto.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -152,17 +154,28 @@ void skred_player_set_playing(void *ptr, int playing) {
     if (h) h->playing = playing ? 1 : 0;
 }
 
-void skred_player_stop(void *ptr) {
-    skred_player_handle_t *h = (skred_player_handle_t *)ptr;
-    if (!h) return;
-    h->playing = 0;
+static void player_silence_all(skred_player_handle_t *h) {
     for (int v = 0; v < synth_config.voice_max; v++) {
-        skred_dsp_exec_op(h->dsp, v, SYNTH_OP_RELEASE, 0.0f);
-        if (sv.finished && sv.one_shot && sv.one_shot[v]) sv.finished[v] = 1;
+        for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+            auto_lane_stop(v, l);
+        }
+        if (sv.amp_env_val && (!sv.one_shot || !sv.one_shot[v])) {
+            sv.amp_env_val[v] = 0.0f;
+        }
+        if (sv.finished && sv.one_shot && sv.one_shot[v]) {
+            sv.finished[v] = 1;
+        }
     }
     delay_clear(&skred_global_engine);
     chorus_bus_clear();
     reverb_bus_clear();
+}
+
+void skred_player_stop(void *ptr) {
+    skred_player_handle_t *h = (skred_player_handle_t *)ptr;
+    if (!h) return;
+    h->playing = 0;
+    player_silence_all(h);
     int sc = seq_scene_active_get();
     if (sc < 0) sc = h->initial_scene;
     if (sc >= 0) seq_scene_now(sc);
@@ -172,17 +185,13 @@ void skred_player_panic(void *ptr) {
     skred_player_handle_t *h = (skred_player_handle_t *)ptr;
     if (!h || !h->dsp) return;
     h->playing = 0;
-    for (int v = 0; v < synth_config.voice_max; v++) {
-        skred_dsp_exec_op(h->dsp, v, SYNTH_OP_RELEASE, 0.0f);
-        if (sv.amp_env_val) sv.amp_env_val[v] = 0.0f;
-        if (sv.finished && sv.one_shot && sv.one_shot[v]) sv.finished[v] = 1;
+    player_silence_all(h);
+    if (h->initial_scene >= 0) {
+        seq_scene_now(h->initial_scene);
+    } else {
+        int sc = seq_scene_active_get();
+        if (sc >= 0) seq_scene_now(sc);
     }
-    delay_clear(&skred_global_engine);
-    chorus_bus_clear();
-    reverb_bus_clear();
-    int sc = seq_scene_active_get();
-    if (sc < 0) sc = h->initial_scene;
-    if (sc >= 0) seq_scene_now(sc);
 }
 
 int skred_player_scene_now(void *ptr, int scene) {
