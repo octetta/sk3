@@ -91,6 +91,7 @@ endif()
 # Layer 2 standalone clock & event kernel library (links sk3_dsp only)
 set(SK3_CLOCK_SOURCES
     src/skred_clock.c
+    src/skred_bundle.c
     src/seq.c
     src/skqueue.c
 )
@@ -367,6 +368,11 @@ add_executable(clock_kernel_tests tests/clock_kernel_tests.c)
 target_link_libraries(clock_kernel_tests PRIVATE sk3_clock)
 target_include_directories(clock_kernel_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
 add_test(NAME clock.standalone-kernel COMMAND clock_kernel_tests)
+
+add_executable(bundle_player_tests tests/bundle_player_tests.c)
+target_link_libraries(bundle_player_tests PRIVATE sk3_clock)
+target_include_directories(bundle_player_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+add_test(NAME bundle.precompiled-player COMMAND bundle_player_tests)
 
 # Minimal Musical Machine build profile (Layer 1 + Layer 2 only; zero Skode/HTTP/UDP/miniaudio)
 add_executable(sk3_machine_player tests/clock_kernel_tests.c)
