@@ -1,5 +1,6 @@
 #include "skred_bundle.h"
 #include "synth.h"
+#include "synth-state.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -40,6 +41,16 @@ static int wr_u16(skred_bundle_writer_t *w, uint16_t v) {
 
 static int wr_i16(skred_bundle_writer_t *w, int16_t v) {
     return wr_u16(w, (uint16_t)v);
+}
+
+static int wr_u32(skred_bundle_writer_t *w, uint32_t v) {
+    uint8_t b[4] = {
+        (uint8_t)(v & 0xFF),
+        (uint8_t)((v >> 8) & 0xFF),
+        (uint8_t)((v >> 16) & 0xFF),
+        (uint8_t)((v >> 24) & 0xFF)
+    };
+    return wr_bytes(w, b, 4);
 }
 
 static int wr_f32(skred_bundle_writer_t *w, float v) {
@@ -131,6 +142,65 @@ int skred_bundle_write_transport(skred_bundle_writer_t *w, float bpm,
     return wr_i16(w, initial_scene);
 }
 
+int skred_bundle_write_wave(skred_bundle_writer_t *w, uint16_t wave_slot,
+                              uint8_t one_shot, uint32_t sample_rate,
+                              uint32_t frame_count, const float *pcm) {
+    if (!pcm && frame_count > 0) return -1;
+    if (wr_u8(w, SKB_REC_WAVE) != 0) return -1;
+    if (wr_u16(w, wave_slot) != 0) return -1;
+    if (wr_u8(w, one_shot) != 0) return -1;
+    if (wr_u32(w, sample_rate) != 0) return -1;
+    if (wr_u32(w, frame_count) != 0) return -1;
+    for (uint32_t i = 0; i < frame_count; i++) {
+        if (wr_f32(w, pcm[i]) != 0) return -1;
+    }
+    return 0;
+}
+
+int skred_bundle_write_voice_patch(skred_bundle_writer_t *w,
+                                     const skb_voice_patch_t *p) {
+    if (!p) return -1;
+    if (wr_u8(w, SKB_REC_VOICE_PATCH) != 0) return -1;
+    if (wr_u16(w, p->voice) != 0 || wr_u16(w, p->wave_slot) != 0 ||
+        wr_u8(w, p->one_shot) != 0 || wr_u8(w, p->filter_mode) != 0 ||
+        wr_u8(w, p->fm_mode) != 0 || wr_i16(w, p->link_voice) != 0 ||
+        wr_i16(w, p->fm_mod_osc) != 0 || wr_i16(w, p->am_mod_osc) != 0 ||
+        wr_i16(w, p->cz_mod_osc) != 0) return -1;
+    if (wr_f32(w, p->attack) != 0 || wr_f32(w, p->decay) != 0 ||
+        wr_f32(w, p->sustain) != 0 || wr_f32(w, p->release) != 0) return -1;
+    if (wr_f32(w, p->filter_freq) != 0 || wr_f32(w, p->filter_res) != 0 ||
+        wr_f32(w, p->filter_drive) != 0) return -1;
+    if (wr_f32(w, p->fm_depth) != 0 || wr_f32(w, p->am_depth) != 0 ||
+        wr_f32(w, p->cz_depth) != 0 || wr_f32(w, p->fm_feedback) != 0) return -1;
+    if (wr_f32(w, p->pan) != 0 || wr_f32(w, p->delay_send) != 0 ||
+        wr_f32(w, p->chorus_send) != 0 || wr_f32(w, p->reverb_send) != 0) return -1;
+    return wr_u8(w, p->record_track);
+}
+
+int skred_bundle_write_fx(skred_bundle_writer_t *w, const skb_fx_t *fx) {
+    if (!fx) return -1;
+    if (wr_u8(w, SKB_REC_FX) != 0) return -1;
+    if (wr_u8(w, fx->chorus_on) != 0 || wr_u8(w, fx->reverb_on) != 0 ||
+        wr_u8(w, fx->limiter_on) != 0) return -1;
+    if (wr_f32(w, fx->chorus_rate) != 0 || wr_f32(w, fx->chorus_depth) != 0 ||
+        wr_f32(w, fx->chorus_level) != 0 || wr_f32(w, fx->chorus_feedback) != 0) return -1;
+    if (wr_u8(w, fx->reverb_type) != 0 || wr_f32(w, fx->reverb_level) != 0 ||
+        wr_f32(w, fx->reverb_damp) != 0 || wr_f32(w, fx->reverb_room) != 0) return -1;
+    if (wr_f32(w, fx->limiter_ceiling_db) != 0) return -1;
+    uint8_t n = fx->delays ? fx->delay_count : 0;
+    if (wr_u8(w, n) != 0) return -1;
+    for (uint8_t i = 0; i < n; i++) {
+        const skb_delay_bus_t *d = &fx->delays[i];
+        if (wr_u8(w, d->bus) != 0 || wr_u8(w, d->coarse) != 0 || wr_u8(w, d->fine) != 0 ||
+            wr_u8(w, d->feedback) != 0 || wr_u8(w, d->mod_freq) != 0 ||
+            wr_u8(w, d->mod_depth) != 0 || wr_u8(w, d->level) != 0 ||
+            wr_u8(w, d->damping) != 0 || wr_u8(w, d->hp) != 0 ||
+            wr_u8(w, d->pingpong) != 0 || wr_u8(w, d->freeze) != 0 ||
+            wr_f32(w, d->sync_bpm) != 0 || wr_f32(w, d->sync_div) != 0) return -1;
+    }
+    return 0;
+}
+
 size_t skred_bundle_writer_size(const skred_bundle_writer_t *w) {
     if (!w || w->overflow) return 0;
     return w->pos;
@@ -164,6 +234,14 @@ static int rd_i16(skb_reader_t *r, int16_t *out) {
     uint16_t u = 0;
     if (rd_u16(r, &u) != 0) return -1;
     *out = (int16_t)u;
+    return 0;
+}
+
+static int rd_u32(skb_reader_t *r, uint32_t *out) {
+    uint8_t b[4];
+    if (rd_bytes(r, b, 4) != 0) return -1;
+    *out = (uint32_t)b[0] | ((uint32_t)b[1] << 8) |
+           ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24);
     return 0;
 }
 
@@ -301,9 +379,112 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
             if (rd_f32(&r, &bpm) != 0 || rd_f32(&r, &vol_db) != 0 || rd_i16(&r, &init_scene) != 0) {
                 return -1;
             }
+            skred_dsp_begin_config(player->dsp);
             if (bpm > 0.0f) tempo_set((double)bpm);
             volume_set(vol_db);
+            skred_dsp_end_config(player->dsp);
             if (init_scene >= 0) seq_scene_now((int)init_scene);
+        } else if (rec_type == SKB_REC_WAVE) {
+            uint16_t wslot = 0;
+            uint8_t one_shot = 0;
+            uint32_t sr = 48000, nframes = 0;
+            if (rd_u16(&r, &wslot) != 0 || rd_u8(&r, &one_shot) != 0 ||
+                rd_u32(&r, &sr) != 0 || rd_u32(&r, &nframes) != 0) {
+                return -1;
+            }
+            if ((int)wslot >= synth_config.wave_table_max || nframes > (48000U * 60U)) {
+                return -1;
+            }
+            float *pcm = nframes > 0 ? (float *)calloc(nframes, sizeof(float)) : NULL;
+            if (nframes > 0 && !pcm) return -1;
+            for (uint32_t i = 0; i < nframes; i++) {
+                if (rd_f32(&r, &pcm[i]) != 0) { free(pcm); return -1; }
+            }
+            skred_dsp_begin_config(player->dsp);
+            wave_free_one((int)wslot);
+            if (nframes > 0) {
+                sw.data[wslot] = pcm;
+                sw.size[wslot] = (int)nframes;
+                sw.is_heap[wslot] = 1;
+                if (sw.one_shot) sw.one_shot[wslot] = one_shot ? 1 : 0;
+                if (sw.channels) sw.channels[wslot] = 1;
+                (void)sr;
+                if (!one_shot) wave_generate_mipmaps((int)wslot);
+            }
+            skred_dsp_end_config(player->dsp);
+        } else if (rec_type == SKB_REC_VOICE_PATCH) {
+            skb_voice_patch_t p;
+            memset(&p, 0, sizeof(p));
+            if (rd_u16(&r, &p.voice) != 0 || rd_u16(&r, &p.wave_slot) != 0 ||
+                rd_u8(&r, &p.one_shot) != 0 || rd_u8(&r, &p.filter_mode) != 0 ||
+                rd_u8(&r, &p.fm_mode) != 0 || rd_i16(&r, &p.link_voice) != 0 ||
+                rd_i16(&r, &p.fm_mod_osc) != 0 || rd_i16(&r, &p.am_mod_osc) != 0 ||
+                rd_i16(&r, &p.cz_mod_osc) != 0) return -1;
+            if (rd_f32(&r, &p.attack) != 0 || rd_f32(&r, &p.decay) != 0 ||
+                rd_f32(&r, &p.sustain) != 0 || rd_f32(&r, &p.release) != 0) return -1;
+            if (rd_f32(&r, &p.filter_freq) != 0 || rd_f32(&r, &p.filter_res) != 0 ||
+                rd_f32(&r, &p.filter_drive) != 0) return -1;
+            if (rd_f32(&r, &p.fm_depth) != 0 || rd_f32(&r, &p.am_depth) != 0 ||
+                rd_f32(&r, &p.cz_depth) != 0 || rd_f32(&r, &p.fm_feedback) != 0) return -1;
+            if (rd_f32(&r, &p.pan) != 0 || rd_f32(&r, &p.delay_send) != 0 ||
+                rd_f32(&r, &p.chorus_send) != 0 || rd_f32(&r, &p.reverb_send) != 0 ||
+                rd_u8(&r, &p.record_track) != 0) return -1;
+            int v = (int)p.voice;
+            if (v < 0 || v >= synth_config.voice_max) return -1;
+            skred_dsp_begin_config(player->dsp);
+            wave_set(v, (int)p.wave_slot);
+            if (sv.one_shot) sv.one_shot[v] = p.one_shot ? 1 : 0;
+            envelope_set(v, p.attack, p.decay, p.sustain, p.release);
+            if (p.filter_mode > 0) {
+                mmf_init(&skred_global_engine, v, p.filter_freq, p.filter_res);
+                sv.filter_mode[v] = (int)p.filter_mode;
+                if (p.filter_drive > 0.0f) mmf_set_drive(&skred_global_engine, v, p.filter_drive);
+            }
+            if (p.fm_mod_osc >= 0) {
+                freq_mod_mode_set(v, (int)p.fm_mode);
+                freq_mod_set(v, (int)p.fm_mod_osc, 0.0f, p.fm_depth);
+                if (p.fm_feedback > 0.0f) freq_feedback_set(v, p.fm_feedback);
+            }
+            if (p.am_mod_osc >= 0) amp_mod_set(v, (int)p.am_mod_osc, 0.0f, p.am_depth);
+            if (p.cz_mod_osc >= 0) cmod_set(v, (int)p.cz_mod_osc, p.cz_depth);
+            if (sv.link_trig) sv.link_trig[v] = (int)p.link_voice;
+            pan_set(v, p.pan);
+            synth_record_track_set(v, (int)p.record_track);
+            delay_send_set(&skred_global_engine, v, p.delay_send);
+            if (sv.chorus_send) sv.chorus_send[v] = p.chorus_send;
+            if (sv.reverb_send) sv.reverb_send[v] = p.reverb_send;
+            skred_dsp_end_config(player->dsp);
+        } else if (rec_type == SKB_REC_FX) {
+            uint8_t c_on = 0, r_on = 0, l_on = 0, r_type = 0, d_cnt = 0;
+            float cr = 0, cd = 0, cl = 0, cf = 0, rl = 0, rd = 0, rr = 0, lceil = -1.0f;
+            if (rd_u8(&r, &c_on) != 0 || rd_u8(&r, &r_on) != 0 || rd_u8(&r, &l_on) != 0) return -1;
+            if (rd_f32(&r, &cr) != 0 || rd_f32(&r, &cd) != 0 ||
+                rd_f32(&r, &cl) != 0 || rd_f32(&r, &cf) != 0) return -1;
+            if (rd_u8(&r, &r_type) != 0 || rd_f32(&r, &rl) != 0 ||
+                rd_f32(&r, &rd) != 0 || rd_f32(&r, &rr) != 0) return -1;
+            if (rd_f32(&r, &lceil) != 0 || rd_u8(&r, &d_cnt) != 0) return -1;
+            skred_dsp_begin_config(player->dsp);
+            if (c_on) chorus_bus_set(cr, cd, cl, cf);
+            if (r_on) reverb_bus_set((int)r_type, rl, rd, rr);
+            synth_master_limiter_set(l_on ? 1 : 0, lceil);
+            for (uint8_t i = 0; i < d_cnt; i++) {
+                skb_delay_bus_t d;
+                if (rd_u8(&r, &d.bus) != 0 || rd_u8(&r, &d.coarse) != 0 || rd_u8(&r, &d.fine) != 0 ||
+                    rd_u8(&r, &d.feedback) != 0 || rd_u8(&r, &d.mod_freq) != 0 ||
+                    rd_u8(&r, &d.mod_depth) != 0 || rd_u8(&r, &d.level) != 0 ||
+                    rd_u8(&r, &d.damping) != 0 || rd_u8(&r, &d.hp) != 0 ||
+                    rd_u8(&r, &d.pingpong) != 0 || rd_u8(&r, &d.freeze) != 0 ||
+                    rd_f32(&r, &d.sync_bpm) != 0 || rd_f32(&r, &d.sync_div) != 0) return -1;
+                delay_params_set(&skred_global_engine, d.bus, d.coarse, d.fine,
+                                 d.feedback, d.mod_freq, d.mod_depth, d.level);
+                delay_damping_set(&skred_global_engine, d.bus, d.damping, d.hp);
+                delay_pingpong_set(&skred_global_engine, d.bus, d.pingpong);
+                delay_freeze_set(&skred_global_engine, d.bus, d.freeze);
+                if (d.sync_bpm > 0.0f && d.sync_div > 0.0f) {
+                    delay_time_sync_set(&skred_global_engine, d.bus, d.sync_bpm, d.sync_div);
+                }
+            }
+            skred_dsp_end_config(player->dsp);
         } else {
             return -1;
         }

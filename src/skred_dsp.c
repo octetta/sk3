@@ -190,3 +190,13 @@ void skred_dsp_render(skred_dsp_t *dsp, float *output, const float *input,
                   out_channels, in_channels, NULL);
     dsp_sync_back(dsp);
 }
+
+void skred_dsp_begin_config(skred_dsp_t *dsp) {
+    if (!dsp || !dsp->initialized) return;
+    dsp_activate(dsp);
+}
+
+void skred_dsp_end_config(skred_dsp_t *dsp) {
+    if (!dsp || !dsp->initialized) return;
+    dsp_sync_back(dsp);
+}

@@ -39,6 +39,10 @@ int skred_dsp_exec_op(skred_dsp_t *dsp, int voice, synth_op_id_t op_id, float va
 void skred_dsp_render(skred_dsp_t *dsp, float *output, const float *input,
                       int frames, int out_channels, int in_channels);
 
+/* Bind/sync an instance for direct Layer 1 setup helpers (used by skred_bundle) */
+void skred_dsp_begin_config(skred_dsp_t *dsp);
+void skred_dsp_end_config(skred_dsp_t *dsp);
+
 #ifdef __cplusplus
 }
 #endif

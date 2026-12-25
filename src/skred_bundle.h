@@ -28,11 +28,75 @@ extern "C" {
 #define SKB_TITLE_MAX 64
 
 typedef enum {
-    SKB_REC_INIT_OP   = 1,
-    SKB_REC_PATTERN   = 2,
-    SKB_REC_SCENE     = 3,
-    SKB_REC_TRANSPORT = 4,
+    SKB_REC_INIT_OP     = 1,
+    SKB_REC_PATTERN     = 2,
+    SKB_REC_SCENE       = 3,
+    SKB_REC_TRANSPORT   = 4,
+    SKB_REC_WAVE        = 5,
+    SKB_REC_VOICE_PATCH = 6,
+    SKB_REC_FX          = 7,
 } skb_rec_type_t;
+
+typedef struct {
+    uint16_t voice;
+    uint16_t wave_slot;
+    uint8_t one_shot;
+    uint8_t filter_mode;
+    uint8_t fm_mode;
+    int16_t link_voice;
+    int16_t fm_mod_osc;
+    int16_t am_mod_osc;
+    int16_t cz_mod_osc;
+    float attack;
+    float decay;
+    float sustain;
+    float release;
+    float filter_freq;
+    float filter_res;
+    float filter_drive;
+    float fm_depth;
+    float am_depth;
+    float cz_depth;
+    float fm_feedback;
+    float pan;
+    float delay_send;
+    float chorus_send;
+    float reverb_send;
+    uint8_t record_track;
+} skb_voice_patch_t;
+
+typedef struct {
+    uint8_t bus;
+    uint8_t coarse;
+    uint8_t fine;
+    uint8_t feedback;
+    uint8_t mod_freq;
+    uint8_t mod_depth;
+    uint8_t level;
+    uint8_t damping;
+    uint8_t hp;
+    uint8_t pingpong;
+    uint8_t freeze;
+    float sync_bpm;
+    float sync_div;
+} skb_delay_bus_t;
+
+typedef struct {
+    uint8_t chorus_on;
+    uint8_t reverb_on;
+    uint8_t limiter_on;
+    float chorus_rate;
+    float chorus_depth;
+    float chorus_level;
+    float chorus_feedback;
+    uint8_t reverb_type;
+    float reverb_level;
+    float reverb_damp;
+    float reverb_room;
+    float limiter_ceiling_db;
+    uint8_t delay_count;
+    const skb_delay_bus_t *delays;
+} skb_fx_t;
 
 typedef struct {
     uint16_t voice;
@@ -67,6 +131,12 @@ int skred_bundle_write_scene(skred_bundle_writer_t *w, uint16_t scene_id,
                                const char *title);
 int skred_bundle_write_transport(skred_bundle_writer_t *w, float bpm,
                                    float volume_db, int16_t initial_scene);
+int skred_bundle_write_wave(skred_bundle_writer_t *w, uint16_t wave_slot,
+                              uint8_t one_shot, uint32_t sample_rate,
+                              uint32_t frame_count, const float *pcm);
+int skred_bundle_write_voice_patch(skred_bundle_writer_t *w,
+                                     const skb_voice_patch_t *patch);
+int skred_bundle_write_fx(skred_bundle_writer_t *w, const skb_fx_t *fx);
 size_t skred_bundle_writer_size(const skred_bundle_writer_t *w);
 
 skred_bundle_player_t *skred_bundle_player_create(skred_dsp_t *dsp);

@@ -5,35 +5,75 @@
 #include <string.h>
 
 int main(void) {
-    uint8_t buf[4096];
+    uint8_t buf[32768];
     skred_bundle_writer_t w;
     skred_bundle_writer_init(&w, buf, sizeof(buf));
 
-    /* Write initial DSP setup */
-    skred_bundle_write_init_op(&w, 0, SYNTH_OP_FILTER_FREQ, 1800.0f);
-    skred_bundle_write_init_op(&w, 0, SYNTH_OP_FILTER_RES, 0.35f);
+    /* 1. Synthesize a 1024-sample procedural kick drum waveform into slot 100 */
+    float kick_pcm[1024];
+    for (int i = 0; i < 1024; i++) {
+        float t = (float)i / 48000.0f;
+        float freq = 180.0f * expf(-t * 95.0f) + 48.0f;
+        float env = expf(-t * 40.0f);
+        kick_pcm[i] = sinf(2.0f * 3.14159265f * freq * t) * env;
+    }
+    skred_bundle_write_wave(&w, 100, 1, 48000, 1024, kick_pcm);
 
-    /* Write 2-step pattern 0: alternating 220 Hz and 330 Hz */
+    /* 2. Voice 0: Drum kick; Voice 1: Resonant acid synth */
+    skb_voice_patch_t v_kick = {
+        .voice = 0, .wave_slot = 100, .one_shot = 1,
+        .link_voice = -1, .fm_mod_osc = -1, .am_mod_osc = -1, .cz_mod_osc = -1,
+        .attack = 0.001f, .decay = 0.12f, .sustain = 0.0f, .release = 0.02f,
+        .pan = 0.0f, .delay_send = 0.15f, .reverb_send = 0.20f, .record_track = 1,
+    };
+    skb_voice_patch_t v_acid = {
+        .voice = 1, .wave_slot = 2, .one_shot = 0, .filter_mode = 1,
+        .link_voice = -1, .fm_mod_osc = -1, .am_mod_osc = -1, .cz_mod_osc = -1,
+        .attack = 0.002f, .decay = 0.14f, .sustain = 0.25f, .release = 0.06f,
+        .filter_freq = 1400.0f, .filter_res = 0.65f, .filter_drive = 1.2f,
+        .pan = -0.15f, .delay_send = 0.35f, .chorus_send = 0.25f, .reverb_send = 0.18f,
+        .record_track = 1,
+    };
+    skred_bundle_write_voice_patch(&w, &v_kick);
+    skred_bundle_write_voice_patch(&w, &v_acid);
+
+    /* 3. Global Chorus, Reverb, Limiter, and Tempo-Synced Delay */
+    const skb_delay_bus_t d0 = {
+        .bus = 0, .coarse = 0, .fine = 0, .feedback = 5, .mod_freq = 0, .mod_depth = 0,
+        .level = 10, .damping = 4, .hp = 2, .pingpong = 1, .freeze = 0,
+        .sync_bpm = 124.0f, .sync_div = 0.75f,
+    };
+    const skb_fx_t fx = {
+        .chorus_on = 1, .reverb_on = 1, .limiter_on = 1,
+        .chorus_rate = 0.5f, .chorus_depth = 1.5f, .chorus_level = 0.4f, .chorus_feedback = 0.05f,
+        .reverb_type = 2, .reverb_level = 0.30f, .reverb_damp = 0.25f, .reverb_room = 0.50f,
+        .limiter_ceiling_db = -1.0f,
+        .delay_count = 1, .delays = &d0,
+    };
+    skred_bundle_write_fx(&w, &fx);
+
+    /* 4. 2-step Drum + Synth Groove */
     const skb_op_t step0_ops[] = {
-        { 0, SYNTH_OP_PITCH, 220.0f },
-        { 0, SYNTH_OP_AMP, -6.0f },
+        { 0, SYNTH_OP_AMP, -1.0f },
         { 0, SYNTH_OP_TRIGGER, 1.0f },
+        { 1, SYNTH_OP_PITCH, 110.0f },
+        { 1, SYNTH_OP_AMP, -4.0f },
+        { 1, SYNTH_OP_TRIGGER, 1.0f },
     };
     const skb_op_t step1_ops[] = {
-        { 0, SYNTH_OP_PITCH, 330.0f },
-        { 0, SYNTH_OP_AMP, -6.0f },
-        { 0, SYNTH_OP_TRIGGER, 1.0f },
+        { 1, SYNTH_OP_PITCH, 165.0f },
+        { 1, SYNTH_OP_AMP, -5.0f },
+        { 1, SYNTH_OP_TRIGGER, 0.9f },
     };
     const skb_step_desc_t steps[2] = {
-        { 3, step0_ops },
+        { 5, step0_ops },
         { 3, step1_ops },
     };
-    skred_bundle_write_pattern(&w, 0, 1, 2, 1, "Bass Pulse", steps);
+    skred_bundle_write_pattern(&w, 0, 1, 2, 1, "Drum + Acid", steps);
 
-    /* Write scene 0 -> pattern 0 */
     const int16_t sc0[SCENE_LANES] = { 0, -1, -1, -1, -1, -1, -1, -1 };
-    skred_bundle_write_scene(&w, 0, sc0, 0, -1, "Intro");
-    skred_bundle_write_transport(&w, 120.0f, -3.0f, 0);
+    skred_bundle_write_scene(&w, 0, sc0, 0, -1, "808 Acid");
+    skred_bundle_write_transport(&w, 124.0f, -3.0f, 0);
 
     size_t bundle_sz = skred_bundle_writer_size(&w);
     if (bundle_sz == 0) {
@@ -44,7 +84,7 @@ int main(void) {
     skred_dsp_config_t dsp_cfg = {
         .sample_rate = 48000.0,
         .max_voices = 8,
-        .max_waves = 16,
+        .max_waves = 128,
         .event_sink = NULL,
     };
     skred_dsp_t *dsp = skred_dsp_create(&dsp_cfg);
@@ -70,7 +110,7 @@ int main(void) {
         fprintf(stderr, "FAIL: skred_bundle_load\n");
         return 1;
     }
-    if (seq_scene_active_get() != 0 || strcmp(seq_text[0], "Bass Pulse") != 0) {
+    if (seq_scene_active_get() != 0 || strcmp(seq_text[0], "Drum + Acid") != 0) {
         fprintf(stderr, "FAIL: scene/pattern metadata mismatch\n");
         return 1;
     }
@@ -84,7 +124,7 @@ int main(void) {
     }
     float rms = (float)sqrt(sum_sq / (double)(4 * 4800 * 2));
     if (rms < 0.01f) {
-        fprintf(stderr, "FAIL: silent bundle render (rms=%f)\n", rms);
+        fprintf(stderr, "FAIL: silent drum+synth bundle render (rms=%f)\n", rms);
         return 1;
     }
 
