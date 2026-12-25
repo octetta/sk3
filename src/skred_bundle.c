@@ -20,6 +20,7 @@ typedef struct {
 struct skred_bundle_player {
     skred_dsp_t *dsp;
     skb_compiled_pattern_t patterns[PATTERNS_MAX];
+    uint8_t voice_configured[256];
 };
 
 static int wr_bytes(skred_bundle_writer_t *w, const void *src, size_t n) {
@@ -247,6 +248,23 @@ int skred_bundle_write_fx(skred_bundle_writer_t *w, const skb_fx_t *fx) {
     return 0;
 }
 
+int skred_bundle_write_voice_name(skred_bundle_writer_t *w, uint16_t voice, const char *name) {
+    if (!name || !name[0]) return 0;
+    if (wr_u8(w, SKB_REC_VOICE_NAME) != 0) return -1;
+    if (wr_u16(w, voice) != 0) return -1;
+    return wr_title(w, name);
+}
+
+int skred_bundle_voice_configured(const skred_bundle_player_t *player, int voice) {
+    if (!player || voice < 0 || voice >= 256) return 0;
+    return player->voice_configured[voice] ? 1 : 0;
+}
+
+const char *skred_bundle_voice_title(int voice) {
+    if (voice < 0 || voice >= synth_config.voice_max) return "";
+    return sv.text[voice];
+}
+
 size_t skred_bundle_writer_size(const skred_bundle_writer_t *w) {
     if (!w || w->overflow) return 0;
     return w->pos;
@@ -369,6 +387,7 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
         return -1;
     }
 
+    memset(player->voice_configured, 0, sizeof(player->voice_configured));
     skb_reader_t r = { .data = data, .len = len, .pos = 8 };
     while (r.pos < r.len) {
         uint8_t rec_type = 0;
@@ -627,6 +646,7 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
             if (sv.link_trig) sv.link_trig[v] = (int)p.link_voice;
             if (p.ring_osc >= 0) sv.ring_osc[v] = (int)p.ring_osc;
             if (p.muted) wave_mute(v, 1);
+            if (v >= 0 && v < 256 && !p.muted) player->voice_configured[v] = 1;
             pan_set(v, p.pan);
             synth_record_track_set(v, (int)p.record_track);
             delay_send_set(&skred_global_engine, v, p.delay_send);
@@ -664,6 +684,18 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
                 }
             }
             skred_dsp_end_config(player->dsp);
+        } else if (rec_type == SKB_REC_VOICE_NAME) {
+            uint16_t v16 = 0;
+            char vname[SKB_TITLE_MAX];
+            if (rd_u16(&r, &v16) != 0 || rd_bytes(&r, vname, sizeof(vname)) != 0) {
+                free(decompressed);
+                return -1;
+            }
+            vname[SKB_TITLE_MAX - 1] = '\0';
+            if ((int)v16 < synth_config.voice_max) {
+                strncpy(sv.text[v16], vname, sizeof(sv.text[v16]) - 1);
+                sv.text[v16][sizeof(sv.text[v16]) - 1] = '\0';
+            }
         } else {
             free(decompressed);
             return -1;

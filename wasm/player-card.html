@@ -93,7 +93,7 @@
   <div class="section-title">Scenes</div>
   <div class="grid" id="sceneGrid"></div>
 
-  <div class="section-title">Live Drum / Voice Triggers (v0..v7)</div>
+  <div class="section-title">Live Voice / Drum Triggers</div>
   <div class="grid" id="padGrid"></div>
 
   <div class="section-title">Live Synth Keys (Voice <input type="number" id="keyVoice" value="6" min="0" max="255" style="width:52px;background:#0a0c10;color:#e6ebf5;border:1px solid #2a3140;border-radius:4px;padding:2px 4px;">)</div>
@@ -254,12 +254,13 @@ async function loadSkbBytes(bytes, label) {
   transportState = 'stopped';
   updateTransportUI();
   refreshScenes();
+  refreshPads();
   setStatus(`Loaded ${label} (${(bytes.length / 1024).toFixed(1)} KB) — ready.`);
 }
 
-// Drum pads v0..v7
-const padBtns = [];
-const padTimers = [];
+// Dynamic voice pads (populated from .skb, fallback v0..v7)
+const padBtns = new Array(256).fill(null);
+const padTimers = new Array(256).fill(0);
 function flashPad(v) {
   const b = padBtns[v];
   if (!b) return;
@@ -267,18 +268,39 @@ function flashPad(v) {
   if (padTimers[v]) clearTimeout(padTimers[v]);
   padTimers[v] = setTimeout(() => b.classList.remove('hit'), 110);
 }
-for (let v = 0; v < 8; v++) {
+function addPadButton(v, label) {
   const b = document.createElement('button');
   b.className = 'pad';
-  b.textContent = `Voice ${v}`;
+  b.textContent = label ? `${v}: ${label}` : `Voice ${v}`;
   b.onpointerdown = () => {
     ensureAudio();
     mod._skred_player_exec_op(handle, v, SYNTH_OP_TRIGGER, 1.0);
     flashPad(v);
   };
+  b.onpointerup = () => {
+    if (handle) mod._skred_player_exec_op(handle, v, SYNTH_OP_RELEASE, 0.0);
+  };
   padBtns[v] = b;
   padGrid.appendChild(b);
 }
+function refreshPads() {
+  padGrid.innerHTML = '';
+  padBtns.fill(null);
+  let count = 0;
+  if (mod && handle) {
+    for (let v = 0; v < 256; v++) {
+      if (!mod._skred_player_voice_configured(handle, v)) continue;
+      const tp = mod._skred_player_voice_title(handle, v);
+      const title = tp ? mod.UTF8ToString(tp) : '';
+      addPadButton(v, title);
+      count++;
+    }
+  }
+  if (count === 0) {
+    for (let v = 0; v < 8; v++) addPadButton(v, '');
+  }
+}
+refreshPads();
 
 // Mini synth keyboard (C3..C4)
 const notes = [
@@ -380,7 +402,7 @@ function drainPlayerEvents() {
   while (mod._skred_player_poll_event(handle, evtI6Ptr, evtD3Ptr)) {
     const type = mod.HEAP32[base];
     const voice = mod.HEAP32[base + 1];
-    if (type === 1 && voice >= 0 && voice < 8) {
+    if (type === 1 && voice >= 0 && voice < 256) {
       flashPad(voice);
     } else if (type === 17 || type === 18) {
       sceneChanged = true;

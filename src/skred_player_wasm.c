@@ -252,3 +252,14 @@ int skred_player_poll_event(void *ptr, int32_t *out_i6, double *out_d3) {
     h->evt_tail = (h->evt_tail + 1u) & (SKRED_PLAYER_EVT_CAP - 1u);
     return 1;
 }
+
+int skred_player_voice_configured(void *ptr, int voice) {
+    skred_player_handle_t *h = (skred_player_handle_t *)ptr;
+    if (!h || !h->player) return 0;
+    return skred_bundle_voice_configured(h->player, voice);
+}
+
+const char *skred_player_voice_title(void *ptr, int voice) {
+    (void)ptr;
+    return skred_bundle_voice_title(voice);
+}

@@ -37,6 +37,7 @@ typedef enum {
     SKB_REC_VOICE_PATCH = 6,
     SKB_REC_FX          = 7,
     SKB_REC_WAVE_I16    = 8,
+    SKB_REC_VOICE_NAME  = 9,
 } skb_rec_type_t;
 
 typedef struct {
@@ -166,6 +167,9 @@ int skred_bundle_write_wave_i16(skred_bundle_writer_t *w, uint16_t wave_slot,
 int skred_bundle_write_voice_patch(skred_bundle_writer_t *w,
                                      const skb_voice_patch_t *patch);
 int skred_bundle_write_fx(skred_bundle_writer_t *w, const skb_fx_t *fx);
+int skred_bundle_write_voice_name(skred_bundle_writer_t *w, uint16_t voice, const char *name);
+int skred_bundle_voice_configured(const skred_bundle_player_t *player, int voice);
+const char *skred_bundle_voice_title(int voice);
 size_t skred_bundle_writer_size(const skred_bundle_writer_t *w);
 
 skred_bundle_player_t *skred_bundle_player_create(skred_dsp_t *dsp);

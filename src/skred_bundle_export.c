@@ -158,6 +158,12 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
             free(buf);
             return -1;
         }
+        if (sv.text[v][0] != '\0') {
+            if (skred_bundle_write_voice_name(&w, (uint16_t)v, sv.text[v]) != 0) {
+                free(buf);
+                return -1;
+            }
+        }
     }
 
     /* 3. Export global FX & active delay buses */
