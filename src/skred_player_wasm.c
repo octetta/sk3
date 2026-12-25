@@ -118,6 +118,18 @@ int skred_player_scene_now(void *ptr, int scene) {
     return 0;
 }
 
+int skred_player_scene_cue(void *ptr, int scene) {
+    skred_player_handle_t *h = (skred_player_handle_t *)ptr;
+    if (!h || !h->loaded) return -1;
+    seq_scene_cue(scene);
+    return 0;
+}
+
+int skred_player_pending_scene(void *ptr) {
+    (void)ptr;
+    return seq_scene_pending_get();
+}
+
 int skred_player_active_scene(void *ptr) {
     (void)ptr;
     return seq_scene_active_get();

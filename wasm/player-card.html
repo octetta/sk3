@@ -38,6 +38,7 @@
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.active { background: var(--accent2); border-color: var(--accent2); color: #091314; }
+  button.queued { border-color: #f59e0b; box-shadow: inset 0 0 0 1px #f59e0b; color: #fde68a; }
   button.danger { background: #3a1820; border-color: #7f293a; color: #ffb4c0; }
   button.danger:hover:not(:disabled) { border-color: #ff4d6d; background: #521f2b; }
   .transport { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
@@ -137,6 +138,7 @@ let audioCtx = null;
 let procNode = null;
 let outPtr = 0;
 let lastActiveScene = -1;
+let lastPendingScene = -1;
 const BLOCK = 1024;
 const latestWave = new Float32Array(BLOCK);
 
@@ -174,22 +176,29 @@ function ensureAudio() {
 function updateActiveSceneHighlight() {
   if (!mod || !handle) return;
   const active = mod._skred_player_active_scene(handle);
-  if (active === lastActiveScene) return;
+  const pending = mod._skred_player_pending_scene(handle);
+  if (active === lastActiveScene && pending === lastPendingScene) return;
   lastActiveScene = active;
+  lastPendingScene = pending;
   for (const btn of sceneGrid.querySelectorAll('button[data-scene]')) {
-    btn.classList.toggle('active', parseInt(btn.dataset.scene, 10) === active);
+    const sid = parseInt(btn.dataset.scene, 10);
+    btn.classList.toggle('active', sid === active);
+    btn.classList.toggle('queued', sid === pending && sid !== active);
   }
   if (transportState === 'playing' && active >= 0) {
     const tp = mod._skred_player_scene_title(handle, active);
     const title = tp ? mod.UTF8ToString(tp) : '';
-    setStatus(title ? `Playing — Scene ${active}: ${title}` : `Playing — Scene ${active}`);
+    const qNote = (pending >= 0 && pending !== active) ? ` (next: ${pending})` : '';
+    setStatus((title ? `Playing — Scene ${active}: ${title}` : `Playing — Scene ${active}`) + qNote);
   }
 }
 
 function refreshScenes() {
   sceneGrid.innerHTML = '';
   const active = mod._skred_player_active_scene(handle);
+  const pending = mod._skred_player_pending_scene(handle);
   lastActiveScene = active;
+  lastPendingScene = pending;
   for (let s = 0; s < 32; s++) {
     const titlePtr = mod._skred_player_scene_title(handle, s);
     const title = titlePtr ? mod.UTF8ToString(titlePtr) : '';
@@ -198,13 +207,19 @@ function refreshScenes() {
     btn.dataset.scene = String(s);
     btn.textContent = title ? `${s}: ${title}` : `Scene ${s}`;
     if (s === active) btn.classList.add('active');
+    if (s === pending && s !== active) btn.classList.add('queued');
     btn.onclick = () => {
       ensureAudio();
-      mod._skred_player_scene_now(handle, s);
-      mod._skred_player_set_playing(handle, 1);
-      transportState = 'playing';
-      updateTransportUI();
+      if (transportState === 'playing') {
+        mod._skred_player_scene_cue(handle, s);
+      } else {
+        mod._skred_player_scene_now(handle, s);
+        mod._skred_player_set_playing(handle, 1);
+        transportState = 'playing';
+        updateTransportUI();
+      }
       lastActiveScene = -1;
+      lastPendingScene = -1;
       updateActiveSceneHighlight();
     };
     sceneGrid.appendChild(btn);
