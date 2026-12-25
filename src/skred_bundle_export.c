@@ -9,6 +9,7 @@
 #include "skode.h"
 #include "skode_dict_gen.h"
 #include "container.h"
+#include "miniz_tdef.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -467,6 +468,22 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
         free(buf);
         return -1;
     }
+    size_t comp_len = 0;
+    void *comp = tdefl_compress_mem_to_heap(buf, total, &comp_len, TDEFL_WRITE_ZLIB_HEADER | 512);
+    if (comp && comp_len > 0 && comp_len + 8 < total) {
+        uint8_t hdr[8] = {
+            'S', 'K', 'B', 'Z',
+            (uint8_t)(total & 0xFF), (uint8_t)((total >> 8) & 0xFF),
+            (uint8_t)((total >> 16) & 0xFF), (uint8_t)((total >> 24) & 0xFF)
+        };
+        size_t w1 = fwrite(hdr, 1, 8, f);
+        size_t w2 = fwrite(comp, 1, comp_len, f);
+        fclose(f);
+        free(comp);
+        free(buf);
+        return (w1 == 8 && w2 == comp_len) ? (int)(8 + comp_len) : -1;
+    }
+    free(comp);
     size_t written = fwrite(buf, 1, total, f);
     fclose(f);
     free(buf);

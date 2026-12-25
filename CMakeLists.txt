@@ -94,6 +94,7 @@ set(SK3_CLOCK_SOURCES
     src/skred_bundle.c
     src/seq.c
     src/skqueue.c
+    src/exp-vfs/miniz_tinfl.c
 )
 add_library(sk3_clock STATIC ${SK3_CLOCK_SOURCES})
 set_target_properties(sk3_clock PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -101,6 +102,7 @@ target_include_directories(sk3_clock PUBLIC
     "${CMAKE_CURRENT_BINARY_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/gen"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/exp-vfs"
 )
 target_link_libraries(sk3_clock PUBLIC sk3_dsp)
 if(NOT WIN32 AND NOT EMSCRIPTEN)

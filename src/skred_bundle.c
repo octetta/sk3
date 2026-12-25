@@ -2,6 +2,7 @@
 #include "synth.h"
 #include "synth-state.h"
 #include "automation-runtime.h"
+#include "miniz_tinfl.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -346,16 +347,29 @@ void skred_bundle_exec_step(void *user, int pattern, int step,
 
 int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t len) {
     if (!player || !player->dsp || !data || len < 8) return -1;
+    uint8_t *decompressed = NULL;
+    if (data[0] == 'S' && data[1] == 'K' && data[2] == 'B' && data[3] == 'Z') {
+        size_t out_len = 0;
+        decompressed = (uint8_t *)tinfl_decompress_mem_to_heap(
+            data + 8, len - 8, &out_len, TINFL_FLAG_PARSE_ZLIB_HEADER);
+        if (!decompressed || out_len < 8) {
+            free(decompressed);
+            return -1;
+        }
+        data = decompressed;
+        len = out_len;
+    }
     if (data[0] != SKB_MAGIC_0 || data[1] != SKB_MAGIC_1 ||
         data[2] != SKB_MAGIC_2 || data[3] != SKB_MAGIC_3 ||
         data[4] != SKB_VERSION) {
+        free(decompressed);
         return -1;
     }
 
     skb_reader_t r = { .data = data, .len = len, .pos = 8 };
     while (r.pos < r.len) {
         uint8_t rec_type = 0;
-        if (rd_u8(&r, &rec_type) != 0) return -1;
+        if (rd_u8(&r, &rec_type) != 0) { free(decompressed); return -1; }
 
         if (rec_type == SKB_REC_INIT_OP) {
             uint16_t voice = 0;
@@ -648,8 +662,10 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
             }
             skred_dsp_end_config(player->dsp);
         } else {
+            free(decompressed);
             return -1;
         }
     }
+    free(decompressed);
     return 0;
 }

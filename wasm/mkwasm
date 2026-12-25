@@ -68,6 +68,7 @@ cp -f "${SCRIPT_DIR}/skred_worklet_processor.js" "${OUT_DIR}/skred_worklet_proce
 echo "==> Building minimal Musical Machine WASM profile (skred_player)..."
 emcc -I"${ROOT_DIR}/src" \
     -I"${ROOT_DIR}/src/gen" \
+    -I"${ROOT_DIR}/src/exp-vfs" \
     -I"${ROOT_DIR}/build" \
     -DKSYNTH=1 \
     "${ROOT_DIR}/src/skred_dsp.c" \
@@ -86,6 +87,7 @@ emcc -I"${ROOT_DIR}/src" \
     "${ROOT_DIR}/src/skred_clock.c" \
     "${ROOT_DIR}/src/skred_bundle.c" \
     "${ROOT_DIR}/src/skred_player_wasm.c" \
+    "${ROOT_DIR}/src/exp-vfs/miniz_tinfl.c" \
     "${ROOT_DIR}/src/seq.c" \
     "${ROOT_DIR}/src/skqueue.c" \
     -o skred_player.js \
