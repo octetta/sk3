@@ -141,7 +141,9 @@ void skred_player_render(void *ptr, float *out_interleaved, int frames) {
     if (h->playing) {
         skred_clock_process_block(h->clk, h->dsp, out_interleaved, NULL, frames, 2, 0);
     } else {
+        uint64_t saved_sc = SAMPLE_COUNT_GET();
         skred_dsp_render(h->dsp, out_interleaved, NULL, frames, 2, 0);
+        atomic_store_uint64(&synth_sample_count, saved_sc);
     }
 }
 
