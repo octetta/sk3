@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "control-events.h"
 #include "skred_dsp.h"
+#include "seq.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,6 +43,19 @@ uint64_t skred_clock_sample_now(const skred_clock_t *clock);
 void skred_clock_process_block(skred_clock_t *clock, skred_dsp_t *dsp,
                                float *output, const float *input,
                                int frames, int out_channels, int in_channels);
+
+/* Host-adapter variant supporting capture bus & per-segment observer (used by api.c) */
+typedef void (*skred_clock_segment_fn)(void *user, const float *segment_out,
+                                       int segment_frames, int out_channels);
+void skred_clock_process_block_host(const event_t *(*unused_evt_sig),
+                                    void (*event_fn)(const event_t *),
+                                    void (*pattern_fn)(int, int, const event_program_t *),
+                                    void *engine_ptr,
+                                    float *output, const float *input,
+                                    int frames, int out_channels, int in_channels,
+                                    float *capture_frames, int capture_channels,
+                                    void *capture_bus_tmpl,
+                                    skred_clock_segment_fn on_segment, void *seg_user);
 
 #ifdef __cplusplus
 }

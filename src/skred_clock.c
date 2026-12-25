@@ -117,3 +117,53 @@ void skred_clock_process_block(skred_clock_t *clock, skred_dsp_t *dsp,
         clock->sample_cursor = SAMPLE_COUNT_GET();
     }
 }
+
+void skred_clock_process_block_host(const event_t *(*unused_evt_sig),
+                                    void (*event_fn)(const event_t *),
+                                    void (*pattern_fn)(int, int, const event_program_t *),
+                                    void *engine_ptr,
+                                    float *output, const float *input,
+                                    int frames, int out_channels, int in_channels,
+                                    float *capture_frames, int capture_channels,
+                                    void *capture_bus_tmpl,
+                                    skred_clock_segment_fn on_segment, void *seg_user) {
+    (void)unused_evt_sig;
+    (void)capture_frames;
+    (void)capture_channels;
+    uint64_t block_end = SAMPLE_COUNT_GET() + (uint64_t)frames;
+    int offset = 0;
+    while (offset < frames) {
+        uint64_t now = SAMPLE_COUNT_GET();
+        uint64_t boundary = 0;
+        int immediate_passes = 0;
+        do {
+            seq(now, event_fn, pattern_fn);
+            if (!seq_next_boundary(now, block_end, &boundary) || boundary != now) break;
+            immediate_passes++;
+        } while (immediate_passes < SEQ_MAX_CATCHUP_TICKS);
+
+        int segment_frames = frames - offset;
+        if (boundary > now && boundary < block_end) {
+            uint64_t until_boundary = boundary - now;
+            if (until_boundary < (uint64_t)segment_frames) {
+                segment_frames = (int)until_boundary;
+            }
+        }
+
+        float *segment_output = output + ((size_t)offset * (size_t)out_channels);
+        float *segment_input = input ? ((float *)input + ((size_t)offset * (size_t)in_channels)) : NULL;
+        synth_record_bus_t segment_bus;
+        synth_record_bus_t *segment_capture_bus = NULL;
+        if (capture_bus_tmpl) {
+            segment_bus = *(const synth_record_bus_t *)capture_bus_tmpl;
+            segment_bus.frames += (size_t)offset * (size_t)segment_bus.channels;
+            segment_capture_bus = &segment_bus;
+        }
+        synth_capture((skred_engine_t *)engine_ptr, segment_output, segment_input,
+                      segment_frames, out_channels, in_channels, segment_capture_bus);
+        if (on_segment) {
+            on_segment(seg_user, segment_output, segment_frames, out_channels);
+        }
+        offset += segment_frames;
+    }
+}

@@ -1912,6 +1912,12 @@ static ma_data_source_vtable skred_ma_data_source_vtable = {
 static skred_ma_data_source synth_data_source;
 #endif
 
+static void api_on_clock_segment(void *user, const float *segment_output,
+                                 int segment_frames, int out_channels) {
+  (void)user;
+  skred_silence_observe(segment_output, segment_frames, out_channels);
+}
+
 static void internal_synth_process(float* output, const float* input, int frame_count, int out_channels, int in_channels, void* userData) {
   (void)userData;
   synth_record_bus_t *capture_bus = NULL;
@@ -1921,39 +1927,11 @@ static void internal_synth_process(float* output, const float* input, int frame_
   synth_record_bus_t *scope_bus = scope_ipc_begin_block((int)frame_count);
   if (!capture_bus && scope_bus) capture_bus = scope_bus;
   #endif
-  uint64_t block_end = SAMPLE_COUNT_GET() + (uint64_t)frame_count;
-  int offset = 0;
-  while (offset < (int)frame_count) {
-    uint64_t now = SAMPLE_COUNT_GET();
-    uint64_t boundary = 0;
-    int immediate_passes = 0;
-    do {
-      seq(now, event_cb, pattern_cb);
-      if (!seq_next_boundary(now, block_end, &boundary) || boundary != now) break;
-      immediate_passes++;
-    } while (immediate_passes < SEQ_MAX_CATCHUP_TICKS);
-
-    int segment_frames = (int)frame_count - offset;
-    if (boundary > now && boundary < block_end) {
-      uint64_t until_boundary = boundary - now;
-      if (until_boundary < (uint64_t)segment_frames)
-        segment_frames = (int)until_boundary;
-    }
-
-    float *segment_output = (float *)output + ((size_t)offset * out_channels);
-    float *segment_input = input ? (float *)input + ((size_t)offset * in_channels) : NULL;
-    synth_record_bus_t segment_bus;
-    synth_record_bus_t *segment_capture_bus = NULL;
-    if (capture_bus) {
-      segment_bus = *capture_bus;
-      segment_bus.frames += (size_t)offset * segment_bus.channels;
-      segment_capture_bus = &segment_bus;
-    }
-    synth_capture(&skred_global_engine, segment_output, segment_input, segment_frames,
-          out_channels, in_channels, segment_capture_bus);
-    skred_silence_observe(segment_output, segment_frames, (int)out_channels);
-    offset += segment_frames;
-  }
+  skred_clock_process_block_host(NULL, event_cb, pattern_cb, &skred_global_engine,
+                                 output, input, (int)frame_count, out_channels, in_channels,
+                                 capture_bus ? capture_bus->frames : NULL,
+                                 capture_bus ? capture_bus->channels : 0,
+                                 capture_bus, api_on_clock_segment, NULL);
   #ifdef SCOPE
   if (scope_bus && capture_bus)
     scope_ipc_publish(capture_bus->frames, (int)frame_count);

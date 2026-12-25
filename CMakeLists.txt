@@ -368,6 +368,11 @@ target_link_libraries(clock_kernel_tests PRIVATE sk3_clock)
 target_include_directories(clock_kernel_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
 add_test(NAME clock.standalone-kernel COMMAND clock_kernel_tests)
 
+# Minimal Musical Machine build profile (Layer 1 + Layer 2 only; zero Skode/HTTP/UDP/miniaudio)
+add_executable(sk3_machine_player tests/clock_kernel_tests.c)
+target_link_libraries(sk3_machine_player PRIVATE sk3_clock)
+target_include_directories(sk3_machine_player PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+
 add_executable(automation_def_tests tests/automation_def_tests.c)
 target_link_libraries(automation_def_tests PRIVATE api)
 target_include_directories(automation_def_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
