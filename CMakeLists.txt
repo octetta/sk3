@@ -43,50 +43,11 @@ configure_file(
     @ONLY
 )
 
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/sources_core.manifest" API_SOURCES_CORE REGEX "^[^#].+")
 set(API_SOURCES
-    src/ands.c
-    src/miniaudio.c
-    src/midi.c
-    src/util.c
-    src/exp-vfs/miniz.c
-    src/exp-vfs/miniz_tdef.c
-    src/exp-vfs/miniz_tinfl.c
-    src/exp-vfs/miniz_zip.c
-    src/exp-vfs/skred_vfs.c
-    src/skode-event.c
-    src/skode-dict.c
-    src/gen/skred_opcodes_gen.c
-    src/skqueue.c
+    ${API_SOURCES_CORE}
     src/udp.c
     src/udp-events.c
-    src/http.c
-    src/api.c
-    src/synth.c
-    src/synth-delay.c
-    src/synth-osc.c
-    src/synth-filter.c
-    src/synth-voice.c
-    src/synth-wave.c
-    src/skode.c
-    src/skode-session.c
-    src/skode-ksynth-bridge.c
-    src/skode-loader.c
-    src/skode-opcode-exec.c
-    src/skode-display-wave.c
-    src/skode-diagnostics.c
-    src/skode-audio-export.c
-    src/skode-words-dsp.c
-    src/skode-words-seq.c
-    src/skode-words-data.c
-    src/skode-words-system.c
-    src/polyphony.c
-    src/synth-alloc.c
-    src/container.c
-    src/synth-ops.c
-    src/automation-def.c
-    src/automation-runtime.c
-    src/seq.c
-    src/recorder.c
 )
 
 if(SKRED_SCOPE)

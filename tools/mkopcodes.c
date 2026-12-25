@@ -587,28 +587,39 @@ static void parse_def_file(const char *filepath) {
     fclose(f);
 }
 
+static int compare_path_names(const void *a, const void *b) {
+    const char *pa = *(const char *const *)a;
+    const char *pb = *(const char *const *)b;
+    return strcmp(pa, pb);
+}
+
 static void scan_directory(const char *dirpath) {
+    char *dirs[256];
+    char *files[512];
+    int dir_count = 0;
+    int file_count = 0;
 #if defined(_WIN32)
     char pattern[MAX_PATH];
     WIN32_FIND_DATA fd;
     HANDLE hFind;
     snprintf(pattern, sizeof(pattern), "%s\\*", dirpath);
     hFind = FindFirstFile(pattern, &fd);
-    if (hFind == INVALID_HANDLE_VALUE) return;
-    do {
-        if (strcmp(fd.cFileName, ".") == 0 || strcmp(fd.cFileName, "..") == 0) continue;
-        char subpath[MAX_PATH];
-        snprintf(subpath, sizeof(subpath), "%s\\%s", dirpath, fd.cFileName);
-        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-            scan_directory(subpath);
-        } else {
-            const char *ext = strrchr(fd.cFileName, '.');
-            if (ext && strcmp(ext, ".def") == 0) {
-                parse_def_file(subpath);
+    if (hFind != INVALID_HANDLE_VALUE) {
+        do {
+            if (strcmp(fd.cFileName, ".") == 0 || strcmp(fd.cFileName, "..") == 0) continue;
+            char subpath[MAX_PATH];
+            snprintf(subpath, sizeof(subpath), "%s\\%s", dirpath, fd.cFileName);
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                if (dir_count < 256) dirs[dir_count++] = strdup(subpath);
+            } else {
+                const char *ext = strrchr(fd.cFileName, '.');
+                if (ext && strcmp(ext, ".def") == 0 && file_count < 512) {
+                    files[file_count++] = strdup(subpath);
+                }
             }
-        }
-    } while (FindNextFile(hFind, &fd));
-    FindClose(hFind);
+        } while (FindNextFile(hFind, &fd));
+        FindClose(hFind);
+    }
 #else
     DIR *d = opendir(dirpath);
     struct dirent *ent;
@@ -620,17 +631,27 @@ static void scan_directory(const char *dirpath) {
         snprintf(subpath, sizeof(subpath), "%s/%s", dirpath, ent->d_name);
         if (stat(subpath, &st) == 0) {
             if (S_ISDIR(st.st_mode)) {
-                scan_directory(subpath);
+                if (dir_count < 256) dirs[dir_count++] = strdup(subpath);
             } else if (S_ISREG(st.st_mode)) {
                 const char *ext = strrchr(ent->d_name, '.');
-                if (ext && strcmp(ext, ".def") == 0) {
-                    parse_def_file(subpath);
+                if (ext && strcmp(ext, ".def") == 0 && file_count < 512) {
+                    files[file_count++] = strdup(subpath);
                 }
             }
         }
     }
     closedir(d);
 #endif
+    qsort(files, (size_t)file_count, sizeof(files[0]), compare_path_names);
+    qsort(dirs, (size_t)dir_count, sizeof(dirs[0]), compare_path_names);
+    for (int i = 0; i < file_count; i++) {
+        parse_def_file(files[i]);
+        free(files[i]);
+    }
+    for (int i = 0; i < dir_count; i++) {
+        scan_directory(dirs[i]);
+        free(dirs[i]);
+    }
 }
 
 static int compare_words(const void *a, const void *b) {
