@@ -8,7 +8,9 @@
 #include "automation-runtime.h"
 #include "skode.h"
 #include "skode_dict_gen.h"
+#include "container.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -96,6 +98,13 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
         vp.amp_linear = sv.amp ? sv.amp[v] : 1.0f;
         vp.freq_hz = sv.freq ? sv.freq[v] : 440.0f;
         vp.record_track = sv.record_pending ? (uint8_t)atomic_load_int(&sv.record_pending[v]) : 0;
+        vp.muted = (sv.disconnect && sv.disconnect[v]) ? 1 : 0;
+        vp.cz_mode = sv.cz_mode ? (uint8_t)sv.cz_mode[v] : 0;
+        vp.quantize = sv.quantize ? (int32_t)sv.quantize[v] : 0;
+        vp.pulse_width = sv.pulse_width ? sv.pulse_width[v] : 0.5f;
+        vp.cz_distortion = sv.cz_distortion ? sv.cz_distortion[v] : 0.0f;
+        vp.fm_adder = sv.freq_mod_adder ? sv.freq_mod_adder[v] : 0.0f;
+        vp.am_adder = sv.amp_mod_adder ? sv.amp_mod_adder[v] : 0.0f;
 
         if (skred_bundle_write_voice_patch(&w, &vp) != 0) {
             free(buf);
@@ -163,13 +172,31 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
         }
 
         uint16_t cur_voice = 0;
+        for (int si = 0; si < ANDS_VAR_MAX; si++) {
+            skode_stream_pos_ctr(0, si, 0);
+        }
         for (int s = 0; s < plen; s++) {
             skb_op_t *s_ops = &op_pool[(size_t)s * SKB_MAX_OPS_PER_STEP];
             uint16_t cnt = 0;
             const event_program_t *prog = seq_step_program(p, s);
             if (prog) {
+                double *vbank = sk_container_var_bank(0);
                 for (uint16_t k = 0; k < prog->count; k++) {
-                    const opcode_event_t *oc = &prog->op[k].opcode;
+                    opcode_event_t oc_res = prog->op[k].opcode;
+                    const opcode_event_t *oc = &oc_res;
+                    for (int ai = 0; ai < oc_res.argc && ai < SEQ_OPCODE_ARG_MAX; ai++) {
+                        if (oc_res.stream_mask & (1U << ai)) {
+                            int s_idx = (int)oc_res.arg[ai];
+                            if (s_idx >= 0 && s_idx < ANDS_VAR_MAX) {
+                                oc_res.arg[ai] = skode_double_to_float_note(skode_stream_pull_ctr(0, s_idx));
+                            }
+                        } else if ((oc_res.var_mask & (1U << ai)) && vbank) {
+                            int v_idx = (int)oc_res.arg[ai];
+                            if (v_idx >= 0 && v_idx < ANDS_VAR_MAX) {
+                                oc_res.arg[ai] = skode_double_to_float_note(vbank[v_idx]);
+                            }
+                        }
+                    }
                     switch (oc->code) {
                         case SKODE_OP_VOICE:
                             if (oc->argc >= 1 && oc->arg[0] >= 0.0f) {
@@ -185,16 +212,37 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                             if (oc->argc >= 1) append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_PITCH, oc->arg[0]);
                             break;
                         case SKODE_OP_MIDI_NOTE:
-                        case SKODE_OP_INST_NOTE:
                         case SKODE_OP_DISCRETE_skode_clause_midi_note_1:
                         case SKODE_OP_DISCRETE_skode_clause_midi_note_2:
+                            if (oc->argc >= 1) {
+                                float note = oc->arg[0];
+                                if (!skode_float_is_tie(note) && !isnan(note) && note >= -127.0f) {
+                                    double cents = (oc->argc >= 2) ? (double)oc->arg[1] : 0.0;
+                                    float hz = (float)midi2hz(note < 0.0f ? -note : note, cents);
+                                    append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_PITCH, hz);
+                                }
+                            }
+                            break;
+                        case SKODE_OP_INST_NOTE:
                         case SKODE_OP_DISCRETE_skode_clause_inst_note_c635:
                         case SKODE_OP_DISCRETE_skode_clause_inst_note_c636:
                         case SKODE_OP_DISCRETE_skode_clause_inst_note_c637:
                             if (oc->argc >= 1) {
-                                double cents = (oc->argc >= 2) ? (double)oc->arg[1] : 0.0;
-                                float hz = (float)midi2hz(oc->arg[0], cents);
-                                append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_PITCH, hz);
+                                float note = oc->arg[0];
+                                float vel = (oc->argc >= 2 && oc->arg[1] > 0.0f) ? oc->arg[1] : 1.0f;
+                                double cents = (oc->argc >= 3) ? (double)oc->arg[2] : 0.0;
+                                if (skode_float_is_tie(note)) {
+                                    /* tie: hold current note */
+                                } else if (isnan(note) || note < -127.0f) {
+                                    append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_RELEASE, 0.0f);
+                                } else {
+                                    float pitch = note < 0.0f ? -note : note;
+                                    float hz = (float)midi2hz(pitch, cents);
+                                    append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_PITCH, hz);
+                                    if (note >= 0.0f) {
+                                        append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_TRIGGER, vel);
+                                    }
+                                }
                             }
                             break;
                         case SKODE_OP_PAN:
@@ -204,7 +252,13 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                         case SKODE_OP_VELOCITY:
                         case SKODE_OP_ENVELOPE_VELOCITY:
                         case SKODE_OP_DISCRETE_skode_clause_velocity:
-                            if (oc->argc >= 1) append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_TRIGGER, oc->arg[0]);
+                            if (oc->argc >= 1 && !skode_float_is_tie(oc->arg[0])) {
+                                if (isnan(oc->arg[0]) || oc->arg[0] <= 0.0f) {
+                                    append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_RELEASE, 0.0f);
+                                } else {
+                                    append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_TRIGGER, oc->arg[0]);
+                                }
+                            }
                             break;
                         case SKODE_OP_TRIGGER:
                         case SKODE_OP_DISCRETE_skode_clause_trigger_full:

@@ -66,6 +66,13 @@ typedef struct {
     float amp_linear;
     float freq_hz;
     uint8_t record_track;
+    uint8_t muted;
+    uint8_t cz_mode;
+    int32_t quantize;
+    float pulse_width;
+    float cz_distortion;
+    float fm_adder;
+    float am_adder;
 } skb_voice_patch_t;
 
 typedef struct {

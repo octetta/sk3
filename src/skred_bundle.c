@@ -202,7 +202,10 @@ int skred_bundle_write_voice_patch(skred_bundle_writer_t *w,
     if (wr_f32(w, p->pan) != 0 || wr_f32(w, p->delay_send) != 0 ||
         wr_f32(w, p->chorus_send) != 0 || wr_f32(w, p->reverb_send) != 0 ||
         wr_f32(w, p->amp_linear) != 0 || wr_f32(w, p->freq_hz) != 0) return -1;
-    return wr_u8(w, p->record_track);
+    if (wr_u8(w, p->record_track) != 0 || wr_u8(w, p->muted) != 0 ||
+        wr_u8(w, p->cz_mode) != 0 || wr_u32(w, (uint32_t)p->quantize) != 0) return -1;
+    return (wr_f32(w, p->pulse_width) != 0 || wr_f32(w, p->cz_distortion) != 0 ||
+            wr_f32(w, p->fm_adder) != 0 || wr_f32(w, p->am_adder) != 0) ? -1 : 0;
 }
 
 int skred_bundle_write_fx(skred_bundle_writer_t *w, const skb_fx_t *fx) {
@@ -487,18 +490,30 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
                 rd_f32(&r, &p.filter_drive) != 0) return -1;
             if (rd_f32(&r, &p.fm_depth) != 0 || rd_f32(&r, &p.am_depth) != 0 ||
                 rd_f32(&r, &p.cz_depth) != 0 || rd_f32(&r, &p.fm_feedback) != 0) return -1;
+            uint32_t q_u32 = 0;
             if (rd_f32(&r, &p.pan) != 0 || rd_f32(&r, &p.delay_send) != 0 ||
                 rd_f32(&r, &p.chorus_send) != 0 || rd_f32(&r, &p.reverb_send) != 0 ||
                 rd_f32(&r, &p.amp_linear) != 0 || rd_f32(&r, &p.freq_hz) != 0 ||
-                rd_u8(&r, &p.record_track) != 0) return -1;
+                rd_u8(&r, &p.record_track) != 0 || rd_u8(&r, &p.muted) != 0 ||
+                rd_u8(&r, &p.cz_mode) != 0 || rd_u32(&r, &q_u32) != 0 ||
+                rd_f32(&r, &p.pulse_width) != 0 || rd_f32(&r, &p.cz_distortion) != 0 ||
+                rd_f32(&r, &p.fm_adder) != 0 || rd_f32(&r, &p.am_adder) != 0) return -1;
+            p.quantize = (int32_t)q_u32;
             int v = (int)p.voice;
             if (v < 0 || v >= synth_config.voice_max) return -1;
             skred_dsp_begin_config(player->dsp);
             wave_set(v, (int)p.wave_slot);
             if (sv.one_shot) sv.one_shot[v] = p.one_shot ? 1 : 0;
+            if (p.one_shot && sv.finished) sv.finished[v] = 1;
             if (p.freq_hz > 0.0f) freq_set(v, p.freq_hz);
             if (sv.amp) sv.amp[v] = p.amp_linear;
             envelope_set(v, p.attack, p.decay, p.sustain, p.release);
+            if (p.pulse_width > 0.0f) pulse_width_set(v, p.pulse_width);
+            if (sv.quantize) sv.quantize[v] = (int)p.quantize;
+            if (p.cz_mode && sv.cz_mode) {
+                sv.cz_mode[v] = (int)p.cz_mode;
+                if (sv.cz_distortion) sv.cz_distortion[v] = p.cz_distortion;
+            }
             if (p.filter_mode > 0) {
                 mmf_init(&skred_global_engine, v, p.filter_freq, p.filter_res);
                 sv.filter_mode[v] = (int)p.filter_mode;
@@ -506,12 +521,13 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
             }
             if (p.fm_mod_osc >= 0) {
                 freq_mod_mode_set(v, (int)p.fm_mode);
-                freq_mod_set(v, (int)p.fm_mod_osc, 0.0f, p.fm_depth);
+                freq_mod_set(v, (int)p.fm_mod_osc, p.fm_depth, p.fm_adder);
                 if (p.fm_feedback > 0.0f) freq_feedback_set(v, p.fm_feedback);
             }
-            if (p.am_mod_osc >= 0) amp_mod_set(v, (int)p.am_mod_osc, 0.0f, p.am_depth);
+            if (p.am_mod_osc >= 0) amp_mod_set(v, (int)p.am_mod_osc, p.am_depth, p.am_adder);
             if (p.cz_mod_osc >= 0) cmod_set(v, (int)p.cz_mod_osc, p.cz_depth);
             if (sv.link_trig) sv.link_trig[v] = (int)p.link_voice;
+            if (p.muted) wave_mute(v, 1);
             pan_set(v, p.pan);
             synth_record_track_set(v, (int)p.record_track);
             delay_send_set(&skred_global_engine, v, p.delay_send);
