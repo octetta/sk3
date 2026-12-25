@@ -3,6 +3,7 @@
 #include "util.h"
 #include "sk_dsp.h"
 #include <math.h>
+#include <stdbool.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
