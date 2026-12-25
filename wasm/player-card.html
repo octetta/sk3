@@ -51,7 +51,8 @@
   canvas { width: 100%; height: 64px; background: #0a0c10; border-radius: 8px; border: 1px solid var(--border); display: block; }
   .section-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 14px 0 6px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
-  .pad { padding: 12px 8px; font-size: 0.8rem; text-align: center; user-select: none; }
+  .pad { padding: 12px 8px; font-size: 0.8rem; text-align: center; user-select: none; transition: transform 0.06s, border-color 0.08s, background 0.08s; }
+  .pad.hit { background: rgba(45,212,191,0.28); border-color: var(--accent2); transform: scale(0.97); color: #fff; }
   .keys { display: flex; gap: 4px; flex-wrap: wrap; }
   .key { flex: 1 1 42px; padding: 12px 4px; text-align: center; font-size: 0.78rem; }
   .status { font-size: 0.8rem; color: var(--muted); margin-top: 10px; }
@@ -137,6 +138,8 @@ let handle = 0;
 let audioCtx = null;
 let procNode = null;
 let outPtr = 0;
+let evtI6Ptr = 0;
+let evtD3Ptr = 0;
 let lastActiveScene = -1;
 let lastPendingScene = -1;
 const BLOCK = 1024;
@@ -151,6 +154,8 @@ function ensureAudio() {
     if (!handle) {
       handle = mod._skred_player_open(audioCtx.sampleRate);
       outPtr = mod._malloc(BLOCK * 2 * 4);
+      evtI6Ptr = mod._malloc(6 * 4);
+      evtD3Ptr = mod._malloc(3 * 8);
       document.getElementById('metaBadge').textContent = `skred_player.wasm @ ${audioCtx.sampleRate} Hz`;
     }
     procNode = audioCtx.createScriptProcessor(BLOCK, 0, 2);
@@ -253,6 +258,15 @@ async function loadSkbBytes(bytes, label) {
 }
 
 // Drum pads v0..v7
+const padBtns = [];
+const padTimers = [];
+function flashPad(v) {
+  const b = padBtns[v];
+  if (!b) return;
+  b.classList.add('hit');
+  if (padTimers[v]) clearTimeout(padTimers[v]);
+  padTimers[v] = setTimeout(() => b.classList.remove('hit'), 110);
+}
 for (let v = 0; v < 8; v++) {
   const b = document.createElement('button');
   b.className = 'pad';
@@ -260,7 +274,9 @@ for (let v = 0; v < 8; v++) {
   b.onpointerdown = () => {
     ensureAudio();
     mod._skred_player_exec_op(handle, v, SYNTH_OP_TRIGGER, 1.0);
+    flashPad(v);
   };
+  padBtns[v] = b;
   padGrid.appendChild(b);
 }
 
@@ -357,7 +373,24 @@ fileInput.onchange = async () => {
   if (f) loadSkbBytes(new Uint8Array(await f.arrayBuffer()), f.name);
 };
 
+function drainPlayerEvents() {
+  if (!mod || !handle || !evtI6Ptr) return;
+  const base = evtI6Ptr >> 2;
+  let sceneChanged = false;
+  while (mod._skred_player_poll_event(handle, evtI6Ptr, evtD3Ptr)) {
+    const type = mod.HEAP32[base];
+    const voice = mod.HEAP32[base + 1];
+    if (type === 1 && voice >= 0 && voice < 8) {
+      flashPad(voice);
+    } else if (type === 17 || type === 18) {
+      sceneChanged = true;
+    }
+  }
+  if (sceneChanged) updateActiveSceneHighlight();
+}
+
 function drawScope() {
+  drainPlayerEvents();
   const w = scopeCanvas.width, h = scopeCanvas.height;
   scopeCtx.fillStyle = '#0a0c10';
   scopeCtx.fillRect(0, 0, w, h);
