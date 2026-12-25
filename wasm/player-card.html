@@ -373,6 +373,9 @@ window.addEventListener('keydown', (e) => {
 });
 bpmSlider.oninput = () => {
   bpmVal.textContent = bpmSlider.value;
+};
+bpmSlider.onchange = () => {
+  bpmVal.textContent = bpmSlider.value;
   if (handle) mod._skred_player_set_tempo(handle, parseFloat(bpmSlider.value));
 };
 volSlider.oninput = () => {
