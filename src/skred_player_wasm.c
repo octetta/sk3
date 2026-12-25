@@ -12,6 +12,7 @@ typedef struct {
     skred_clock_t *clk;
     int playing;
     int loaded;
+    int initial_scene;
 } skred_player_handle_t;
 
 void *skred_player_open(double sample_rate) {
@@ -57,6 +58,7 @@ int skred_player_load_skb(void *ptr, const uint8_t *data, int len) {
     skred_clock_reset(h->clk);
     int rc = skred_bundle_load(h->player, data, (size_t)len);
     h->loaded = (rc == 0) ? 1 : 0;
+    h->initial_scene = (rc == 0) ? seq_scene_active_get() : -1;
     return rc;
 }
 
@@ -84,8 +86,8 @@ void skred_player_stop(void *ptr) {
     for (int v = 0; v < synth_config.voice_max; v++) {
         skred_dsp_exec_op(h->dsp, v, SYNTH_OP_RELEASE, 0.0f);
     }
-    skred_clock_reset(h->clk);
     int sc = seq_scene_active_get();
+    if (sc < 0) sc = h->initial_scene;
     if (sc >= 0) seq_scene_now(sc);
 }
 
@@ -101,8 +103,8 @@ void skred_player_panic(void *ptr) {
     delay_clear(&skred_global_engine);
     chorus_bus_clear();
     reverb_bus_clear();
-    skred_clock_reset(h->clk);
     int sc = seq_scene_active_get();
+    if (sc < 0) sc = h->initial_scene;
     if (sc >= 0) seq_scene_now(sc);
 }
 
