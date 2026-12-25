@@ -200,14 +200,14 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
 
         uint16_t cur_voice = 0;
         for (int si = 0; si < ANDS_VAR_MAX; si++) {
-            skode_stream_pos_ctr(0, si, 0);
+            skode_stream_pos_ctr(-1, si, 0);
         }
         for (int s = 0; s < plen; s++) {
             skb_op_t *s_ops = &op_pool[(size_t)s * SKB_MAX_OPS_PER_STEP];
             uint16_t cnt = 0;
             const event_program_t *prog = seq_step_program(p, s);
             if (prog) {
-                double *vbank = sk_container_var_bank(0);
+                double *vbank = sk_container_var_bank(-1);
                 for (uint16_t k = 0; k < prog->count; k++) {
                     opcode_event_t oc_res = prog->op[k].opcode;
                     const opcode_event_t *oc = &oc_res;
@@ -215,7 +215,7 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                         if (oc_res.stream_mask & (1U << ai)) {
                             int s_idx = (int)oc_res.arg[ai];
                             if (s_idx >= 0 && s_idx < ANDS_VAR_MAX) {
-                                oc_res.arg[ai] = skode_double_to_float_note(skode_stream_pull_ctr(0, s_idx));
+                                oc_res.arg[ai] = skode_double_to_float_note(skode_stream_pull_ctr(-1, s_idx));
                             }
                         } else if ((oc_res.var_mask & (1U << ai)) && vbank) {
                             int v_idx = (int)oc_res.arg[ai];
