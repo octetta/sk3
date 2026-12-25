@@ -158,7 +158,11 @@ void skred_player_stop(void *ptr) {
     h->playing = 0;
     for (int v = 0; v < synth_config.voice_max; v++) {
         skred_dsp_exec_op(h->dsp, v, SYNTH_OP_RELEASE, 0.0f);
+        if (sv.finished && sv.one_shot && sv.one_shot[v]) sv.finished[v] = 1;
     }
+    delay_clear(&skred_global_engine);
+    chorus_bus_clear();
+    reverb_bus_clear();
     int sc = seq_scene_active_get();
     if (sc < 0) sc = h->initial_scene;
     if (sc >= 0) seq_scene_now(sc);
