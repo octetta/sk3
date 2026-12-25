@@ -66,6 +66,7 @@ int main(int argc, char **argv) {
         .link_midi = {-1,-1,-1,-1,-1,-1,-1,-1},
         .link_velo = {-1,-1,-1,-1,-1,-1,-1,-1},
         .link_sync = {-1,-1,-1,-1,-1,-1,-1,-1},
+        .ring_osc = -1,
         .attack = 0.001f, .decay = 0.12f, .sustain = 0.0f, .release = 0.02f,
         .pan = 0.0f, .delay_send = 0.15f, .reverb_send = 0.20f, .record_track = 1,
     };
@@ -75,6 +76,7 @@ int main(int argc, char **argv) {
         .link_midi = {-1,-1,-1,-1,-1,-1,-1,-1},
         .link_velo = {-1,-1,-1,-1,-1,-1,-1,-1},
         .link_sync = {-1,-1,-1,-1,-1,-1,-1,-1},
+        .ring_osc = -1,
         .attack = 0.002f, .decay = 0.14f, .sustain = 0.25f, .release = 0.06f,
         .filter_freq = 1400.0f, .filter_res = 0.65f, .filter_drive = 1.2f,
         .pan = -0.15f, .delay_send = 0.35f, .chorus_send = 0.25f, .reverb_send = 0.18f,

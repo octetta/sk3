@@ -88,6 +88,7 @@ typedef struct {
     int16_t link_midi[8];
     int16_t link_velo[8];
     int16_t link_sync[8];
+    int16_t ring_osc;
 } skb_voice_patch_t;
 
 typedef struct {

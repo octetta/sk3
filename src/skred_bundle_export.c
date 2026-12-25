@@ -120,6 +120,7 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
             vp.link_velo[l] = (l < SYNTH_VOICE_LINKS_MAX && sv.link_velo) ? (int16_t)sv.link_velo[l][v] : -1;
             vp.link_sync[l] = (l < SYNTH_VOICE_LINKS_MAX && sv.link_sync) ? (int16_t)sv.link_sync[l][v] : -1;
         }
+        vp.ring_osc = (int16_t)sv.ring_osc[v];
 
         if (skred_bundle_write_voice_patch(&w, &vp) != 0) {
             free(buf);
@@ -261,12 +262,28 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                                     /* tie: hold current note */
                                 } else if (isnan(note) || note < -127.0f) {
                                     append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_RELEASE, 0.0f);
+                                    for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
+                                        int lv = sv.link_velo[li][cur_voice];
+                                        if (lv >= 0) append_step_op(s_ops, &cnt, (uint16_t)lv, SYNTH_OP_RELEASE, 0.0f);
+                                    }
                                 } else {
                                     float pitch = note < 0.0f ? -note : note;
                                     float hz = (float)midi2hz(pitch, cents);
                                     append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_PITCH, hz);
+                                    for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
+                                        int lm = sv.link_midi[li][cur_voice];
+                                        if (lm >= 0) {
+                                            double lpitch = (double)pitch + (double)sv.midi_transpose[lm];
+                                            double lcents = cents + (double)sv.midi_cents[lm];
+                                            append_step_op(s_ops, &cnt, (uint16_t)lm, SYNTH_OP_PITCH, (float)midi2hz(lpitch, lcents));
+                                        }
+                                    }
                                     if (note >= 0.0f) {
                                         append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_TRIGGER, vel);
+                                        for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
+                                            int lv = sv.link_velo[li][cur_voice];
+                                            if (lv >= 0) append_step_op(s_ops, &cnt, (uint16_t)lv, SYNTH_OP_TRIGGER, vel);
+                                        }
                                     }
                                 }
                             }
@@ -281,8 +298,16 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                             if (oc->argc >= 1 && !skode_float_is_tie(oc->arg[0])) {
                                 if (isnan(oc->arg[0]) || oc->arg[0] <= 0.0f) {
                                     append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_RELEASE, 0.0f);
+                                    for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
+                                        int lv = sv.link_velo[li][cur_voice];
+                                        if (lv >= 0) append_step_op(s_ops, &cnt, (uint16_t)lv, SYNTH_OP_RELEASE, 0.0f);
+                                    }
                                 } else {
                                     append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_TRIGGER, oc->arg[0]);
+                                    for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
+                                        int lv = sv.link_velo[li][cur_voice];
+                                        if (lv >= 0) append_step_op(s_ops, &cnt, (uint16_t)lv, SYNTH_OP_TRIGGER, oc->arg[0]);
+                                    }
                                 }
                             }
                             break;

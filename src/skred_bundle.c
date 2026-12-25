@@ -219,7 +219,7 @@ int skred_bundle_write_voice_patch(skred_bundle_writer_t *w,
         if (wr_i16(w, p->link_midi[i]) != 0 || wr_i16(w, p->link_velo[i]) != 0 ||
             wr_i16(w, p->link_sync[i]) != 0) return -1;
     }
-    return 0;
+    return wr_i16(w, p->ring_osc);
 }
 
 int skred_bundle_write_fx(skred_bundle_writer_t *w, const skb_fx_t *fx) {
@@ -463,10 +463,13 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
             if (nframes > 0) {
                 sw.data[wslot] = pcm;
                 sw.size[wslot] = (int)nframes;
+                sw.rate[wslot] = (sr > 0) ? (double)sr : 48000.0;
                 sw.is_heap[wslot] = 1;
                 if (sw.one_shot) sw.one_shot[wslot] = one_shot ? 1 : 0;
                 if (sw.channels) sw.channels[wslot] = 1;
-                (void)sr;
+                sw.loop_start[wslot] = 0;
+                sw.loop_end[wslot] = (int)nframes;
+                sw.loop_enabled[wslot] = 0;
                 if (!one_shot) wave_generate_mipmaps((int)wslot);
             }
             skred_dsp_end_config(player->dsp);
@@ -496,10 +499,13 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
             if (nframes > 0) {
                 sw.data[wslot] = pcm;
                 sw.size[wslot] = (int)nframes;
+                sw.rate[wslot] = (sr > 0) ? (double)sr : 48000.0;
                 sw.is_heap[wslot] = 1;
                 if (sw.one_shot) sw.one_shot[wslot] = one_shot ? 1 : 0;
                 if (sw.channels) sw.channels[wslot] = 1;
-                (void)sr;
+                sw.loop_start[wslot] = 0;
+                sw.loop_end[wslot] = (int)nframes;
+                sw.loop_enabled[wslot] = 0;
                 if (!one_shot) wave_generate_mipmaps((int)wslot);
             }
             skred_dsp_end_config(player->dsp);
@@ -537,6 +543,7 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
                 if (rd_i16(&r, &p.link_midi[i]) != 0 || rd_i16(&r, &p.link_velo[i]) != 0 ||
                     rd_i16(&r, &p.link_sync[i]) != 0) return -1;
             }
+            if (rd_i16(&r, &p.ring_osc) != 0) return -1;
             p.quantize = (int32_t)q_u32;
             int v = (int)p.voice;
             if (v < 0 || v >= synth_config.voice_max) return -1;
@@ -601,6 +608,7 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
                 if (sv.link_sync && p.link_sync[l] >= 0) sv.link_sync[l][v] = p.link_sync[l];
             }
             if (sv.link_trig) sv.link_trig[v] = (int)p.link_voice;
+            if (p.ring_osc >= 0) sv.ring_osc[v] = (int)p.ring_osc;
             if (p.muted) wave_mute(v, 1);
             pan_set(v, p.pan);
             synth_record_track_set(v, (int)p.record_track);
