@@ -78,6 +78,9 @@ const char *skred_get_string(void);
 
 // Safely tear down resources
 void skred_stop(void);
+
+/* Export the currently loaded engine state (waves, voices, FX, patterns, scenes) to an SKB1 bundle. */
+int skred_bundle_export_file(const char *out_path, int initial_scene);
 void skred_set_quit_on_silence(double seconds, double db_threshold);
 int skred_silence_triggered(void);
 

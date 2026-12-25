@@ -21,6 +21,7 @@ static void usage(void) {
   printf("Usage: sk3 [options] [file.sk | file.zip | #code=... URL]\n");
   printf("  [file | #code= URL]      Load .sk script, mount .zip bundle, or open #code= share URL\n");
   printf("  --link <file.sk>         Encode .sk file to a serverless #code= URL + terminal QR and exit\n");
+  printf("  --export-skb <in.sk> <out.skb>  Compile .sk script into a standalone SKB1 binary bundle\n");
   printf("  -c <command>             Execute Skode command after loading file\n");
   printf("  -n                       Disable interactive line editor (for subprocess mode)\n");
   printf("  -p<udp-port>             UDP control port (default 0 = disabled, e.g. -p60440)\n");
@@ -971,6 +972,28 @@ int main(int argc, char **argv) {
       } else if (strcmp(argv[i], "--link") == 0) {
         if (i + 1 < argc) {
           cli_handle_link(argv[++i]);
+          exit(0);
+        } else {
+          usage();
+        }
+      } else if (strcmp(argv[i], "--export-skb") == 0) {
+        if (i + 2 < argc) {
+          const char *in_sk = argv[++i];
+          const char *out_skb = argv[++i];
+          if (skred_start_headless(256, 48000) != 0) {
+            fprintf(stderr, "Failed to initialize headless engine for --export-skb\n");
+            exit(1);
+          }
+          char cmd[1200];
+          snprintf(cmd, sizeof(cmd), "[%s] /ls", in_sk);
+          skred_command(cmd);
+          int bytes = skred_bundle_export_file(out_skb, -1);
+          skred_stop();
+          if (bytes <= 0) {
+            fprintf(stderr, "Failed to export SKB1 bundle [%s]\n", out_skb);
+            exit(1);
+          }
+          printf("# Exported SKB1 bundle [%s] (%d bytes)\n", out_skb, bytes);
           exit(0);
         } else {
           usage();

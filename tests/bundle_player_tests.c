@@ -2,9 +2,49 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-int main(void) {
+static int run_skb_file(const char *path) {
+    FILE *f = fopen(path, "rb");
+    if (!f) { fprintf(stderr, "FAIL: cannot open %s\n", path); return 1; }
+    fseek(f, 0, SEEK_END);
+    long sz = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    uint8_t *buf = (uint8_t *)malloc((size_t)sz);
+    if (!buf || fread(buf, 1, (size_t)sz, f) != (size_t)sz) {
+        fclose(f); free(buf); return 1;
+    }
+    fclose(f);
+
+    skred_dsp_config_t dsp_cfg = { .sample_rate = 48000.0, .max_voices = 256, .max_waves = 0 };
+    skred_dsp_t *dsp = skred_dsp_create(&dsp_cfg);
+    skred_bundle_player_t *player = skred_bundle_player_create(dsp);
+    skred_clock_callbacks_t cbs = { .user = player, .exec_step = skred_bundle_exec_step };
+    skred_clock_t *clk = skred_clock_create(48000.0, &cbs);
+    if (!dsp || !player || !clk || skred_bundle_load(player, buf, (size_t)sz) != 0) {
+        fprintf(stderr, "FAIL: load %s\n", path);
+        return 1;
+    }
+    float out[4800 * 2];
+    double sum_sq = 0.0;
+    for (int b = 0; b < 10; b++) {
+        memset(out, 0, sizeof(out));
+        skred_clock_process_block(clk, dsp, out, NULL, 4800, 2, 0);
+        for (int i = 0; i < 4800 * 2; i++) sum_sq += (double)out[i] * (double)out[i];
+    }
+    float rms = (float)sqrt(sum_sq / (double)(10 * 4800 * 2));
+    printf("SKB1 [%s] (%ld bytes): scene=%d p0_len=%d p4_len=%d p4_state=%d rms=%.4f\n",
+           path, sz, seq_scene_active_get(), seq_pattern_length[0], seq_pattern_length[4], seq_state[4], rms);
+    skred_clock_destroy(clk);
+    skred_bundle_player_destroy(player);
+    skred_dsp_destroy(dsp);
+    free(buf);
+    return rms > 0.001f ? 0 : 1;
+}
+
+int main(int argc, char **argv) {
+    if (argc >= 2) return run_skb_file(argv[1]);
     uint8_t buf[32768];
     skred_bundle_writer_t w;
     skred_bundle_writer_init(&w, buf, sizeof(buf));

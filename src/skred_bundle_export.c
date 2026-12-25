@@ -1,0 +1,299 @@
+#include "api.h"
+#include "skred_bundle.h"
+#include "synth.h"
+#include "synth-state.h"
+#include "synth-internal.h"
+#include "seq.h"
+#include "seq-internal.h"
+#include "skode.h"
+#include "skode_dict_gen.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static void append_step_op(skb_op_t *ops, uint16_t *count, uint16_t voice,
+                           synth_op_id_t op_id, float val) {
+    if (*count >= SKB_MAX_OPS_PER_STEP) return;
+    ops[*count].voice = voice;
+    ops[*count].op_id = (uint8_t)op_id;
+    ops[*count].value = val;
+    (*count)++;
+}
+
+int skred_bundle_export_file(const char *out_path, int initial_scene) {
+    if (!out_path || !out_path[0]) return -1;
+
+    size_t cap = 16 * 1024 * 1024;
+    uint8_t *buf = (uint8_t *)malloc(cap);
+    if (!buf) return -1;
+
+    skred_bundle_writer_t w;
+    skred_bundle_writer_init(&w, buf, cap);
+
+    /* 1. Export user/procedural wavetables (slots >= 100, or >= 16 if referenced by a voice) */
+    uint8_t wave_used[256];
+    memset(wave_used, 0, sizeof(wave_used));
+    if (sv.wave_table_index) {
+        for (int v = 0; v < synth_config.voice_max; v++) {
+            int wi = sv.wave_table_index[v];
+            if (wi >= 16 && wi < 256) wave_used[wi] = 1;
+        }
+    }
+    if (sw.data && sw.size && sw.is_heap) {
+        for (int wi = 16; wi < synth_config.wave_table_max; wi++) {
+            int want = (wi >= 100) || (wi < 256 && wave_used[wi]);
+            if (want && sw.data[wi] && sw.size[wi] > 0 && sw.is_heap[wi]) {
+                uint8_t os = (sw.one_shot && sw.one_shot[wi]) ? 1 : 0;
+                if (skred_bundle_write_wave(&w, (uint16_t)wi, os,
+                                            (uint32_t)synth_sample_rate_get(),
+                                            (uint32_t)sw.size[wi], sw.data[wi]) != 0) {
+                    fprintf(stderr, "skred_bundle_export_file: write_wave(%d, size=%d) overflow at pos=%zu\n",
+                            wi, sw.size[wi], w.pos);
+                    free(buf);
+                    return -1;
+                }
+            }
+        }
+    }
+
+    /* 2. Export configured voices */
+    for (int v = 0; v < synth_config.voice_max; v++) {
+        int configured = voice_is_configured_gen(v);
+        if (!configured && sv.wave_table_index && sv.wave_table_index[v] != 0) configured = 1;
+        if (!configured && sv.record_pending && atomic_load_int(&sv.record_pending[v]) > 0) configured = 1;
+        if (!configured && sv.delay_send && sv.delay_send[v] > 0.0f) configured = 1;
+        if (!configured) continue;
+
+        skb_voice_patch_t vp;
+        memset(&vp, 0, sizeof(vp));
+        vp.voice = (uint16_t)v;
+        vp.wave_slot = sv.wave_table_index ? (uint16_t)sv.wave_table_index[v] : 0;
+        vp.one_shot = (sv.one_shot && sv.one_shot[v]) ? 1 : 0;
+        vp.filter_mode = sv.filter_mode ? (uint8_t)sv.filter_mode[v] : 0;
+        vp.fm_mode = sv.freq_mod_mode ? (uint8_t)sv.freq_mod_mode[v] : 0;
+        vp.link_voice = sv.link_trig ? (int16_t)sv.link_trig[v] : -1;
+        vp.fm_mod_osc = sv.freq_mod_osc ? (int16_t)sv.freq_mod_osc[v] : -1;
+        vp.am_mod_osc = sv.amp_mod_osc ? (int16_t)sv.amp_mod_osc[v] : -1;
+        vp.cz_mod_osc = sv.cz_mod_osc ? (int16_t)sv.cz_mod_osc[v] : -1;
+        vp.attack = 0.002f;
+        vp.decay = (sv.use_amp_envelope && sv.use_amp_envelope[v]) ? 0.15f : 0.0f;
+        vp.sustain = (sv.use_amp_envelope && sv.use_amp_envelope[v]) ? 0.35f : 1.0f;
+        vp.release = (sv.use_amp_envelope && sv.use_amp_envelope[v]) ? 0.06f : 0.0f;
+        vp.filter_freq = sv.filter_freq ? sv.filter_freq[v] : 1000.0f;
+        vp.filter_res = sv.filter_res ? sv.filter_res[v] : 0.0f;
+        vp.filter_drive = sv.filter_drive ? sv.filter_drive[v] : 0.0f;
+        vp.fm_depth = sv.freq_mod_depth ? sv.freq_mod_depth[v] : 0.0f;
+        vp.am_depth = sv.amp_mod_depth ? sv.amp_mod_depth[v] : 0.0f;
+        vp.cz_depth = sv.cz_mod_depth ? sv.cz_mod_depth[v] : 0.0f;
+        vp.fm_feedback = sv.freq_mod_feedback ? sv.freq_mod_feedback[v] : 0.0f;
+        vp.pan = sv.pan ? sv.pan[v] : 0.0f;
+        vp.delay_send = sv.delay_send ? sv.delay_send[v] : 0.0f;
+        vp.chorus_send = sv.chorus_send ? sv.chorus_send[v] : 0.0f;
+        vp.reverb_send = sv.reverb_send ? sv.reverb_send[v] : 0.0f;
+        vp.amp_linear = sv.amp ? sv.amp[v] : 1.0f;
+        vp.freq_hz = sv.freq ? sv.freq[v] : 440.0f;
+        vp.record_track = sv.record_pending ? (uint8_t)atomic_load_int(&sv.record_pending[v]) : 0;
+
+        if (skred_bundle_write_voice_patch(&w, &vp) != 0) {
+            free(buf);
+            return -1;
+        }
+    }
+
+    /* 3. Export global FX & active delay buses */
+    skb_delay_bus_t dbuses[DELAY_BUS_COUNT];
+    uint8_t dcount = 0;
+    for (int b = 0; b < DELAY_BUS_COUNT; b++) {
+        int coarse = 0, fine = 0, fb = 0, mf = 0, md = 0, lvl = 0;
+        int damp = 0, hp = 0;
+        delay_params_get(&skred_global_engine, b, &coarse, &fine, &fb, &mf, &md, &lvl);
+        delay_damping_get(&skred_global_engine, b, &damp, &hp);
+        if (lvl > 0 || fb > 0 || coarse > 0 || fine > 0) {
+            skb_delay_bus_t *d = &dbuses[dcount++];
+            memset(d, 0, sizeof(*d));
+            d->bus = (uint8_t)b;
+            d->coarse = (uint8_t)coarse;
+            d->fine = (uint8_t)fine;
+            d->feedback = (uint8_t)fb;
+            d->mod_freq = (uint8_t)mf;
+            d->mod_depth = (uint8_t)md;
+            d->level = (uint8_t)lvl;
+            d->damping = (uint8_t)damp;
+            d->hp = (uint8_t)hp;
+            d->pingpong = (uint8_t)delay_pingpong_get(&skred_global_engine, b);
+            d->freeze = (uint8_t)delay_freeze_get(&skred_global_engine, b);
+        }
+    }
+    skb_fx_t fx = {
+        .chorus_on = chorus_bus_active ? 1 : 0,
+        .reverb_on = reverb_bus_active ? 1 : 0,
+        .limiter_on = synth_master_limiter_enabled() ? 1 : 0,
+        .chorus_rate = 0.5f,
+        .chorus_depth = 1.6f,
+        .chorus_level = 0.4f,
+        .chorus_feedback = 0.05f,
+        .reverb_type = 2,
+        .reverb_level = 0.32f,
+        .reverb_damp = 0.25f,
+        .reverb_room = 0.50f,
+        .limiter_ceiling_db = synth_master_limiter_ceiling_db(),
+        .delay_count = dcount,
+        .delays = dbuses,
+    };
+    if (skred_bundle_write_fx(&w, &fx) != 0) {
+        free(buf);
+        return -1;
+    }
+
+    /* 4. Export compiled patterns */
+    for (int p = 0; p < PATTERNS_MAX; p++) {
+        int plen = seq_pattern_length[p];
+        if (plen <= 0 || plen > STEP_MAX) continue;
+
+        skb_step_desc_t *steps = (skb_step_desc_t *)calloc((size_t)plen, sizeof(skb_step_desc_t));
+        skb_op_t *op_pool = (skb_op_t *)calloc((size_t)plen * SKB_MAX_OPS_PER_STEP, sizeof(skb_op_t));
+        if (!steps || !op_pool) {
+            free(steps);
+            free(op_pool);
+            free(buf);
+            return -1;
+        }
+
+        uint16_t cur_voice = 0;
+        for (int s = 0; s < plen; s++) {
+            skb_op_t *s_ops = &op_pool[(size_t)s * SKB_MAX_OPS_PER_STEP];
+            uint16_t cnt = 0;
+            const event_program_t *prog = seq_step_program(p, s);
+            if (prog) {
+                for (uint16_t k = 0; k < prog->count; k++) {
+                    const opcode_event_t *oc = &prog->op[k].opcode;
+                    switch (oc->code) {
+                        case SKODE_OP_VOICE:
+                            if (oc->argc >= 1 && oc->arg[0] >= 0.0f) {
+                                cur_voice = (uint16_t)oc->arg[0];
+                            }
+                            break;
+                        case SKODE_OP_AMP:
+                        case SKODE_OP_DISCRETE_skode_clause_amp_set:
+                            if (oc->argc >= 1) append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_AMP, oc->arg[0]);
+                            break;
+                        case SKODE_OP_FREQ:
+                        case SKODE_OP_DISCRETE_skode_clause_freq_set:
+                            if (oc->argc >= 1) append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_PITCH, oc->arg[0]);
+                            break;
+                        case SKODE_OP_MIDI_NOTE:
+                        case SKODE_OP_INST_NOTE:
+                        case SKODE_OP_DISCRETE_skode_clause_midi_note_1:
+                        case SKODE_OP_DISCRETE_skode_clause_midi_note_2:
+                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c635:
+                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c636:
+                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c637:
+                            if (oc->argc >= 1) {
+                                double cents = (oc->argc >= 2) ? (double)oc->arg[1] : 0.0;
+                                float hz = (float)midi2hz(oc->arg[0], cents);
+                                append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_PITCH, hz);
+                            }
+                            break;
+                        case SKODE_OP_PAN:
+                        case SKODE_OP_DISCRETE_skode_clause_pan_set:
+                            if (oc->argc >= 1) append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_PAN, oc->arg[0]);
+                            break;
+                        case SKODE_OP_VELOCITY:
+                        case SKODE_OP_ENVELOPE_VELOCITY:
+                        case SKODE_OP_DISCRETE_skode_clause_velocity:
+                            if (oc->argc >= 1) append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_TRIGGER, oc->arg[0]);
+                            break;
+                        case SKODE_OP_TRIGGER:
+                        case SKODE_OP_DISCRETE_skode_clause_trigger_full:
+                            append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_TRIGGER, 1.0f);
+                            break;
+                        case SKODE_OP_FILTER_FREQ:
+                        case SKODE_OP_DISCRETE_skode_clause_filter_freq_set:
+                            if (oc->argc >= 1) append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_FILTER_FREQ, oc->arg[0]);
+                            break;
+                        case SKODE_OP_FILTER_RESONANCE:
+                        case SKODE_OP_DISCRETE_skode_clause_filter_res_set:
+                            if (oc->argc >= 1) append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_FILTER_RES, oc->arg[0]);
+                            break;
+                        case SKODE_OP_PHASE_DISTORTION:
+                            if (oc->argc >= 1) append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_CZ_DISTORTION, oc->arg[0]);
+                            break;
+                        case SKODE_OP_FREQ_BEND:
+                        case SKODE_OP_DISCRETE_skode_clause_freq_bend:
+                            if (oc->argc >= 1) append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_PITCH_BEND, oc->arg[0]);
+                            break;
+                        case SKODE_OP_AMP_BEND:
+                        case SKODE_OP_DISCRETE_skode_clause_amp_bend:
+                            if (oc->argc >= 1) append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_AMP_BEND, oc->arg[0]);
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            }
+            steps[s].op_count = cnt;
+            steps[s].ops = s_ops;
+        }
+
+        int mod = seq_modulo[p] > 0 ? seq_modulo[p] : 1;
+        int ce = seq_control_events[p] ? 1 : 0;
+        int rc = skred_bundle_write_pattern(&w, (uint16_t)p, (uint16_t)mod,
+                                            (uint16_t)plen, (uint8_t)ce,
+                                            seq_text[p], steps);
+        free(steps);
+        free(op_pool);
+        if (rc != 0) {
+            free(buf);
+            return -1;
+        }
+    }
+
+    /* 5. Export scenes */
+    int first_scene = -1;
+    for (int sc = 0; sc < SCENE_MAX; sc++) {
+        int has_pat = 0;
+        int16_t pats[SCENE_LANES];
+        for (int l = 0; l < SCENE_LANES; l++) {
+            pats[l] = (int16_t)seq_scenes[sc].pattern[l];
+            if (pats[l] >= 0) has_pat = 1;
+        }
+        const char *stxt = seq_scene_text_get(sc);
+        if (!has_pat && (!stxt || !stxt[0])) continue;
+        if (first_scene < 0) first_scene = sc;
+        if (skred_bundle_write_scene(&w, (uint16_t)sc, pats,
+                                     (uint16_t)seq_scenes[sc].loop_count,
+                                     (int16_t)seq_scenes[sc].next_scene,
+                                     stxt) != 0) {
+            free(buf);
+            return -1;
+        }
+    }
+
+    /* 6. Transport */
+    if (initial_scene < 0) {
+        initial_scene = seq_scene_active_get() >= 0 ? seq_scene_active_get() : first_scene;
+    }
+    if (skred_bundle_write_transport(&w, tempo_bpm_get(), volume_get(),
+                                     (int16_t)initial_scene) != 0) {
+        free(buf);
+        return -1;
+    }
+
+    size_t total = skred_bundle_writer_size(&w);
+    if (total == 0) {
+        fprintf(stderr, "skred_bundle_export_file: writer overflow (cap=%zu, pos=%zu)\n", cap, w.pos);
+        free(buf);
+        return -1;
+    }
+
+    FILE *f = fopen(out_path, "wb");
+    if (!f) {
+        free(buf);
+        return -1;
+    }
+    size_t written = fwrite(buf, 1, total, f);
+    fclose(f);
+    free(buf);
+    return (written == total) ? (int)total : -1;
+}

@@ -45,4 +45,5 @@ src/seq.c
 src/seq-arranger.c
 src/skred_clock.c
 src/skred_bundle.c
+src/skred_bundle_export.c
 src/recorder.c
