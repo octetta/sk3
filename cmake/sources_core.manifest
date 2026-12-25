@@ -23,6 +23,7 @@ src/synth-filter.c
 src/synth-voice.c
 src/synth-wave.c
 src/skode.c
+src/skode_module.c
 src/skode-session.c
 src/skode-ksynth-bridge.c
 src/skode-loader.c

@@ -2819,3 +2819,20 @@ int skode_exec_data_to_wave(skode_t *ctx, ands_t *s, const double *arg, int argc
 void skode_register_words_dsp(skode_vocab_t *vocab) {
   (void)vocab;
 }
+
+static int skode_module_dsp_reg(skode_vm_t *vm, void *ctx) {
+  (void)ctx;
+  skode_t *sctx = (skode_t *)vm;
+  skode_register_words_dsp(sctx ? sctx->vocab : NULL);
+  return 0;
+}
+
+const skode_module_desc_t *skode_module_dsp(void) {
+  static const skode_module_desc_t desc = {
+    .name = "dsp",
+    .abi_version = SKODE_MODULE_ABI_VERSION,
+    .register_words = skode_module_dsp_reg,
+    .ctx = NULL,
+  };
+  return &desc;
+}

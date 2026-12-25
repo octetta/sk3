@@ -1,11 +1,12 @@
 #ifndef SKRED_SKODE_INTERNAL_H
 #define SKRED_SKODE_INTERNAL_H
 
-#include "miniaudio.h"
+#include <stdint.h>
 
 #include "skred.h"
 #include "api.h"
 #include "skode.h"
+#include "skode_module.h"
 #include "container.h"
 #include "seq.h"
 
@@ -282,7 +283,7 @@ void show_threads(skode_t *ctx);
 void pattern_show(skode_t *ctx, int pattern_pointer, int verbose);
 
 // Audio export prototypes
-void normalize_buffer(float* pSamples, ma_uint32 frameCount, ma_uint32 channels);
+void normalize_buffer(float* pSamples, uint32_t frameCount, uint32_t channels);
 int skode_write_wav(skode_t *ctx, const char *filename, const float *samples, int frames, uint32_t channels, uint32_t sample_rate, int normalize);
 int skode_write_wav_riff(skode_t *ctx, const char *filename, const float *samples, int frames, uint32_t channels, uint32_t sample_rate, int normalize, int has_loop, int loop_start, int loop_end, float root_note, const sk_cue_t *cues, int num_cues);
 int skode_export_wave_wav(skode_t *ctx, const char *filename, int wave_slot);

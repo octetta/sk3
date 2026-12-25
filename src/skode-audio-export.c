@@ -1,5 +1,6 @@
 #include "skode-internal.h"
 #include "miniaudio.h"
+#include "miniaudio.h"
 #include <math.h>
 
 
@@ -16,12 +17,12 @@ float record_frame_level(int frame) {
 }
 
 
-void normalize_buffer(float* pSamples, ma_uint32 frameCount, ma_uint32 channels) {
+void normalize_buffer(float* pSamples, uint32_t frameCount, uint32_t channels) {
     float maxAmp = 0.0f;
-    ma_uint32 sampleCount = frameCount * channels;
+    uint32_t sampleCount = frameCount * channels;
 
     // Find the absolute peak
-    for (ma_uint32 i = 0; i < sampleCount; ++i) {
+    for (uint32_t i = 0; i < sampleCount; ++i) {
         float absValue = fabsf(pSamples[i]);
         if (absValue > maxAmp) maxAmp = absValue;
     }

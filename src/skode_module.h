@@ -27,6 +27,14 @@ typedef struct skode_module_desc {
 #define SKODE_MODULE_ABI_VERSION 1U
 
 int skode_register_module(skode_vm_t *vm, const skode_module_desc_t *module);
+int skode_module_count(void);
+const skode_module_desc_t *skode_module_get(int index);
+const skode_module_desc_t *skode_module_find(const char *name);
+
+const skode_module_desc_t *skode_module_dsp(void);
+const skode_module_desc_t *skode_module_seq(void);
+const skode_module_desc_t *skode_module_data(void);
+const skode_module_desc_t *skode_module_system(void);
 
 #ifdef __cplusplus
 }

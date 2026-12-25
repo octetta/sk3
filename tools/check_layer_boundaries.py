@@ -21,7 +21,11 @@ LAYER_2_CLOCK = {
 }
 
 LAYER_3_RUNTIME = {
-    "skode-opcode-exec.c", "skode-event.c",
+    "skode-opcode-exec.c", "skode-event.c", "skode_module.c", "skode_module.h",
+}
+
+LAYER_3_FRONTEND = {
+    "skode.c", "skode-internal.h",
 }
 
 FORBIDDEN_IN_L1 = {
@@ -37,6 +41,10 @@ FORBIDDEN_IN_L2 = {
 }
 
 FORBIDDEN_IN_CONTROL_EVENTS = {"api.h"}
+
+FORBIDDEN_IN_L3_FRONTEND = {
+    "miniaudio.h", "udp.h", "udp-events.h", "recorder.h", "scope-ipc.h",
+}
 
 
 def scan_includes(path):
@@ -72,6 +80,8 @@ def main():
                 violations.append((2, fname, line_no, inc, "Layer 1 DSP must not include upper/host header"))
             if fname in LAYER_2_CLOCK and inc in FORBIDDEN_IN_L2:
                 violations.append((3, fname, line_no, inc, "Layer 2 Clock must not include Skode/host header"))
+            if fname in LAYER_3_FRONTEND and inc in FORBIDDEN_IN_L3_FRONTEND:
+                violations.append((4, fname, line_no, inc, "Layer 3 Skode front end must not include host driver/IO header"))
 
     active = [v for v in violations if v[0] <= args.phase]
     print(f"Boundary audit: {len(violations)} total pending, {len(active)} failing for --phase {args.phase}")
