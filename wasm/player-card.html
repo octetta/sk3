@@ -34,9 +34,14 @@
     background: #232936; color: var(--text); border: 1px solid var(--border);
     border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer;
   }
-  button:hover { border-color: var(--accent2); }
+  button:hover:not(:disabled) { border-color: var(--accent2); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.active { background: var(--accent2); border-color: var(--accent2); color: #091314; }
+  button.danger { background: #3a1820; border-color: #7f293a; color: #ffb4c0; }
+  button.danger:hover:not(:disabled) { border-color: #ff4d6d; background: #521f2b; }
+  .transport { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .transport button { flex: 1 1 110px; padding: 11px 14px; font-size: 0.92rem; }
   .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 12px 0; }
   .slider-box { display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; color: var(--muted); background: #131720; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
   .slider-head { display: flex; justify-content: space-between; align-items: center; }
@@ -65,10 +70,11 @@
 
   <canvas id="scope" width="680" height="64"></canvas>
 
-  <div class="row">
-    <button id="playBtn" class="primary" disabled>Play</button>
-    <button id="pauseBtn" disabled>Pause</button>
-    <button id="stopBtn" disabled>Stop</button>
+  <div class="transport">
+    <button id="playBtn" class="primary" disabled>▶ Play</button>
+    <button id="pauseBtn" disabled>⏸ Pause</button>
+    <button id="stopBtn" disabled>⏹ Stop</button>
+    <button id="panicBtn" class="danger" title="All Sound Off + Clear FX (Esc)">🔇 Panic</button>
   </div>
 
   <div class="sliders">
@@ -105,6 +111,15 @@ const statusEl = document.getElementById('status');
 const playBtn = document.getElementById('playBtn');
 const pauseBtn = document.getElementById('pauseBtn');
 const stopBtn = document.getElementById('stopBtn');
+const panicBtn = document.getElementById('panicBtn');
+let transportState = 'stopped'; // 'stopped' | 'playing' | 'paused'
+
+function updateTransportUI() {
+  playBtn.classList.toggle('active', transportState === 'playing');
+  pauseBtn.classList.toggle('active', transportState === 'paused');
+  playBtn.textContent = transportState === 'paused' ? '▶ Resume' : '▶ Play';
+  pauseBtn.textContent = transportState === 'paused' ? '▶ Resume' : '⏸ Pause';
+}
 const bpmSlider = document.getElementById('bpmSlider');
 const bpmVal = document.getElementById('bpmVal');
 const volSlider = document.getElementById('volSlider');
@@ -188,6 +203,8 @@ async function loadSkbBytes(bytes, label) {
   const bpm = Math.round(mod._skred_player_get_tempo(handle));
   bpmSlider.value = bpm; bpmVal.textContent = bpm;
   playBtn.disabled = pauseBtn.disabled = stopBtn.disabled = false;
+  transportState = 'stopped';
+  updateTransportUI();
   refreshScenes();
   setStatus(`Loaded ${label} (${(bytes.length / 1024).toFixed(1)} KB) — ready.`);
 }
@@ -228,9 +245,51 @@ for (const [name, midi] of notes) {
   keyRow.appendChild(b);
 }
 
-playBtn.onclick = () => { ensureAudio(); mod._skred_player_set_playing(handle, 1); setStatus('Playing'); };
-pauseBtn.onclick = () => { if (handle) mod._skred_player_set_playing(handle, 0); setStatus('Paused'); };
-stopBtn.onclick = () => { if (handle) mod._skred_player_stop(handle); setStatus('Stopped'); };
+playBtn.onclick = () => {
+  ensureAudio();
+  mod._skred_player_set_playing(handle, 1);
+  transportState = 'playing';
+  updateTransportUI();
+  setStatus('Playing');
+};
+pauseBtn.onclick = () => {
+  if (!handle) return;
+  if (transportState === 'paused') {
+    ensureAudio();
+    mod._skred_player_set_playing(handle, 1);
+    transportState = 'playing';
+    setStatus('Playing (resumed)');
+  } else {
+    mod._skred_player_set_playing(handle, 0);
+    transportState = 'paused';
+    setStatus('Paused');
+  }
+  updateTransportUI();
+};
+stopBtn.onclick = () => {
+  if (!handle) return;
+  mod._skred_player_stop(handle);
+  transportState = 'stopped';
+  updateTransportUI();
+  refreshScenes();
+  setStatus('Stopped');
+};
+panicBtn.onclick = () => {
+  if (!handle) return;
+  mod._skred_player_panic(handle);
+  transportState = 'stopped';
+  updateTransportUI();
+  refreshScenes();
+  setStatus('Panic: all sound off & FX cleared');
+};
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.code === 'Escape') { panicBtn.click(); }
+  else if (e.code === 'Space' && !playBtn.disabled) {
+    e.preventDefault();
+    if (transportState === 'playing') pauseBtn.click(); else playBtn.click();
+  }
+});
 bpmSlider.oninput = () => {
   bpmVal.textContent = bpmSlider.value;
   if (handle) mod._skred_player_set_tempo(handle, parseFloat(bpmSlider.value));

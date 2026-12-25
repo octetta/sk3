@@ -1,6 +1,7 @@
 #include "skred_bundle.h"
 #include "seq.h"
 #include "synth.h"
+#include "synth-state.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -80,6 +81,26 @@ void skred_player_stop(void *ptr) {
     skred_player_handle_t *h = (skred_player_handle_t *)ptr;
     if (!h) return;
     h->playing = 0;
+    for (int v = 0; v < synth_config.voice_max; v++) {
+        skred_dsp_exec_op(h->dsp, v, SYNTH_OP_RELEASE, 0.0f);
+    }
+    skred_clock_reset(h->clk);
+    int sc = seq_scene_active_get();
+    if (sc >= 0) seq_scene_now(sc);
+}
+
+void skred_player_panic(void *ptr) {
+    skred_player_handle_t *h = (skred_player_handle_t *)ptr;
+    if (!h || !h->dsp) return;
+    h->playing = 0;
+    for (int v = 0; v < synth_config.voice_max; v++) {
+        skred_dsp_exec_op(h->dsp, v, SYNTH_OP_RELEASE, 0.0f);
+        if (sv.amp_env_val) sv.amp_env_val[v] = 0.0f;
+        if (sv.finished && sv.one_shot && sv.one_shot[v]) sv.finished[v] = 1;
+    }
+    delay_clear(&skred_global_engine);
+    chorus_bus_clear();
+    reverb_bus_clear();
     skred_clock_reset(h->clk);
     int sc = seq_scene_active_get();
     if (sc >= 0) seq_scene_now(sc);
