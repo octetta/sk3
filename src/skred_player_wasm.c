@@ -109,6 +109,9 @@ void skred_player_panic(void *ptr) {
 int skred_player_scene_now(void *ptr, int scene) {
     skred_player_handle_t *h = (skred_player_handle_t *)ptr;
     if (!h || !h->loaded) return -1;
+    for (int v = 0; v < synth_config.voice_max; v++) {
+        skred_dsp_exec_op(h->dsp, v, SYNTH_OP_RELEASE, 0.0f);
+    }
     seq_scene_now(scene);
     return 0;
 }

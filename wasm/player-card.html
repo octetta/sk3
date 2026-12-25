@@ -136,6 +136,7 @@ let handle = 0;
 let audioCtx = null;
 let procNode = null;
 let outPtr = 0;
+let lastActiveScene = -1;
 const BLOCK = 1024;
 const latestWave = new Float32Array(BLOCK);
 
@@ -170,28 +171,55 @@ function ensureAudio() {
   if (audioCtx.state === 'suspended') audioCtx.resume();
 }
 
+function updateActiveSceneHighlight() {
+  if (!mod || !handle) return;
+  const active = mod._skred_player_active_scene(handle);
+  if (active === lastActiveScene) return;
+  lastActiveScene = active;
+  for (const btn of sceneGrid.querySelectorAll('button[data-scene]')) {
+    btn.classList.toggle('active', parseInt(btn.dataset.scene, 10) === active);
+  }
+  if (transportState === 'playing' && active >= 0) {
+    const tp = mod._skred_player_scene_title(handle, active);
+    const title = tp ? mod.UTF8ToString(tp) : '';
+    setStatus(title ? `Playing — Scene ${active}: ${title}` : `Playing — Scene ${active}`);
+  }
+}
+
 function refreshScenes() {
   sceneGrid.innerHTML = '';
   const active = mod._skred_player_active_scene(handle);
+  lastActiveScene = active;
   for (let s = 0; s < 32; s++) {
     const titlePtr = mod._skred_player_scene_title(handle, s);
     const title = titlePtr ? mod.UTF8ToString(titlePtr) : '';
     if (!title && s !== active) continue;
     const btn = document.createElement('button');
+    btn.dataset.scene = String(s);
     btn.textContent = title ? `${s}: ${title}` : `Scene ${s}`;
     if (s === active) btn.classList.add('active');
     btn.onclick = () => {
       ensureAudio();
       mod._skred_player_scene_now(handle, s);
       mod._skred_player_set_playing(handle, 1);
-      refreshScenes();
+      transportState = 'playing';
+      updateTransportUI();
+      lastActiveScene = -1;
+      updateActiveSceneHighlight();
     };
     sceneGrid.appendChild(btn);
   }
 }
 
+setInterval(() => {
+  if (transportState === 'playing' && mod && handle) {
+    updateActiveSceneHighlight();
+  }
+}, 200);
+
 async function loadSkbBytes(bytes, label) {
   ensureAudio();
+  mod._skred_player_set_playing(handle, 0);
   const ptr = mod._malloc(bytes.length);
   mod.HEAPU8.set(bytes, ptr);
   const rc = mod._skred_player_load_skb(handle, ptr, bytes.length);
