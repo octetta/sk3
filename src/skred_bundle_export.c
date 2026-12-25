@@ -24,6 +24,37 @@ static void append_step_op(skb_op_t *ops, uint16_t *count, uint16_t voice,
     (*count)++;
 }
 
+static void emit_release_with_links(skb_op_t *ops, uint16_t *count, uint16_t voice) {
+    append_step_op(ops, count, voice, SYNTH_OP_RELEASE, 0.0f);
+    for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
+        int lv = sv.link_velo[li][voice];
+        if (lv >= 0) append_step_op(ops, count, (uint16_t)lv, SYNTH_OP_RELEASE, 0.0f);
+    }
+}
+
+static void emit_trigger_with_links(skb_op_t *ops, uint16_t *count, uint16_t voice, float vel) {
+    append_step_op(ops, count, voice, SYNTH_OP_TRIGGER, vel);
+    for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
+        int lv = sv.link_velo[li][voice];
+        if (lv >= 0) append_step_op(ops, count, (uint16_t)lv, SYNTH_OP_TRIGGER, vel);
+    }
+}
+
+static void emit_pitch_with_links(skb_op_t *ops, uint16_t *count, uint16_t voice,
+                                  double note, double cents) {
+    double vp = note + (double)sv.midi_transpose[voice];
+    double vc = cents + (double)sv.midi_cents[voice];
+    append_step_op(ops, count, voice, SYNTH_OP_PITCH, (float)midi2hz(vp, vc));
+    for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
+        int lm = sv.link_midi[li][voice];
+        if (lm >= 0) {
+            double lp = note + (double)sv.midi_transpose[lm];
+            double lc = cents + (double)sv.midi_cents[lm];
+            append_step_op(ops, count, (uint16_t)lm, SYNTH_OP_PITCH, (float)midi2hz(lp, lc));
+        }
+    }
+}
+
 int skred_bundle_export_file(const char *out_path, int initial_scene) {
     if (!out_path || !out_path[0]) return -1;
 
@@ -245,8 +276,8 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                                 float note = oc->arg[0];
                                 if (!skode_float_is_tie(note) && !isnan(note) && note >= -127.0f) {
                                     double cents = (oc->argc >= 2) ? (double)oc->arg[1] : 0.0;
-                                    float hz = (float)midi2hz(note < 0.0f ? -note : note, cents);
-                                    append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_PITCH, hz);
+                                    emit_pitch_with_links(s_ops, &cnt, cur_voice,
+                                                          (double)(note < 0.0f ? -note : note), cents);
                                 }
                             }
                             break;
@@ -261,29 +292,12 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                                 if (skode_float_is_tie(note)) {
                                     /* tie: hold current note */
                                 } else if (isnan(note) || note < -127.0f) {
-                                    append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_RELEASE, 0.0f);
-                                    for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
-                                        int lv = sv.link_velo[li][cur_voice];
-                                        if (lv >= 0) append_step_op(s_ops, &cnt, (uint16_t)lv, SYNTH_OP_RELEASE, 0.0f);
-                                    }
+                                    emit_release_with_links(s_ops, &cnt, cur_voice);
                                 } else {
                                     float pitch = note < 0.0f ? -note : note;
-                                    float hz = (float)midi2hz(pitch, cents);
-                                    append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_PITCH, hz);
-                                    for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
-                                        int lm = sv.link_midi[li][cur_voice];
-                                        if (lm >= 0) {
-                                            double lpitch = (double)pitch + (double)sv.midi_transpose[lm];
-                                            double lcents = cents + (double)sv.midi_cents[lm];
-                                            append_step_op(s_ops, &cnt, (uint16_t)lm, SYNTH_OP_PITCH, (float)midi2hz(lpitch, lcents));
-                                        }
-                                    }
+                                    emit_pitch_with_links(s_ops, &cnt, cur_voice, (double)pitch, cents);
                                     if (note >= 0.0f) {
-                                        append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_TRIGGER, vel);
-                                        for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
-                                            int lv = sv.link_velo[li][cur_voice];
-                                            if (lv >= 0) append_step_op(s_ops, &cnt, (uint16_t)lv, SYNTH_OP_TRIGGER, vel);
-                                        }
+                                        emit_trigger_with_links(s_ops, &cnt, cur_voice, vel);
                                     }
                                 }
                             }
@@ -297,23 +311,15 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                         case SKODE_OP_DISCRETE_skode_clause_velocity:
                             if (oc->argc >= 1 && !skode_float_is_tie(oc->arg[0])) {
                                 if (isnan(oc->arg[0]) || oc->arg[0] <= 0.0f) {
-                                    append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_RELEASE, 0.0f);
-                                    for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
-                                        int lv = sv.link_velo[li][cur_voice];
-                                        if (lv >= 0) append_step_op(s_ops, &cnt, (uint16_t)lv, SYNTH_OP_RELEASE, 0.0f);
-                                    }
+                                    emit_release_with_links(s_ops, &cnt, cur_voice);
                                 } else {
-                                    append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_TRIGGER, oc->arg[0]);
-                                    for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
-                                        int lv = sv.link_velo[li][cur_voice];
-                                        if (lv >= 0) append_step_op(s_ops, &cnt, (uint16_t)lv, SYNTH_OP_TRIGGER, oc->arg[0]);
-                                    }
+                                    emit_trigger_with_links(s_ops, &cnt, cur_voice, oc->arg[0]);
                                 }
                             }
                             break;
                         case SKODE_OP_TRIGGER:
                         case SKODE_OP_DISCRETE_skode_clause_trigger_full:
-                            append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_TRIGGER, 1.0f);
+                            emit_trigger_with_links(s_ops, &cnt, cur_voice, 1.0f);
                             break;
                         case SKODE_OP_FILTER_FREQ:
                         case SKODE_OP_DISCRETE_skode_clause_filter_freq_set:
@@ -349,6 +355,8 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                                 if (pidx >= 0 && pidx < SKRED_POLY_POOL_MAX) {
                                     const poly_pool_t *pp = &skred_global_engine.poly_pool[pidx];
                                     if (pp->valid && pp->count > 0) {
+                                        const poly_group_t *pg = &skred_global_engine.poly_group[pp->group];
+                                        int width = (pg->valid && pg->width > 0) ? pg->width : 1;
                                         int lim = pp->count < 256 ? pp->count : 256;
                                         int slot = -1;
                                         for (int j = 0; j < lim; j++) {
@@ -364,10 +372,10 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                                             poly_rr[pidx]++;
                                         }
                                         poly_keys[pidx][slot] = key;
-                                        uint16_t pv = (uint16_t)(pp->base + slot);
-                                        float hz = (float)midi2hz(note < 0.0f ? -note : note, cents);
-                                        append_step_op(s_ops, &cnt, pv, SYNTH_OP_PITCH, hz);
-                                        append_step_op(s_ops, &cnt, pv, SYNTH_OP_TRIGGER, vel);
+                                        uint16_t pv = (uint16_t)(pp->base + slot * width);
+                                        double pnote = (double)(note < 0.0f ? -note : note);
+                                        emit_pitch_with_links(s_ops, &cnt, pv, pnote, cents);
+                                        emit_trigger_with_links(s_ops, &cnt, pv, vel);
                                     }
                                 }
                             }
@@ -379,11 +387,13 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                                 if (pidx >= 0 && pidx < SKRED_POLY_POOL_MAX) {
                                     const poly_pool_t *pp = &skred_global_engine.poly_pool[pidx];
                                     if (pp->valid && pp->count > 0) {
+                                        const poly_group_t *pg = &skred_global_engine.poly_group[pp->group];
+                                        int width = (pg->valid && pg->width > 0) ? pg->width : 1;
                                         int lim = pp->count < 256 ? pp->count : 256;
                                         for (int j = 0; j < lim; j++) {
                                             if (poly_keys[pidx][j] == key) {
-                                                uint16_t pv = (uint16_t)(pp->base + j);
-                                                append_step_op(s_ops, &cnt, pv, SYNTH_OP_RELEASE, 0.0f);
+                                                uint16_t pv = (uint16_t)(pp->base + j * width);
+                                                emit_release_with_links(s_ops, &cnt, pv);
                                                 poly_keys[pidx][j] = -1;
                                                 break;
                                             }

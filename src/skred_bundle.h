@@ -24,7 +24,7 @@ extern "C" {
 #define SKB_MAGIC_3 '1'
 #define SKB_VERSION 1U
 
-#define SKB_MAX_OPS_PER_STEP 32
+#define SKB_MAX_OPS_PER_STEP 64
 #define SKB_TITLE_MAX 64
 #define SKB_OP_GLISSANDO 240
 

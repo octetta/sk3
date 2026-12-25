@@ -36,7 +36,7 @@ emcc -I"${ROOT_DIR}/src" \
     -s MAXIMUM_MEMORY=4GB \
     -s INITIAL_MEMORY=128MB \
     -s MALLOC='emmalloc' \
-    -Oz
+    -O2
 
 echo "==> Built WASM in ${OUT_DIR}/skred_api.js"
 
@@ -60,7 +60,7 @@ emcc -I"${ROOT_DIR}/src" \
     -s MODULARIZE=1 \
     -s EXPORT_ES6=1 \
     -s MALLOC='emmalloc' \
-    -Oz
+    -O2
 
 echo "==> Built AudioWorklet engine in ${OUT_DIR}/skred_worklet_engine.js"
 cp -f "${SCRIPT_DIR}/skred_worklet_processor.js" "${OUT_DIR}/skred_worklet_processor.js"
@@ -97,6 +97,6 @@ emcc -I"${ROOT_DIR}/src" \
     -s MODULARIZE=1 \
     -s EXPORT_ES6=1 \
     -s MALLOC='emmalloc' \
-    -Oz
+    -O2
 
 echo "==> Built minimal Musical Machine WASM in ${OUT_DIR}/skred_player.js"
