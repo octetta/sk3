@@ -326,8 +326,21 @@ void skred_bundle_exec_step(void *user, int pattern, int step,
     if (!pat->steps || step < 0 || step >= (int)pat->length) return;
     const skb_compiled_step_t *st = &pat->steps[step];
     for (uint16_t k = 0; k < st->op_count; k++) {
-        skred_dsp_exec_op(player->dsp, (int)st->ops[k].voice,
-                          (synth_op_id_t)st->ops[k].op_id, st->ops[k].value);
+        if (st->ops[k].op_id == SKB_OP_GLISSANDO) {
+            int v = (int)st->ops[k].voice;
+            if (v >= 0 && v < synth_config.voice_max) {
+                if (st->ops[k].value <= 0.0f) {
+                    sv.glissando_enable[v] = 0;
+                    sv.glissando_time[v] = 0.0f;
+                } else {
+                    sv.glissando_enable[v] = 1;
+                    sv.glissando_time[v] = st->ops[k].value;
+                }
+            }
+        } else {
+            skred_dsp_exec_op(player->dsp, (int)st->ops[k].voice,
+                              (synth_op_id_t)st->ops[k].op_id, st->ops[k].value);
+        }
     }
 }
 

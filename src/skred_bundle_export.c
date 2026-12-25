@@ -178,6 +178,12 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
     }
 
     /* 4. Export compiled patterns */
+    int poly_keys[SKRED_POLY_POOL_MAX][256];
+    int poly_rr[SKRED_POLY_POOL_MAX];
+    for (int pi = 0; pi < SKRED_POLY_POOL_MAX; pi++) {
+        poly_rr[pi] = 0;
+        for (int ki = 0; ki < 256; ki++) poly_keys[pi][ki] = -1;
+    }
     for (int p = 0; p < PATTERNS_MAX; p++) {
         int plen = seq_pattern_length[p];
         if (plen <= 0 || plen > STEP_MAX) continue;
@@ -302,6 +308,64 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                         case SKODE_OP_AMP_BEND:
                         case SKODE_OP_DISCRETE_skode_clause_amp_bend:
                             if (oc->argc >= 1) append_step_op(s_ops, &cnt, cur_voice, SYNTH_OP_AMP_BEND, oc->arg[0]);
+                            break;
+                        case SKODE_OP_GLISSANDO:
+                        case SKODE_OP_DISCRETE_skode_clause_glissando:
+                            append_step_op(s_ops, &cnt, cur_voice, (synth_op_id_t)SKB_OP_GLISSANDO,
+                                           (oc->argc >= 1 && oc->arg[0] > 0.0f) ? oc->arg[0] : 0.0f);
+                            break;
+                        case SKODE_OP_POLY_NOTE:
+                            if (oc->argc >= 4) {
+                                int pidx = (int)oc->arg[0];
+                                int key = (int)oc->arg[1];
+                                float note = oc->arg[2];
+                                float vel = oc->arg[3] > 0.0f ? oc->arg[3] : 1.0f;
+                                double cents = (oc->argc >= 5) ? (double)oc->arg[4] : 0.0;
+                                if (pidx >= 0 && pidx < SKRED_POLY_POOL_MAX) {
+                                    const poly_pool_t *pp = &skred_global_engine.poly_pool[pidx];
+                                    if (pp->valid && pp->count > 0) {
+                                        int lim = pp->count < 256 ? pp->count : 256;
+                                        int slot = -1;
+                                        for (int j = 0; j < lim; j++) {
+                                            if (poly_keys[pidx][j] == key) { slot = j; break; }
+                                        }
+                                        if (slot < 0) {
+                                            for (int j = 0; j < lim; j++) {
+                                                if (poly_keys[pidx][j] < 0) { slot = j; break; }
+                                            }
+                                        }
+                                        if (slot < 0) {
+                                            slot = poly_rr[pidx] % lim;
+                                            poly_rr[pidx]++;
+                                        }
+                                        poly_keys[pidx][slot] = key;
+                                        uint16_t pv = (uint16_t)(pp->base + slot);
+                                        float hz = (float)midi2hz(note < 0.0f ? -note : note, cents);
+                                        append_step_op(s_ops, &cnt, pv, SYNTH_OP_PITCH, hz);
+                                        append_step_op(s_ops, &cnt, pv, SYNTH_OP_TRIGGER, vel);
+                                    }
+                                }
+                            }
+                            break;
+                        case SKODE_OP_POLY_RELEASE:
+                            if (oc->argc >= 2) {
+                                int pidx = (int)oc->arg[0];
+                                int key = (int)oc->arg[1];
+                                if (pidx >= 0 && pidx < SKRED_POLY_POOL_MAX) {
+                                    const poly_pool_t *pp = &skred_global_engine.poly_pool[pidx];
+                                    if (pp->valid && pp->count > 0) {
+                                        int lim = pp->count < 256 ? pp->count : 256;
+                                        for (int j = 0; j < lim; j++) {
+                                            if (poly_keys[pidx][j] == key) {
+                                                uint16_t pv = (uint16_t)(pp->base + j);
+                                                append_step_op(s_ops, &cnt, pv, SYNTH_OP_RELEASE, 0.0f);
+                                                poly_keys[pidx][j] = -1;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             break;
                         default:
                             break;

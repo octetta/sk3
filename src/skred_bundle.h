@@ -26,6 +26,7 @@ extern "C" {
 
 #define SKB_MAX_OPS_PER_STEP 32
 #define SKB_TITLE_MAX 64
+#define SKB_OP_GLISSANDO 240
 
 typedef enum {
     SKB_REC_INIT_OP     = 1,
