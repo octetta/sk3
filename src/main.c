@@ -18,8 +18,8 @@
 #include <sys/stat.h>
 
 static void usage(void) {
-  printf("Usage: sk3 [options] [file.sk | file.zip | #code=... URL]\n");
-  printf("  [file | #code= URL]      Load .sk script, mount .zip bundle, or open #code= share URL\n");
+  printf("Usage: sk3 [options] [file.sk | file.skb | file.zip | #code=... URL]\n");
+  printf("  [file | #code= URL]      Load .sk script, .skb bundle, .zip archive, or #code= URL\n");
   printf("  --link <file.sk>         Encode .sk file to a serverless #code= URL + terminal QR and exit\n");
   printf("  --export-skb <in.sk> <out.skb>  Compile .sk script into a standalone SKB1 binary bundle\n");
   printf("  -c <command>             Execute Skode command after loading file\n");
@@ -114,6 +114,19 @@ static int is_zip_file(const char *path) {
   fclose(f);
   return (n >= 4 && hdr[0] == 'P' && hdr[1] == 'K' &&
           (hdr[2] == 3 || hdr[2] == 5 || hdr[2] == 7));
+}
+
+static int is_skb_file(const char *path) {
+  if (!path) return 0;
+  const char *ext = strrchr(path, '.');
+  if (ext && (strcasecmp(ext, ".skb") == 0)) return 1;
+  FILE *f = fopen(path, "rb");
+  if (!f) return 0;
+  unsigned char hdr[4];
+  size_t n = fread(hdr, 1, 4, f);
+  fclose(f);
+  return (n >= 4 && hdr[0] == 'S' && hdr[1] == 'K' && hdr[2] == 'B' &&
+          (hdr[3] == '1' || hdr[3] == 'Z'));
 }
 
 static void cli_host_print(void *userdata, const char *fmt, ...) {
@@ -1138,6 +1151,12 @@ int main(int argc, char **argv) {
   if (file_to_load) {
     if (file_is_link) {
       cli_handle_open_link(file_to_load);
+    } else if (is_skb_file(file_to_load)) {
+      if (skred_bundle_load_file(file_to_load) == 0) {
+        printf("# Loaded SKB bundle [%s]\n", file_to_load);
+      } else {
+        fprintf(stderr, "sk3: error: failed to load SKB bundle '%s'\n", file_to_load);
+      }
     } else {
       char load_cmd[4096];
       if (is_zip_file(file_to_load)) {

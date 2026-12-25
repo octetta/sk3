@@ -338,15 +338,18 @@ void skred_bundle_exec_step(void *user, int pattern, int step,
                     sv.glissando_time[v] = st->ops[k].value;
                 }
             }
-        } else {
+        } else if (player->dsp) {
             skred_dsp_exec_op(player->dsp, (int)st->ops[k].voice,
                               (synth_op_id_t)st->ops[k].op_id, st->ops[k].value);
+        } else {
+            synth_op_execute((int)st->ops[k].voice,
+                             (synth_op_id_t)st->ops[k].op_id, st->ops[k].value);
         }
     }
 }
 
 int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t len) {
-    if (!player || !player->dsp || !data || len < 8) return -1;
+    if (!player || !data || len < 8) return -1;
     uint8_t *decompressed = NULL;
     if (data[0] == 'S' && data[1] == 'K' && data[2] == 'B' && data[3] == 'Z') {
         size_t out_len = 0;

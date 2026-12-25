@@ -558,6 +558,7 @@ int skred_device_idx(int isCapture, int idx);
 char *skred_device_str(int isCapture, int idx);
 int skred_enumerate_devices(int isCapture);
 void skred_set_audio_device(int playback_idx, int capture_idx);
+int skred_bundle_load_file(const char *path);
 
 #ifdef __cplusplus
 }

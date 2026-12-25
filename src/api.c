@@ -2,6 +2,7 @@
 #include "container.h"
 #include "automation-runtime.h"
 #include "skred_dsp.h"
+#include "skred_bundle.h"
 #include "synth-state.h"
 #include "sk_thread.h"
 
@@ -1808,8 +1809,43 @@ static void event_cb(const event_t *event) {
   }
   skode_execute_event(event, &w);
 }
+static skred_bundle_player_t *s_api_bundle_player = NULL;
+static int s_api_bundle_active = 0;
+
+int skred_bundle_load_file(const char *path) {
+  if (!path || !path[0]) return -1;
+  FILE *f = fopen(path, "rb");
+  if (!f) return -1;
+  fseek(f, 0, SEEK_END);
+  long sz = ftell(f);
+  fseek(f, 0, SEEK_SET);
+  if (sz <= 0 || sz > 64L * 1024L * 1024L) { fclose(f); return -1; }
+  uint8_t *buf = (uint8_t *)malloc((size_t)sz);
+  if (!buf || fread(buf, 1, (size_t)sz, f) != (size_t)sz) {
+    fclose(f);
+    free(buf);
+    return -1;
+  }
+  fclose(f);
+  if (!s_api_bundle_player) {
+    s_api_bundle_player = skred_bundle_player_create(NULL);
+  }
+  if (!s_api_bundle_player) {
+    free(buf);
+    return -1;
+  }
+  int rc = skred_bundle_load(s_api_bundle_player, buf, (size_t)sz);
+  free(buf);
+  s_api_bundle_active = (rc == 0) ? 1 : 0;
+  return rc;
+}
+
 static void pattern_cb(int pattern, int step, const event_program_t *program) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return;
+  if (s_api_bundle_active && s_api_bundle_player && (!program || program->count == 0)) {
+    skred_bundle_exec_step(s_api_bundle_player, pattern, step, program);
+    return;
+  }
   int generation = seq_pattern_generation(pattern);
   if (pattern_voice_generation[pattern] != generation) {
     int owner = sk_container_owner_pattern(pattern);
