@@ -72,6 +72,7 @@ set(SK3_DSP_SOURCES
     src/automation-runtime.c
     src/automation-def.c
     src/util.c
+    src/vendor/sk_dsp/sk_dsp_grain.c
 )
 if(SKRED_KSYNTH)
     list(APPEND SK3_DSP_SOURCES src/vendor/ksynth/ksynth.c)

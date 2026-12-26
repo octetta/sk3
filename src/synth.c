@@ -20,6 +20,7 @@
 #include "portable_atomic.h"
 #include "control-events.h"
 #include "sk_dsp.h"
+#include "sk_dsp_grain.h"
 #include "automation-runtime.h"
 
 #define SAMPLE_COUNT_PUT(n) atomic_store_uint64(&synth_sample_count, n)
@@ -80,6 +81,7 @@ void synth_init(int vc) {
   if (synth_config.wave_table_max == 0)
     synth_config_defaults();
 
+  sk_grain_init_lut();
   synth_config_set_voices(vc);
   if (verbose) printf("# vc = %d\n", vc);
 
@@ -354,6 +356,11 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   this_capture = input;
   this_capture_channels = input && input_channels > 0 ? input_channels : 0;
 
+  if (this_capture && this_capture_channels > 0) {
+    extern void synth_grain_live_write(const float *in, int nframes, int inch);
+    synth_grain_live_write(this_capture, num_frames, this_capture_channels);
+  }
+
   //BEN_MARK_A(bench, benchp, num_frames, bencho);
 
 
@@ -504,6 +511,69 @@ void synth(skred_engine_t *engine, float *buffer, float *input, int num_frames, 
            void *user) {
   synth_capture(engine, buffer, input, num_frames, num_channels,
                 input ? AUDIO_CHANNELS : 0, user);
+}
+
+#define SK_LIVE_GRAIN_RING_SIZE 16384
+static float s_live_grain_ring[2][SK_LIVE_GRAIN_RING_SIZE];
+static uint32_t s_live_grain_write = 0;
+static sk_grain_state_t s_voice_grain_state[VOICE_MAX_HARD_LIMIT];
+
+void synth_grain_voice_reset(int voice) {
+  if (voice < 0 || voice >= VOICE_MAX_HARD_LIMIT) return;
+  sk_grain_init(&s_voice_grain_state[voice], (uint32_t)(voice + 1) * 2654435761u);
+}
+
+void synth_grain_live_write(const float *in, int nframes, int inch) {
+  if (!in || nframes <= 0 || inch <= 0) return;
+  for (int i = 0; i < nframes; i++) {
+    uint32_t idx = (s_live_grain_write + (uint32_t)i) & (SK_LIVE_GRAIN_RING_SIZE - 1u);
+    float l = in[(size_t)i * (size_t)inch + 0];
+    float r = (inch >= 2) ? in[(size_t)i * (size_t)inch + 1] : l;
+    s_live_grain_ring[0][idx] = l;
+    s_live_grain_ring[1][idx] = r;
+  }
+  s_live_grain_write = (s_live_grain_write + (uint32_t)nframes) & (SK_LIVE_GRAIN_RING_SIZE - 1u);
+}
+
+static void synth_grain_fill_params(int voice, sk_grain_params_t *gp) {
+  skred_engine_t *engine = &skred_global_engine;
+  int sr = engine->sample_rate > 0 ? engine->sample_rate : 48000;
+  float sr_ms = (float)sr / 1000.0f;
+  float ms = sv.grain_size_ms ? sv.grain_size_ms[voice] : 25.0f;
+  float jit = sv.grain_jitter_ms ? sv.grain_jitter_ms[voice] : 0.0f;
+  gp->grain_size = ms * sr_ms;
+  if (gp->grain_size < 1.0f) gp->grain_size = 1.0f;
+  gp->pitch_ratio = sv.grain_pitch ? sv.grain_pitch[voice] : 1.0f;
+  gp->tempo_ratio = sv.grain_tempo ? sv.grain_tempo[voice] : 1.0f;
+  gp->jitter = jit * sr_ms;
+}
+
+float synth_grain_process_sample(int voice, const float *src, size_t src_len) {
+  if (voice < 0 || voice >= VOICE_MAX_HARD_LIMIT || !src || src_len == 0) return 0.0f;
+  sk_grain_params_t gp;
+  synth_grain_fill_params(voice, &gp);
+  float out = 0.0f;
+  sk_grain_process(&s_voice_grain_state[voice], &gp, src, src_len, &out, 1);
+  return out;
+}
+
+float synth_grain_process_live(int voice, int ch) {
+  if (voice < 0 || voice >= VOICE_MAX_HARD_LIMIT) return 0.0f;
+  int c = (ch == 1) ? 1 : 0;
+  sk_grain_params_t gp;
+  synth_grain_fill_params(voice, &gp);
+  if (gp.grain_size > (float)(SK_LIVE_GRAIN_RING_SIZE / 2)) {
+    gp.grain_size = (float)(SK_LIVE_GRAIN_RING_SIZE / 2);
+  }
+  if (fabsf(gp.tempo_ratio - 1.0f) < 1e-4f) {
+    double behind = (double)s_live_grain_write - (double)gp.grain_size;
+    while (behind < 0.0) behind += (double)SK_LIVE_GRAIN_RING_SIZE;
+    s_voice_grain_state[voice].grain_pos = behind;
+  }
+  float out = 0.0f;
+  sk_grain_process(&s_voice_grain_state[voice], &gp,
+                   s_live_grain_ring[c], SK_LIVE_GRAIN_RING_SIZE, &out, 1);
+  return out;
 }
 
 #undef sv

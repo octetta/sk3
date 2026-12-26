@@ -47,3 +47,4 @@ src/skred_clock.c
 src/skred_bundle.c
 src/skred_bundle_export.c
 src/recorder.c
+src/vendor/sk_dsp/sk_dsp_grain.c

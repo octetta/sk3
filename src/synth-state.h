@@ -196,6 +196,11 @@ typedef struct {
     float      * restrict freq_lfo_val;
     float      * restrict cz_lfo_val;
     float      * restrict pwm_lfo_val;
+    int        * restrict grain_enable;
+    float      * restrict grain_size_ms;
+    float      * restrict grain_pitch;
+    float      * restrict grain_tempo;
+    float      * restrict grain_jitter_ms;
     float      * restrict env_velocity;
     uint8_t    * restrict amp_env_was_active;
 

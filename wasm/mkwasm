@@ -83,6 +83,7 @@ emcc -I"${ROOT_DIR}/src" \
     "${ROOT_DIR}/src/automation-runtime.c" \
     "${ROOT_DIR}/src/automation-def.c" \
     "${ROOT_DIR}/src/util.c" \
+    "${ROOT_DIR}/src/vendor/sk_dsp/sk_dsp_grain.c" \
     "${ROOT_DIR}/src/vendor/ksynth/ksynth.c" \
     "${ROOT_DIR}/src/skred_clock.c" \
     "${ROOT_DIR}/src/skred_bundle.c" \

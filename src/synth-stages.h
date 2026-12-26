@@ -406,6 +406,16 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
             break;
         }
     }
+    if (sv.grain_enable && sv.grain_enable[n]) {
+        if (sv.source_type[n] == OSC_SOURCE_CAPTURE) {
+            int ch = sv.wave_table_index[n] - WAVE_TABLE_CAPTURE_FIRST;
+            vc->f = synth_grain_process_live(n, ch);
+            if (sv.sample_r) sv.sample_r[n] = vc->f;
+        } else if (sv.table[n] && sv.table_size[n] > 0) {
+            vc->f = synth_grain_process_sample(n, sv.table[n], (size_t)sv.table_size[n]);
+            if (sv.sample_r) sv.sample_r[n] = vc->f;
+        }
+    }
 }
 
 static inline void stage_voice_loop_check(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {

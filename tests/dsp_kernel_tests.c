@@ -99,6 +99,16 @@ int main(void) {
         return 1;
     }
 
+    /* Granular RT ops check */
+    if (skred_dsp_exec_op(dsp_c, 0, SYNTH_OP_GRAIN_SIZE, 30.0f) != 0 ||
+        skred_dsp_exec_op(dsp_c, 0, SYNTH_OP_GRAIN_PITCH, 1.5f) != 0 ||
+        skred_dsp_exec_op(dsp_c, 0, SYNTH_OP_GRAIN_TEMPO, 0.5f) != 0 ||
+        skred_dsp_exec_op(dsp_c, 0, SYNTH_OP_GRAIN_JITTER, 15.0f) != 0) {
+        fprintf(stderr, "FAIL: granular synth_op_execute failed\n");
+        return 1;
+    }
+    skred_dsp_render(dsp_c, out_c, NULL, 512, 2, 0);
+
     skred_dsp_destroy(dsp_c);
     skred_dsp_destroy(dsp_b);
     skred_dsp_destroy(dsp_a);

@@ -481,6 +481,15 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
         APPEND(" tm%d", sv.amp_envelope_mode[v]);
     }
 
+    if (verbose || (sv.grain_enable && sv.grain_enable[v])) {
+        APPEND(" grain %d gms %g gp %g gt %g gjms %g",
+               sv.grain_enable ? sv.grain_enable[v] : 0,
+               sv.grain_size_ms ? sv.grain_size_ms[v] : 25.0f,
+               sv.grain_pitch ? sv.grain_pitch[v] : 1.0f,
+               sv.grain_tempo ? sv.grain_tempo[v] : 1.0f,
+               sv.grain_jitter_ms ? sv.grain_jitter_ms[v] : 0.0f);
+    }
+
     if (sv.text[v][0] != '\0') APPEND(" [%s] vt", sv.text[v]);
 
     /* ----------------------------------------------------------------
@@ -856,6 +865,11 @@ int voice_copy(int v, int n) {
   sv.midi_transpose[n] = sv.midi_transpose[v];
   sv.midi_cents[n] = sv.midi_cents[v];
   if (sv.freq_ratio) sv.freq_ratio[n] = sv.freq_ratio[v];
+  if (sv.grain_enable) sv.grain_enable[n] = sv.grain_enable[v];
+  if (sv.grain_size_ms) sv.grain_size_ms[n] = sv.grain_size_ms[v];
+  if (sv.grain_pitch) sv.grain_pitch[n] = sv.grain_pitch[v];
+  if (sv.grain_tempo) sv.grain_tempo[n] = sv.grain_tempo[v];
+  if (sv.grain_jitter_ms) sv.grain_jitter_ms[n] = sv.grain_jitter_ms[v];
   if (sv.freq_offset_hz) sv.freq_offset_hz[n] = sv.freq_offset_hz[v];
   sk3_env_copy_lane(n, v, 0);
   for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
@@ -1138,6 +1152,12 @@ void voice_reset(int i) {
   sv.use_pwm_envelope[i] = 0;
   sv.pwm_env_depth[i] = 0.0f;
   sv.text[i][0] = '\0';
+  if (sv.grain_enable) sv.grain_enable[i] = 0;
+  if (sv.grain_size_ms) sv.grain_size_ms[i] = 25.0f;
+  if (sv.grain_pitch) sv.grain_pitch[i] = 1.0f;
+  if (sv.grain_tempo) sv.grain_tempo[i] = 1.0f;
+  if (sv.grain_jitter_ms) sv.grain_jitter_ms[i] = 0.0f;
+  synth_grain_voice_reset(i);
 }
 
 void voice_init(void) {

@@ -321,6 +321,11 @@ void synth_alloc_voices(int voice_max) {
     VALLOC(freq_lfo_val,      float);
     VALLOC(cz_lfo_val,        float);
     VALLOC(pwm_lfo_val,       float);
+    VALLOC(grain_enable,      int);
+    VALLOC(grain_size_ms,     float);
+    VALLOC(grain_pitch,       float);
+    VALLOC(grain_tempo,       float);
+    VALLOC(grain_jitter_ms,   float);
     VALLOC(env_velocity,      float);
     VALLOC(amp_env_was_active,uint8_t);
 
@@ -437,6 +442,8 @@ void synth_free_voices(void) {
     VFREE(cz_env_val);       VFREE(pwm_env_val);
     VFREE(amp_lfo_val);      VFREE(filter_lfo_val);    VFREE(freq_lfo_val);
     VFREE(cz_lfo_val);       VFREE(pwm_lfo_val);       VFREE(env_velocity);
+    VFREE(grain_enable);     VFREE(grain_size_ms);     VFREE(grain_pitch);
+    VFREE(grain_tempo);      VFREE(grain_jitter_ms);
     VFREE(amp_env_was_active);
     VFREE(glissando_enable); VFREE(glissando_mode); VFREE(glissando_delta); VFREE(glissando_speed); VFREE(glissando_target); VFREE(glissando_time);
     VFREE(smoother_enable); VFREE(smoother_mode); VFREE(smoother_delta); VFREE(smoother_gain);   VFREE(smoother_smoothing);

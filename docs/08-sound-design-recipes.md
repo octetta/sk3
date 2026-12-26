@@ -220,3 +220,47 @@ v0 lfo FILT 11.0 1200 SQR             # shape 1 (SQR) = stepped S&H-style filter
 v0 lfo PWM 7.5 0.30 SQR               # stepped PWM jumps
 v0 n55 on
 ```
+
+---
+
+## 4-Head Eltro & Granular Recipes (`v7.1`)
+
+All granular words (`grain`, `gms`, `gsemi`, `gp`, `gt`, `gjms`, `gfz`) are `[RT]` and work on both wavetables (`w100` / `tts!`) and live audio input (`w7` / `w8`).
+
+### Pitch Shift Without Changing Duration (Eltro / Live Input)
+```skode
+# Wavetable or TTS phrase shifted +5 semitones at original speed (gt 1.0, gjms 0)
+v0 w100 a-1.0 e .005 2.0 0 .15 grain 1 gms 28 gsemi 5 gt 1.0 gjms 0 on
+
+# Live microphone / line-in pitch shifter (-5 semitones, ~22 ms window)
+v1 w7 a-1.0 e grain 1 gms 22 gsemi -5 gt 1.0 gjms 0 on
+```
+
+### Stereo Detuned Live / Wavetable Thickener (Doubler)
+```skode
+# Dry live input (w7) panned left + micro-detuned (+0.15 semi) granular voice panned right
+v1 w7 a-3.0 p-.30 e on
+v0 w7 a-3.0 p.30  e grain 1 gms 22 gsemi 0.15 gt 1.0 gjms 0 on
+
+# Wavetable version (replace w7 with any wavetable slot, e.g. w100)
+# v1 w100 a-3.0 p-.30 e .005 2.0 0 .15 on
+# v0 w100 a-3.0 p.30  e .005 2.0 0 .15 grain 1 gms 28 gsemi 0.15 gt 1.0 gjms 0 on
+```
+
+### Time-Stretch / Speed-Up Without Changing Pitch
+```skode
+# Half-speed slow stretch (gt 0.50) or chipmunk-free speed-up (gt 1.65)
+v0 w100 a-1.0 e .005 3.2 0 .15 grain 1 gms 28 gsemi 0 gt 0.50 gjms 0 on
+```
+
+### Frozen Granular Cloud & Reverse Shimmer
+```skode
+# Freeze scan head (gfz 1), add 85 ms jitter + octave-up shimmer + delay/reverb
+v2 w104 a-4.0 p.28 e .02 2.4 0 .40 ds .42 rsend .38
+v2 grain 1 gms 68 gsemi 12 gfz 1 gjms 85 on
+
+# Reverse grains moving forward through the buffer (gp -1.0)
+v3 w104 a-2.5 e .005 1.8 0 .25 grain 1 gms 32 gp -1.0 gt 0.50 gjms 0 on
+```
+
+See [demos/v7_tts_eltro.sk](file:///home/stewartj/book/sk3/demos/v7_tts_eltro.sk) and [demos/v7_granular_eltro.sk](file:///home/stewartj/book/sk3/demos/v7_granular_eltro.sk) for full runnable examples.

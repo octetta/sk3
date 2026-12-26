@@ -36,7 +36,11 @@ typedef enum {
     SYNTH_OP_FREQ_LFO       = 20, /* Bipolar pitch LFO offset (semitones) */
     SYNTH_OP_CZ_LFO         = 21, /* Bipolar CZ distortion LFO offset */
     SYNTH_OP_PWM_LFO        = 22, /* Bipolar PWM LFO offset */
-    SYNTH_OP_COUNT          = 23
+    SYNTH_OP_GRAIN_SIZE     = 23, /* Granular window size in ms (1.0 .. 500.0) */
+    SYNTH_OP_GRAIN_PITCH    = 24, /* Granular pitch ratio (-8.0 .. 8.0) */
+    SYNTH_OP_GRAIN_TEMPO    = 25, /* Granular scan tempo ratio (-4.0 .. 4.0) */
+    SYNTH_OP_GRAIN_JITTER   = 26, /* Granular latch jitter in ms (0.0 .. 500.0) */
+    SYNTH_OP_COUNT          = 27
 } synth_op_id_t;
 
 /* Destination bitmasks for lane exclusivity validation */
@@ -63,6 +67,10 @@ typedef enum {
 #define SYNTH_DEST_MASK_FREQ_LFO      (1U << SYNTH_OP_FREQ_LFO)
 #define SYNTH_DEST_MASK_CZ_LFO        (1U << SYNTH_OP_CZ_LFO)
 #define SYNTH_DEST_MASK_PWM_LFO       (1U << SYNTH_OP_PWM_LFO)
+#define SYNTH_DEST_MASK_GRAIN_SIZE    (1U << SYNTH_OP_GRAIN_SIZE)
+#define SYNTH_DEST_MASK_GRAIN_PITCH   (1U << SYNTH_OP_GRAIN_PITCH)
+#define SYNTH_DEST_MASK_GRAIN_TEMPO   (1U << SYNTH_OP_GRAIN_TEMPO)
+#define SYNTH_DEST_MASK_GRAIN_JITTER  (1U << SYNTH_OP_GRAIN_JITTER)
 
 /* Information descriptor for an operation */
 typedef struct {

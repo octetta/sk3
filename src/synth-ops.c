@@ -132,7 +132,11 @@ static const synth_op_desc_t s_op_descriptors[SYNTH_OP_COUNT] = {
     { .op_id = SYNTH_OP_FILTER_LFO, .name = "filter_lfo", .unit = "Hz",   .min_val = -22050.0f, .max_val = 22050.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_FILTER_LFO },
     { .op_id = SYNTH_OP_FREQ_LFO,   .name = "freq_lfo",   .unit = "semi", .min_val = -24.0f, .max_val = 24.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_FREQ_LFO },
     { .op_id = SYNTH_OP_CZ_LFO,     .name = "cz_lfo",     .unit = "norm", .min_val = -1.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_CZ_LFO },
-    { .op_id = SYNTH_OP_PWM_LFO,    .name = "pwm_lfo",    .unit = "norm", .min_val = -1.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_PWM_LFO }
+    { .op_id = SYNTH_OP_PWM_LFO,    .name = "pwm_lfo",    .unit = "norm", .min_val = -1.0f, .max_val = 1.0f, .default_val = 0.0f, .dest_mask = SYNTH_DEST_MASK_PWM_LFO },
+    { .op_id = SYNTH_OP_GRAIN_SIZE,   .name = "grain_size",   .unit = "ms",    .min_val = 1.0f,  .max_val = 500.0f, .default_val = 25.0f, .dest_mask = SYNTH_DEST_MASK_GRAIN_SIZE },
+    { .op_id = SYNTH_OP_GRAIN_PITCH,  .name = "grain_pitch",  .unit = "ratio", .min_val = -8.0f, .max_val = 8.0f,   .default_val = 1.0f,  .dest_mask = SYNTH_DEST_MASK_GRAIN_PITCH },
+    { .op_id = SYNTH_OP_GRAIN_TEMPO,  .name = "grain_tempo",  .unit = "ratio", .min_val = -4.0f, .max_val = 4.0f,   .default_val = 1.0f,  .dest_mask = SYNTH_DEST_MASK_GRAIN_TEMPO },
+    { .op_id = SYNTH_OP_GRAIN_JITTER, .name = "grain_jitter", .unit = "ms",    .min_val = 0.0f,  .max_val = 500.0f, .default_val = 0.0f,  .dest_mask = SYNTH_DEST_MASK_GRAIN_JITTER }
 };
 
 static inline bool voice_valid(int voice) {
@@ -290,6 +294,22 @@ int synth_op_execute(int voice, synth_op_id_t op_id, float val) {
         case SYNTH_OP_PWM_LFO:
             if (!voice_valid(voice) || !isfinite(val)) return -1;
             if (sv.pwm_lfo_val) sv.pwm_lfo_val[voice] = fmaxf(-1.0f, fminf(1.0f, val));
+            return 0;
+        case SYNTH_OP_GRAIN_SIZE:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.grain_size_ms) sv.grain_size_ms[voice] = fmaxf(1.0f, fminf(500.0f, val));
+            return 0;
+        case SYNTH_OP_GRAIN_PITCH:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.grain_pitch) sv.grain_pitch[voice] = fmaxf(-8.0f, fminf(8.0f, val));
+            return 0;
+        case SYNTH_OP_GRAIN_TEMPO:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.grain_tempo) sv.grain_tempo[voice] = fmaxf(-4.0f, fminf(4.0f, val));
+            return 0;
+        case SYNTH_OP_GRAIN_JITTER:
+            if (!voice_valid(voice) || !isfinite(val)) return -1;
+            if (sv.grain_jitter_ms) sv.grain_jitter_ms[voice] = fmaxf(0.0f, fminf(500.0f, val));
             return 0;
         default:                     return -1;
     }

@@ -20,7 +20,7 @@ The engine adheres to strict systems-programming constraints:
 
 `sk3` is decomposed into four cleanly separated layers enforced by `tools/check_layer_boundaries.py --phase 4`:
 
-1. **Layer 1 — Real-Time DSP Kernel (`libsk3_dsp.a`, `src/skred_dsp.h`):** Standalone multi-instance synthesizer (`synth*`, `automation-runtime.c`) with zero dependencies on the sequencer, Skode, networking, or audio drivers.
+1. **Layer 1 — Real-Time DSP Kernel (`libsk3_dsp.a`, `src/skred_dsp.h`):** Standalone multi-instance synthesizer (`synth*`, `automation-runtime.c`, `sk_dsp_grain.c`) with zero dependencies on the sequencer, Skode, networking, or audio drivers. Includes the zero-allocation 4-head Hann OLA granular / Eltro rate-changer and fixed live-input ring buffer (`w7`/`w8`).
 2. **Layer 2 — Clock & Event Kernel (`libsk3_clock.a`, `src/skred_clock.h`, `src/skred_bundle.h`):** Sample-accurate block-splitting loop, pattern/scene playback (`seq.c`), lock-free queues (`skqueue.c`), and `SKB1`/`SKBZ` precompiled bundle player (`skred_bundle.c` + `miniz_tinfl.c`).
 3. **Layer 3 — Modular Skode VM (`src/skode*.c`, `src/ands.c`):** Wordsets (`dsp`, `seq`, `data`, `system`) register via `skode_register_module`; host/driver headers are excluded from `skode.c`.
 4. **Layer 4 — Host & Studio Shell (`src/api.c`, `src/main.c`, `src/seq-arranger.c`, `src/container.c`, `src/http.c`, `src/udp.c`, `src/midi.c`):** Audio backends (`miniaudio`), networking, recording, and `--export-skb` bundle compilation (`skred_bundle_export.c`).
