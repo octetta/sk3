@@ -207,6 +207,36 @@ int skode_session_save(skode_t *ctx, const char *filename) {
     }
   }
 
+  for (int wave = 0; ok && wave < synth_config.wave_table_max; wave++) {
+    if (!sw.data[wave] || sw.size[wave] <= 0 || !sw.cues || !sw.num_cues ||
+        !sw.cues[wave] || sw.num_cues[wave] <= 0) {
+      continue;
+    }
+    char clear_cmd[64];
+    snprintf(clear_cmd, sizeof(clear_cmd), "cue/clear %d\n", wave);
+    skode_session_buffer_append(&state, clear_cmd, strlen(clear_cmd));
+    for (int ci = 0; ci < sw.num_cues[wave]; ci++) {
+      const sk_cue_t *c = &sw.cues[wave][ci];
+      char safe_lbl[64];
+      size_t li = 0;
+      for (size_t k = 0; c->label[k] && li + 1 < sizeof(safe_lbl); k++) {
+        char ch = c->label[k];
+        if (ch == '[' || ch == ']' || ch == '\r' || ch == '\n') ch = '_';
+        safe_lbl[li++] = ch;
+      }
+      safe_lbl[li] = '\0';
+      char cue_cmd[160];
+      if (safe_lbl[0]) {
+        snprintf(cue_cmd, sizeof(cue_cmd), "[%s] cue/add %d %u %u\n",
+                 safe_lbl, wave, c->start, c->end);
+      } else {
+        snprintf(cue_cmd, sizeof(cue_cmd), "cue/add %d %u %u\n",
+                 wave, c->start, c->end);
+      }
+      skode_session_buffer_append(&state, cue_cmd, strlen(cue_cmd));
+    }
+  }
+
   if (ok) {
     global_status_show(&output, 1);
   }
