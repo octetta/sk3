@@ -1,5 +1,5 @@
 @name     record_rewind
-@alias    <r
+@alias    <r, rec/capture
 @group    rec
 @c_name   skode_clause_record_rewind_0
 @type     immediate
@@ -14,7 +14,7 @@ Usage: <r
 @end
 
 @name     record_rewind
-@alias    <r
+@alias    <r, rec/capture
 @group    rec
 @c_name   skode_clause_record_rewind_1
 @type     immediate
@@ -29,7 +29,7 @@ Usage: <r seconds
 @end
 
 @name     record_rewind
-@alias    <r
+@alias    <r, rec/capture
 @group    rec
 @c_name   skode_clause_record_rewind_2
 @type     immediate
@@ -44,7 +44,7 @@ Usage: <r seconds source
 @end
 
 @name     record_rewind
-@alias    <r
+@alias    <r, rec/capture
 @group    rec
 @c_name   skode_clause_record_rewind_3
 @type     immediate
