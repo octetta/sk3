@@ -12,7 +12,7 @@
 
 `sk3` is a lightweight, deterministic C99 polyphonic synthesizer, live sampler, and modular sequencer controlled by an embedded Forth-inspired livecoding language called **Skode**.
 
-👉 **Try it in your browser (no install):** **[sk3 Web Studio](https://octetta.github.io/skred-web/)** · **[Interactive Tutorial Notebook](https://octetta.github.io/skred-web/learn.html)**
+👉 **Try it in your browser (no install):** **[sk3 Web Studio](https://octetta.github.io/skred-web/)** · **[Interactive Tutorial Notebook](https://octetta.github.io/skred-web/learn.html)** · **[Cartridge Player (`.skb`)](https://octetta.github.io/skred-web/player-card.html)**
 
 ---
 
