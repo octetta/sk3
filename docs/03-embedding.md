@@ -82,7 +82,7 @@ skred_bop_dispatch_batch(batch, 16);
 
 `sk3` provides three composable CMake targets so you only link what you need:
 
-- **`sk3_dsp` (`libsk3_dsp.a`, `src/skred_dsp.h`):** Standalone Layer 1 DSP synthesizer (voices, filters, FX, automation runtime) with no sequencer, Skode, or audio-driver dependencies.
+- **`sk3_dsp` (`libsk3_dsp.a`, `src/skred_dsp.h`):** Standalone Layer 1 DSP synthesizer (voices, filters, FX, automation runtime, and 4-head granular / Eltro rate-changer `sk_dsp_grain`) with no sequencer, Skode, or audio-driver dependencies. Supports `SYNTH_OP_GRAIN_SIZE`, `SYNTH_OP_GRAIN_PITCH`, `SYNTH_OP_GRAIN_TEMPO`, and `SYNTH_OP_GRAIN_JITTER` via `skred_dsp_exec_op()`.
 - **`sk3_clock` (`libsk3_clock.a`, `src/skred_clock.h`, `src/skred_bundle.h`):** Layer 2 sample-accurate clock + `SKB1`/`SKBZ` precompiled bundle player (links `sk3_dsp`).
 - **`api` (`libapi.a` / `libapi.so`, `src/api.h`):** Full studio runtime (Skode language, containers, MIDI, HTTP/UDP, recording).
 

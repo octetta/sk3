@@ -374,3 +374,47 @@
 @reset      0.0
 @doc        PWM duty cycle LFO offset
 
+# ------------------------------------------------------------------------------
+# 4-Head Eltro-Style Granular / Rate-Changer Mode (sk_dsp_grain)
+# ------------------------------------------------------------------------------
+
+@field      grain_enable
+@type       int
+@default    0
+@range      0 .. 1
+@copy       true
+@reset      0
+@doc        Granular / Eltro rate-changer mode (0: off, 1: active)
+
+@field      grain_size_ms
+@type       float
+@default    25.0
+@range      1.0 .. 500.0
+@copy       true
+@reset      25.0
+@doc        Granular window size in milliseconds
+
+@field      grain_pitch
+@type       float
+@default    1.0
+@range      -8.0 .. 8.0
+@copy       true
+@reset      1.0
+@doc        Granular pitch ratio (negative = reverse grains)
+
+@field      grain_tempo
+@type       float
+@default    1.0
+@range      -4.0 .. 4.0
+@copy       true
+@reset      1.0
+@doc        Granular scan tempo ratio (0.0 = freeze)
+
+@field      grain_jitter_ms
+@type       float
+@default    0.0
+@range      0.0 .. 500.0
+@copy       true
+@reset      0.0
+@doc        Granular random latch offset in milliseconds
+

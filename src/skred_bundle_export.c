@@ -289,9 +289,9 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                             }
                             break;
                         case SKODE_OP_INST_NOTE:
-                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c635:
-                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c636:
-                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c637:
+                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c644:
+                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c645:
+                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c646:
                             if (oc->argc >= 1) {
                                 float note = oc->arg[0];
                                 float vel = (oc->argc >= 2 && oc->arg[1] > 0.0f) ? oc->arg[1] : 1.0f;

@@ -1,0 +1,153 @@
+@name     grain
+@alias    gr, grain/on
+@group    osc
+@c_name   skode_clause_grain_toggle
+@type     realtime
+@arity    0
+@match    ()
+@summary  toggle 4-head Eltro/granular mode on current voice
+@doc
+Toggles 4-head granular / Eltro rate-changer mode (0/1) on the current voice.
+Usage: grain (or gr, grain/on)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max || !sv.grain_enable) return -1;
+    sv.grain_enable[voice] = sv.grain_enable[voice] ? 0 : 1;
+    if (sv.grain_enable[voice]) synth_grain_voice_reset(voice);
+    return 0;
+@end
+
+@name     grain
+@alias    gr, grain/on
+@group    osc
+@c_name   skode_clause_grain_set
+@type     realtime
+@arity    1
+@match    (finite)
+@summary  enable or disable 4-head Eltro/granular mode
+@doc
+Enables (1) or disables (0) 4-head granular / Eltro rate-changer mode.
+Usage: grain 1 (or grain 0)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max || !sv.grain_enable) return -1;
+    int en = ((int)args[0]) ? 1 : 0;
+    sv.grain_enable[voice] = en;
+    if (en) synth_grain_voice_reset(voice);
+    return 0;
+@end
+
+@name     grain_size
+@alias    grain/size, gms, gs
+@group    osc
+@c_name   skode_clause_grain_size
+@type     realtime
+@arity    1
+@match    (finite)
+@summary  set granular window size in milliseconds (1..500 ms)
+@doc
+Sets the granular Hann window size in milliseconds (default 25 ms).
+Usage: gms 25  (or grain/size 40)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    return synth_op_execute(voice, SYNTH_OP_GRAIN_SIZE, args[0]);
+@end
+
+@name     grain_pitch
+@alias    grain/pitch, gp
+@group    osc
+@c_name   skode_clause_grain_pitch
+@type     realtime
+@arity    1
+@match    (finite)
+@summary  set granular pitch ratio (-8..8, negative = reverse)
+@doc
+Sets the granular read pitch ratio (1.0 = unison, 0.5 = -1 oct, -1.0 = reverse).
+Usage: gp 1.5  (or grain/pitch -1)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    return synth_op_execute(voice, SYNTH_OP_GRAIN_PITCH, args[0]);
+@end
+
+@name     grain_semi
+@alias    grain/semi, gsemi
+@group    osc
+@c_name   skode_clause_grain_semi
+@type     realtime
+@arity    1
+@match    (finite)
+@summary  set granular pitch offset in semitones (-36..+36)
+@doc
+Sets granular pitch ratio from a semitone offset: 2^(semi / 12).
+Usage: gsemi 7  (or grain/semi -12)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    float s = args[0];
+    if (s < -36.0f) s = -36.0f;
+    if (s > 36.0f) s = 36.0f;
+    float ratio = powf(2.0f, s / 12.0f);
+    return synth_op_execute(voice, SYNTH_OP_GRAIN_PITCH, ratio);
+@end
+
+@name     grain_tempo
+@alias    grain/tempo, gt
+@group    osc
+@c_name   skode_clause_grain_tempo
+@type     realtime
+@arity    1
+@match    (finite)
+@summary  set granular scan tempo ratio (-4..4, 0 = freeze)
+@doc
+Sets the granular buffer scan speed (1.0 = normal, 0.0 = freeze, 0.25 = slow stretch).
+Usage: gt 0.25  (or grain/tempo 0)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    return synth_op_execute(voice, SYNTH_OP_GRAIN_TEMPO, args[0]);
+@end
+
+@name     grain_jitter
+@alias    grain/jitter, gjms, gj
+@group    osc
+@c_name   skode_clause_grain_jitter
+@type     realtime
+@arity    1
+@match    (finite)
+@summary  set granular random latch jitter in milliseconds (0..500 ms)
+@doc
+Sets random grain latch offset in milliseconds (0 = strict Eltro, >0 = granular cloud).
+Usage: gjms 30  (or grain/jitter 80)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    return synth_op_execute(voice, SYNTH_OP_GRAIN_JITTER, args[0]);
+@end
+
+@name     grain_freeze
+@alias    grain/freeze, gfreeze, gfz
+@group    osc
+@c_name   skode_clause_grain_freeze_toggle
+@type     realtime
+@arity    0
+@match    ()
+@summary  toggle granular freeze (tempo 0.0 vs 1.0)
+@doc
+Toggles granular freeze mode (sets grain/tempo to 0.0 or 1.0).
+Usage: gfreeze (or grain/freeze, gfz)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max || !sv.grain_tempo) return -1;
+    float next = (fabsf(sv.grain_tempo[voice]) < 1e-4f) ? 1.0f : 0.0f;
+    return synth_op_execute(voice, SYNTH_OP_GRAIN_TEMPO, next);
+@end
+
+@name     grain_freeze
+@alias    grain/freeze, gfreeze, gfz
+@group    osc
+@c_name   skode_clause_grain_freeze_set
+@type     realtime
+@arity    1
+@match    (finite)
+@summary  enable (1) or disable (0) granular freeze
+@doc
+Sets granular freeze (1 = tempo 0.0, 0 = tempo 1.0).
+Usage: gfz 1 (or grain/freeze 0)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    return synth_op_execute(voice, SYNTH_OP_GRAIN_TEMPO, ((int)args[0]) ? 0.0f : 1.0f);
+@end

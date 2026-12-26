@@ -132,3 +132,19 @@ For complete automation syntax and collision rules, see [docs/07-automation.md](
 | `8` | Delay Send | `r1..r4` + `DL`/`DD` | None | Centered at current `ds` (`0.1..0.5`) |
 
 For practical synthesis patches and drum recipes using these targets, see [docs/08-sound-design-recipes.md](file:///home/stewartj/book/sk3/docs/08-sound-design-recipes.md).
+
+### 4-Head Eltro / Granular Mode (`[RT]`)
+
+Any wavetable voice (or live audio input `w7`/`w8`) can run in 4-head Hann-windowed granular / Eltro rate-changer mode using `[RT]` words:
+
+| Word | Aliases | Arguments | Description |
+| :--- | :--- | :--- | :--- |
+| `grain` | `gr`, `grain/on` | `[0\|1]` | Enable, disable, or toggle 4-head granular mode |
+| `grain/size` | `gms`, `gs` | `<ms>` | Hann window size in milliseconds (`1..500`, default `25`) |
+| `grain/semi` | `gsemi` | `<semitones>` | Pitch shift in semitones (`-36..+36`) |
+| `grain/pitch` | `gp` | `<ratio>` | Direct pitch ratio (`-8..8`, negative = reverse grains) |
+| `grain/tempo` | `gt` | `<ratio>` | Buffer scan speed (`1.0` = normal, `0.0` = freeze) |
+| `grain/jitter` | `gjms`, `gj` | `<ms>` | Random latch offset in milliseconds (`0` = strict Eltro) |
+| `grain/freeze` | `gfreeze`, `gfz` | `[0\|1]` | Toggle or set freeze (`grain/tempo 0.0` vs `1.0`) |
+
+See [demos/v7_granular_eltro.sk](file:///home/stewartj/book/sk3/demos/v7_granular_eltro.sk) for an interactive wavetable & live-input example.

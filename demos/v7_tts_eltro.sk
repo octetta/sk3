@@ -1,0 +1,53 @@
+# ======================================================================
+# TTS + 4-Head Eltro Rate-Changer Demo (sk3 v7.1)
+# ======================================================================
+# Synthesizes "HELLO ELTRO" with tts! into wavetable 100, then contrasts:
+#   Scene 0: Original 1:1 speech (reference)
+#   Scene 1: Pitch change WITHOUT changing duration (gsemi +5 / -5, gt 1.0)
+#   Scene 2: Duration change WITHOUT changing pitch (gsemi 0, gt 0.50 / 1.65)
+# ======================================================================
+
+V -3.0
+M 120 16
+
+# --- Subtle Timing Pulse (so duration stability is easy to hear) -------
+gen! 101 [drum:hat open:0 d:0.035 tone:0.70]
+v1 w101 f440 a-8.0 p.25 e .001 .04 0 .02
+
+# --- Synthesize "HELLO ELTRO" into Wavetable Slot 100 ------------------
+[HH:70 EH1:120 L:70 OW1:150 _:80 EH1:110 L:70 T:60 R:70 OW1:160] 100 0 tts!
+
+# --- Granular Speech Voice (v0) ----------------------------------------
+# 28 ms Hann window, strict Eltro mode (gjms 0)
+v0 w100 a-1.0 p0 e .005 3.2 0 .15 grain 1 gms 28 gsemi 0 gt 1.0 gjms 0
+
+# --- Patterns ----------------------------------------------------------
+# y0: Quarter-note timing click
+y0 yl 16 z1
+[v1 on] x0,4,8,12
+
+# y1: Scene 0 — Original 1:1 Speech
+y1 yl 16 z1
+[v0 grain 1 gsemi 0 gt 1.0 gjms 0 on] x0
+
+# y2: Scene 1 — Pitch Shift WITHOUT Changing Duration (+5 semi, then -5 semi)
+y2 yl 32 z1
+[v0 grain 1 gsemi 5  gt 1.0 gjms 0 on] x0
+[v0 grain 1 gsemi -5 gt 1.0 gjms 0 on] x16
+
+# y3: Scene 2 — Duration Change WITHOUT Changing Pitch (0.5x slow, then 1.65x fast)
+y3 yl 32 z1
+[v0 grain 1 gsemi 0 gt 0.50 gjms 0 on] x0
+[v0 grain 1 gsemi 0 gt 1.65 gjms 0 on] x16
+
+# --- Scenes ------------------------------------------------------------
+(0 1 -1 -1 -1 -1 -1 -1) scene_define 0
+(0 2 -1 -1 -1 -1 -1 -1) scene_define 1
+(0 3 -1 -1 -1 -1 -1 -1) scene_define 2
+
+scene_chain 0 2 1
+scene_chain 1 1 2
+scene_chain 2 1 0
+
+0 scene_now
+Z!
