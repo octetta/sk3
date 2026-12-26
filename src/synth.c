@@ -517,9 +517,11 @@ void synth(skred_engine_t *engine, float *buffer, float *input, int num_frames, 
 static float s_live_grain_ring[2][SK_LIVE_GRAIN_RING_SIZE];
 static uint32_t s_live_grain_write = 0;
 static sk_grain_state_t s_voice_grain_state[VOICE_MAX_HARD_LIMIT];
+static double s_voice_grain_scanned[VOICE_MAX_HARD_LIMIT];
 
 void synth_grain_voice_reset(int voice) {
   if (voice < 0 || voice >= VOICE_MAX_HARD_LIMIT) return;
+  s_voice_grain_scanned[voice] = 0.0;
   sk_grain_init(&s_voice_grain_state[voice], (uint32_t)(voice + 1) * 2654435761u);
 }
 
@@ -550,10 +552,18 @@ static void synth_grain_fill_params(int voice, sk_grain_params_t *gp) {
 
 float synth_grain_process_sample(int voice, const float *src, size_t src_len) {
   if (voice < 0 || voice >= VOICE_MAX_HARD_LIMIT || !src || src_len == 0) return 0.0f;
+  skred_engine_t *engine = &skred_global_engine;
+  if (sv.one_shot && sv.one_shot[voice] && sv.finished && sv.finished[voice]) return 0.0f;
   sk_grain_params_t gp;
   synth_grain_fill_params(voice, &gp);
   float out = 0.0f;
   sk_grain_process(&s_voice_grain_state[voice], &gp, src, src_len, &out, 1);
+  if (sv.one_shot && sv.one_shot[voice] && fabsf(gp.tempo_ratio) > 1e-4f) {
+    s_voice_grain_scanned[voice] += (double)fabsf(gp.tempo_ratio);
+    if (s_voice_grain_scanned[voice] >= (double)src_len && sv.finished) {
+      sv.finished[voice] = 1;
+    }
+  }
   return out;
 }
 

@@ -1283,6 +1283,7 @@ int envelope_velocity(int voice, float f) {
       if (sv.amp_env_was_active) sv.amp_env_was_active[voice] = auto_lane_is_attached(voice, 0) ? 1 : 0;
       if (sv.one_shot[voice]) {
           osc_trigger(&skred_global_engine, voice);
+          if (sv.grain_enable && sv.grain_enable[voice]) synth_grain_voice_reset(voice);
       }
       synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER,
         SAMPLE_COUNT_GET(), voice);
