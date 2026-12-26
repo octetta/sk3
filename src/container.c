@@ -1,4 +1,5 @@
 #include "container.h"
+#include "seq-internal.h"
 #include "synth.h"
 #include "synth-internal.h"
 #include "sk_dsp.h"
@@ -37,6 +38,13 @@ static int8_t s_delay_owner[DELAY_BUS_COUNT];
 static atomic_int_t s_ctr_init_done = 0;
 
 void sk_containers_init(void) {
+  synth_dsp_container_hooks_set(sk_container_voice_gain,
+                                sk_container_owner_delay,
+                                sk_container_owner_voice);
+  seq_container_hooks_set(sk_container_owner_pattern,
+                          sk_container_rate_scale,
+                          sk_container_var_bank);
+  seq_arranger_init();
   memset(s_containers, 0, sizeof(s_containers));
   for (int i = 0; i < SK_CONTAINER_MAX; i++) {
     s_containers[i].id = i;

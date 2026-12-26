@@ -78,17 +78,21 @@ skred_bop_dispatch_batch(batch, 16);
 
 ---
 
-## 4. CMake Integration
+## 4. CMake Integration & Composable Libraries
 
-Add `sk3` to your `CMakeLists.txt`:
+`sk3` provides three composable CMake targets so you only link what you need:
+
+- **`sk3_dsp` (`libsk3_dsp.a`, `src/skred_dsp.h`):** Standalone Layer 1 DSP synthesizer (voices, filters, FX, automation runtime) with no sequencer, Skode, or audio-driver dependencies.
+- **`sk3_clock` (`libsk3_clock.a`, `src/skred_clock.h`, `src/skred_bundle.h`):** Layer 2 sample-accurate clock + `SKB1`/`SKBZ` precompiled bundle player (links `sk3_dsp`).
+- **`api` (`libapi.a` / `libapi.so`, `src/api.h`):** Full studio runtime (Skode language, containers, MIDI, HTTP/UDP, recording).
 
 ```cmake
 add_subdirectory(path/to/sk3)
-target_link_libraries(your_target PRIVATE skred_static)
-target_include_directories(your_target PRIVATE path/to/sk3/src)
+target_link_libraries(your_target PRIVATE api) # or sk3_clock / sk3_dsp
+target_include_directories(your_target PRIVATE path/to/sk3/src path/to/sk3/src/gen)
 ```
 
-Link requirements:
+Link requirements for `api`:
 - Linux: `pthread`, `m`, `dl`, `asound`
 - macOS: `pthread`, `m`, `-framework CoreAudio`, `-framework AudioToolbox`
 
@@ -96,10 +100,13 @@ Link requirements:
 
 ## 5. WebAssembly & AudioWorklet
 
-To compile `sk3` for web browsers:
+To compile all three `sk3` WebAssembly targets:
 
 ```bash
-make wasm
+bash wasm/mkwasm
 ```
 
-This generates `build_wasm/skred_api.js` and `build_wasm/skred_api.wasm`. The WASM build exposes the identical C API to JavaScript and runs inside standard WebAudio AudioWorklet nodes without external dependencies.
+This generates in `build_wasm/`:
+- `skred_api.js` / `skred_api.wasm`: Full studio C API (pthreads).
+- `skred_worklet_engine.js` / `skred_worklet_engine.wasm`: Standalone single-threaded AudioWorklet engine.
+- `skred_player.js` / `skred_player.wasm`: Minimal Musical Machine player for `SKB1`/`SKBZ` bundles (`~343 KB` WASM, no Skode parser; demo card at `wasm/player-card.html`).

@@ -968,3 +968,20 @@ void skode_register_words_data(skode_vocab_t *vocab) {
   (void)vocab;
   /* All data/ksynth/macro words migrated to .def files in schema/opcodes/ */
 }
+
+static int skode_module_data_reg(skode_vm_t *vm, void *ctx) {
+  (void)ctx;
+  skode_t *sctx = (skode_t *)vm;
+  skode_register_words_data(sctx ? sctx->vocab : NULL);
+  return 0;
+}
+
+const skode_module_desc_t *skode_module_data(void) {
+  static const skode_module_desc_t desc = {
+    .name = "data",
+    .abi_version = SKODE_MODULE_ABI_VERSION,
+    .register_words = skode_module_data_reg,
+    .ctx = NULL,
+  };
+  return &desc;
+}

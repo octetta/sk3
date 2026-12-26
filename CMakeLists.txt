@@ -43,50 +43,11 @@ configure_file(
     @ONLY
 )
 
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/sources_core.manifest" API_SOURCES_CORE REGEX "^[^#].+")
 set(API_SOURCES
-    src/ands.c
-    src/miniaudio.c
-    src/midi.c
-    src/util.c
-    src/exp-vfs/miniz.c
-    src/exp-vfs/miniz_tdef.c
-    src/exp-vfs/miniz_tinfl.c
-    src/exp-vfs/miniz_zip.c
-    src/exp-vfs/skred_vfs.c
-    src/skode-event.c
-    src/skode-dict.c
-    src/gen/skred_opcodes_gen.c
-    src/skqueue.c
+    ${API_SOURCES_CORE}
     src/udp.c
     src/udp-events.c
-    src/http.c
-    src/api.c
-    src/synth.c
-    src/synth-delay.c
-    src/synth-osc.c
-    src/synth-filter.c
-    src/synth-voice.c
-    src/synth-wave.c
-    src/skode.c
-    src/skode-session.c
-    src/skode-ksynth-bridge.c
-    src/skode-loader.c
-    src/skode-opcode-exec.c
-    src/skode-display-wave.c
-    src/skode-diagnostics.c
-    src/skode-audio-export.c
-    src/skode-words-dsp.c
-    src/skode-words-seq.c
-    src/skode-words-data.c
-    src/skode-words-system.c
-    src/polyphony.c
-    src/synth-alloc.c
-    src/container.c
-    src/synth-ops.c
-    src/automation-def.c
-    src/automation-runtime.c
-    src/seq.c
-    src/recorder.c
 )
 
 if(SKRED_SCOPE)
@@ -95,6 +56,57 @@ endif()
 
 if(SKRED_KSYNTH)
     list(APPEND API_SOURCES src/vendor/ksynth/ksynth.c)
+endif()
+
+# Layer 1 standalone DSP kernel library (no Skode, sequencer, MIDI, net, or audio drivers)
+set(SK3_DSP_SOURCES
+    src/skred_dsp.c
+    src/synth.c
+    src/synth-ops.c
+    src/synth-voice.c
+    src/synth-osc.c
+    src/synth-filter.c
+    src/synth-delay.c
+    src/synth-wave.c
+    src/synth-alloc.c
+    src/automation-runtime.c
+    src/automation-def.c
+    src/util.c
+)
+if(SKRED_KSYNTH)
+    list(APPEND SK3_DSP_SOURCES src/vendor/ksynth/ksynth.c)
+endif()
+
+add_library(sk3_dsp STATIC ${SK3_DSP_SOURCES})
+set_target_properties(sk3_dsp PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(sk3_dsp PUBLIC
+    "${CMAKE_CURRENT_BINARY_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/gen"
+)
+if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
+    target_link_libraries(sk3_dsp PUBLIC m)
+endif()
+
+# Layer 2 standalone clock & event kernel library (links sk3_dsp only)
+set(SK3_CLOCK_SOURCES
+    src/skred_clock.c
+    src/skred_bundle.c
+    src/seq.c
+    src/skqueue.c
+    src/exp-vfs/miniz_tinfl.c
+)
+add_library(sk3_clock STATIC ${SK3_CLOCK_SOURCES})
+set_target_properties(sk3_clock PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(sk3_clock PUBLIC
+    "${CMAKE_CURRENT_BINARY_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/gen"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/exp-vfs"
+)
+target_link_libraries(sk3_clock PUBLIC sk3_dsp)
+if(NOT WIN32 AND NOT EMSCRIPTEN)
+    target_link_libraries(sk3_clock PUBLIC pthread)
 endif()
 
 # Static library
@@ -348,6 +360,26 @@ add_executable(synth_ops_tests tests/synth_ops_tests.c)
 target_link_libraries(synth_ops_tests PRIVATE api)
 target_include_directories(synth_ops_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
 add_test(NAME synth.shared-operations COMMAND synth_ops_tests)
+
+add_executable(dsp_kernel_tests tests/dsp_kernel_tests.c)
+target_link_libraries(dsp_kernel_tests PRIVATE sk3_dsp)
+target_include_directories(dsp_kernel_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+add_test(NAME dsp.standalone-kernel COMMAND dsp_kernel_tests)
+
+add_executable(clock_kernel_tests tests/clock_kernel_tests.c)
+target_link_libraries(clock_kernel_tests PRIVATE sk3_clock)
+target_include_directories(clock_kernel_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+add_test(NAME clock.standalone-kernel COMMAND clock_kernel_tests)
+
+add_executable(bundle_player_tests tests/bundle_player_tests.c)
+target_link_libraries(bundle_player_tests PRIVATE sk3_clock)
+target_include_directories(bundle_player_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+add_test(NAME bundle.precompiled-player COMMAND bundle_player_tests)
+
+# Minimal Musical Machine build profile (Layer 1 + Layer 2 only; zero Skode/HTTP/UDP/miniaudio)
+add_executable(sk3_machine_player tests/clock_kernel_tests.c)
+target_link_libraries(sk3_machine_player PRIVATE sk3_clock)
+target_include_directories(sk3_machine_player PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
 
 add_executable(automation_def_tests tests/automation_def_tests.c)
 target_link_libraries(automation_def_tests PRIVATE api)

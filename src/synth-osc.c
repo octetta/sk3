@@ -3,6 +3,7 @@
 #include "util.h"
 #include "sk_dsp.h"
 #include <math.h>
+#include <stdbool.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -651,8 +652,8 @@ float osc_next_at(skred_engine_t *engine, int voice, float phase_inc, float phas
         while (cursor < n_cues) {
             uint32_t c_start = cues[cursor].start;
             if (old_phase < (double)c_start && phase >= (double)c_start) {
-                skred_control_cue_event(current_sample, voice, wave, cursor,
-                                        c_start, cues[cursor].end, cues[cursor].type);
+                synth_emit_cue_event(current_sample, voice, wave, cursor,
+                                     c_start, cues[cursor].end, cues[cursor].type);
                 cursor++;
             } else if (phase < (double)c_start) {
                 break;

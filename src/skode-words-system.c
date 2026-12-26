@@ -722,3 +722,20 @@ int skode_exec_load(skode_t *ctx, ands_t *s, const double *arg, int argc) {
 void skode_register_words_system(skode_vocab_t *vocab) {
   (void)vocab;
 }
+
+static int skode_module_system_reg(skode_vm_t *vm, void *ctx) {
+  (void)ctx;
+  skode_t *sctx = (skode_t *)vm;
+  skode_register_words_system(sctx ? sctx->vocab : NULL);
+  return 0;
+}
+
+const skode_module_desc_t *skode_module_system(void) {
+  static const skode_module_desc_t desc = {
+    .name = "system",
+    .abi_version = SKODE_MODULE_ABI_VERSION,
+    .register_words = skode_module_system_reg,
+    .ctx = NULL,
+  };
+  return &desc;
+}

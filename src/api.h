@@ -5,6 +5,7 @@
 #include "skred-version.h"
 #include "skred_vfs.h"
 #include "polyphony.h"
+#include "control-events.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -77,6 +78,9 @@ const char *skred_get_string(void);
 
 // Safely tear down resources
 void skred_stop(void);
+
+/* Export the currently loaded engine state (waves, voices, FX, patterns, scenes) to an SKB1 bundle. */
+int skred_bundle_export_file(const char *out_path, int initial_scene);
 void skred_set_quit_on_silence(double seconds, double db_threshold);
 int skred_silence_triggered(void);
 
@@ -328,63 +332,6 @@ void skred_performance_reset(void);
 char *skred_performance_status(void);
 char *skred_thread_status(void);
 
-typedef enum {
-  SKRED_CONTROL_EVENT_NONE = 0,
-  SKRED_CONTROL_EVENT_VOICE_TRIGGER = 1,
-  SKRED_CONTROL_EVENT_VOICE_RELEASE = 2,
-  SKRED_CONTROL_EVENT_VOICE_FINISHED = 3,
-  SKRED_CONTROL_EVENT_USER = 4,
-  SKRED_CONTROL_EVENT_PATTERN_START = 5,
-  SKRED_CONTROL_EVENT_PATTERN_END = 6,
-  SKRED_CONTROL_EVENT_MIDI = 7,
-  SKRED_CONTROL_EVENT_PATTERN_WAIT = 8,
-  SKRED_CONTROL_EVENT_PATTERN_STEP = 9,
-  SKRED_CONTROL_EVENT_PATTERN_CHANGE = 10,
-  SKRED_CONTROL_EVENT_TEMPO_CHANGE = 11,
-  SKRED_CONTROL_EVENT_PATTERN_QUEUE = 12,
-  SKRED_CONTROL_EVENT_MUTE_CHANGE = 13,
-  SKRED_CONTROL_EVENT_ERROR = 14,
-  SKRED_CONTROL_EVENT_PATTERN_DOWNBEAT_SWITCH = 15,
-  SKRED_CONTROL_EVENT_CUE = 16,
-  SKRED_CONTROL_EVENT_SCENE_CHANGE = 17,
-  SKRED_CONTROL_EVENT_SCENE_CUE = 18,
-  SKRED_CONTROL_EVENT_RACK_CHANGE = 19,
-  SKRED_CONTROL_EVENT_RACK_SCENE_CHANGE = 20,
-  SKRED_CONTROL_EVENT_RACK_SCENE_CUE = 21,
-  SKRED_CONTROL_EVENT_SONG_CHANGE = 22,
-  SKRED_CONTROL_EVENT_SONG_CUE = 23,
-} skred_control_event_type_t;
-
-/* Tag values for SKRED_CONTROL_EVENT_RACK_CHANGE (event.id = rack_id, event.value[0] = value) */
-typedef enum {
-  SKRED_RACK_EVT_UNLOAD = 0,
-  SKRED_RACK_EVT_LOAD = 1,
-  SKRED_RACK_EVT_GAIN = 2,
-  SKRED_RACK_EVT_MUTE = 3,
-  SKRED_RACK_EVT_RATE = 4,
-  SKRED_RACK_EVT_TRACK = 5,
-} skred_rack_event_tag_t;
-
-/*
- * Control-plane notifications are emitted into a bounded ring; SKRED does not
- * call host callbacks from its audio thread. Enable voice lifecycle events
- * with Skode "vc1", pattern boundary events with "yc1", and emit host-defined
- * user events with schedulable "ce id[,a,b,c]".
- */
-typedef struct skred_control_event {
-  uint32_t type;
-  uint32_t opcode;
-  uint64_t sample;
-  uint64_t sequence;
-  int voice;
-  int pattern;
-  int step;
-  int tag;
-  int id;
-  uint32_t value_count;
-  double value[3];
-} skred_control_event_t;
-
 /* Copies and consumes up to max_events ready notifications. Nonblocking. */
 int skred_control_event_poll(skred_control_event_t *events, int max_events);
 /* Copies up to max_events ready notifications without consuming them. */
@@ -611,6 +558,8 @@ int skred_device_idx(int isCapture, int idx);
 char *skred_device_str(int isCapture, int idx);
 int skred_enumerate_devices(int isCapture);
 void skred_set_audio_device(int playback_idx, int capture_idx);
+int skred_bundle_load_file(const char *path);
+int skred_bundle_load_into_container(int ctr_id, const uint8_t *data, size_t len);
 
 #ifdef __cplusplus
 }

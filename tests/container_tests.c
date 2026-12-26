@@ -976,6 +976,7 @@ static void test_ergonomic_aliases_and_canonical_pattern_compile(void) {
 
 int main(void) {
   synth_init(8);
+  sk_containers_init();
   wave_table_init(0);
   voice_init();
   seq_init();
@@ -997,6 +998,7 @@ int main(void) {
   test_rack_song_events_and_event_aliases();
   test_ergonomic_aliases_and_canonical_pattern_compile();
 
+  sk_containers_free_all();
   synth_free();
 
   if (failures) {

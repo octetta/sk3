@@ -19,6 +19,8 @@ enum {
 
 int sk3_env_adsr_set(int voice, int lane_idx, uint8_t dest,
                      float a, float d, float s, float r, int one_shot);
+int sk3_env_adsr_get(int voice, int lane_idx,
+                     float *a, float *d, float *s, float *r);
 int sk3_env_multistage_set(int voice, int lane_idx, uint8_t dest,
                            const double *args, int count);
 int sk3_env_target_set(int voice, int target,

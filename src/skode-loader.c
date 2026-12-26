@@ -1,4 +1,6 @@
 #include "skode-internal.h"
+#include "skred_bundle.h"
+#include "api.h"
 #include "sk_error.h"
 #include "sk_meta.h"
 
@@ -703,6 +705,31 @@ int sk_container_load_file(skode_t *ctx, int id, int voices, int patterns,
       skode_err(ctx, "# ctr_load: cannot read %s\n", path);
       return SK_ERR_NOT_FOUND;
     }
+  }
+  const uint8_t *ub = (const uint8_t *)data;
+  if (size >= 8 && ub[0] == 'S' && ub[1] == 'K' && ub[2] == 'B' &&
+      (ub[3] == '1' || ub[3] == 'Z')) {
+    int bv = 0, bp = 0;
+    if (skred_bundle_inspect_counts(ub, size, &bv, &bp) != 0) {
+      skred_vfs_free_file(data);
+      return SK_ERR_INVALID_PARAM;
+    }
+    int req_v = (voices > 0) ? voices : (bv > 0 ? bv : 8);
+    int req_p = (patterns > 0) ? patterns : (bp > 0 ? bp : 8);
+    if (sk_container_alloc(id, req_v, req_p, (name && name[0]) ? name : NULL) != 0) {
+      skode_err(ctx, "# ctr_load: cannot allocate container %d (v=%d p=%d)\n",
+                id, req_v, req_p);
+      skred_vfs_free_file(data);
+      return -1;
+    }
+    int rc = skred_bundle_load_into_container(id, ub, size);
+    skred_vfs_free_file(data);
+    if (rc != 0) {
+      sk_container_free(id);
+      skode_err(ctx, "# ctr_load: failed to load SKB into container %d\n", id);
+      return rc;
+    }
+    return 0;
   }
   int r = sk_container_load_buffer(ctx, id, voices, patterns, name,
                                    (const char *)data, size,

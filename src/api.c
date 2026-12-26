@@ -1,6 +1,8 @@
 #include "api.h"
 #include "container.h"
 #include "automation-runtime.h"
+#include "skred_dsp.h"
+#include "skred_bundle.h"
 #include "synth-state.h"
 #include "sk_thread.h"
 
@@ -40,6 +42,8 @@
 #include "portable_atomic.h"
 #include "midi.h"
 #include "seq.h"
+#include "seq-internal.h"
+#include "skred_clock.h"
 #ifdef UDP
 #include "udp.h"
 #endif
@@ -311,7 +315,13 @@ static void skred_control_event_notify_refresh(void) {
   if (read < write) skred_control_event_notify_signal();
 }
 
+static const skred_event_sink_t g_api_dsp_event_sink;
+
 void skred_control_event_reset(void) {
+  synth_dsp_global_event_sink_set(&g_api_dsp_event_sink);
+  seq_event_sink_set(&g_api_dsp_event_sink);
+  seq_stream_pull_hook_set(skode_stream_pull_ctr);
+  seq_global_var_ptr_set(global_var);
   atomic_store_uint64(&control_write_idx, 0);
   atomic_store_uint64(&control_read_idx, 0);
   atomic_store_uint64(&control_sequence, 0);
@@ -441,6 +451,52 @@ void skred_control_cue_event(uint64_t sample, int voice, int wave, int cue_index
     control_voice_pattern[voice], control_voice_step[voice], wave,
     control_voice_opcode[voice], cue_index, 3, values);
 }
+
+static void api_sink_voice_reset(void *user, int voice) {
+  (void)user;
+  skred_control_voice_reset(voice);
+}
+
+static void api_sink_voice_event(void *user, uint32_t type, uint64_t sample, int voice) {
+  (void)user;
+  skred_control_voice_event(type, sample, voice);
+}
+
+static void api_sink_cue_event(void *user, uint64_t sample, int voice, int wave, int cue_index,
+                               uint32_t cue_start, uint32_t cue_end, uint32_t cue_type) {
+  (void)user;
+  skred_control_cue_event(sample, voice, wave, cue_index, cue_start, cue_end, cue_type);
+}
+
+static void api_sink_pattern_event(void *user, uint32_t type, uint64_t sample, int pattern, int step) {
+  (void)user;
+  skred_control_pattern_event(type, sample, pattern, step);
+}
+
+static void api_sink_rack_event(void *user, uint32_t type, uint64_t sample, int id,
+                                int step, int tag, double value) {
+  (void)user;
+  skred_control_rack_event(type, sample, id, step, tag, value);
+}
+
+static const skred_event_sink_t g_api_dsp_event_sink = {
+  .user = NULL,
+  .voice_reset = api_sink_voice_reset,
+  .voice_event = api_sink_voice_event,
+  .pattern_event = api_sink_pattern_event,
+  .cue_event = api_sink_cue_event,
+  .rack_event = api_sink_rack_event,
+};
+
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((constructor))
+static void api_register_dsp_event_sink(void) {
+  synth_dsp_global_event_sink_set(&g_api_dsp_event_sink);
+  seq_event_sink_set(&g_api_dsp_event_sink);
+  seq_stream_pull_hook_set(skode_stream_pull_ctr);
+  seq_global_var_ptr_set(global_var);
+}
+#endif
 
 void skred_control_rack_event(uint32_t type, uint64_t sample, int id,
     int step, int tag, double value) {
@@ -1753,8 +1809,70 @@ static void event_cb(const event_t *event) {
   }
   skode_execute_event(event, &w);
 }
+static skred_bundle_player_t *s_api_bundle_player = NULL;
+static int s_api_bundle_active = 0;
+
+int skred_bundle_load_file(const char *path) {
+  if (!path || !path[0]) return -1;
+  FILE *f = fopen(path, "rb");
+  if (!f) return -1;
+  fseek(f, 0, SEEK_END);
+  long sz = ftell(f);
+  fseek(f, 0, SEEK_SET);
+  if (sz <= 0 || sz > 64L * 1024L * 1024L) { fclose(f); return -1; }
+  uint8_t *buf = (uint8_t *)malloc((size_t)sz);
+  if (!buf || fread(buf, 1, (size_t)sz, f) != (size_t)sz) {
+    fclose(f);
+    free(buf);
+    return -1;
+  }
+  fclose(f);
+  if (!s_api_bundle_player) {
+    s_api_bundle_player = skred_bundle_player_create(NULL);
+  }
+  if (!s_api_bundle_player) {
+    free(buf);
+    return -1;
+  }
+  int rc = skred_bundle_load(s_api_bundle_player, buf, (size_t)sz);
+  free(buf);
+  s_api_bundle_active = (rc == 0) ? 1 : 0;
+  return rc;
+}
+
+static int api_ctr_xlat_voice(void *u, int v) { return sk_container_xlat_voice((int)(intptr_t)u, v); }
+static int api_ctr_xlat_wave(void *u, int w) { return sk_container_xlat_wave((int)(intptr_t)u, w); }
+static int api_ctr_xlat_pattern(void *u, int p) { return sk_container_xlat_pattern((int)(intptr_t)u, p); }
+static int api_ctr_xlat_scene(void *u, int s, int a) { return sk_container_xlat_scene((int)(intptr_t)u, s, a); }
+static void api_ctr_scene_now(void *u, int s) { seq_scene_now_ctr((int)(intptr_t)u, s); }
+
+int skred_bundle_load_into_container(int ctr_id, const uint8_t *data, size_t len) {
+  if (!data || len < 8 || ctr_id < 0) return -1;
+  if (!s_api_bundle_player) {
+    s_api_bundle_player = skred_bundle_player_create(NULL);
+  }
+  if (!s_api_bundle_player) return -1;
+  skb_remap_t rm = {
+    .user = (void *)(intptr_t)ctr_id,
+    .voice = api_ctr_xlat_voice,
+    .wave = api_ctr_xlat_wave,
+    .pattern = api_ctr_xlat_pattern,
+    .scene = api_ctr_xlat_scene,
+    .scene_now = api_ctr_scene_now,
+    .skip_global_transport = 1,
+    .skip_global_fx = 1,
+  };
+  int rc = skred_bundle_load_ex(s_api_bundle_player, data, len, &rm);
+  if (rc == 0) s_api_bundle_active = 1;
+  return rc;
+}
+
 static void pattern_cb(int pattern, int step, const event_program_t *program) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return;
+  if (s_api_bundle_active && s_api_bundle_player && (!program || program->count == 0)) {
+    skred_bundle_exec_step(s_api_bundle_player, pattern, step, program);
+    return;
+  }
   int generation = seq_pattern_generation(pattern);
   if (pattern_voice_generation[pattern] != generation) {
     int owner = sk_container_owner_pattern(pattern);
@@ -1857,6 +1975,12 @@ static ma_data_source_vtable skred_ma_data_source_vtable = {
 static skred_ma_data_source synth_data_source;
 #endif
 
+static void api_on_clock_segment(void *user, const float *segment_output,
+                                 int segment_frames, int out_channels) {
+  (void)user;
+  skred_silence_observe(segment_output, segment_frames, out_channels);
+}
+
 static void internal_synth_process(float* output, const float* input, int frame_count, int out_channels, int in_channels, void* userData) {
   (void)userData;
   synth_record_bus_t *capture_bus = NULL;
@@ -1866,39 +1990,11 @@ static void internal_synth_process(float* output, const float* input, int frame_
   synth_record_bus_t *scope_bus = scope_ipc_begin_block((int)frame_count);
   if (!capture_bus && scope_bus) capture_bus = scope_bus;
   #endif
-  uint64_t block_end = SAMPLE_COUNT_GET() + (uint64_t)frame_count;
-  int offset = 0;
-  while (offset < (int)frame_count) {
-    uint64_t now = SAMPLE_COUNT_GET();
-    uint64_t boundary = 0;
-    int immediate_passes = 0;
-    do {
-      seq(now, event_cb, pattern_cb);
-      if (!seq_next_boundary(now, block_end, &boundary) || boundary != now) break;
-      immediate_passes++;
-    } while (immediate_passes < SEQ_MAX_CATCHUP_TICKS);
-
-    int segment_frames = (int)frame_count - offset;
-    if (boundary > now && boundary < block_end) {
-      uint64_t until_boundary = boundary - now;
-      if (until_boundary < (uint64_t)segment_frames)
-        segment_frames = (int)until_boundary;
-    }
-
-    float *segment_output = (float *)output + ((size_t)offset * out_channels);
-    float *segment_input = input ? (float *)input + ((size_t)offset * in_channels) : NULL;
-    synth_record_bus_t segment_bus;
-    synth_record_bus_t *segment_capture_bus = NULL;
-    if (capture_bus) {
-      segment_bus = *capture_bus;
-      segment_bus.frames += (size_t)offset * segment_bus.channels;
-      segment_capture_bus = &segment_bus;
-    }
-    synth_capture(&skred_global_engine, segment_output, segment_input, segment_frames,
-          out_channels, in_channels, segment_capture_bus);
-    skred_silence_observe(segment_output, segment_frames, (int)out_channels);
-    offset += segment_frames;
-  }
+  skred_clock_process_block_host(NULL, event_cb, pattern_cb, &skred_global_engine,
+                                 output, input, (int)frame_count, out_channels, in_channels,
+                                 capture_bus ? capture_bus->frames : NULL,
+                                 capture_bus ? capture_bus->channels : 0,
+                                 capture_bus, api_on_clock_segment, NULL);
   #ifdef SCOPE
   if (scope_bus && capture_bus)
     scope_ipc_publish(capture_bus->frames, (int)frame_count);
@@ -2468,13 +2564,18 @@ int skred_start(unsigned int req_audio_frames, unsigned int voices, int port) {
   }
 
   skred_startup_trace("synth_init");
+  synth_dsp_global_event_sink_set(&g_api_dsp_event_sink);
   synth_init(vc);
+  sk_containers_init();
   skred_startup_trace("wave_table_init");
   wave_table_init(0);
   skred_startup_trace("voice_init");
   voice_init();
   skred_poly_reset();
   skred_startup_trace("seq_init");
+  seq_event_sink_set(&g_api_dsp_event_sink);
+  seq_stream_pull_hook_set(skode_stream_pull_ctr);
+  seq_global_var_ptr_set(global_var);
   seq_init();
   skred_startup_trace("tempo_set");
   tempo_set(120.0);
@@ -2536,11 +2637,16 @@ int skred_start_headless(unsigned int voices, int sample_rate) {
   
   synth_sample_rate_set(sample_rate);
   
+  synth_dsp_global_event_sink_set(&g_api_dsp_event_sink);
   synth_init(voices);
+  sk_containers_init();
   wave_table_init(0);
   voice_init();
   skred_poly_reset();
   
+  seq_event_sink_set(&g_api_dsp_event_sink);
+  seq_stream_pull_hook_set(skode_stream_pull_ctr);
+  seq_global_var_ptr_set(global_var);
   seq_init();
   tempo_set(120.0);
   memset(pattern_voice, 0, sizeof(pattern_voice));
@@ -2903,6 +3009,7 @@ void skred_stop(void) {
   skode_free(&w);
   w_initialized = 0;
   wave_free();
+  sk_containers_free_all();
   synth_free();
 }
 

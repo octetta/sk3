@@ -4,17 +4,6 @@ double skode_stream_pull(void *ctx, int n);
 
 char *skred_performance_status(void);
 
-
-
-
-#ifdef KSYNTH
-#include "vendor/ksynth/ksynth.h"
-#endif
-#include "recorder.h"
-#ifdef SCOPE
-#include "scope-ipc.h"
-#endif
-
 static void skode_log_reset(skode_t *ctx) {
   if (!ctx) return;
   ctx->log[0] = '\0';
@@ -1126,15 +1115,6 @@ void skode_show(skode_t *ctx) {
   }
 }
 
-#ifdef UDP
-#include "udp.h"
-#endif
-
-
-
-
-
-
 void downsample_block_average_min_max(
     const float *source, int source_len, float *dest, int dest_len,
     float *min, float *max) {
@@ -1336,8 +1316,6 @@ int skode_sample_go(int frames, int source, int voice) {
   atomic_store_int(&sampling.state, SAMPLE_STATE_ARMED);
   return 1;
 }
-
-#include "miniaudio.h"
 
 /* @doc
 ## enabled features
@@ -3240,6 +3218,10 @@ void skode_clear_error(skode_t *ctx) {
 void skode_init(skode_t *ctx) {
   skode_global_init();
   skode_dict_init();
+  skode_register_module((skode_vm_t *)ctx, skode_module_dsp());
+  skode_register_module((skode_vm_t *)ctx, skode_module_seq());
+  skode_register_module((skode_vm_t *)ctx, skode_module_data());
+  skode_register_module((skode_vm_t *)ctx, skode_module_system());
   ctx->vocab = NULL;
   ctx->container_id = -1;
   ctx->container_gen = 0;

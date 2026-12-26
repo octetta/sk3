@@ -18,9 +18,10 @@
 #include <sys/stat.h>
 
 static void usage(void) {
-  printf("Usage: sk3 [options] [file.sk | file.zip | #code=... URL]\n");
-  printf("  [file | #code= URL]      Load .sk script, mount .zip bundle, or open #code= share URL\n");
+  printf("Usage: sk3 [options] [file.sk | file.skb | file.zip | #code=... URL]\n");
+  printf("  [file | #code= URL]      Load .sk script, .skb bundle, .zip archive, or #code= URL\n");
   printf("  --link <file.sk>         Encode .sk file to a serverless #code= URL + terminal QR and exit\n");
+  printf("  --export-skb <in.sk> <out.skb>  Compile .sk script into a standalone SKB1 binary bundle\n");
   printf("  -c <command>             Execute Skode command after loading file\n");
   printf("  -n                       Disable interactive line editor (for subprocess mode)\n");
   printf("  -p<udp-port>             UDP control port (default 0 = disabled, e.g. -p60440)\n");
@@ -113,6 +114,19 @@ static int is_zip_file(const char *path) {
   fclose(f);
   return (n >= 4 && hdr[0] == 'P' && hdr[1] == 'K' &&
           (hdr[2] == 3 || hdr[2] == 5 || hdr[2] == 7));
+}
+
+static int is_skb_file(const char *path) {
+  if (!path) return 0;
+  const char *ext = strrchr(path, '.');
+  if (ext && (strcasecmp(ext, ".skb") == 0)) return 1;
+  FILE *f = fopen(path, "rb");
+  if (!f) return 0;
+  unsigned char hdr[4];
+  size_t n = fread(hdr, 1, 4, f);
+  fclose(f);
+  return (n >= 4 && hdr[0] == 'S' && hdr[1] == 'K' && hdr[2] == 'B' &&
+          (hdr[3] == '1' || hdr[3] == 'Z'));
 }
 
 static void cli_host_print(void *userdata, const char *fmt, ...) {
@@ -975,6 +989,28 @@ int main(int argc, char **argv) {
         } else {
           usage();
         }
+      } else if (strcmp(argv[i], "--export-skb") == 0) {
+        if (i + 2 < argc) {
+          const char *in_sk = argv[++i];
+          const char *out_skb = argv[++i];
+          if (skred_start_headless(256, 48000) != 0) {
+            fprintf(stderr, "Failed to initialize headless engine for --export-skb\n");
+            exit(1);
+          }
+          char cmd[1200];
+          snprintf(cmd, sizeof(cmd), "[%s] /ls", in_sk);
+          skred_command(cmd);
+          int bytes = skred_bundle_export_file(out_skb, -1);
+          skred_stop();
+          if (bytes <= 0) {
+            fprintf(stderr, "Failed to export SKB1 bundle [%s]\n", out_skb);
+            exit(1);
+          }
+          printf("# Exported SKB1 bundle [%s] (%d bytes)\n", out_skb, bytes);
+          exit(0);
+        } else {
+          usage();
+        }
       } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
         usage();
       } else if (strcmp(argv[i], "-c") == 0) {
@@ -1115,6 +1151,12 @@ int main(int argc, char **argv) {
   if (file_to_load) {
     if (file_is_link) {
       cli_handle_open_link(file_to_load);
+    } else if (is_skb_file(file_to_load)) {
+      if (skred_bundle_load_file(file_to_load) == 0) {
+        printf("# Loaded SKB bundle [%s]\n", file_to_load);
+      } else {
+        fprintf(stderr, "sk3: error: failed to load SKB bundle '%s'\n", file_to_load);
+      }
     } else {
       char load_cmd[4096];
       if (is_zip_file(file_to_load)) {

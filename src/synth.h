@@ -16,6 +16,24 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
 void synth_init(int vc);
 void synth_free(void);
 
+/* Layer 1 event-sink emitters (implemented in skred_dsp.c) */
+struct skred_event_sink;
+void synth_dsp_global_event_sink_set(const struct skred_event_sink *sink);
+void synth_emit_voice_reset(int voice);
+void synth_emit_voice_event(uint32_t type, uint64_t sample, int voice);
+void synth_emit_cue_event(uint64_t sample, int voice, int wave, int cue_index,
+                          uint32_t cue_start, uint32_t cue_end, uint32_t cue_type);
+
+/* Optional Layer 2/4 hooks registered by seq_init / sk_containers_init */
+void synth_dsp_tempo_hook_set(float (*get_bpm_fn)(void));
+void synth_dsp_container_hooks_set(float (*voice_gain_fn)(int voice),
+                                   int (*owner_delay_fn)(int bus),
+                                   int (*owner_voice_fn)(int voice));
+float synth_host_tempo_bpm(void);
+float synth_host_voice_gain(int voice);
+int synth_host_owner_delay(int bus);
+int synth_host_owner_voice(int voice);
+
 int synth_sample_rate_set(int sample_rate);
 int synth_sample_rate_get(void);
 
@@ -61,9 +79,11 @@ int volume_set(float v);
 extern int chorus_bus_active;
 extern int reverb_bus_active;
 int chorus_bus_set(float rate_hz, float depth_ms, float level, float feedback);
+void chorus_bus_get(float *rate_hz, float *depth_ms, float *level, float *feedback);
 void chorus_bus_process(float in_l, float in_r, float *out_l, float *out_r);
 void chorus_bus_clear(void);
 int reverb_bus_set(int type, float level, float damp, float room);
+void reverb_bus_get(int *type, float *level, float *damp, float *room);
 void reverb_bus_process(float in_l, float in_r, float *out_l, float *out_r);
 void reverb_bus_clear(void);
 float volume_get(void);

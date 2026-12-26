@@ -155,6 +155,71 @@ void system_show(skode_t *ctx) {
   synth_mem_summary(ctx);
 }
 
+void synth_mem_report(skode_t *ctx) {
+  if (!ctx || !ctx->printf) return;
+
+  ctx->printf(ctx, "# memory allocations (large static + dynamic >= 4 KiB)\n");
+  ctx->printf(ctx, "# %-24s %-16s %10s %8s %8s %s\n",
+              "name", "kind", "bytes", "count", "elem", "dyn");
+
+  int shown = 0;
+  int rec_count = synth_mem_record_count();
+  for (int i = 0; i < rec_count; i++) {
+    const synth_mem_rec_t *r = synth_mem_record_get(i);
+    if (!r || r->bytes < 4096) continue;
+    shown++;
+    ctx->printf(ctx, "# %-24s %-16s %10zu %8d %8zu %s\n",
+                r->name, r->kind, r->bytes, r->count,
+                r->elem_size, r->is_dynamic ? "dyn" : "static");
+  }
+
+  size_t wave_pcm_total = 0;
+  int wave_pcm_count = 0;
+  if (sw.data && sw.size) {
+    for (int w = 0; w < synth_config.wave_table_max; w++) {
+      if (sw.data[w] && sw.size[w] > 0) {
+        int ch = (sw.channels && sw.channels[w] > 1) ? sw.channels[w] : 1;
+        size_t pcm_bytes = (size_t)sw.size[w] * sizeof(float) * ch;
+        wave_pcm_total += pcm_bytes;
+        wave_pcm_count++;
+        if (pcm_bytes >= 4096) {
+          char wave_label[48];
+          snprintf(wave_label, sizeof(wave_label), "wave-pcm[%d]", w);
+          ctx->printf(ctx, "# %-24s %-16s %10zu %8d %8zu dyn\n",
+                      wave_label, "wave-data", pcm_bytes, sw.size[w], sizeof(float));
+          shown++;
+        }
+      }
+    }
+  }
+
+  size_t grand_total = synth_mem_total_bytes() + wave_pcm_total;
+  double total_mb = (double)grand_total / (1024.0 * 1024.0);
+  ctx->printf(ctx, "# total tracked: %zu bytes (%.2f MB across %d records + %d waves, %d shown >= 4 KiB)\n",
+              grand_total, total_mb, rec_count, wave_pcm_count, shown);
+}
+
+void synth_mem_summary(skode_t *ctx) {
+  if (!ctx || !ctx->printf) return;
+
+  size_t wave_pcm_total = 0;
+  int wave_pcm_count = 0;
+  if (sw.data && sw.size) {
+    for (int w = 0; w < synth_config.wave_table_max; w++) {
+      if (sw.data[w] && sw.size[w] > 0) {
+        int ch = (sw.channels && sw.channels[w] > 1) ? sw.channels[w] : 1;
+        wave_pcm_total += (size_t)sw.size[w] * sizeof(float) * ch;
+        wave_pcm_count++;
+      }
+    }
+  }
+
+  size_t grand_total = synth_mem_total_bytes() + wave_pcm_total;
+  double total_mb = (double)grand_total / (1024.0 * 1024.0);
+  ctx->printf(ctx, "# memory: %.2f MB tracked (%d records, %d waves, /s 8 for details)\n",
+              total_mb, synth_mem_record_count(), wave_pcm_count);
+}
+
 void skode_macros_show(skode_t *ctx, int pasteable) {
   char name[ANDS_MACRO_NAME_LEN];
   char body[ANDS_MACRO_BODY_LEN];
