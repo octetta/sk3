@@ -321,13 +321,21 @@ static float s_env_block_buf[VOICE_MAX_HARD_LIMIT][5][128];
 void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_frames,
                    int num_channels, int input_channels, void *user) {
   if (num_frames > 128) {
+    synth_record_bus_t *orig_bus = (synth_record_bus_t *)user;
+    synth_record_bus_t chunk_bus;
     int offset = 0;
     while (offset < num_frames) {
       int chunk = num_frames - offset;
       if (chunk > 128) chunk = 128;
       float *out_chunk = buffer + ((size_t)offset * num_channels);
       float *in_chunk = input ? (input + ((size_t)offset * input_channels)) : NULL;
-      synth_capture(engine, out_chunk, in_chunk, chunk, num_channels, input_channels, user);
+      void *chunk_user = user;
+      if (orig_bus && orig_bus->frames && orig_bus->channels > 0) {
+        chunk_bus = *orig_bus;
+        chunk_bus.frames = orig_bus->frames + ((size_t)offset * (size_t)orig_bus->channels);
+        chunk_user = &chunk_bus;
+      }
+      synth_capture(engine, out_chunk, in_chunk, chunk, num_channels, input_channels, chunk_user);
       offset += chunk;
     }
     return;
@@ -525,6 +533,16 @@ void synth_grain_voice_reset(int voice) {
   sk_grain_init(&s_voice_grain_state[voice], (uint32_t)(voice + 1) * 2654435761u);
 }
 
+void synth_grain_voice_seek(int voice, double pos) {
+  if (voice < 0 || voice >= VOICE_MAX_HARD_LIMIT) return;
+  double p = (isfinite(pos) && pos >= 0.0) ? pos : 0.0;
+  s_voice_grain_scanned[voice] = p;
+  s_voice_grain_state[voice].grain_pos = p;
+  for (int h = 0; h < SK_GRAIN_HEADS; h++) {
+    s_voice_grain_state[voice].start[h] = p;
+  }
+}
+
 void synth_grain_live_write(const float *in, int nframes, int inch) {
   if (!in || nframes <= 0 || inch <= 0) return;
   for (int i = 0; i < nframes; i++) {
@@ -556,6 +574,16 @@ float synth_grain_process_sample(int voice, const float *src, size_t src_len) {
   if (sv.one_shot && sv.one_shot[voice] && sv.finished && sv.finished[voice]) return 0.0f;
   sk_grain_params_t gp;
   synth_grain_fill_params(voice, &gp);
+  int sr = engine->sample_rate > 0 ? engine->sample_rate : 48000;
+  float table_rate = (sv.table_rate && sv.table_rate[voice] > 0.0f) ? sv.table_rate[voice] : (float)sr;
+  float rate_ratio = table_rate / (float)sr;
+  if (rate_ratio != 1.0f) {
+    gp.grain_size *= rate_ratio;
+    if (gp.grain_size < 1.0f) gp.grain_size = 1.0f;
+    gp.pitch_ratio *= rate_ratio;
+    gp.tempo_ratio *= rate_ratio;
+    gp.jitter *= rate_ratio;
+  }
   float out = 0.0f;
   sk_grain_process(&s_voice_grain_state[voice], &gp, src, src_len, &out, 1);
   if (sv.one_shot && sv.one_shot[voice] && fabsf(gp.tempo_ratio) > 1e-4f) {

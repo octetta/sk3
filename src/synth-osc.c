@@ -842,6 +842,7 @@ int voice_wave_range_set(int voice, int start, int end) {
       voice_loop_points_apply(voice, start, end);
     }
     sv.wave_range_override[voice] = 1;
+    synth_grain_voice_reset(voice);
     osc_reclassify(&skred_global_engine, voice);
     return 0;
 }
@@ -850,6 +851,7 @@ int voice_wave_range_reset(int voice) {
     if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
     voice_wave_range_apply(voice, 0, sv.table_size[voice]);
     sv.wave_range_override[voice] = 0;
+    synth_grain_voice_reset(voice);
     osc_reclassify(&skred_global_engine, voice);
     return 0;
 }

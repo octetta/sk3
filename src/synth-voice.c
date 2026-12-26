@@ -1213,6 +1213,17 @@ int voice_jump_to_cue(int voice, int cue_idx) {
     sk_cue_t *c = &sw.cues[wave][cue_idx];
     sv.phase[voice] = (double)c->start;
     if (sv.cue_cursor) sv.cue_cursor[voice] = cue_idx;
+    double gpos = (double)c->start;
+    if (sv.wave_range_override && sv.wave_range_override[voice]) {
+        int ws = sv.wave_range_start[voice];
+        int we = sv.wave_range_end[voice];
+        if (ws >= 0 && we > ws) {
+            gpos -= (double)ws;
+            if (gpos < 0.0) gpos = 0.0;
+            if (gpos >= (double)(we - ws)) gpos = 0.0;
+        }
+    }
+    synth_grain_voice_seek(voice, gpos);
     return 0;
 }
 

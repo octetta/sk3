@@ -172,6 +172,7 @@ void wave_free(void);
 void wave_free_one(int i);
 void voice_init(void);
 void synth_grain_voice_reset(int voice);
+void synth_grain_voice_seek(int voice, double pos);
 float synth_grain_process_sample(int voice, const float *src, size_t src_len);
 float synth_grain_process_live(int voice, int ch);
 

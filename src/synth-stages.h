@@ -262,7 +262,17 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
             vc->is_capture = 1;
             return;
         } else if (sv.table[n] && sv.table_size[n] > 0) {
-            vc->f = synth_grain_process_sample(n, sv.table[n], (size_t)sv.table_size[n]);
+            const float *gsrc = sv.table[n];
+            size_t glen = (size_t)sv.table_size[n];
+            if (sv.wave_range_override && sv.wave_range_override[n]) {
+                int ws = sv.wave_range_start[n];
+                int we = sv.wave_range_end[n];
+                if (ws >= 0 && we > ws && we <= sv.table_size[n]) {
+                    gsrc += ws;
+                    glen = (size_t)(we - ws);
+                }
+            }
+            vc->f = synth_grain_process_sample(n, gsrc, glen);
             if (sv.sample_r) sv.sample_r[n] = vc->f;
             return;
         }
