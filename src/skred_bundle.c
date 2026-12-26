@@ -639,9 +639,9 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
                 }
             }
             for (int l = 0; l < 8 && l < SYNTH_VOICE_LINKS_MAX; l++) {
-                if (sv.link_midi && p.link_midi[l] >= 0) sv.link_midi[l][v] = p.link_midi[l];
-                if (sv.link_velo && p.link_velo[l] >= 0) sv.link_velo[l][v] = p.link_velo[l];
-                if (sv.link_sync && p.link_sync[l] >= 0) sv.link_sync[l][v] = p.link_sync[l];
+                if (p.link_midi[l] >= 0) sv.link_midi[l][v] = p.link_midi[l];
+                if (p.link_velo[l] >= 0) sv.link_velo[l][v] = p.link_velo[l];
+                if (p.link_sync[l] >= 0) sv.link_sync[l][v] = p.link_sync[l];
             }
             if (sv.link_trig) sv.link_trig[v] = (int)p.link_voice;
             if (p.ring_osc >= 0) sv.ring_osc[v] = (int)p.ring_osc;

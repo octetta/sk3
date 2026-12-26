@@ -148,9 +148,9 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                 &vp.env_lane_a[l], &vp.env_lane_d[l], &vp.env_lane_s[l], &vp.env_lane_r[l]);
         }
         for (int l = 0; l < 8; l++) {
-            vp.link_midi[l] = (l < SYNTH_VOICE_LINKS_MAX && sv.link_midi) ? (int16_t)sv.link_midi[l][v] : -1;
-            vp.link_velo[l] = (l < SYNTH_VOICE_LINKS_MAX && sv.link_velo) ? (int16_t)sv.link_velo[l][v] : -1;
-            vp.link_sync[l] = (l < SYNTH_VOICE_LINKS_MAX && sv.link_sync) ? (int16_t)sv.link_sync[l][v] : -1;
+            vp.link_midi[l] = (l < SYNTH_VOICE_LINKS_MAX) ? (int16_t)sv.link_midi[l][v] : -1;
+            vp.link_velo[l] = (l < SYNTH_VOICE_LINKS_MAX) ? (int16_t)sv.link_velo[l][v] : -1;
+            vp.link_sync[l] = (l < SYNTH_VOICE_LINKS_MAX) ? (int16_t)sv.link_sync[l][v] : -1;
         }
         vp.ring_osc = (int16_t)sv.ring_osc[v];
 

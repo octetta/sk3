@@ -16,6 +16,17 @@ The engine adheres to strict systems-programming constraints:
 
 ---
 
+## 1.5 Four-Layer Kernel Architecture (`v7.0`)
+
+`sk3` is decomposed into four cleanly separated layers enforced by `tools/check_layer_boundaries.py --phase 4`:
+
+1. **Layer 1 — Real-Time DSP Kernel (`libsk3_dsp.a`, `src/skred_dsp.h`):** Standalone multi-instance synthesizer (`synth*`, `automation-runtime.c`) with zero dependencies on the sequencer, Skode, networking, or audio drivers.
+2. **Layer 2 — Clock & Event Kernel (`libsk3_clock.a`, `src/skred_clock.h`, `src/skred_bundle.h`):** Sample-accurate block-splitting loop, pattern/scene playback (`seq.c`), lock-free queues (`skqueue.c`), and `SKB1`/`SKBZ` precompiled bundle player (`skred_bundle.c` + `miniz_tinfl.c`).
+3. **Layer 3 — Modular Skode VM (`src/skode*.c`, `src/ands.c`):** Wordsets (`dsp`, `seq`, `data`, `system`) register via `skode_register_module`; host/driver headers are excluded from `skode.c`.
+4. **Layer 4 — Host & Studio Shell (`src/api.c`, `src/main.c`, `src/seq-arranger.c`, `src/container.c`, `src/http.c`, `src/udp.c`, `src/midi.c`):** Audio backends (`miniaudio`), networking, recording, and `--export-skb` bundle compilation (`skred_bundle_export.c`).
+
+---
+
 ## 2. Threading & Concurrency Model
 
 `sk3` separates control-plane execution from the real-time audio thread:
@@ -94,14 +105,16 @@ When returning to the codebase cold, start here instead of grepping blind:
 | Change polyphony groups & voice pools | `src/polyphony.c`, `src/polyphony.h` | Global & container-scoped groups/pools (`SKRED_POLY_GROUP_MAX` / `POOL_MAX` = 32). |
 | Change automation definitions & runtime lanes | `src/automation-def.c`, `src/automation-runtime.c` | Parameterized `auto!` defs and sample-accurate `aa` lanes. |
 | Change control events or MIDI routing/bindings | `src/control-events.c`, `src/midi.c` | Tagged with `(container_id, container_gen)` so `ctr_free` cleans up cleanly. |
-| Change C / WASM embedding API | `src/api.h`, `src/api.c`, `wasm/mkwasm` | Exposes `skred_container_*`, `skred_song_*`, and `skred_pattern_edit_*` to hosts and `skred-web`. |
+| Change C / WASM embedding API | `src/api.h`, `src/api.c`, `src/skred_dsp.h`, `src/skred_clock.h`, `src/skred_player_wasm.c`, `wasm/mkwasm` | Exposes `libsk3_dsp`, `libsk3_clock`, `skred_bundle`, `skred_container_*`, `skred_song_*`, and `skred_player.wasm` (`wasm/player-card.html`). |
+| Change `SKB1`/`SKBZ` bundle format | `src/skred_bundle.h`, `src/skred_bundle.c`, `src/skred_bundle_export.c` | Compressed precompiled synth/song bundles (`--export-skb`, `sk3 <file.skb>`). |
+| Validate layer boundaries | `tools/check_layer_boundaries.py` | Enforces Layer 1/2/3 include & symbol isolation (`--phase 4`). |
 | Add or run unit tests | `tests/container_tests.c`, `tests/skode_state_tests.c`, `tests/ab_patch_tests.c`, `CMakeLists.txt` | Container isolation & Phase E API live in `tests/container_tests.c`; legacy audio bit-exactness lives in `tests/ab_patch_tests.c`. |
 
 ---
 
-## 6. Container Architecture (6.1) in One Paragraph
+## 6. Container Architecture in One Paragraph
 
-`sk3` 6.1 lets multiple independent instruments/racks (containers `0..15`) run side-by-side inside one engine without colliding on voices, patterns, user wavetables (`w >= 100`), `$N`/`&N` registers, scenes, `auto!` defs, `e>` macros, polyphony pools, MIDI/control bindings, or delay buses. All isolation is centralized in `src/container.c` using one uniform rule: **when `ctx->container_id < 0` (legacy/global mode), every `sk_container_xlat_*()` call is a direct pass-through**; when `ctx->container_id >= 0`, virtual IDs translate through that container's ownership tables and `ctr_free` atomically reclaims every resource while incrementing the container's generation counter to invalidate stale handles. See [CONTAINER_ARCHITECTURE.md](CONTAINER_ARCHITECTURE.md) for the full design spec and [STARTER_20.md](STARTER_20.md) for the user-facing command subset.
+`sk3` lets multiple independent instruments/racks (containers `0..15`) run side-by-side inside one engine without colliding on voices, patterns, user wavetables (`w >= 100`), `$N`/`&N` registers, scenes, `auto!` defs, `e>` macros, polyphony pools, MIDI/control bindings, or delay buses. All isolation is centralized in `src/container.c` using one uniform rule: **when `ctx->container_id < 0` (legacy/global mode), every `sk_container_xlat_*()` call is a direct pass-through**; when `ctx->container_id >= 0`, virtual IDs translate through that container's ownership tables and `ctr_free` atomically reclaims every resource while incrementing the container's generation counter to invalidate stale handles. See [CONTAINER_ARCHITECTURE.md](CONTAINER_ARCHITECTURE.md) for the full design spec and [STARTER_20.md](STARTER_20.md) for the user-facing command subset.
 
 ---
 
