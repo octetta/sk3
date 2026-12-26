@@ -366,7 +366,205 @@ void skred_bundle_exec_step(void *user, int pattern, int step,
     }
 }
 
+static int map_voice(const skb_remap_t *r, int v) {
+    return (r && r->voice) ? r->voice(r->user, v) : v;
+}
+
+static int map_wave(const skb_remap_t *r, int w) {
+    return (r && r->wave) ? r->wave(r->user, w) : w;
+}
+
+static int map_pattern(const skb_remap_t *r, int p) {
+    return (r && r->pattern) ? r->pattern(r->user, p) : p;
+}
+
+static int map_scene(const skb_remap_t *r, int s, int allocate) {
+    return (r && r->scene) ? r->scene(r->user, s, allocate) : s;
+}
+
+int skred_bundle_inspect_counts(const uint8_t *data, size_t len,
+                                int *out_voices, int *out_patterns) {
+    if (!data || len < 8) return -1;
+    uint8_t *decompressed = NULL;
+    if (data[0] == 'S' && data[1] == 'K' && data[2] == 'B' && data[3] == 'Z') {
+        size_t out_len = 0;
+        decompressed = (uint8_t *)tinfl_decompress_mem_to_heap(
+            data + 8, len - 8, &out_len, TINFL_FLAG_PARSE_ZLIB_HEADER);
+        if (!decompressed || out_len < 8) {
+            free(decompressed);
+            return -1;
+        }
+        data = decompressed;
+        len = out_len;
+    }
+    if (data[0] != SKB_MAGIC_0 || data[1] != SKB_MAGIC_1 ||
+        data[2] != SKB_MAGIC_2 || data[3] != SKB_MAGIC_3 ||
+        data[4] != SKB_VERSION) {
+        free(decompressed);
+        return -1;
+    }
+
+    int max_v = -1;
+    int max_p = -1;
+    skb_reader_t r = { .data = data, .len = len, .pos = 8 };
+    while (r.pos < r.len) {
+        uint8_t rec_type = 0;
+        if (rd_u8(&r, &rec_type) != 0) { free(decompressed); return -1; }
+
+        if (rec_type == SKB_REC_INIT_OP) {
+            uint16_t voice = 0; uint8_t op_id = 0; float val = 0.0f;
+            if (rd_u16(&r, &voice) != 0 || rd_u8(&r, &op_id) != 0 || rd_f32(&r, &val) != 0) {
+                free(decompressed); return -1;
+            }
+            if ((int)voice > max_v) max_v = (int)voice;
+        } else if (rec_type == SKB_REC_PATTERN) {
+            uint16_t pid = 0, mod = 1, plen = 0; uint8_t ce = 0; char title[SKB_TITLE_MAX];
+            if (rd_u16(&r, &pid) != 0 || rd_u16(&r, &mod) != 0 ||
+                rd_u16(&r, &plen) != 0 || rd_u8(&r, &ce) != 0 ||
+                rd_bytes(&r, title, sizeof(title)) != 0) {
+                free(decompressed); return -1;
+            }
+            if ((int)pid > max_p) max_p = (int)pid;
+            for (uint16_t s = 0; s < plen; s++) {
+                uint16_t cnt = 0;
+                if (rd_u16(&r, &cnt) != 0) { free(decompressed); return -1; }
+                for (uint16_t k = 0; k < cnt; k++) {
+                    uint16_t v = 0; uint8_t op = 0; float val = 0.0f;
+                    if (rd_u16(&r, &v) != 0 || rd_u8(&r, &op) != 0 || rd_f32(&r, &val) != 0) {
+                        free(decompressed); return -1;
+                    }
+                    if ((int)v > max_v) max_v = (int)v;
+                }
+            }
+        } else if (rec_type == SKB_REC_SCENE) {
+            uint16_t sid = 0, loops = 0; int16_t next_s = -1;
+            int16_t pats16[SCENE_LANES]; char title[SKB_TITLE_MAX];
+            if (rd_u16(&r, &sid) != 0) { free(decompressed); return -1; }
+            for (int l = 0; l < SCENE_LANES; l++) {
+                if (rd_i16(&r, &pats16[l]) != 0) { free(decompressed); return -1; }
+                if ((int)pats16[l] > max_p) max_p = (int)pats16[l];
+            }
+            if (rd_u16(&r, &loops) != 0 || rd_i16(&r, &next_s) != 0 ||
+                rd_bytes(&r, title, sizeof(title)) != 0) {
+                free(decompressed); return -1;
+            }
+        } else if (rec_type == SKB_REC_TRANSPORT) {
+            float bpm = 0.0f, vol_db = 0.0f; int16_t init_scene = -1;
+            if (rd_f32(&r, &bpm) != 0 || rd_f32(&r, &vol_db) != 0 || rd_i16(&r, &init_scene) != 0) {
+                free(decompressed); return -1;
+            }
+        } else if (rec_type == SKB_REC_WAVE) {
+            uint16_t wslot = 0; uint8_t one_shot = 0; uint32_t sr = 0, nframes = 0;
+            if (rd_u16(&r, &wslot) != 0 || rd_u8(&r, &one_shot) != 0 ||
+                rd_u32(&r, &sr) != 0 || rd_u32(&r, &nframes) != 0) {
+                free(decompressed); return -1;
+            }
+            size_t skip = (size_t)nframes * 4;
+            if (nframes > (48000U * 60U) || r.pos + skip > r.len) {
+                free(decompressed); return -1;
+            }
+            r.pos += skip;
+        } else if (rec_type == SKB_REC_WAVE_I16) {
+            uint16_t wslot = 0; uint8_t one_shot = 0; uint32_t sr = 0, nframes = 0; float peak = 1.0f;
+            if (rd_u16(&r, &wslot) != 0 || rd_u8(&r, &one_shot) != 0 ||
+                rd_u32(&r, &sr) != 0 || rd_f32(&r, &peak) != 0 ||
+                rd_u32(&r, &nframes) != 0) {
+                free(decompressed); return -1;
+            }
+            size_t skip = (size_t)nframes * 2;
+            if (nframes > (48000U * 60U) || r.pos + skip > r.len) {
+                free(decompressed); return -1;
+            }
+            r.pos += skip;
+        } else if (rec_type == SKB_REC_VOICE_PATCH) {
+            uint16_t voice = 0, wave_slot = 0; uint8_t u8 = 0;
+            int16_t link_v = -1, fm_osc = -1, am_osc = -1, cz_osc = -1, ring_osc = -1;
+            float f32 = 0.0f; uint32_t u32 = 0;
+            if (rd_u16(&r, &voice) != 0 || rd_u16(&r, &wave_slot) != 0 ||
+                rd_u8(&r, &u8) != 0 || rd_u8(&r, &u8) != 0 || rd_u8(&r, &u8) != 0 ||
+                rd_i16(&r, &link_v) != 0 || rd_i16(&r, &fm_osc) != 0 ||
+                rd_i16(&r, &am_osc) != 0 || rd_i16(&r, &cz_osc) != 0) {
+                free(decompressed); return -1;
+            }
+            if ((int)voice > max_v) max_v = (int)voice;
+            if ((int)link_v > max_v) max_v = (int)link_v;
+            if ((int)fm_osc > max_v) max_v = (int)fm_osc;
+            if ((int)am_osc > max_v) max_v = (int)am_osc;
+            if ((int)cz_osc > max_v) max_v = (int)cz_osc;
+            for (int i = 0; i < 11; i++) {
+                if (rd_f32(&r, &f32) != 0) { free(decompressed); return -1; }
+            }
+            for (int i = 0; i < 6; i++) {
+                if (rd_f32(&r, &f32) != 0) { free(decompressed); return -1; }
+            }
+            for (int i = 0; i < 3; i++) {
+                if (rd_u8(&r, &u8) != 0) { free(decompressed); return -1; }
+            }
+            if (rd_u32(&r, &u32) != 0) { free(decompressed); return -1; }
+            for (int i = 0; i < 4; i++) {
+                if (rd_f32(&r, &f32) != 0) { free(decompressed); return -1; }
+            }
+            if (rd_u8(&r, &u8) != 0) { free(decompressed); return -1; }
+            for (int i = 0; i < 5; i++) {
+                if (rd_f32(&r, &f32) != 0) { free(decompressed); return -1; }
+            }
+            for (int i = 0; i < 4; i++) {
+                if (rd_u8(&r, &u8) != 0) { free(decompressed); return -1; }
+                for (int j = 0; j < 4; j++) {
+                    if (rd_f32(&r, &f32) != 0) { free(decompressed); return -1; }
+                }
+            }
+            for (int i = 0; i < 8; i++) {
+                int16_t lm = -1, lv = -1, ls = -1;
+                if (rd_i16(&r, &lm) != 0 || rd_i16(&r, &lv) != 0 || rd_i16(&r, &ls) != 0) {
+                    free(decompressed); return -1;
+                }
+                if ((int)lm > max_v) max_v = (int)lm;
+                if ((int)lv > max_v) max_v = (int)lv;
+                if ((int)ls > max_v) max_v = (int)ls;
+            }
+            if (rd_i16(&r, &ring_osc) != 0) { free(decompressed); return -1; }
+            if ((int)ring_osc > max_v) max_v = (int)ring_osc;
+        } else if (rec_type == SKB_REC_FX) {
+            uint8_t u8 = 0, d_cnt = 0; float f32 = 0.0f;
+            if (rd_u8(&r, &u8) != 0 || rd_u8(&r, &u8) != 0 || rd_u8(&r, &u8) != 0) {
+                free(decompressed); return -1;
+            }
+            for (int i = 0; i < 4; i++) {
+                if (rd_f32(&r, &f32) != 0) { free(decompressed); return -1; }
+            }
+            if (rd_u8(&r, &u8) != 0) { free(decompressed); return -1; }
+            for (int i = 0; i < 4; i++) {
+                if (rd_f32(&r, &f32) != 0) { free(decompressed); return -1; }
+            }
+            if (rd_u8(&r, &d_cnt) != 0) { free(decompressed); return -1; }
+            size_t skip = (size_t)d_cnt * 19;
+            if (r.pos + skip > r.len) { free(decompressed); return -1; }
+            r.pos += skip;
+        } else if (rec_type == SKB_REC_VOICE_NAME) {
+            uint16_t v16 = 0; char vname[SKB_TITLE_MAX];
+            if (rd_u16(&r, &v16) != 0 || rd_bytes(&r, vname, sizeof(vname)) != 0) {
+                free(decompressed); return -1;
+            }
+            if ((int)v16 > max_v) max_v = (int)v16;
+        } else {
+            free(decompressed);
+            return -1;
+        }
+    }
+
+    if (out_voices) *out_voices = (max_v >= 0) ? (max_v + 1) : 1;
+    if (out_patterns) *out_patterns = (max_p >= 0) ? (max_p + 1) : 1;
+    free(decompressed);
+    return 0;
+}
+
 int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t len) {
+    return skred_bundle_load_ex(player, data, len, NULL);
+}
+
+int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, size_t len,
+                         const skb_remap_t *remap) {
     if (!player || !data || len < 8) return -1;
     uint8_t *decompressed = NULL;
     if (data[0] == 'S' && data[1] == 'K' && data[2] == 'B' && data[3] == 'Z') {
@@ -398,9 +596,11 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
             uint8_t op_id = 0;
             float val = 0.0f;
             if (rd_u16(&r, &voice) != 0 || rd_u8(&r, &op_id) != 0 || rd_f32(&r, &val) != 0) {
+                free(decompressed);
                 return -1;
             }
-            skred_dsp_exec_op(player->dsp, (int)voice, (synth_op_id_t)op_id, val);
+            int mv = map_voice(remap, (int)voice);
+            if (mv >= 0) skred_dsp_exec_op(player->dsp, mv, (synth_op_id_t)op_id, val);
         } else if (rec_type == SKB_REC_PATTERN) {
             uint16_t pid = 0, mod = 1, plen = 0;
             uint8_t ce = 0;
@@ -408,44 +608,51 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
             if (rd_u16(&r, &pid) != 0 || rd_u16(&r, &mod) != 0 ||
                 rd_u16(&r, &plen) != 0 || rd_u8(&r, &ce) != 0 ||
                 rd_bytes(&r, title, sizeof(title)) != 0) {
+                free(decompressed);
                 return -1;
             }
             title[SKB_TITLE_MAX - 1] = '\0';
-            if (pid >= PATTERNS_MAX || plen > STEP_MAX) return -1;
+            int mpid = map_pattern(remap, (int)pid);
+            if (mpid < 0 || mpid >= PATTERNS_MAX || plen > STEP_MAX) {
+                free(decompressed);
+                return -1;
+            }
 
             skb_compiled_step_t *steps = NULL;
             if (plen > 0) {
                 steps = (skb_compiled_step_t *)calloc(plen, sizeof(skb_compiled_step_t));
-                if (!steps) return -1;
+                if (!steps) { free(decompressed); return -1; }
             }
             for (uint16_t s = 0; s < plen; s++) {
                 uint16_t cnt = 0;
-                if (rd_u16(&r, &cnt) != 0) { free(steps); return -1; }
+                if (rd_u16(&r, &cnt) != 0) { free(steps); free(decompressed); return -1; }
                 uint16_t store = cnt > SKB_MAX_OPS_PER_STEP ? SKB_MAX_OPS_PER_STEP : cnt;
                 steps[s].op_count = store;
                 for (uint16_t k = 0; k < cnt; k++) {
                     uint16_t v = 0; uint8_t op = 0; float val = 0.0f;
                     if (rd_u16(&r, &v) != 0 || rd_u8(&r, &op) != 0 || rd_f32(&r, &val) != 0) {
                         free(steps);
+                        free(decompressed);
                         return -1;
                     }
                     if (k < store) {
-                        steps[s].ops[k].voice = v;
+                        int mv = map_voice(remap, (int)v);
+                        steps[s].ops[k].voice = (mv >= 0) ? (uint16_t)mv : v;
                         steps[s].ops[k].op_id = op;
                         steps[s].ops[k].value = val;
                     }
                 }
-                seq_step_set((int)pid, (int)s, store > 0 ? "op" : "", NULL);
+                seq_step_set(mpid, (int)s, store > 0 ? "op" : "", NULL);
             }
-            free(player->patterns[pid].steps);
-            player->patterns[pid].steps = steps;
-            player->patterns[pid].length = plen;
-            seq_modulo_set((int)pid, mod > 0 ? (int)mod : 1);
-            seq_pattern_length_set((int)pid, (int)plen);
-            seq_control_events_set((int)pid, ce ? 1 : 0);
+            free(player->patterns[mpid].steps);
+            player->patterns[mpid].steps = steps;
+            player->patterns[mpid].length = plen;
+            seq_modulo_set(mpid, mod > 0 ? (int)mod : 1);
+            seq_pattern_length_set(mpid, (int)plen);
+            seq_control_events_set(mpid, ce ? 1 : 0);
             if (title[0]) {
-                strncpy(seq_text[pid], title, sizeof(seq_text[pid]) - 1);
-                seq_text[pid][sizeof(seq_text[pid]) - 1] = '\0';
+                strncpy(seq_text[mpid], title, sizeof(seq_text[mpid]) - 1);
+                seq_text[mpid][sizeof(seq_text[mpid]) - 1] = '\0';
             }
         } else if (rec_type == SKB_REC_SCENE) {
             uint16_t sid = 0, loops = 0;
@@ -453,60 +660,75 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
             int16_t pats16[SCENE_LANES];
             int pats[SCENE_LANES];
             char title[SKB_TITLE_MAX];
-            if (rd_u16(&r, &sid) != 0) return -1;
+            if (rd_u16(&r, &sid) != 0) { free(decompressed); return -1; }
             for (int l = 0; l < SCENE_LANES; l++) {
-                if (rd_i16(&r, &pats16[l]) != 0) return -1;
-                pats[l] = (int)pats16[l];
+                if (rd_i16(&r, &pats16[l]) != 0) { free(decompressed); return -1; }
+                pats[l] = (pats16[l] >= 0) ? map_pattern(remap, (int)pats16[l]) : -1;
             }
             if (rd_u16(&r, &loops) != 0 || rd_i16(&r, &next_s) != 0 ||
                 rd_bytes(&r, title, sizeof(title)) != 0) {
+                free(decompressed);
                 return -1;
             }
             title[SKB_TITLE_MAX - 1] = '\0';
-            if (sid >= SCENE_MAX) return -1;
-            seq_scene_define((int)sid, pats, SCENE_LANES);
-            seq_scene_chain((int)sid, (int)loops, (int)next_s);
-            if (title[0]) seq_scene_text_set((int)sid, title);
+            int msid = map_scene(remap, (int)sid, 1);
+            if (msid < 0 || msid >= SCENE_MAX) { free(decompressed); return -1; }
+            int mnext = (next_s >= 0) ? map_scene(remap, (int)next_s, 1) : -1;
+            seq_scene_define(msid, pats, SCENE_LANES);
+            seq_scene_chain(msid, (int)loops, mnext);
+            if (title[0]) seq_scene_text_set(msid, title);
         } else if (rec_type == SKB_REC_TRANSPORT) {
             float bpm = 120.0f, vol_db = -3.0f;
             int16_t init_scene = -1;
             if (rd_f32(&r, &bpm) != 0 || rd_f32(&r, &vol_db) != 0 || rd_i16(&r, &init_scene) != 0) {
+                free(decompressed);
                 return -1;
             }
-            skred_dsp_begin_config(player->dsp);
-            if (bpm > 0.0f) tempo_set((double)bpm);
-            volume_set(vol_db);
-            skred_dsp_end_config(player->dsp);
-            if (init_scene >= 0) seq_scene_now((int)init_scene);
+            if (!(remap && remap->skip_global_transport)) {
+                skred_dsp_begin_config(player->dsp);
+                if (bpm > 0.0f) tempo_set((double)bpm);
+                volume_set(vol_db);
+                skred_dsp_end_config(player->dsp);
+            }
+            if (init_scene >= 0) {
+                if (remap && remap->scene_now) {
+                    remap->scene_now(remap->user, (int)init_scene);
+                } else {
+                    seq_scene_now((int)init_scene);
+                }
+            }
         } else if (rec_type == SKB_REC_WAVE) {
             uint16_t wslot = 0;
             uint8_t one_shot = 0;
             uint32_t sr = 48000, nframes = 0;
             if (rd_u16(&r, &wslot) != 0 || rd_u8(&r, &one_shot) != 0 ||
                 rd_u32(&r, &sr) != 0 || rd_u32(&r, &nframes) != 0) {
+                free(decompressed);
                 return -1;
             }
-            if ((int)wslot >= synth_config.wave_table_max || nframes > (48000U * 60U)) {
+            int mw = map_wave(remap, (int)wslot);
+            if (mw < 0 || mw >= synth_config.wave_table_max || nframes > (48000U * 60U)) {
+                free(decompressed);
                 return -1;
             }
             float *pcm = nframes > 0 ? (float *)calloc(nframes, sizeof(float)) : NULL;
-            if (nframes > 0 && !pcm) return -1;
+            if (nframes > 0 && !pcm) { free(decompressed); return -1; }
             for (uint32_t i = 0; i < nframes; i++) {
-                if (rd_f32(&r, &pcm[i]) != 0) { free(pcm); return -1; }
+                if (rd_f32(&r, &pcm[i]) != 0) { free(pcm); free(decompressed); return -1; }
             }
             skred_dsp_begin_config(player->dsp);
-            wave_free_one((int)wslot);
+            wave_free_one(mw);
             if (nframes > 0) {
-                sw.data[wslot] = pcm;
-                sw.size[wslot] = (int)nframes;
-                sw.rate[wslot] = (sr > 0) ? (double)sr : 48000.0;
-                sw.is_heap[wslot] = 1;
-                if (sw.one_shot) sw.one_shot[wslot] = one_shot ? 1 : 0;
-                if (sw.channels) sw.channels[wslot] = 1;
-                sw.loop_start[wslot] = 0;
-                sw.loop_end[wslot] = (int)nframes;
-                sw.loop_enabled[wslot] = 0;
-                if (!one_shot) wave_generate_mipmaps((int)wslot);
+                sw.data[mw] = pcm;
+                sw.size[mw] = (int)nframes;
+                sw.rate[mw] = (sr > 0) ? (double)sr : 48000.0;
+                sw.is_heap[mw] = 1;
+                if (sw.one_shot) sw.one_shot[mw] = one_shot ? 1 : 0;
+                if (sw.channels) sw.channels[mw] = 1;
+                sw.loop_start[mw] = 0;
+                sw.loop_end[mw] = (int)nframes;
+                sw.loop_enabled[mw] = 0;
+                if (!one_shot) wave_generate_mipmaps(mw);
             }
             skred_dsp_end_config(player->dsp);
         } else if (rec_type == SKB_REC_WAVE_I16) {
@@ -517,32 +739,35 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
             if (rd_u16(&r, &wslot) != 0 || rd_u8(&r, &one_shot) != 0 ||
                 rd_u32(&r, &sr) != 0 || rd_f32(&r, &peak) != 0 ||
                 rd_u32(&r, &nframes) != 0) {
+                free(decompressed);
                 return -1;
             }
-            if ((int)wslot >= synth_config.wave_table_max || nframes > (48000U * 60U)) {
+            int mw = map_wave(remap, (int)wslot);
+            if (mw < 0 || mw >= synth_config.wave_table_max || nframes > (48000U * 60U)) {
+                free(decompressed);
                 return -1;
             }
             float *pcm = nframes > 0 ? (float *)calloc(nframes, sizeof(float)) : NULL;
-            if (nframes > 0 && !pcm) return -1;
+            if (nframes > 0 && !pcm) { free(decompressed); return -1; }
             float scale = peak / 32767.0f;
             for (uint32_t i = 0; i < nframes; i++) {
                 int16_t q = 0;
-                if (rd_i16(&r, &q) != 0) { free(pcm); return -1; }
+                if (rd_i16(&r, &q) != 0) { free(pcm); free(decompressed); return -1; }
                 pcm[i] = (float)q * scale;
             }
             skred_dsp_begin_config(player->dsp);
-            wave_free_one((int)wslot);
+            wave_free_one(mw);
             if (nframes > 0) {
-                sw.data[wslot] = pcm;
-                sw.size[wslot] = (int)nframes;
-                sw.rate[wslot] = (sr > 0) ? (double)sr : 48000.0;
-                sw.is_heap[wslot] = 1;
-                if (sw.one_shot) sw.one_shot[wslot] = one_shot ? 1 : 0;
-                if (sw.channels) sw.channels[wslot] = 1;
-                sw.loop_start[wslot] = 0;
-                sw.loop_end[wslot] = (int)nframes;
-                sw.loop_enabled[wslot] = 0;
-                if (!one_shot) wave_generate_mipmaps((int)wslot);
+                sw.data[mw] = pcm;
+                sw.size[mw] = (int)nframes;
+                sw.rate[mw] = (sr > 0) ? (double)sr : 48000.0;
+                sw.is_heap[mw] = 1;
+                if (sw.one_shot) sw.one_shot[mw] = one_shot ? 1 : 0;
+                if (sw.channels) sw.channels[mw] = 1;
+                sw.loop_start[mw] = 0;
+                sw.loop_end[mw] = (int)nframes;
+                sw.loop_enabled[mw] = 0;
+                if (!one_shot) wave_generate_mipmaps(mw);
             }
             skred_dsp_end_config(player->dsp);
         } else if (rec_type == SKB_REC_VOICE_PATCH) {
@@ -581,10 +806,11 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
             }
             if (rd_i16(&r, &p.ring_osc) != 0) return -1;
             p.quantize = (int32_t)q_u32;
-            int v = (int)p.voice;
-            if (v < 0 || v >= synth_config.voice_max) return -1;
+            int v = map_voice(remap, (int)p.voice);
+            if (v < 0 || v >= synth_config.voice_max) { free(decompressed); return -1; }
+            int mw = map_wave(remap, (int)p.wave_slot);
             skred_dsp_begin_config(player->dsp);
-            wave_set(v, (int)p.wave_slot);
+            wave_set(v, mw >= 0 ? mw : (int)p.wave_slot);
             if (sv.one_shot) sv.one_shot[v] = p.one_shot ? 1 : 0;
             if (p.one_shot && sv.finished) sv.finished[v] = 1;
             if (p.freq_hz > 0.0f) freq_set(v, p.freq_hz);
@@ -603,11 +829,11 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
             }
             if (p.fm_mod_osc >= 0) {
                 freq_mod_mode_set(v, (int)p.fm_mode);
-                freq_mod_set(v, (int)p.fm_mod_osc, p.fm_depth, p.fm_adder);
+                freq_mod_set(v, map_voice(remap, (int)p.fm_mod_osc), p.fm_depth, p.fm_adder);
                 if (p.fm_feedback > 0.0f) freq_feedback_set(v, p.fm_feedback);
             }
-            if (p.am_mod_osc >= 0) amp_mod_set(v, (int)p.am_mod_osc, p.am_depth, p.am_adder);
-            if (p.cz_mod_osc >= 0) cmod_set(v, (int)p.cz_mod_osc, p.cz_depth);
+            if (p.am_mod_osc >= 0) amp_mod_set(v, map_voice(remap, (int)p.am_mod_osc), p.am_depth, p.am_adder);
+            if (p.cz_mod_osc >= 0) cmod_set(v, map_voice(remap, (int)p.cz_mod_osc), p.cz_depth);
             if (p.glissando_time > 0.0f && sv.glissando_time) {
                 sv.glissando_time[v] = p.glissando_time;
                 if (sv.glissando_mode) sv.glissando_mode[v] = (int)p.glissando_mode;
@@ -639,12 +865,12 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
                 }
             }
             for (int l = 0; l < 8 && l < SYNTH_VOICE_LINKS_MAX; l++) {
-                if (p.link_midi[l] >= 0) sv.link_midi[l][v] = p.link_midi[l];
-                if (p.link_velo[l] >= 0) sv.link_velo[l][v] = p.link_velo[l];
-                if (p.link_sync[l] >= 0) sv.link_sync[l][v] = p.link_sync[l];
+                if (p.link_midi[l] >= 0) sv.link_midi[l][v] = map_voice(remap, p.link_midi[l]);
+                if (p.link_velo[l] >= 0) sv.link_velo[l][v] = map_voice(remap, p.link_velo[l]);
+                if (p.link_sync[l] >= 0) sv.link_sync[l][v] = map_voice(remap, p.link_sync[l]);
             }
-            if (sv.link_trig) sv.link_trig[v] = (int)p.link_voice;
-            if (p.ring_osc >= 0) sv.ring_osc[v] = (int)p.ring_osc;
+            if (sv.link_trig) sv.link_trig[v] = (p.link_voice >= 0) ? map_voice(remap, (int)p.link_voice) : (int)p.link_voice;
+            if (p.ring_osc >= 0) sv.ring_osc[v] = map_voice(remap, (int)p.ring_osc);
             if (p.muted) wave_mute(v, 1);
             if (v >= 0 && v < 256 && !p.muted) player->voice_configured[v] = 1;
             pan_set(v, p.pan);
@@ -692,9 +918,10 @@ int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t
                 return -1;
             }
             vname[SKB_TITLE_MAX - 1] = '\0';
-            if ((int)v16 < synth_config.voice_max) {
-                strncpy(sv.text[v16], vname, sizeof(sv.text[v16]) - 1);
-                sv.text[v16][sizeof(sv.text[v16]) - 1] = '\0';
+            int mv = map_voice(remap, (int)v16);
+            if (mv >= 0 && mv < synth_config.voice_max) {
+                strncpy(sv.text[mv], vname, sizeof(sv.text[mv]) - 1);
+                sv.text[mv][sizeof(sv.text[mv]) - 1] = '\0';
             }
         } else {
             free(decompressed);

@@ -1840,6 +1840,32 @@ int skred_bundle_load_file(const char *path) {
   return rc;
 }
 
+static int api_ctr_xlat_voice(void *u, int v) { return sk_container_xlat_voice((int)(intptr_t)u, v); }
+static int api_ctr_xlat_wave(void *u, int w) { return sk_container_xlat_wave((int)(intptr_t)u, w); }
+static int api_ctr_xlat_pattern(void *u, int p) { return sk_container_xlat_pattern((int)(intptr_t)u, p); }
+static int api_ctr_xlat_scene(void *u, int s, int a) { return sk_container_xlat_scene((int)(intptr_t)u, s, a); }
+static void api_ctr_scene_now(void *u, int s) { seq_scene_now_ctr((int)(intptr_t)u, s); }
+
+int skred_bundle_load_into_container(int ctr_id, const uint8_t *data, size_t len) {
+  if (!data || len < 8 || ctr_id < 0) return -1;
+  if (!s_api_bundle_player) {
+    s_api_bundle_player = skred_bundle_player_create(NULL);
+  }
+  if (!s_api_bundle_player) return -1;
+  skb_remap_t rm = {
+    .user = (void *)(intptr_t)ctr_id,
+    .voice = api_ctr_xlat_voice,
+    .wave = api_ctr_xlat_wave,
+    .pattern = api_ctr_xlat_pattern,
+    .scene = api_ctr_xlat_scene,
+    .scene_now = api_ctr_scene_now,
+    .skip_global_transport = 1,
+  };
+  int rc = skred_bundle_load_ex(s_api_bundle_player, data, len, &rm);
+  if (rc == 0) s_api_bundle_active = 1;
+  return rc;
+}
+
 static void pattern_cb(int pattern, int step, const event_program_t *program) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return;
   if (s_api_bundle_active && s_api_bundle_player && (!program || program->count == 0)) {

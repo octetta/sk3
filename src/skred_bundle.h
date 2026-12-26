@@ -172,9 +172,23 @@ int skred_bundle_voice_configured(const skred_bundle_player_t *player, int voice
 const char *skred_bundle_voice_title(int voice);
 size_t skred_bundle_writer_size(const skred_bundle_writer_t *w);
 
+typedef struct {
+    void *user;
+    int (*voice)(void *user, int virt_v);
+    int (*wave)(void *user, int virt_w);
+    int (*pattern)(void *user, int virt_p);
+    int (*scene)(void *user, int virt_s, int allocate);
+    void (*scene_now)(void *user, int virt_s);
+    int skip_global_transport;
+} skb_remap_t;
+
 skred_bundle_player_t *skred_bundle_player_create(skred_dsp_t *dsp);
 void skred_bundle_player_destroy(skred_bundle_player_t *player);
 int skred_bundle_load(skred_bundle_player_t *player, const uint8_t *data, size_t len);
+int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, size_t len,
+                         const skb_remap_t *remap);
+int skred_bundle_inspect_counts(const uint8_t *data, size_t len,
+                                int *out_voices, int *out_patterns);
 void skred_bundle_exec_step(void *user, int pattern, int step,
                             const event_program_t *program);
 
