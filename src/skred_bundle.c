@@ -882,16 +882,19 @@ int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, siz
         } else if (rec_type == SKB_REC_FX) {
             uint8_t c_on = 0, r_on = 0, l_on = 0, r_type = 0, d_cnt = 0;
             float cr = 0, cd = 0, cl = 0, cf = 0, rl = 0, rd = 0, rr = 0, lceil = -1.0f;
-            if (rd_u8(&r, &c_on) != 0 || rd_u8(&r, &r_on) != 0 || rd_u8(&r, &l_on) != 0) return -1;
+            if (rd_u8(&r, &c_on) != 0 || rd_u8(&r, &r_on) != 0 || rd_u8(&r, &l_on) != 0) { free(decompressed); return -1; }
             if (rd_f32(&r, &cr) != 0 || rd_f32(&r, &cd) != 0 ||
-                rd_f32(&r, &cl) != 0 || rd_f32(&r, &cf) != 0) return -1;
+                rd_f32(&r, &cl) != 0 || rd_f32(&r, &cf) != 0) { free(decompressed); return -1; }
             if (rd_u8(&r, &r_type) != 0 || rd_f32(&r, &rl) != 0 ||
-                rd_f32(&r, &rd) != 0 || rd_f32(&r, &rr) != 0) return -1;
-            if (rd_f32(&r, &lceil) != 0 || rd_u8(&r, &d_cnt) != 0) return -1;
-            skred_dsp_begin_config(player->dsp);
-            if (c_on) chorus_bus_set(cr, cd, cl, cf);
-            if (r_on) reverb_bus_set((int)r_type, rl, rd, rr);
-            synth_master_limiter_set(l_on ? 1 : 0, lceil);
+                rd_f32(&r, &rd) != 0 || rd_f32(&r, &rr) != 0) { free(decompressed); return -1; }
+            if (rd_f32(&r, &lceil) != 0 || rd_u8(&r, &d_cnt) != 0) { free(decompressed); return -1; }
+            int apply_fx = !(remap && remap->skip_global_fx);
+            if (apply_fx) {
+                skred_dsp_begin_config(player->dsp);
+                if (c_on) chorus_bus_set(cr, cd, cl, cf);
+                if (r_on) reverb_bus_set((int)r_type, rl, rd, rr);
+                synth_master_limiter_set(l_on ? 1 : 0, lceil);
+            }
             for (uint8_t i = 0; i < d_cnt; i++) {
                 skb_delay_bus_t d;
                 if (rd_u8(&r, &d.bus) != 0 || rd_u8(&r, &d.coarse) != 0 || rd_u8(&r, &d.fine) != 0 ||
@@ -899,17 +902,23 @@ int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, siz
                     rd_u8(&r, &d.mod_depth) != 0 || rd_u8(&r, &d.level) != 0 ||
                     rd_u8(&r, &d.damping) != 0 || rd_u8(&r, &d.hp) != 0 ||
                     rd_u8(&r, &d.pingpong) != 0 || rd_u8(&r, &d.freeze) != 0 ||
-                    rd_f32(&r, &d.sync_bpm) != 0 || rd_f32(&r, &d.sync_div) != 0) return -1;
-                delay_params_set(&skred_global_engine, d.bus, d.coarse, d.fine,
-                                 d.feedback, d.mod_freq, d.mod_depth, d.level);
-                delay_damping_set(&skred_global_engine, d.bus, d.damping, d.hp);
-                delay_pingpong_set(&skred_global_engine, d.bus, d.pingpong);
-                delay_freeze_set(&skred_global_engine, d.bus, d.freeze);
-                if (d.sync_bpm > 0.0f && d.sync_div > 0.0f) {
-                    delay_time_sync_set(&skred_global_engine, d.bus, d.sync_bpm, d.sync_div);
+                    rd_f32(&r, &d.sync_bpm) != 0 || rd_f32(&r, &d.sync_div) != 0) {
+                    if (apply_fx) skred_dsp_end_config(player->dsp);
+                    free(decompressed);
+                    return -1;
+                }
+                if (apply_fx) {
+                    delay_params_set(&skred_global_engine, d.bus, d.coarse, d.fine,
+                                     d.feedback, d.mod_freq, d.mod_depth, d.level);
+                    delay_damping_set(&skred_global_engine, d.bus, d.damping, d.hp);
+                    delay_pingpong_set(&skred_global_engine, d.bus, d.pingpong);
+                    delay_freeze_set(&skred_global_engine, d.bus, d.freeze);
+                    if (d.sync_bpm > 0.0f && d.sync_div > 0.0f) {
+                        delay_time_sync_set(&skred_global_engine, d.bus, d.sync_bpm, d.sync_div);
+                    }
                 }
             }
-            skred_dsp_end_config(player->dsp);
+            if (apply_fx) skred_dsp_end_config(player->dsp);
         } else if (rec_type == SKB_REC_VOICE_NAME) {
             uint16_t v16 = 0;
             char vname[SKB_TITLE_MAX];

@@ -180,6 +180,7 @@ typedef struct {
     int (*scene)(void *user, int virt_s, int allocate);
     void (*scene_now)(void *user, int virt_s);
     int skip_global_transport;
+    int skip_global_fx;
 } skb_remap_t;
 
 skred_bundle_player_t *skred_bundle_player_create(skred_dsp_t *dsp);

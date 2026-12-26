@@ -1860,6 +1860,7 @@ int skred_bundle_load_into_container(int ctr_id, const uint8_t *data, size_t len
     .scene = api_ctr_xlat_scene,
     .scene_now = api_ctr_scene_now,
     .skip_global_transport = 1,
+    .skip_global_fx = 1,
   };
   int rc = skred_bundle_load_ex(s_api_bundle_player, data, len, &rm);
   if (rc == 0) s_api_bundle_active = 1;
