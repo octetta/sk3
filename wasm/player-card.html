@@ -42,19 +42,50 @@
   button.danger { background: #3a1820; border-color: #7f293a; color: #ffb4c0; }
   button.danger:hover:not(:disabled) { border-color: #ff4d6d; background: #521f2b; }
   .transport { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
-  .transport button { flex: 1 1 110px; padding: 11px 14px; font-size: 0.92rem; }
+  .transport button { flex: 1 1 110px; padding: 11px 14px; font-size: 0.92rem; min-height: 44px; }
   .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 12px 0; }
   .slider-box { display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; color: var(--muted); background: #131720; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
   .slider-head { display: flex; justify-content: space-between; align-items: center; }
   .slider-val { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
   input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
   canvas { width: 100%; height: 64px; background: #0a0c10; border-radius: 8px; border: 1px solid var(--border); display: block; }
-  .section-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 14px 0 6px; }
+  .panel { margin-top: 12px; background: #131720; border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; }
+  .panel.floating {
+    position: fixed; margin: 0; width: 380px; max-width: 92vw; max-height: 75vh;
+    background: var(--card); box-shadow: 0 18px 48px rgba(0,0,0,0.65);
+    resize: both; overflow: hidden;
+  }
+  .panel-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 8px 10px; border-bottom: 1px solid var(--border); user-select: none;
+  }
+  .panel.floating .panel-head { cursor: move; background: #1e2430; }
+  .panel.collapsed .panel-head { border-bottom: none; }
+  .panel-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .panel-actions { display: flex; gap: 4px; }
+  .icon-btn { padding: 3px 8px; font-size: 0.75rem; border-radius: 6px; background: #1f2532; color: var(--muted); }
+  .icon-btn:hover { color: var(--text); }
+  .panel-body { padding: 10px; overflow-y: auto; max-height: 220px; }
+  .panel.floating .panel-body { max-height: none; flex: 1 1 auto; }
+  .panel.collapsed .panel-body { display: none; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
-  .pad { padding: 12px 8px; font-size: 0.8rem; text-align: center; user-select: none; transition: transform 0.06s, border-color 0.08s, background 0.08s; }
-  .pad.hit { background: rgba(45,212,191,0.28); border-color: var(--accent2); transform: scale(0.97); color: #fff; }
-  .keys { display: flex; gap: 4px; flex-wrap: wrap; }
-  .key { flex: 1 1 42px; padding: 12px 4px; text-align: center; font-size: 0.78rem; }
+  .pad {
+    padding: 12px 8px; font-size: 0.8rem; text-align: center; min-height: 44px;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+    transition: transform 0.06s, border-color 0.08s, background 0.08s;
+  }
+  .pad.hit, .key.hit { background: rgba(45,212,191,0.28); border-color: var(--accent2); transform: scale(0.97); color: #fff; }
+  .keys { display: flex; gap: 6px; flex-wrap: wrap; }
+  .key {
+    flex: 1 1 54px; min-height: 48px; padding: 12px 4px; text-align: center; font-size: 0.82rem;
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  @media (max-width: 640px) {
+    body { padding: 8px; }
+    .card { padding: 12px; }
+    .undock-btn { display: none; }
+    .panel.floating { position: static !important; width: auto !important; height: auto !important; max-width: none; max-height: none; resize: none; }
+  }
   .status { font-size: 0.8rem; color: var(--muted); margin-top: 10px; }
 </style>
 </head>
@@ -90,14 +121,38 @@
     </label>
   </div>
 
-  <div class="section-title">Scenes</div>
-  <div class="grid" id="sceneGrid"></div>
+  <div class="panel" id="panel-scenes">
+    <div class="panel-head">
+      <span class="panel-title">Scenes</span>
+      <span class="panel-actions">
+        <button class="icon-btn collapse-btn" title="Collapse">▾</button>
+        <button class="icon-btn undock-btn" title="Undock / Dock">⧉</button>
+      </span>
+    </div>
+    <div class="panel-body"><div class="grid" id="sceneGrid"></div></div>
+  </div>
 
-  <div class="section-title">Live Voice / Drum Triggers</div>
-  <div class="grid" id="padGrid"></div>
+  <div class="panel" id="panel-pads">
+    <div class="panel-head">
+      <span class="panel-title">Live Voice / Drum Triggers</span>
+      <span class="panel-actions">
+        <button class="icon-btn collapse-btn" title="Collapse">▾</button>
+        <button class="icon-btn undock-btn" title="Undock / Dock">⧉</button>
+      </span>
+    </div>
+    <div class="panel-body"><div class="grid" id="padGrid"></div></div>
+  </div>
 
-  <div class="section-title">Live Synth Keys (Voice <input type="number" id="keyVoice" value="6" min="0" max="255" style="width:52px;background:#0a0c10;color:#e6ebf5;border:1px solid #2a3140;border-radius:4px;padding:2px 4px;">)</div>
-  <div class="keys" id="keyRow"></div>
+  <div class="panel" id="panel-keys">
+    <div class="panel-head">
+      <span class="panel-title">Live Synth Keys (Voice <input type="number" id="keyVoice" value="6" min="0" max="255" style="width:52px;background:#0a0c10;color:#e6ebf5;border:1px solid #2a3140;border-radius:4px;padding:2px 4px;">)</span>
+      <span class="panel-actions">
+        <button class="icon-btn collapse-btn" title="Collapse">▾</button>
+        <button class="icon-btn undock-btn" title="Undock / Dock">⧉</button>
+      </span>
+    </div>
+    <div class="panel-body"><div class="keys" id="keyRow"></div></div>
+  </div>
 
   <div class="status" id="status">Initializing skred_player.wasm...</div>
 </div>
@@ -272,14 +327,22 @@ function addPadButton(v, label) {
   const b = document.createElement('button');
   b.className = 'pad';
   b.textContent = label ? `${v}: ${label}` : `Voice ${v}`;
-  b.onpointerdown = () => {
+  let down = false;
+  b.onpointerdown = (e) => {
+    e.preventDefault();
+    down = true;
     ensureAudio();
     mod._skred_player_exec_op(handle, v, SYNTH_OP_TRIGGER, 1.0);
     flashPad(v);
   };
-  b.onpointerup = () => {
+  const rel = () => {
+    if (!down) return;
+    down = false;
     if (handle) mod._skred_player_exec_op(handle, v, SYNTH_OP_RELEASE, 0.0);
   };
+  b.onpointerup = rel;
+  b.onpointercancel = rel;
+  b.onpointerleave = rel;
   padBtns[v] = b;
   padGrid.appendChild(b);
 }
@@ -311,20 +374,73 @@ for (const [name, midi] of notes) {
   const b = document.createElement('button');
   b.className = 'key';
   b.textContent = name;
-  b.onpointerdown = () => {
+  let held = false;
+  b.onpointerdown = (e) => {
+    e.preventDefault();
+    held = true;
+    b.classList.add('hit');
     ensureAudio();
     const v = parseInt(keyVoice.value, 10) || 0;
     const hz = 440.0 * Math.pow(2.0, (midi - 69) / 12.0);
     mod._skred_player_exec_op(handle, v, SYNTH_OP_PITCH, hz);
     mod._skred_player_exec_op(handle, v, SYNTH_OP_TRIGGER, 1.0);
   };
-  b.onpointerup = () => {
+  const relKey = () => {
+    if (!held) return;
+    held = false;
+    b.classList.remove('hit');
     if (!handle) return;
     const v = parseInt(keyVoice.value, 10) || 0;
     mod._skred_player_exec_op(handle, v, SYNTH_OP_RELEASE, 0.0);
   };
+  b.onpointerup = relKey;
+  b.onpointercancel = relKey;
+  b.onpointerleave = relKey;
   keyRow.appendChild(b);
 }
+
+// Undockable, draggable panels with click-to-front z-order
+let topZ = 100;
+document.querySelectorAll('.panel').forEach((panel, idx) => {
+  const head = panel.querySelector('.panel-head');
+  const colBtn = panel.querySelector('.collapse-btn');
+  const undockBtn = panel.querySelector('.undock-btn');
+  const bringToFront = () => {
+    if (panel.classList.contains('floating')) panel.style.zIndex = String(++topZ);
+  };
+  panel.addEventListener('pointerdown', bringToFront);
+  colBtn.onclick = () => {
+    const collapsed = panel.classList.toggle('collapsed');
+    colBtn.textContent = collapsed ? '▸' : '▾';
+  };
+  undockBtn.onclick = () => {
+    const floating = panel.classList.toggle('floating');
+    undockBtn.textContent = floating ? '↙' : '⧉';
+    if (floating) {
+      panel.style.left = `${24 + idx * 32}px`;
+      panel.style.top = `${80 + idx * 42}px`;
+      bringToFront();
+    } else {
+      panel.style.left = panel.style.top = panel.style.width = panel.style.height = panel.style.zIndex = '';
+    }
+  };
+  let drag = null;
+  head.addEventListener('pointerdown', (e) => {
+    if (!panel.classList.contains('floating')) return;
+    if (e.target.closest('button, input')) return;
+    const r = panel.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    head.setPointerCapture(e.pointerId);
+  });
+  head.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    panel.style.left = `${Math.max(0, Math.min(window.innerWidth - 120, e.clientX - drag.dx))}px`;
+    panel.style.top = `${Math.max(0, Math.min(window.innerHeight - 40, e.clientY - drag.dy))}px`;
+  });
+  const endDrag = () => { drag = null; };
+  head.addEventListener('pointerup', endDrag);
+  head.addEventListener('pointercancel', endDrag);
+});
 
 playBtn.onclick = () => {
   ensureAudio();
