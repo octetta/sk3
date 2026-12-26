@@ -15,7 +15,7 @@ gen! 101 [drum:hat open:0 d:0.035 tone:0.70]
 v1 w101 f440 a-8.0 p.25 e .001 .04 0 .02
 
 # --- Synthesize "HELLO ELTRO" into Wavetable Slot 100 ------------------
-[HH:70 EH1:120 L:70 OW1:150 _:80 EH1:110 L:70 T:60 R:70 OW1:160] 100 0 tts!
+tts! 100 0 [HH:90@115 EH1:160@115>130 L:90@130 OW1:200@130>165 _:80 EH1:150@155>135 L:90@135 T:80 R:90@130 OW1:220@130>95]
 
 # --- Granular Speech Voice (v0) ----------------------------------------
 # 28 ms Hann window, strict Eltro mode (gjms 0)
