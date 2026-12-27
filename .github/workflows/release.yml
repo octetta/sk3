@@ -217,7 +217,7 @@ jobs:
 
   macos:
     needs: metadata
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     env:
       VERSION: ${{ needs.metadata.outputs.version }}
     steps:
