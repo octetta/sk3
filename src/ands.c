@@ -67,6 +67,9 @@ static const sk3_named_const_t s_sk3_consts[] = {
     { "PRIO_FIRST",     3.0 },
     { "RETRIG",         0.0 },
     { "LEGATO",         1.0 },
+    /* Boolean / toggle constants */
+    { "ON",             1.0 },
+    { "OFF",            0.0 },
     { NULL,     0.0 }
 };
 
