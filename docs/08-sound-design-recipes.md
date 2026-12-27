@@ -225,7 +225,9 @@ v0 n55 on
 
 ## 4-Head Eltro & Granular Recipes (`v7.1`)
 
-All granular words (`grain`, `gms`, `gsemi`, `gp`, `gt`, `gjms`, `gfz`) are `[RT]` and work on both wavetables (`w100` / `tts!`) and live audio input (`w7` / `w8`).
+All granular words (`grain`, `gms`, `gsemi`, `gp`, `gt`, `gjms`, `gfz`) are `[RT]` and apply to sample buffers (`tts!`, `gen!`, `.wav`, `w82..w99`) and live audio input (`w7` / `w8`); PolyBLEP and single-cycle wavetables pass through unaffected. All four continuous parameters (`grain/size`, `grain/pitch`, `grain/tempo`, `grain/jitter`) can also be automated with `auto!` / `auto/run`.
+
+> **Tip (volume consistency):** When shifting `gsemi` or `gt` on pitched material with `gjms 0`, the 4 overlapping heads can constructively/destructively interfere (causing comb-filtered volume swings). Adding `gjms 10..25` decorrelates the heads and evens out loudness.
 
 ### Pitch Shift Without Changing Duration (Eltro / Live Input)
 ```skode

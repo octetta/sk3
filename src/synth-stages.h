@@ -261,7 +261,7 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
             if (sv.sample_r) sv.sample_r[n] = vc->f;
             vc->is_capture = 1;
             return;
-        } else if (sv.table[n] && sv.table_size[n] > 0) {
+        } else if (sv.source_type[n] == OSC_SOURCE_SAMPLE && sv.table[n] && sv.table_size[n] > 0) {
             const float *gsrc = sv.table[n];
             size_t glen = (size_t)sv.table_size[n];
             if (sv.wave_range_override && sv.wave_range_override[n]) {

@@ -58,6 +58,18 @@ static int sk3_auto_parse_dest(const char *tok, uint8_t *out_dest) {
     if (strcasecmp(tok, "noise") == 0 || strcasecmp(tok, "noise_mix") == 0 || strcasecmp(tok, "nm") == 0) {
         *out_dest = SYNTH_OP_NOISE_MIX; return 0;
     }
+    if (strcasecmp(tok, "grain/size") == 0 || strcasecmp(tok, "grain_size") == 0 || strcasecmp(tok, "gms") == 0) {
+        *out_dest = SYNTH_OP_GRAIN_SIZE; return 0;
+    }
+    if (strcasecmp(tok, "grain/pitch") == 0 || strcasecmp(tok, "grain_pitch") == 0 || strcasecmp(tok, "gp") == 0) {
+        *out_dest = SYNTH_OP_GRAIN_PITCH; return 0;
+    }
+    if (strcasecmp(tok, "grain/tempo") == 0 || strcasecmp(tok, "grain_tempo") == 0 || strcasecmp(tok, "gt") == 0) {
+        *out_dest = SYNTH_OP_GRAIN_TEMPO; return 0;
+    }
+    if (strcasecmp(tok, "grain/jitter") == 0 || strcasecmp(tok, "grain_jitter") == 0 || strcasecmp(tok, "gjms") == 0) {
+        *out_dest = SYNTH_OP_GRAIN_JITTER; return 0;
+    }
     return -1;
 }
 
@@ -74,6 +86,10 @@ static float sk3_auto_get_dest(int voice, uint8_t dest, void *user) {
         case SYNTH_OP_PITCH_BEND:    return sv.freq_bend ? sv.freq_bend[voice] : 0.0f;
         case SYNTH_OP_AMP_BEND:      return sv.amp_bend ? sv.amp_bend[voice] : 0.0f;
         case SYNTH_OP_DELAY_SEND:    return sv.delay_send ? sv.delay_send[voice] : 0.0f;
+        case SYNTH_OP_GRAIN_SIZE:    return sv.grain_size_ms ? sv.grain_size_ms[voice] : 25.0f;
+        case SYNTH_OP_GRAIN_PITCH:   return sv.grain_pitch ? sv.grain_pitch[voice] : 1.0f;
+        case SYNTH_OP_GRAIN_TEMPO:   return sv.grain_tempo ? sv.grain_tempo[voice] : 1.0f;
+        case SYNTH_OP_GRAIN_JITTER:  return sv.grain_jitter_ms ? sv.grain_jitter_ms[voice] : 0.0f;
         case SYNTH_OP_AMP_ENV:       return sv.amp_env_val ? sv.amp_env_val[voice] : 0.0f;
         case SYNTH_OP_FILTER_ENV:    return sv.filter_env_val ? sv.filter_env_val[voice] : 0.0f;
         case SYNTH_OP_FREQ_ENV:      return sv.freq_env_val ? sv.freq_env_val[voice] : 0.0f;
