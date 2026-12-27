@@ -597,7 +597,7 @@ char *voice_format_long(int v, char *out, size_t out_size) {
         if (fc == 0 && fm >= 1 && fm <= 6) {
             APPEND(" filt %s cut %g res %g", fnames[fm], sv.filter_freq[v], sv.filter_res[v]);
         } else {
-            APPEND(" j %d %d cut %g res %g", fm, fc, sv.filter_freq[v], sv.filter_res[v]);
+            APPEND(" filt %d %d cut %g res %g", fm, fc, sv.filter_freq[v], sv.filter_res[v]);
         }
     }
     if (sv.use_filter_envelope[v]) APPEND(" filt/depth %g", sv.filter_env_depth[v]);
