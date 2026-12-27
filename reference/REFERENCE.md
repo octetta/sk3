@@ -4251,7 +4251,7 @@ Usage: T (or trigger)
 | [`smoother`](#smoother) | `s` | 1 | 1..2 | Real-Time | parameter smoothing time and optional mode |
 | [`voice_link_gate`](#voice_link_gate) | `G` | 5 | 0..4 | Real-Time | link gate to target voice |
 | [`voice_link_sync`](#voice_link_sync) | `H` | 5 | 0..4 | Real-Time | link velocity to target voice |
-| [`voice_link_trig`](#voice_link_trig) | `L` | 2 | 0..1 | Real-Time | set voice link trigger duration |
+| [`voice_link_trig`](#voice_link_trig) | `L` | 2 | 0..1 | Real-Time | delay voice trigger/release by N seconds |
 
 ### `amp_mod`
 
@@ -5298,13 +5298,13 @@ Links velocity to 4 target voices.
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
 - **Discrete Opcode ID**: `238` (`skode_clause_voice_link_trig_1`)
-- **Summary**: set voice link trigger duration
+- **Summary**: delay voice trigger/release by N seconds
 
 **Description & Details**:
 
 ```text
-Sets trigger re-arm time in seconds for linked voice events.
-Usage: L 0.25
+Delays Skode trigger/release (on/off/vel) on the active voice by N seconds.
+Usage: trig/lag 0.025 (or L 0.025; 0 to clear)
 ```
 
 #### Clause 2: `voice_link_trig()`
@@ -5312,12 +5312,12 @@ Usage: L 0.25
 - **Arity**: `0`
 - **Execution Model**: `realtime (audio thread safe)`
 - **Discrete Opcode ID**: `239` (`skode_clause_voice_link_trig_0`)
-- **Summary**: voice link trigger duration reset
+- **Summary**: clear voice trigger/release lag
 
 **Description & Details**:
 
 ```text
-Resets trigger re-arm time.
+Clears trigger/release lag on the active voice.
 ```
 
 ---

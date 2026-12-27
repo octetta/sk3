@@ -1,14 +1,14 @@
 @name     voice_link_trig
-@alias    L, link/trig
+@alias    L, trig/lag
 @group    mod
 @c_name   skode_clause_voice_link_trig_1
 @type     realtime
 @arity    1
 @match    (finite)
-@summary  set voice link trigger duration
+@summary  delay voice trigger/release by N seconds
 @doc
-Sets trigger re-arm time in seconds for linked voice events.
-Usage: L 0.25
+Delays Skode trigger/release (on/off/vel) on the active voice by N seconds.
+Usage: trig/lag 0.025 (or L 0.025; 0 to clear)
 @code
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
     if (args[0] <= 0.0f) {
@@ -24,15 +24,15 @@ Usage: L 0.25
 @end
 
 @name     voice_link_trig
-@alias    L, link/trig
+@alias    L, trig/lag
 @group    mod
 @c_name   skode_clause_voice_link_trig_0
 @type     realtime
 @arity    0
 @match    ()
-@summary  voice link trigger duration reset
+@summary  clear voice trigger/release lag
 @doc
-Resets trigger re-arm time.
+Clears trigger/release lag on the active voice.
 @code
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
     sv.link_trig[voice] = -1.0f;
