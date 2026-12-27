@@ -385,7 +385,8 @@ static int word_exec_GS(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      global_status_show(ctx, argc > 0 && arg[0] > 0.0);
+      int level = (argc > 0 && x_valid && x > 0) ? x : (argc > 0 && arg[0] > 0.0 ? 1 : 0);
+      global_status_show(ctx, level);
       return 0;
 }
 
@@ -1041,13 +1042,13 @@ static int word_exec_W(const skode_word_t *self, skode_t *ctx, ands_t *s, double
 int skode_exec_voice_show(skode_t *ctx, int mode, const double *arg, int argc) {
   if (!ctx) return -1;
   int voice = ctx->voice;
-  if (mode == 0 || mode == 1) {
+  if (mode == 0 || mode == 1 || mode == 4) {
     int x = 0;
     if (argc > 0 && skode_double_to_int(arg[0], &x)) {
       int pv = xlat_dsp_voice(ctx, x);
       if (skode_voice_valid(pv)) voice = pv;
     }
-    int verbose = (mode == 1) || ctx->verbose || (argc > 1 && arg[1] != 0.0);
+    int verbose = (mode == 4) ? 2 : ((mode == 1) || ctx->verbose || (argc > 1 && arg[1] != 0.0));
     voice_show_connected(ctx, voice, verbose);
   } else if (mode == 2) {
     int verbose = ctx->verbose || (argc > 0 && arg[0] != 0.0);

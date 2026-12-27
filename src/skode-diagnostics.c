@@ -16,7 +16,8 @@ void voice_show(skode_t *ctx, int v, char c, int verbose) {
   char s[1024];
   char e[8] = "";
   if (c != ' ') sprintf(e, " # *");
-  voice_format(v, s, sizeof(s), verbose);
+  if (verbose == 2) voice_format_long(v, s, sizeof(s));
+  else voice_format(v, s, sizeof(s), verbose);
   if (strlen(s)) ctx->printf(ctx, "%s%s\n", s, e);
 }
 
@@ -317,8 +318,13 @@ void global_status_show(skode_t *ctx, int full) {
     skode_init(ctx);
   }
   ctx->printf(ctx, "# skred_version %s\n", skred_version());
-  ctx->printf(ctx, "V%g\n", volume_get());
-  ctx->printf(ctx, "M%g %g\n", tempo_bpm_get(), tempo_subdivision_get());
+  if (full == 2) {
+    ctx->printf(ctx, "vol %g\n", volume_get());
+    ctx->printf(ctx, "tempo %g %g\n", tempo_bpm_get(), tempo_subdivision_get());
+  } else {
+    ctx->printf(ctx, "V%g\n", volume_get());
+    ctx->printf(ctx, "M%g %g\n", tempo_bpm_get(), tempo_subdivision_get());
+  }
   ctx->printf(ctx, "# sample_rate %d voices %d waves %d\n",
     synth_sample_rate_get(), synth_config.voice_max, synth_config.wave_table_max);
   ctx->printf(ctx, "%s", delay_format());
@@ -329,7 +335,7 @@ void global_status_show(skode_t *ctx, int full) {
   skode_macros_show(ctx, 1);
   wave_labels_show(ctx);
   record_tracks_show(ctx);
-  voice_show_all(ctx, ctx->voice, 0);
+  voice_show_all(ctx, ctx->voice, full == 2 ? 2 : 0);
   auto_snapshot_show(ctx);
   ctx->printf(ctx, "%s", skred_poly_group_status(-1));
   ctx->printf(ctx, "%s", skred_poly_pool_status(-1));

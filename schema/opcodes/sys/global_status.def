@@ -20,10 +20,10 @@ Usage: GS
 @type     immediate
 @arity    1
 @match    (finite)
-@summary  show global engine status with verbosity
+@summary  show global engine status with verbosity (0:overview, 1:short, 2:long)
 @doc
-Displays global engine status with verbosity flag.
-Usage: GS 1
+Displays global engine status (0=overview, 1=full short-form snapshot, 2=full long-form snapshot).
+Usage: GS 1 | GS 2 | sys? 2
 @code
     return skode_exec_GS(ctx, s, args, argc);
 @end

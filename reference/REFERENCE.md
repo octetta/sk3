@@ -9,16 +9,16 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 
 ## Architecture & System Overview
 
-- **Total Command Words**: 394
-- **Total Dispatch Clauses**: 751
+- **Total Command Words**: 395
+- **Total Dispatch Clauses**: 752
 - **Real-Time Audio Opcode Handlers**: 208 (audio-thread safe, zero allocation, zero string lookup)
-- **Immediate / Control Plane Clauses**: 543 (REPL / parser / file system / diagnostics)
+- **Immediate / Control Plane Clauses**: 544 (REPL / parser / file system / diagnostics)
 
 ### Functional Command Groups
 
 | Group | Identifier | Words | Description |
 |:---|:---|:---:|:---|
-| voice | `voice` | 26 | Core voice selection, levels, panning, and voice diagnostics |
+| voice | `voice` | 27 | Core voice selection, levels, panning, and voice diagnostics |
 | osc | `osc` | 29 | Oscillators, waveforms, frequency, tuning, detune, loops |
 | wave | `wave` | 25 | Wavetable slots, visualizers, WAV import and export |
 | filter | `filter` | 9 | Filter cutoff frequency, resonance, modes, wavefolding |
@@ -68,6 +68,7 @@ Generated automatically by `tools/mkopcodes` from modular opcode definitions in 
 | [`voice_reset`](#voice_reset) | `S` | 1 | 1 | Real-Time | reset voice state to defaults |
 | [`voice_show`](#voice_show) | `?` | 1 | 0..2 | Immediate | display active (or target) voice summary |
 | [`voice_show_all`](#voice_show_all) | `??` | 1 | 0..1 | Immediate | display all active voices summary (pass 1 for verbose) |
+| [`voice_show_long`](#voice_show_long) | `?l` | 1 | 0..1 | Immediate | display active/target voice in readable long-form Skode (in-use params only) |
 | [`voice_show_names`](#voice_show_names) | `???` | 1 | 0..1 | Immediate | display active voices with names |
 | [`voice_show_verbose`](#voice_show_verbose) | `voice/full?` | 1 | 0..1 | Immediate | display verbose voice parameters |
 | [`voice_text`](#voice_text) | `vt` | 2 | 0..1 | Immediate | set voice label text |
@@ -816,6 +817,27 @@ Usage: voice? [voice [verbose]]  (or ? [voice])
 ```text
 Displays all active voices in compact format, or verbose format when passed 1.
 Usage: voices? [verbose]  (or ?? [1])
+```
+
+---
+
+### `voice_show_long`
+
+- **Alias**: `?l`
+- **Group**: `voice`
+- **Clause Count**: 1
+
+#### Clause 1: `voice_show_long(finite)`
+
+- **Arity**: `0..1`
+- **Execution Model**: `immediate (control plane)`
+- **Summary**: display active/target voice in readable long-form Skode (in-use params only)
+
+**Description & Details**:
+
+```text
+Displays non-default (in-use) parameters for the active voice (or target voice N) using readable long Skode names.
+Usage: voice/long? [voice] (or ?l [voice])
 ```
 
 ---
@@ -12636,13 +12658,13 @@ Usage: GS
 
 - **Arity**: `1`
 - **Execution Model**: `immediate (control plane)`
-- **Summary**: show global engine status with verbosity
+- **Summary**: show global engine status with verbosity (0:overview, 1:short, 2:long)
 
 **Description & Details**:
 
 ```text
-Displays global engine status with verbosity flag.
-Usage: GS 1
+Displays global engine status (0=overview, 1=full short-form snapshot, 2=full long-form snapshot).
+Usage: GS 1 | GS 2 | sys? 2
 ```
 
 ---

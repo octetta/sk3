@@ -1,0 +1,15 @@
+@name     voice_show_long
+@alias    ?l, voice/long?
+@group    voice
+@c_name   skode_clause_voice_show_long
+@type     immediate
+@arity    0..1
+@match    (finite)
+@summary  display active/target voice in readable long-form Skode (in-use params only)
+@doc
+Displays non-default (in-use) parameters for the active voice (or target voice N) using readable long Skode names.
+Usage: voice/long? [voice] (or ?l [voice])
+@code
+    (void)s;
+    return skode_exec_voice_show(ctx, 4, args, argc);
+@end

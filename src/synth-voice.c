@@ -553,6 +553,80 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
     return out;
 }
 
+char *voice_format_long(int v, char *out, size_t out_size) {
+    if (out == NULL) return "(NULL)";
+    if (out_size == 0) return out;
+    if (voice_invalid(v)) {
+        out[0] = '\0';
+        return out;
+    }
+    char *ptr = out;
+    size_t remaining = out_size;
+#define APPEND(...) do { \
+    int _n = snprintf(ptr, remaining, __VA_ARGS__); \
+    if (_n > 0 && (size_t)_n < remaining) { ptr += _n; remaining -= _n; } \
+    else { ptr += remaining - 1; *ptr = '\0'; remaining = 0; return out; } \
+} while (0)
+
+    if (sv.pitch_mode[v] == PITCH_MODE_NOTE) {
+        APPEND("v%d wave %d note %g amp %g",
+               v, sv.wave_table_index[v], sv.last_midi_note[v], sv.user_amp[v]);
+    } else {
+        APPEND("v%d wave %d freq %g amp %g",
+               v, sv.wave_table_index[v], sv.freq[v], sv.user_amp[v]);
+    }
+    if (sv.channel_pair && sv.channel_pair[v] > 0) APPEND(" chan/pair %d", sv.channel_pair[v]);
+    if (sv.wave_table_index[v] == WAVE_TABLE_NOISE && sv.noise_type[v] != 0) {
+        APPEND(" noise/type %d", sv.noise_type[v]);
+    }
+    if (sv.noise_mix && sv.noise_mix[v] > 0.0f) {
+        APPEND(" noise/mix %g", sv.noise_mix[v]);
+        if (sv.noise_source && sv.noise_source[v] != 0) APPEND(" noise/src %d", sv.noise_source[v]);
+    }
+    if (sv.direction[v]) APPEND(" dir %d", sv.direction[v]);
+    if (sv.loop_enabled[v]) APPEND(" loop %d", sv.loop_enabled[v]);
+    if (sv.pan[v] != 0.0f) APPEND(" pan %g", sv.pan[v]);
+    if (sv.delay_send[v] > 0.0f) APPEND(" delay/send %g", sv.delay_send[v]);
+    if (sv.chorus_send && sv.chorus_send[v] > 0.0f) APPEND(" chorus/send %g", sv.chorus_send[v]);
+    if (sv.reverb_send && sv.reverb_send[v] > 0.0f) APPEND(" reverb/send %g", sv.reverb_send[v]);
+
+    if (sv.filter_mode[v]) {
+        int fm = sv.filter_mode[v] % 10;
+        int fc = sv.filter_mode[v] / 10;
+        const char *fnames[] = {"OFF", "LP", "HP", "BP", "NOTCH", "ALLPASS", "LP+BP"};
+        if (fc == 0 && fm >= 1 && fm <= 6) {
+            APPEND(" filt %s cut %g res %g", fnames[fm], sv.filter_freq[v], sv.filter_res[v]);
+        } else {
+            APPEND(" j %d %d cut %g res %g", fm, fc, sv.filter_freq[v], sv.filter_res[v]);
+        }
+    }
+    if (sv.use_filter_envelope[v]) APPEND(" filt/depth %g", sv.filter_env_depth[v]);
+    if (sv.use_freq_envelope[v])   APPEND(" pitch/depth %g", sv.freq_env_depth[v]);
+    if (sv.use_cz_envelope[v])     APPEND(" cz/depth %g", sv.cz_env_depth[v]);
+    if (sv.use_pwm_envelope[v])    APPEND(" pwd %g", sv.pwm_env_depth[v]);
+
+    if (sv.cz_mode[v] || sv.cz_distortion[v] != 0.0f) APPEND(" cz %d %g", sv.cz_mode[v], sv.cz_distortion[v]);
+    if (sv.pulse_width[v] != 0.5f) APPEND(" pw %g", sv.pulse_width[v]);
+    if (sv.freq_mod_osc[v] >= 0 && sv.freq_mod_depth[v] != 0.0f) APPEND(" fm %d %g", sv.freq_mod_osc[v], sv.freq_mod_depth[v]);
+    if (sv.amp_mod_osc[v] >= 0 && sv.amp_mod_depth[v] != 0.0f)  APPEND(" am %d %g", sv.amp_mod_osc[v], sv.amp_mod_depth[v]);
+    if (sv.ring_osc[v] >= 0) APPEND(" ring %d %g", sv.ring_osc[v], sv.ring_amount[v]);
+    if (sv.link_trig[v] > 0.0f) APPEND(" trig/lag %g", sv.link_trig[v]);
+    if (sv.disconnect[v]) APPEND(" mute %d", sv.disconnect[v]);
+
+    if (sv.grain_enable && sv.grain_enable[v]) {
+        APPEND(" grain %d grain/size %g grain/pitch %g grain/tempo %g grain/jitter %g",
+               sv.grain_enable[v],
+               sv.grain_size_ms ? sv.grain_size_ms[v] : 25.0f,
+               sv.grain_pitch ? sv.grain_pitch[v] : 1.0f,
+               sv.grain_tempo ? sv.grain_tempo[v] : 1.0f,
+               sv.grain_jitter_ms ? sv.grain_jitter_ms[v] : 0.0f);
+    }
+    if (sv.text[v][0] != '\0') APPEND(" [%s] vt", sv.text[v]);
+
+#undef APPEND
+    return out;
+}
+
 
 int amp_set(int voice, float f) {
   if (voice_invalid(voice) || !isfinite(f)) return SYNTH_INVALID_VOICE;

@@ -145,6 +145,7 @@ int freq_feedback_set(int voice, float amount);
 int freq_ratio_set(int voice, float ratio, float offset_hz);
 
 char *voice_format(int v, char *out, size_t out_size, int verbose);
+char *voice_format_long(int v, char *out, size_t out_size);
 char *voice_format_gen(int v, char *out, size_t out_size, int verbose);
 int voice_is_configured_gen(int v);
 int voice_graph_edges_gen(int voice, int *out_to, int *out_type, const char **out_name, int max_edges);
