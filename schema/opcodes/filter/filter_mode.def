@@ -5,9 +5,9 @@
 @type     realtime
 @arity    1
 @match    (finite)
-@summary  set multimode filter type (0:off, 1:lp, 2:hp, 3:bp, 4:notch, 6:lp+bp)
+@summary  set multimode filter type (0:off, 1:lp, 2:hp, 3:bp, 4:notch, 5:allpass, 6:lp+bp)
 @doc
-Sets filter mode type for active voice.
+Sets filter mode type for active voice (0=off, 1=lp, 2=hp, 3=bp, 4=notch, 5=allpass, 6=lp+bp).
 Usage: j mode (or filter_mode mode)
 @code
     if (voice < 0 || voice >= synth_config.voice_max) return -1;
@@ -30,9 +30,9 @@ Usage: j mode (or filter_mode mode)
 @type     realtime
 @arity    2
 @match    (finite, finite)
-@summary  set multimode filter type and character
+@summary  set multimode filter type and character (0:clean, 1:driven, 2:screamer)
 @doc
-Sets filter mode type (0..4) and character model.
+Sets filter mode type (0=off, 1=lp, 2=hp, 3=bp, 4=notch, 5=allpass, 6=lp+bp) and character model (0=clean, 1=driven, 2=screamer).
 Usage: j mode char (or filter_mode mode char)
 @code
     if (voice < 0 || voice >= synth_config.voice_max) return -1;

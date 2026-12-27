@@ -3105,7 +3105,7 @@ Wave to recording buffer no-op.
 | [`filter_freq`](#filter_freq) | `k` | 2 | 1 | Real-Time | set voice filter cutoff frequency in Hz |
 | [`filter_freq_alt`](#filter_freq_alt) | `K` | 2 | 0..1 | Immediate | set multimode filter cutoff hz |
 | [`filter_keytrack`](#filter_keytrack) | `jk` | 1 | 1 | Real-Time | set filter cutoff key-tracking amount (0.0 to 1.0) |
-| [`filter_mode`](#filter_mode) | `j` | 2 | 1..2 | Real-Time | set multimode filter type (0:off, 1:lp, 2:hp, 3:bp, 4:notch, 6:lp+bp) |
+| [`filter_mode`](#filter_mode) | `j` | 2 | 1..2 | Real-Time | set multimode filter type (0:off, 1:lp, 2:hp, 3:bp, 4:notch, 5:allpass, 6:lp+bp) |
 | [`filter_mode_alt`](#filter_mode_alt) | `J` | 3 | 0..2 | Immediate | set multimode filter response type |
 | [`filter_res`](#filter_res) | `q` | 2 | 1 | Real-Time | set multimode filter resonance (0.0 to 1.0+) |
 | [`filter_res_alt`](#filter_res_alt) | `Q` | 2 | 0..1 | Immediate | set multimode filter resonance |
@@ -3265,12 +3265,12 @@ Usage: jk amount (or filter_keytrack amount)
 - **Arity**: `1`
 - **Execution Model**: `realtime (audio thread safe)`
 - **Discrete Opcode ID**: `188` (`skode_clause_filter_mode_1`)
-- **Summary**: set multimode filter type (0:off, 1:lp, 2:hp, 3:bp, 4:notch, 6:lp+bp)
+- **Summary**: set multimode filter type (0:off, 1:lp, 2:hp, 3:bp, 4:notch, 5:allpass, 6:lp+bp)
 
 **Description & Details**:
 
 ```text
-Sets filter mode type for active voice.
+Sets filter mode type for active voice (0=off, 1=lp, 2=hp, 3=bp, 4=notch, 5=allpass, 6=lp+bp).
 Usage: j mode (or filter_mode mode)
 ```
 
@@ -3279,12 +3279,12 @@ Usage: j mode (or filter_mode mode)
 - **Arity**: `2`
 - **Execution Model**: `realtime (audio thread safe)`
 - **Discrete Opcode ID**: `189` (`skode_clause_filter_mode_2`)
-- **Summary**: set multimode filter type and character
+- **Summary**: set multimode filter type and character (0:clean, 1:driven, 2:screamer)
 
 **Description & Details**:
 
 ```text
-Sets filter mode type (0..4) and character model.
+Sets filter mode type (0=off, 1=lp, 2=hp, 3=bp, 4=notch, 5=allpass, 6=lp+bp) and character model (0=clean, 1=driven, 2=screamer).
 Usage: j mode char (or filter_mode mode char)
 ```
 

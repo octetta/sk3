@@ -409,8 +409,14 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
         }
     }
 
-    if (verbose || sv.filter_mode[v])
-        APPEND(" j%d %d k%g q%g", sv.filter_mode[v] % 10, sv.filter_mode[v] / 10, sv.filter_freq[v], sv.filter_res[v]);
+    if (verbose || sv.filter_mode[v]) {
+        int fmode = sv.filter_mode[v] % 10;
+        int fchar = sv.filter_mode[v] / 10;
+        if (fchar != 0)
+            APPEND(" j%d,%d k%g q%g", fmode, fchar, sv.filter_freq[v], sv.filter_res[v]);
+        else
+            APPEND(" j%d k%g q%g", fmode, sv.filter_freq[v], sv.filter_res[v]);
+    }
 
     if (verbose || (sv.filter_keytrack && sv.filter_keytrack[v] != 0.0f))
         APPEND(" jk%g", sv.filter_keytrack[v]);
