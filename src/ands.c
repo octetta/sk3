@@ -29,11 +29,16 @@ static const sk3_named_const_t s_sk3_consts[] = {
     { "SAW_UP", 3.0 },
     { "TRI",    4.0 },
     { "NOISE",  5.0 },
-    /* Filter modes (j) */
+    /* Filter modes & character (j / filt) */
     { "LP",     1.0 },
     { "HP",     2.0 },
     { "BP",     3.0 },
     { "NOTCH",  4.0 },
+    { "ALLPASS",5.0 },
+    { "LPBP",   6.0 },
+    { "CLEAN",  0.0 },
+    { "DRIVEN", 1.0 },
+    { "SCREAMER",2.0 },
     /* Control event types (event/on, event/off, event/ext) */
     { "EVT_TRIG",       1.0 },
     { "EVT_REL",        2.0 },
@@ -67,9 +72,19 @@ static const sk3_named_const_t s_sk3_consts[] = {
     { "PRIO_FIRST",     3.0 },
     { "RETRIG",         0.0 },
     { "LEGATO",         1.0 },
-    /* Boolean / toggle constants */
+    /* Boolean / toggle & wildcard constants */
     { "ON",             1.0 },
     { "OFF",            0.0 },
+    { "TRUE",           1.0 },
+    { "FALSE",          0.0 },
+    { "ALL",           -1.0 },
+    /* Stereo pan positions */
+    { "LEFT",          -1.0 },
+    { "CENTER",         0.0 },
+    { "RIGHT",          1.0 },
+    /* Math constants */
+    { "PI",             3.14159265358979323846 },
+    { "TAU",            6.28318530717958647692 },
     { NULL,     0.0 }
 };
 
