@@ -69,7 +69,9 @@ int skred_dispatch_batch(const void *buf, size_t bytes, int *processed);
 // other text reaches Skode.
 struct skode_s;
 int skred_command(char* cmd);
+int skred_ui_command(char* cmd);
 int skred_command_ctx(char* cmd, struct skode_s *ctx);
+const char *skred_voice_status(int voice);
 
 // Sets the ANDS scratch string buffer in the engine's default context (e.g. for drag-and-drop file paths).
 // Words like 'load', 'w0', 'mount', 'cd' consume this string directly.

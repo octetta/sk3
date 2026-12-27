@@ -218,9 +218,15 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     if (!data) return;
     if (data.type === "cmd") {
       if (this.ready) {
-        this.executeCommand(data.text);
+        this.executeCommand(data.text, false);
       } else {
         this.commandQueue.push(data.text);
+      }
+    } else if (data.type === "ui_cmd") {
+      if (this.ready) {
+        this.executeCommand(data.text, true);
+      } else {
+        this.commandQueue.push({ type: "ui_cmd", text: data.text });
       }
     } else if (data.type === "script") {
       if (this.ready) {
@@ -331,6 +337,15 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
         ? this.module._skred_voice_graph(data.voice || 0, 1, data.depth || 0) : 0;
       const text = ptr ? this.module.UTF8ToString(ptr) : "";
       this.port.postMessage({ type: "graph", text });
+    } else if (data.type === "voice_status") {
+      const v = data.voice | 0;
+      if (this.module && typeof this.module._skred_voice_status === "function") {
+        const ptr = this.module._skred_voice_status(v);
+        const text = ptr ? this.module.UTF8ToString(ptr) : "";
+        this.port.postMessage({ type: "voice_status", voice: v, text });
+      } else {
+        this.port.postMessage({ type: "voice_status_unsupported", voice: v });
+      }
     } else if (data.type === "init" && !this.ready && !this.initializing) {
       if (data.sampleRate) this.sampleRate = data.sampleRate;
       this.init(data.wasmBinary);
@@ -866,11 +881,15 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     }
   }
 
-  executeCommand(cmd) {
+  executeCommand(cmd, isUi = false) {
     if (!this.module || !cmd) return;
     try {
       this.module.stringToUTF8(cmd, this.cmdBufferPtr, this.cmdBufferSize);
-      this.module._skred_command(this.cmdBufferPtr);
+      if (isUi && typeof this.module._skred_ui_command === "function") {
+        this.module._skred_ui_command(this.cmdBufferPtr);
+      } else {
+        this.module._skred_command(this.cmdBufferPtr);
+      }
       this.drainTypedLogs();
     } catch (err) {
       console.error("[SkredWorklet] Command error:", err);
@@ -887,7 +906,9 @@ class SkredWorkletProcessor extends AudioWorkletProcessor {
     while (this.commandQueue.length > 0) {
       const item = this.commandQueue.shift();
       if (typeof item === "string") {
-        this.executeCommand(item);
+        this.executeCommand(item, false);
+      } else if (item && item.type === "ui_cmd") {
+        this.executeCommand(item.text, true);
       } else if (item && item.type === "script") {
         this.writeScript(item.script, item.cmd);
       } else if (item && item.type === "file") {

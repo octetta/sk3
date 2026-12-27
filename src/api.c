@@ -60,11 +60,20 @@
 
 static skode_t w;
 static int w_initialized = 0;
+static skode_t ui_w;
+static int ui_w_initialized = 0;
 
 static inline void ensure_global_skode(void) {
   if (!w_initialized) {
     skode_init(&w);
     w_initialized = 1;
+  }
+}
+
+static inline void ensure_ui_skode(void) {
+  if (!ui_w_initialized) {
+    skode_init(&ui_w);
+    ui_w_initialized = 1;
   }
 }
 
@@ -2975,6 +2984,17 @@ int skred_command(char* line) {
   return skred_command_ctx(line, &w);
 }
 
+int skred_ui_command(char* line) {
+  ensure_ui_skode();
+  return skred_command_ctx(line, &ui_w);
+}
+
+const char *skred_voice_status(int voice) {
+  static char buf[2048];
+  buf[0] = '\0';
+  return voice_format(voice, buf, sizeof(buf), 0);
+}
+
 int skred_set_string(const char *str) {
   ensure_global_skode();
   return skode_set_string(&w, str);
@@ -3008,6 +3028,10 @@ void skred_stop(void) {
   skode_free(&control_dispatch_ctx);
   skode_free(&w);
   w_initialized = 0;
+  if (ui_w_initialized) {
+    skode_free(&ui_w);
+    ui_w_initialized = 0;
+  }
   wave_free();
   sk_containers_free_all();
   synth_free();
