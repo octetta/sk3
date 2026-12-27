@@ -1,5 +1,5 @@
 @name     velocity_legato
-@alias    ___l
+@alias    ___l, legato
 @group    voice
 @c_name   skode_clause_velocity_legato_1
 @type     immediate
@@ -14,7 +14,7 @@ Usage: ___l 0.8
 @end
 
 @name     velocity_legato
-@alias    ___l
+@alias    ___l, legato
 @group    voice
 @c_name   skode_clause_velocity_legato_0
 @type     immediate

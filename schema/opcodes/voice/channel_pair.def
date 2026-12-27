@@ -1,5 +1,5 @@
 @name     channel_pair
-@alias    cp
+@alias    cp, chan/pair
 @group    voice
 @c_name   skode_clause_channel_pair
 @type     realtime

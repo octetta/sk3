@@ -1,5 +1,5 @@
 @name     scene_resume
-@alias    scene_resume, resume, scene/resume
+@alias    resume, scene/resume
 @group    seq
 @type     realtime
 @arity    0

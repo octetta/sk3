@@ -1,5 +1,5 @@
 @name     ksynth_query
-@alias    k?
+@alias    k?, ks?
 @group    ksynth
 @ifdef KSYNTH
 @c_name   skode_clause_ksynth_query

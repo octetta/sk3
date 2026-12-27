@@ -1,5 +1,5 @@
 @name     noise_type
-@alias    nt
+@alias    nt, noise/type
 @group    osc
 @c_name   skode_clause_noise_type_0
 @type     realtime
@@ -15,7 +15,7 @@ Usage: nt (or noise_type)
 @end
 
 @name     noise_type
-@alias    nt
+@alias    nt, noise/type
 @group    osc
 @c_name   skode_clause_noise_type_1
 @type     realtime
@@ -52,7 +52,7 @@ Usage: nt preset | nt 7 bits [tap [dac]]
 @end
 
 @name     noise_type_legacy
-@alias    NT
+@alias    NT, noise/type
 @group    osc
 @c_name   skode_clause_noise_type_legacy_0
 @type     realtime
@@ -67,7 +67,7 @@ Legacy uppercase alias for nt. Usage: NT
 @end
 
 @name     noise_type_legacy
-@alias    NT
+@alias    NT, noise/type
 @group    osc
 @c_name   skode_clause_noise_type_legacy_1
 @type     realtime

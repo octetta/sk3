@@ -1,5 +1,5 @@
 @name     voice_link_trig
-@alias    L
+@alias    L, link/trig
 @group    mod
 @c_name   skode_clause_voice_link_trig_1
 @type     realtime
@@ -24,7 +24,7 @@ Usage: L 0.25
 @end
 
 @name     voice_link_trig
-@alias    L
+@alias    L, link/trig
 @group    mod
 @c_name   skode_clause_voice_link_trig_0
 @type     realtime

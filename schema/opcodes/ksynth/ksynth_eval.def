@@ -1,5 +1,5 @@
 @name     ksynth_eval
-@alias    ks
+@alias    ks, ks/eval
 @group    ksynth
 @ifdef    KSYNTH
 @c_name   skode_clause_ksynth_eval

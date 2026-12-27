@@ -1,5 +1,5 @@
 @name     voice_link_sync
-@alias    H
+@alias    H, link/sync
 @group    mod
 @c_name   skode_clause_voice_link_sync_1
 @type     realtime
@@ -17,7 +17,7 @@ Usage: H 0
 @end
 
 @name     voice_link_sync
-@alias    H
+@alias    H, link/sync
 @group    mod
 @c_name   skode_clause_voice_link_sync_0
 @type     realtime
@@ -33,7 +33,7 @@ Clears velocity links for active voice.
 @end
 
 @name     voice_link_sync
-@alias    H
+@alias    H, link/sync
 @group    mod
 @c_name   skode_clause_voice_link_sync_2
 @type     realtime
@@ -52,7 +52,7 @@ Usage: H v1 v2
 @end
 
 @name     voice_link_sync
-@alias    H
+@alias    H, link/sync
 @group    mod
 @c_name   skode_clause_voice_link_sync_3
 @type     realtime
@@ -71,7 +71,7 @@ Links velocity to 3 target voices.
 @end
 
 @name     voice_link_sync
-@alias    H
+@alias    H, link/sync
 @group    mod
 @c_name   skode_clause_voice_link_sync_4
 @type     realtime

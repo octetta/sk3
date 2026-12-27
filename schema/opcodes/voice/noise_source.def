@@ -1,5 +1,5 @@
 @name     noise_source
-@alias    ns
+@alias    ns, noise/src
 @group    voice
 @c_name   skode_clause_noise_source_set
 @type     realtime

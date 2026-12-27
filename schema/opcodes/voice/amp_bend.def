@@ -1,5 +1,5 @@
 @name     amp_bend
-@alias    ab
+@alias    ab, amp/bend
 @group    voice
 @c_name   skode_clause_amp_bend
 @type     realtime

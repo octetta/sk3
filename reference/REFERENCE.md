@@ -6304,7 +6304,7 @@ Usage: pr pool key velocity
 | [`pattern_copy`](#pattern_copy) | `ycp` | 1 | 2 | Immediate | copy pattern to another pattern slot |
 | [`pattern_goto`](#pattern_goto) | `zg` | 1 | 1 | Immediate | jump active pattern playback step |
 | [`pattern_goto_alt`](#pattern_goto_alt) | `-j` | 1 | 1 | Real-Time | jump active pattern playback step (-j alias) |
-| [`pattern_hz`](#pattern_hz) | `pattern_hz` | 2 | 1..2 | Immediate | set pattern rate in isochronous Hz |
+| [`pattern_hz`](#pattern_hz) | `pat/hz` | 2 | 1..2 | Immediate | set pattern rate in isochronous Hz |
 | [`pattern_length`](#pattern_length) | `yl` | 2 | 1..2 | Immediate | set explicit pattern length in steps |
 | [`pattern_loop`](#pattern_loop) | `/zl` | 1 | 3 | Real-Time | pattern step loop counter and branch |
 | [`pattern_master`](#pattern_master) | `yp` | 2 | 0..1 | Immediate | query master pattern |
@@ -6313,7 +6313,7 @@ Usage: pr pool key velocity
 | [`pattern_mute`](#pattern_mute) | `ym` | 1 | 1 | Immediate | mute or unmute pattern |
 | [`pattern_queue`](#pattern_queue) | `zq` | 1 | 1 | Immediate | queue pattern start or stop at boundary |
 | [`pattern_ratchet`](#pattern_ratchet) | `z*` | 1 | 1 | Real-Time | set step ratchet multiplier |
-| [`pattern_rate`](#pattern_rate) | `pattern_rate` | 2 | 1..2 | Immediate | set pattern step rate in steps per bar |
+| [`pattern_rate`](#pattern_rate) | `pat/rate` | 2 | 1..2 | Immediate | set pattern step rate in steps per bar |
 | [`pattern_reset`](#pattern_reset) | `Y` | 1 | 1 | Immediate | reset pattern steps and length |
 | [`pattern_rewind`](#pattern_rewind) | `Z!` | 1 | 0 | Immediate | rewind all patterns to step 0 |
 | [`pattern_select`](#pattern_select) | `y` | 2 | 0..1 | Immediate | select active pattern |
@@ -6324,16 +6324,16 @@ Usage: pr pool key velocity
 | [`pattern_state_set`](#pattern_state_set) | `/z` | 1 | 2 | Real-Time | set pattern state by explicit index |
 | [`pattern_step_query`](#pattern_step_query) | `ys?` | 1 | 0 | Immediate | query pattern step details |
 | [`pattern_text`](#pattern_text) | `yt` | 2 | 0..1 | Immediate | set pattern text label from active string |
-| [`scene_active`](#scene_active) | `scene_active` | 1 | 0 | Immediate | query currently active scene index |
-| [`scene_chain`](#scene_chain) | `scene_chain` | 2 | 1..3 | Immediate | configure automated scene progression |
-| [`scene_copy`](#scene_copy) | `scene_copy` | 1 | 2 | Immediate | copy scene definition and chain to another scene slot |
+| [`scene_active`](#scene_active) | `scene/active?` | 1 | 0 | Immediate | query currently active scene index |
+| [`scene_chain`](#scene_chain) | `scene/chain` | 2 | 1..3 | Immediate | configure automated scene progression |
+| [`scene_copy`](#scene_copy) | `scene/copy` | 1 | 2 | Immediate | copy scene definition and chain to another scene slot |
 | [`scene_cue`](#scene_cue) | `scene/cue` | 1 | 1 | Real-Time | queue scene change at next downbeat |
 | [`scene_define`](#scene_define) | `scene/def` | 1 | 1 | Immediate | define or inspect scene pattern assignments |
 | [`scene_now`](#scene_now) | `scene/now` | 1 | 1 | Real-Time | switch scene immediately across all lanes |
-| [`scene_pause`](#scene_pause) | `scene_pause` | 1 | 0 | Real-Time | pause playback of active scene in place |
-| [`scene_resume`](#scene_resume) | `scene_resume` | 1 | 0 | Real-Time | resume playback of paused scene |
-| [`scene_show`](#scene_show) | `scene_show` | 1 | 0 | Immediate | display all defined scenes |
-| [`scene_stop`](#scene_stop) | `scene_stop` | 1 | 0 | Real-Time | queue clean musical stop at end of current scene |
+| [`scene_pause`](#scene_pause) | `pause` | 1 | 0 | Real-Time | pause playback of active scene in place |
+| [`scene_resume`](#scene_resume) | `resume` | 1 | 0 | Real-Time | resume playback of paused scene |
+| [`scene_show`](#scene_show) | `scenes?` | 1 | 0 | Immediate | display all defined scenes |
+| [`scene_stop`](#scene_stop) | `scene/stop` | 1 | 0 | Real-Time | queue clean musical stop at end of current scene |
 | [`scene_text`](#scene_text) | `st` | 1 | 1 | Immediate | set scene text label from active string |
 | [`song_chain`](#song_chain) | `song/chain` | 1 | 3 | Immediate | configure repeat count and next step for a Song step |
 | [`song_cue`](#song_cue) | `song/cue` | 1 | 1 | Immediate | queue a Song step for the next downbeat |
@@ -6542,7 +6542,7 @@ Usage: -j step
 
 ### `pattern_hz`
 
-- **Alias**: `pattern_hz`
+- **Alias**: `pat/hz`
 - **Group**: `seq`
 - **Clause Count**: 2
 
@@ -6773,7 +6773,7 @@ Usage: z* multiplier (or * multiplier)
 
 ### `pattern_rate`
 
-- **Alias**: `pattern_rate`
+- **Alias**: `pat/rate`
 - **Group**: `seq`
 - **Clause Count**: 2
 
@@ -7070,7 +7070,7 @@ Usage: [label] yt num
 
 ### `scene_active`
 
-- **Alias**: `scene_active`
+- **Alias**: `scene/active?`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7091,7 +7091,7 @@ Usage: scene_active
 
 ### `scene_chain`
 
-- **Alias**: `scene_chain`
+- **Alias**: `scene/chain`
 - **Group**: `seq`
 - **Clause Count**: 2
 
@@ -7125,7 +7125,7 @@ Usage: scene_id scene_chain
 
 ### `scene_copy`
 
-- **Alias**: `scene_copy`
+- **Alias**: `scene/copy`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7212,7 +7212,7 @@ Usage: scene_now scene_id (or scene_id scene_now)
 
 ### `scene_pause`
 
-- **Alias**: `scene_pause`
+- **Alias**: `pause`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7234,7 +7234,7 @@ Usage: scene_pause (or pause)
 
 ### `scene_resume`
 
-- **Alias**: `scene_resume`
+- **Alias**: `resume`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7256,7 +7256,7 @@ Usage: scene_resume (or resume)
 
 ### `scene_show`
 
-- **Alias**: `scene_show`
+- **Alias**: `scenes?`
 - **Group**: `seq`
 - **Clause Count**: 1
 
@@ -7277,7 +7277,7 @@ Usage: scene_show
 
 ### `scene_stop`
 
-- **Alias**: `scene_stop`
+- **Alias**: `scene/stop`
 - **Group**: `seq`
 - **Clause Count**: 1
 
