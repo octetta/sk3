@@ -115,7 +115,13 @@ static int lfo_dest_to_target(uint8_t dest) {
     }
 }
 
-static int format_builtin_env_lane(const auto_def_t *def, char *buf, size_t sz) {
+static int format_builtin_env_lane(const auto_def_t *def, char *buf, size_t sz, int long_fmt) {
+    static const char * const k_target_names[] = {
+        "AMP", "FILT", "FREQ", "CZ", "PWM", "PAN", "RES", "NOISE", "DELAY"
+    };
+    static const char * const k_lfo_shapes[] = {
+        "SIN", "SQR", "SAW", "SAW_UP", "TRI"
+    };
     if (!def || def->instr_count < 2 || !buf || sz == 0) return 0;
 
     if (strcmp(def->name, "sk3_lfo") == 0) {
@@ -164,7 +170,13 @@ static int format_builtin_env_lane(const auto_def_t *def, char *buf, size_t sz) 
             return 0;
         }
 
-        if (delay_sec > 0.0f) {
+        if (long_fmt && target >= 0 && target < 9 && shape >= 0 && shape < 5) {
+            if (delay_sec > 0.0f) {
+                snprintf(buf, sz, " lfo %s %g %g %s %g", k_target_names[target], rate_hz, depth, k_lfo_shapes[shape], delay_sec);
+            } else {
+                snprintf(buf, sz, " lfo %s %g %g %s", k_target_names[target], rate_hz, depth, k_lfo_shapes[shape]);
+            }
+        } else if (delay_sec > 0.0f) {
             snprintf(buf, sz, " lfo %d,%g,%g,%d,%g", target, rate_hz, depth, shape, delay_sec);
         } else if (shape != 0) {
             snprintf(buf, sz, " lfo %d,%g,%g,%d", target, rate_hz, depth, shape);
@@ -185,7 +197,11 @@ static int format_builtin_env_lane(const auto_def_t *def, char *buf, size_t sz) 
         int rel_idx = (in[2].opcode == AUTO_INSTR_SUSTAIN) ? 3 : 2;
         float r = (rel_idx < def->instr_count && in[rel_idx].opcode == AUTO_INSTR_RAMP)
                       ? in[rel_idx].arg1.value : 0.0f;
-        snprintf(buf, sz, " env %d,%g,%g,%g,%g", entry->target_id, a, d, s, r);
+        if (long_fmt && entry->target_id >= 0 && entry->target_id < 9) {
+            snprintf(buf, sz, " env %s %g %g %g %g", k_target_names[entry->target_id], a, d, s, r);
+        } else {
+            snprintf(buf, sz, " env %d,%g,%g,%g,%g", entry->target_id, a, d, s, r);
+        }
         return 1;
     }
 
@@ -401,7 +417,7 @@ char *voice_format(int v, char *out, size_t out_size, int verbose) {
         const auto_lane_t *lane = auto_lane_get(v, l);
         if (lane && lane->state != AUTO_LANE_STATE_FREE && lane->def) {
             char env_buf[256];
-            if (format_builtin_env_lane(lane->def, env_buf, sizeof(env_buf))) {
+            if (format_builtin_env_lane(lane->def, env_buf, sizeof(env_buf), 0)) {
                 APPEND("%s", env_buf);
             } else {
                 APPEND(" aa%d,%u", l, lane->def->def_id);
@@ -589,6 +605,18 @@ char *voice_format_long(int v, char *out, size_t out_size) {
     if (sv.delay_send[v] > 0.0f) APPEND(" delay/send %g", sv.delay_send[v]);
     if (sv.chorus_send && sv.chorus_send[v] > 0.0f) APPEND(" chorus/send %g", sv.chorus_send[v]);
     if (sv.reverb_send && sv.reverb_send[v] > 0.0f) APPEND(" reverb/send %g", sv.reverb_send[v]);
+
+    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+        const auto_lane_t *lane = auto_lane_get(v, l);
+        if (lane && lane->state != AUTO_LANE_STATE_FREE && lane->def) {
+            char env_buf[256];
+            if (format_builtin_env_lane(lane->def, env_buf, sizeof(env_buf), 1)) {
+                APPEND("%s", env_buf);
+            } else {
+                APPEND(" auto/attach %d %u", l, lane->def->def_id);
+            }
+        }
+    }
 
     if (sv.filter_mode[v]) {
         int fm = sv.filter_mode[v] % 10;
