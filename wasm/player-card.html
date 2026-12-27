@@ -323,7 +323,7 @@ function flashPad(v) {
   if (padTimers[v]) clearTimeout(padTimers[v]);
   padTimers[v] = setTimeout(() => b.classList.remove('hit'), 110);
 }
-function addPadButton(v, label) {
+function addPadButton(v, label, isOneShot) {
   const b = document.createElement('button');
   b.className = 'pad';
   b.textContent = label ? `${v}: ${label}` : `Voice ${v}`;
@@ -338,7 +338,7 @@ function addPadButton(v, label) {
   const rel = () => {
     if (!down) return;
     down = false;
-    if (handle) mod._skred_player_exec_op(handle, v, SYNTH_OP_RELEASE, 0.0);
+    if (handle && !isOneShot) mod._skred_player_exec_op(handle, v, SYNTH_OP_RELEASE, 0.0);
   };
   b.onpointerup = rel;
   b.onpointercancel = rel;
@@ -355,12 +355,14 @@ function refreshPads() {
       if (!mod._skred_player_voice_configured(handle, v)) continue;
       const tp = mod._skred_player_voice_title(handle, v);
       const title = tp ? mod.UTF8ToString(tp) : '';
-      addPadButton(v, title);
+      const isOneShot = (typeof mod._skred_player_voice_one_shot === 'function')
+        ? !!mod._skred_player_voice_one_shot(handle, v) : false;
+      addPadButton(v, title, isOneShot);
       count++;
     }
   }
   if (count === 0) {
-    for (let v = 0; v < 8; v++) addPadButton(v, '');
+    for (let v = 0; v < 8; v++) addPadButton(v, '', false);
   }
 }
 refreshPads();

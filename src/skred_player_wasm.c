@@ -278,3 +278,9 @@ const char *skred_player_voice_title(void *ptr, int voice) {
     (void)ptr;
     return skred_bundle_voice_title(voice);
 }
+
+int skred_player_voice_one_shot(void *ptr, int voice) {
+    (void)ptr;
+    if (voice < 0 || voice >= synth_config.voice_max || !sv.one_shot) return 0;
+    return sv.one_shot[voice] ? 1 : 0;
+}
