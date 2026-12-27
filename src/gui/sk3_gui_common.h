@@ -334,4 +334,15 @@ static inline int sk3_gui_config_load(sk3_gui_config_t *cfg) {
     return 0;
 }
 
+static inline int sk3_gui_theme_from_env(int cur_theme) {
+    const char *env = getenv("SK3_GUI_THEME");
+    if (!env || !env[0]) env = getenv("SKRED_GUI_THEME");
+    if (!env || !env[0]) return cur_theme;
+    if (strcasecmp(env, "dark") == 0 || strcmp(env, "0") == 0) return SK3_THEME_DARK;
+    if (strcasecmp(env, "amber") == 0 || strcmp(env, "1") == 0) return SK3_THEME_AMBER;
+    if (strcasecmp(env, "green") == 0 || strcmp(env, "2") == 0) return SK3_THEME_GREEN;
+    if (strcasecmp(env, "light") == 0 || strcmp(env, "3") == 0) return SK3_THEME_LIGHT;
+    return cur_theme;
+}
+
 #endif /* SK3_GUI_COMMON_H */

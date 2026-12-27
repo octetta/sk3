@@ -482,6 +482,7 @@ static void macos_quit(void *ctx) {
     if (getenv("SK3_GUI_EXPANDED") || getenv("SKRED_GUI_EXPANDED")) {
         self.isCollapsed = NO;
     }
+    self.curTheme = (sk3_theme_t)sk3_gui_theme_from_env((int)self.curTheme);
 
     CGFloat initW = cfg.window_width > 0 ? (CGFloat)cfg.window_width : DEFAULT_WIDTH;
     CGFloat initH = self.isCollapsed ? COLLAPSED_HEIGHT : (cfg.window_height > 0 ? (CGFloat)cfg.window_height : DEFAULT_HEIGHT);

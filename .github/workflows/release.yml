@@ -69,7 +69,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p release-assets
-          SKRED_NO_AUDIO=1 SK3_GUI_EXPANDED=1 xvfb-run -s "-screen 0 1024x768x24" bash -c '
+          SKRED_NO_AUDIO=1 SK3_GUI_EXPANDED=1 SK3_GUI_THEME=light xvfb-run -s "-screen 0 1024x768x24" bash -c '
             openbox &
             sleep 1
             dist/linux-x86_64/skred-${VERSION}-maxed/bin/sk3-gui &
@@ -235,13 +235,21 @@ jobs:
           mkdir -p release-assets
           APP_PATH="dist/macos-universal/skred-${VERSION}-maxed/sk3.app/Contents/MacOS/sk3-gui"
           if [ -f "$APP_PATH" ]; then
-            SKRED_NO_AUDIO=1 SK3_GUI_EXPANDED=1 "$APP_PATH" &
+            SKRED_NO_AUDIO=1 SK3_GUI_EXPANDED=1 SK3_GUI_THEME=light "$APP_PATH" &
             APP_PID=$!
-            sleep 3
-            screencapture -x release-assets/raw-macos.png || true
+            sleep 4
+            WID=$(swift -e "import CoreGraphics; let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []; for w in list { if let pid = w[kCGWindowOwnerPID as String] as? Int, pid == $APP_PID, let layer = w[kCGWindowLayer as String] as? Int, layer == 0, let num = w[kCGWindowNumber as String] as? Int { print(num); break } }" 2>/dev/null || true)
+            if [ -n "$WID" ]; then
+              screencapture -x -o -l "$WID" release-assets/macos-gui-screenshot.png || true
+            else
+              screencapture -x release-assets/raw-macos.png || true
+            fi
             kill $APP_PID 2>/dev/null || true
           fi
-          if [ -f release-assets/raw-macos.png ]; then
+          if [ -f release-assets/macos-gui-screenshot.png ]; then
+            cp release-assets/macos-gui-screenshot.png "dist/macos-universal/skred-${VERSION}-maxed/"
+            cmake -E chdir dist/macos-universal cmake -E tar czf "skred-${VERSION}-maxed.tar.gz" --format=gnutar "skred-${VERSION}-maxed"
+          elif [ -f release-assets/raw-macos.png ]; then
             python3 tools/crop_window.py release-assets/raw-macos.png release-assets/macos-gui-screenshot.png || cp release-assets/raw-macos.png release-assets/macos-gui-screenshot.png
             rm -f release-assets/raw-macos.png
             cp release-assets/macos-gui-screenshot.png "dist/macos-universal/skred-${VERSION}-maxed/"
@@ -310,14 +318,20 @@ jobs:
             export WINEPREFIX=$HOME/.wine64
             export WINEDLLOVERRIDES="mscoree,mshtml="
             export WINEDEBUG=-all
-            wineboot --init || true
             WINE_CMD="wine"
             command -v wine64 >/dev/null 2>&1 && WINE_CMD="wine64"
             xvfb-run -s "-screen 0 1024x768x24" bash -c "
               openbox &
               sleep 1
-              SKRED_NO_AUDIO=1 SK3_GUI_EXPANDED=1 \$WINE_CMD \"$EXE_PATH\" &
-              sleep 6
+              wineboot --init || true
+              SKRED_NO_AUDIO=1 SK3_GUI_EXPANDED=1 SK3_GUI_THEME=light \$WINE_CMD \"$EXE_PATH\" &
+              for _ in \$(seq 1 25); do
+                if xwininfo -root -tree 2>/dev/null | grep -qi 'sk3'; then
+                  break
+                fi
+                sleep 1
+              done
+              sleep 2
               scrot release-assets/raw-windows.png || import -window root release-assets/raw-windows.png || true
               wineserver -k || true
             " || true

@@ -1250,6 +1250,7 @@ int main(int argc, char **argv) {
         is_collapsed = 0;
         win_h = (prev_expanded_h > DEFAULT_COLLAPSED_HEIGHT + 100) ? prev_expanded_h : DEFAULT_HEIGHT;
     }
+    cur_theme = (sk3_theme_t)sk3_gui_theme_from_env((int)cur_theme);
 
     update_palette();
     load_fonts();

@@ -732,6 +732,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         g_isCollapsed = 0;
         client_h = (g_prevExpandedH > CLIENT_COLLAPSED_H + 100) ? g_prevExpandedH : CLIENT_DEFAULT_H;
     }
+    g_curTheme = (sk3_theme_t)sk3_gui_theme_from_env((int)g_curTheme);
 
     RECT winRc;
     calc_window_rect(NULL, client_w, client_h, &winRc);
