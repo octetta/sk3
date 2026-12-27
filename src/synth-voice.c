@@ -610,6 +610,23 @@ char *voice_format_long(int v, char *out, size_t out_size) {
     if (sv.freq_mod_osc[v] >= 0 && sv.freq_mod_depth[v] != 0.0f) APPEND(" fm %d %g", sv.freq_mod_osc[v], sv.freq_mod_depth[v]);
     if (sv.amp_mod_osc[v] >= 0 && sv.amp_mod_depth[v] != 0.0f)  APPEND(" am %d %g", sv.amp_mod_osc[v], sv.amp_mod_depth[v]);
     if (sv.ring_osc[v] >= 0) APPEND(" ring %d %g", sv.ring_osc[v], sv.ring_amount[v]);
+    {
+      float * const link_arrs[3] = { sv.link_midi[0], sv.link_velo[0], sv.link_sync[0] };
+      const char *link_cmds[3] = { "link/gate", "link/sync", "HS" };
+      for (int k = 0; k < 3; k++) {
+        int active[SYNTH_VOICE_LINKS_MAX];
+        int count = 0;
+        for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
+          float val = (k == 0) ? sv.link_midi[i][v] : (k == 1 ? sv.link_velo[i][v] : sv.link_sync[i][v]);
+          if (!isnan(val) && (int)val >= 0) active[count++] = (int)val;
+        }
+        if (count > 0) {
+          APPEND(" %s %d", link_cmds[k], active[0]);
+          for (int i = 1; i < count; i++) APPEND(",%d", active[i]);
+        }
+      }
+      (void)link_arrs;
+    }
     if (sv.link_trig[v] > 0.0f) APPEND(" trig/lag %g", sv.link_trig[v]);
     if (sv.disconnect[v]) APPEND(" mute %d", sv.disconnect[v]);
 
