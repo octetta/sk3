@@ -82,7 +82,11 @@ const char *skred_get_string(void);
 void skred_stop(void);
 
 /* Export the currently loaded engine state (waves, voices, FX, patterns, scenes) to an SKB1 bundle. */
+struct skred_engine_s;
+struct sk_seq_state_s;
 int skred_bundle_export_file(const char *out_path, int initial_scene);
+int skred_bundle_export_file_ctx(struct skred_engine_s *eng, struct sk_seq_state_s *seq,
+                                 const char *out_path, int initial_scene);
 void skred_set_quit_on_silence(double seconds, double db_threshold);
 int skred_silence_triggered(void);
 

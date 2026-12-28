@@ -974,6 +974,46 @@ static void test_ergonomic_aliases_and_canonical_pattern_compile(void) {
   pattern_reset(-1);
 }
 
+static void test_multi_instance_engine_isolation(void) {
+  skred_engine_t eng2;
+  sk_seq_state_t seq2;
+  memset(&eng2, 0, sizeof(eng2));
+  memset(&seq2, 0, sizeof(seq2));
+
+  synth_init_ctx(&eng2, 8);
+  wave_table_init_ctx(&eng2, 0);
+  voice_init_ctx(&eng2);
+
+  /* Global engine voice 0 stays at default 440 Hz while eng2 voice 0 is set to 220 Hz */
+  float global_f0 = SK_ENG_SV_C(&skred_global_engine).freq[0];
+  skode_t ctx2;
+  skode_init(&ctx2);
+  ctx2.eng = &eng2;
+  ctx2.seq = &seq2;
+
+  wave_set_ctx(ctx2.eng, 0, 1);
+  freq_set_ctx(ctx2.eng, 0, 220.0f);
+  amp_set_ctx(ctx2.eng, 0, -6.0f);
+  expect_float("multi-instance", SK_ENG_SV_C(&eng2).freq[0], 220.0f, 0.01f,
+               "eng2 v0 freq should be 220 Hz");
+  expect_float("multi-instance", SK_ENG_SV_C(&skred_global_engine).freq[0], global_f0, 0.01f,
+               "global engine v0 freq should remain untouched");
+
+  /* Independent sequencer state isolation */
+  int pats[2] = {3, 5};
+  seq_scene_define_ctx(&seq2, 7, pats, 2);
+  expect_int("multi-instance", seq2.scenes[7].pattern[0], 3,
+             "seq2 scene 7 lane 0 should be 3");
+  expect_int("multi-instance", seq2.scenes[7].pattern[1], 5,
+             "seq2 scene 7 lane 1 should be 5");
+  if (skred_global_seq.scenes[7].pattern[0] == 3) {
+    fail("multi-instance", "global seq scene 7 should remain untouched");
+  }
+
+  wave_free_ctx(&eng2);
+  synth_free_ctx(&eng2);
+}
+
 int main(void) {
   synth_init(8);
   sk_containers_init();
@@ -997,6 +1037,7 @@ int main(void) {
   test_user_const_and_rack_isolation();
   test_rack_song_events_and_event_aliases();
   test_ergonomic_aliases_and_canonical_pattern_compile();
+  test_multi_instance_engine_isolation();
 
   sk_containers_free_all();
   synth_free();

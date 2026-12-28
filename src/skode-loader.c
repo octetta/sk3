@@ -842,15 +842,15 @@ int rec_load(skode_t *ctx, int wave_slot, int one_shot, int channel, int verbose
     skode_err(ctx, "# recording channel must be -1..%d\n", channels - 1);
     return -1;
   }
-  if (sw.readonly[wave_slot] == 1) {
+  if (SK_ENG_SW(skode_eng(ctx)).readonly[wave_slot] == 1) {
     skode_err(ctx, "# cannot write to w%d r/o\n", wave_slot);
     return -1;
   }
-  if (sw.refcount[wave_slot] > 0) {
+  if (SK_ENG_SW(skode_eng(ctx)).refcount[wave_slot] > 0) {
     skode_err(ctx, "# cannot write to w%d ref > 0\n", wave_slot);
     return -1;
   } else {
-    wave_free_one(wave_slot);
+    wave_free_one_ctx(skode_eng(ctx), wave_slot);
   }
   float *table = calloc(data_len, sizeof(float));
   if (!table) {
@@ -906,7 +906,7 @@ int data_load(skode_t *ctx, int wave_slot, int one_shot, float rate, float offse
     skode_err(ctx, "# no data len\n");
     return SK_ERR_INVALID_PARAM;
   }
-  if (sw.readonly[wave_slot] == 1) {
+  if (SK_ENG_SW(skode_eng(ctx)).readonly[wave_slot] == 1) {
     skode_err(ctx, "# cannot write to w%d r/o\n", wave_slot);
     return -1;
   }
@@ -937,11 +937,11 @@ int data_load(skode_t *ctx, int wave_slot, int one_shot, float rate, float offse
     skode_err(ctx, "# invalid rate %g > 0\n", rate);
     return -1;
   }
-  if (sw.refcount[wave_slot] > 0) {
+  if (SK_ENG_SW(skode_eng(ctx)).refcount[wave_slot] > 0) {
     skode_err(ctx, "# cannot write to w%d ref > 0\n", wave_slot);
     return -1;
   } else {
-    wave_free_one(wave_slot);
+    wave_free_one_ctx(skode_eng(ctx), wave_slot);
   }
   float *table = calloc(data_len, sizeof(float));
   if (!table) {
@@ -959,24 +959,24 @@ int data_load(skode_t *ctx, int wave_slot, int one_shot, float rate, float offse
   /* Apply metadata loop points, root note, and mipmaps */
   if (has_meta) {
     if (meta.has_loop) {
-      sw.loop_enabled[wave_slot] = 1;
-      sw.loop_start[wave_slot] = meta.loop_start;
-      sw.loop_end[wave_slot] = meta.loop_end >= len ? len : meta.loop_end;
+      SK_ENG_SW(skode_eng(ctx)).loop_enabled[wave_slot] = 1;
+      SK_ENG_SW(skode_eng(ctx)).loop_start[wave_slot] = meta.loop_start;
+      SK_ENG_SW(skode_eng(ctx)).loop_end[wave_slot] = meta.loop_end >= len ? len : meta.loop_end;
     }
     if (meta.has_root_note) {
-      sw.midi_note[wave_slot] = meta.root_note;
+      SK_ENG_SW(skode_eng(ctx)).midi_note[wave_slot] = meta.root_note;
     }
-    if (meta.num_cues > 0 && sw.cues && sw.num_cues) {
-      if (sw.cues[wave_slot]) free(sw.cues[wave_slot]);
-      sw.cues[wave_slot] = (sk_cue_t *)malloc(meta.num_cues * sizeof(sk_cue_t));
-      if (sw.cues[wave_slot]) {
-        memcpy(sw.cues[wave_slot], meta.cues, meta.num_cues * sizeof(sk_cue_t));
-        sw.num_cues[wave_slot] = meta.num_cues;
+    if (meta.num_cues > 0 && SK_ENG_SW(skode_eng(ctx)).cues && SK_ENG_SW(skode_eng(ctx)).num_cues) {
+      if (SK_ENG_SW(skode_eng(ctx)).cues[wave_slot]) free(SK_ENG_SW(skode_eng(ctx)).cues[wave_slot]);
+      SK_ENG_SW(skode_eng(ctx)).cues[wave_slot] = (sk_cue_t *)malloc(meta.num_cues * sizeof(sk_cue_t));
+      if (SK_ENG_SW(skode_eng(ctx)).cues[wave_slot]) {
+        memcpy(SK_ENG_SW(skode_eng(ctx)).cues[wave_slot], meta.cues, meta.num_cues * sizeof(sk_cue_t));
+        SK_ENG_SW(skode_eng(ctx)).num_cues[wave_slot] = meta.num_cues;
       }
     }
     if (meta.mode == SK_WAVE_MODE_OSC) {
-      sw.one_shot[wave_slot] = 0;
-      wave_generate_mipmaps(wave_slot);
+      SK_ENG_SW(skode_eng(ctx)).one_shot[wave_slot] = 0;
+      wave_generate_mipmaps_ctx(skode_eng(ctx), wave_slot);
     }
   }
 
@@ -1141,10 +1141,10 @@ static void wave_load_apply_metadata(skode_t *ctx, const char *name,
   mw_smpl_loop_t loop;
   int has_smpl = mw_get_smpl_loop_mem(data, data_size, len, &loop);
   if (has_smpl) {
-    sw.loop_enabled[wave_index] = 1;
-    sw.loop_start[wave_index] = loop.start;
-    sw.loop_end[wave_index] = loop.end;
-    sw.direction[wave_index] = loop.type == 1 ? 2.0f :
+    SK_ENG_SW(skode_eng(ctx)).loop_enabled[wave_index] = 1;
+    SK_ENG_SW(skode_eng(ctx)).loop_start[wave_index] = loop.start;
+    SK_ENG_SW(skode_eng(ctx)).loop_end[wave_index] = loop.end;
+    SK_ENG_SW(skode_eng(ctx)).direction[wave_index] = loop.type == 1 ? 2.0f :
       (loop.type == 2 ? 1.0f : 0.0f);
     skode_info(ctx, "# smpl loop %d..%d type:%d play:%d\n",
       loop.start, loop.end, loop.type, loop.play_count);
@@ -1160,19 +1160,19 @@ static void wave_load_apply_metadata(skode_t *ctx, const char *name,
 
   if (wav_parse_riff_metadata(data, data_size, len, &meta)) {
     if (meta.has_loop && !has_smpl) {
-      sw.loop_enabled[wave_index] = 1;
-      sw.loop_start[wave_index] = meta.loop_start;
-      sw.loop_end[wave_index] = meta.loop_end;
+      SK_ENG_SW(skode_eng(ctx)).loop_enabled[wave_index] = 1;
+      SK_ENG_SW(skode_eng(ctx)).loop_start[wave_index] = meta.loop_start;
+      SK_ENG_SW(skode_eng(ctx)).loop_end[wave_index] = meta.loop_end;
     }
     if (meta.has_root_note) {
-      sw.midi_note[wave_index] = meta.root_note;
+      SK_ENG_SW(skode_eng(ctx)).midi_note[wave_index] = meta.root_note;
     }
-    if (meta.num_cues > 0 && sw.cues && sw.num_cues) {
-      if (sw.cues[wave_index]) free(sw.cues[wave_index]);
-      sw.cues[wave_index] = (sk_cue_t *)malloc(meta.num_cues * sizeof(sk_cue_t));
-      if (sw.cues[wave_index]) {
-        memcpy(sw.cues[wave_index], meta.cues, meta.num_cues * sizeof(sk_cue_t));
-        sw.num_cues[wave_index] = meta.num_cues;
+    if (meta.num_cues > 0 && SK_ENG_SW(skode_eng(ctx)).cues && SK_ENG_SW(skode_eng(ctx)).num_cues) {
+      if (SK_ENG_SW(skode_eng(ctx)).cues[wave_index]) free(SK_ENG_SW(skode_eng(ctx)).cues[wave_index]);
+      SK_ENG_SW(skode_eng(ctx)).cues[wave_index] = (sk_cue_t *)malloc(meta.num_cues * sizeof(sk_cue_t));
+      if (SK_ENG_SW(skode_eng(ctx)).cues[wave_index]) {
+        memcpy(SK_ENG_SW(skode_eng(ctx)).cues[wave_index], meta.cues, meta.num_cues * sizeof(sk_cue_t));
+        SK_ENG_SW(skode_eng(ctx)).num_cues[wave_index] = meta.num_cues;
       }
       skode_info(ctx, "# loaded %d cues\n", meta.num_cues);
     }
@@ -1190,7 +1190,7 @@ static void wave_load_apply_smpl_loop(skode_t *ctx, const char *name,
                                       const void *data, size_t data_size,
                                       int wave_index, int len) {
   wave_load_apply_metadata(ctx, name, data, data_size, wave_index, len,
-                           sw.rate && sw.rate[wave_index] > 0 ? sw.rate[wave_index] : (float)MAIN_SAMPLE_RATE);
+                           SK_ENG_SW(skode_eng(ctx)).rate && SK_ENG_SW(skode_eng(ctx)).rate[wave_index] > 0 ? SK_ENG_SW(skode_eng(ctx)).rate[wave_index] : (float)MAIN_SAMPLE_RATE);
 }
 
 int wave_load_string(skode_t *ctx, char *name, int wave_index, int ch, int normalize) {
@@ -1201,15 +1201,15 @@ int wave_load_string(skode_t *ctx, char *name, int wave_index, int ch, int norma
     skode_err(ctx, "# invalid slot %d\n", wave_index);
     return -1;
   }
-  if (sw.readonly[wave_index] == 1) {
+  if (SK_ENG_SW(skode_eng(ctx)).readonly[wave_index] == 1) {
     skode_err(ctx, "# cannot write to w%d r/o\n", wave_index);
     return -1;
   }
-  if (sw.refcount[wave_index] > 0) {
+  if (SK_ENG_SW(skode_eng(ctx)).refcount[wave_index] > 0) {
     skode_err(ctx, "# cannot write to w%d ref > 0\n", wave_index);
     return -1;
   } else {
-    wave_free_one(wave_index);
+    wave_free_one_ctx(skode_eng(ctx), wave_index);
   }
   void *data = NULL;
   size_t data_size = 0;
@@ -1301,15 +1301,15 @@ int wave_load(skode_t *ctx, int file_num, int wave_index, int ch, int normalize)
     skode_err(ctx, "# invalid slot %d\n", wave_index);
     return -1;
   }
-  if (sw.readonly[wave_index] == 1) {
+  if (SK_ENG_SW(skode_eng(ctx)).readonly[wave_index] == 1) {
     skode_err(ctx, "# cannot write to w%d r/o\n", wave_index);
     return -1;
   }
-  if (sw.refcount[wave_index] > 0) {
+  if (SK_ENG_SW(skode_eng(ctx)).refcount[wave_index] > 0) {
     skode_err(ctx, "# cannot write to w%d ref > 0\n", wave_index);
     return -1;
   } else {
-    wave_free_one(wave_index);
+    wave_free_one_ctx(skode_eng(ctx), wave_index);
   }
   char name[1024];
   if (wave_try_open_number(file_num, name, sizeof(name)) < 0) {

@@ -111,6 +111,7 @@ int synth_track_name_set(int track, const char *name);
 const char *synth_track_name_get(int track);
 
 int amp_set(int v, float f);
+int amp_set_ctx(skred_engine_t *eng, int voice, float f);
 int pan_set(int voice, float f);
 int delay_send_set(skred_engine_t *engine, int voice, float amount);
 int delay_params_set(skred_engine_t *engine, int bus, int coarse, int fine, int feedback, int mod_freq,
@@ -133,12 +134,14 @@ const char *delay_format(void);
 const char *delay_status(void);
 
 int freq_set(int v, float f);
+int freq_set_ctx(skred_engine_t *eng, int voice, float f);
 int voice_set(int n, int *old_voice);
 int voice_control_events_set(int voice, int enabled);
 int voice_control_events_set_ctx(skred_engine_t *eng, int voice, int enabled);
 int voice_copy(int v, int n);
 int voice_copy_ctx(skred_engine_t *eng, int v, int n);
 int wave_set(int voice, int wave);
+int wave_set_ctx(skred_engine_t *eng, int voice, int wave);
 void osc_reclassify(skred_engine_t *engine, int voice);
 int wave_mute(int voice, int state);
 int wave_dir(int voice, int state);
@@ -189,6 +192,7 @@ int voice_loop_points_set_ctx(skred_engine_t *engine, int voice, int start, int 
 int voice_loop_points_reset(int voice);
 int voice_loop_points_reset_ctx(skred_engine_t *engine, int voice);
 int voice_channel_pair_set(int voice, int pair);
+int voice_channel_pair_set_ctx(skred_engine_t *eng, int voice, int pair);
 int voice_channel_pair_get(int voice);
 int voice_jump_to_cue(int voice, int cue_idx);
 int voice_jump_to_cue_label(int voice, const char *label);

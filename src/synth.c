@@ -91,7 +91,7 @@ void synth_init_ctx(skred_engine_t *eng, int vc) {
 
   synth_alloc_voices_ctx(eng, SK_ENG_CFG_C(eng).voice_max);
   synth_alloc_waves_ctx(eng, SK_ENG_CFG_C(eng).wave_table_max);
-  auto_runtime_init(SK_ENG_CFG_C(eng).voice_max);
+  if (eng == &skred_global_engine) auto_runtime_init(SK_ENG_CFG_C(eng).voice_max);
 
   if (verbose) printf("# synth_config.voice_max = %d\n", SK_ENG_CFG_C(eng).voice_max);
   if (verbose) printf("# synth_config.wave_table_max = %d\n", SK_ENG_CFG_C(eng).wave_table_max);
@@ -112,7 +112,7 @@ void synth_init(int vc) {
 
 void synth_free_ctx(skred_engine_t *eng) {
   if (!eng) eng = &skred_global_engine;
-  auto_runtime_free();
+  if (eng == &skred_global_engine) auto_runtime_free();
   synth_free_voices_ctx(eng);
   synth_free_waves_ctx(eng);
 }

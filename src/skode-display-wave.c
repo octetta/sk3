@@ -137,13 +137,13 @@ void print_wave_timeline(skode_t *ctx, int n, int width, int start, int end,
     }
 
     /* 1. Cue marker row (if cues exist) */
-    if (wave >= 0 && sw.num_cues && sw.num_cues[wave] > 0) {
+    if (wave >= 0 && SK_ENG_SW(skode_eng(ctx)).num_cues && SK_ENG_SW(skode_eng(ctx)).num_cues[wave] > 0) {
         char cue_row[256];
         int max_w = width < (int)sizeof(cue_row) - 1 ? width : (int)sizeof(cue_row) - 1;
         memset(cue_row, ' ', max_w);
         cue_row[max_w] = '\0';
-        for (int c = 0; c < sw.num_cues[wave]; c++) {
-            int col = wave_boundary_col((int)sw.cues[wave][c].start, n, width);
+        for (int c = 0; c < SK_ENG_SW(skode_eng(ctx)).num_cues[wave]; c++) {
+            int col = wave_boundary_col((int)SK_ENG_SW(skode_eng(ctx)).cues[wave][c].start, n, width);
             if (col >= 0 && col < max_w) {
                 cue_row[col] = (c < 10) ? ('0' + c) : ((c < 36) ? ('a' + c - 10) : 'v');
             }
@@ -186,9 +186,9 @@ void print_wave_timeline(skode_t *ctx, int n, int width, int start, int end,
         if (col_play >= 0 && col_play < max_w) {
             play_row[col_play] = '^';
         }
-        double rate = (wave >= 0 && sw.rate && sw.rate[wave] > 0.0f) ? sw.rate[wave] : (float)MAIN_SAMPLE_RATE;
+        double rate = (wave >= 0 && SK_ENG_SW(skode_eng(ctx)).rate && SK_ENG_SW(skode_eng(ctx)).rate[wave] > 0.0f) ? SK_ENG_SW(skode_eng(ctx)).rate[wave] : (float)MAIN_SAMPLE_RATE;
         double pms = wave_samples_to_ms(playhead_phase, rate);
-        int is_paused = (voice_idx >= 0 && sv.paused && sv.paused[voice_idx]);
+        int is_paused = (voice_idx >= 0 && SK_ENG_SV(skode_eng(ctx)).paused && SK_ENG_SV(skode_eng(ctx)).paused[voice_idx]);
         ctx->printf(ctx, "# play:|%s| (v%d phase %d smp / %.1f ms%s)\n",
                     play_row, voice_idx >= 0 ? voice_idx : 0, playhead_phase, pms,
                     is_paused ? " [PAUSED]" : "");
@@ -516,61 +516,61 @@ void print_audio_braille_labeled(skode_t *ctx, float *data, int n, int width_cha
 
 int wavetable_summary_show(skode_t *ctx, int n) {
   if (!skode_wave_valid(n)) return 0;
-  if (!sw.data[n] || sw.size[n] == 0) {
-    int refcount = sw.refcount ? sw.refcount[n] : 0;
+  if (!SK_ENG_SW(skode_eng(ctx)).data[n] || SK_ENG_SW(skode_eng(ctx)).size[n] == 0) {
+    int refcount = SK_ENG_SW(skode_eng(ctx)).refcount ? SK_ENG_SW(skode_eng(ctx)).refcount[n] : 0;
     if ((n >= WAVE_TABLE_SQR && n <= WAVE_TABLE_TRI) || n == WAVE_TABLE_COSINE || n == WAVE_TABLE_CENTERED_PULSE) {
       ctx->printf(ctx, "# W%-3d |  polyblep |   0.0 ms | R/O | ref#%-2d | analytic     | [%s]\n", 
-        n, refcount, sw.name[n]);
+        n, refcount, SK_ENG_SW(skode_eng(ctx)).name[n]);
     } else if (n == WAVE_TABLE_NOISE || n == WAVE_TABLE_NOISE_ALT) {
       ctx->printf(ctx, "# W%-3d | procedural|   0.0 ms | R/O | ref#%-2d | noise-gen    | [%s]\n", 
-        n, refcount, sw.name[n]);
+        n, refcount, SK_ENG_SW(skode_eng(ctx)).name[n]);
     } else if (n >= WAVE_TABLE_CAP_1 && n <= WAVE_TABLE_CAP_2) {
       ctx->printf(ctx, "# W%-3d | live-input|   0.0 ms | R/O | ref#%-2d | stereo-in    | [%s]\n", 
-        n, refcount, sw.name[n]);
+        n, refcount, SK_ENG_SW(skode_eng(ctx)).name[n]);
     } else if (n >= WAVE_TABLE_SILENCE && n <= WAVE_TABLE_CONTROL) {
       ctx->printf(ctx, "# W%-3d | procedural|   0.0 ms | R/O | ref#%-2d | cv-utility   | [%s]\n", 
-        n, refcount, sw.name[n]);
+        n, refcount, SK_ENG_SW(skode_eng(ctx)).name[n]);
     }
     return 0;
   }
-  int readonly = sw.readonly[n];
-  int refcount = sw.refcount[n];
-  int size = sw.size[n];
-  float rate = sw.rate[n] > 0.0f ? sw.rate[n] : (float)MAIN_SAMPLE_RATE;
+  int readonly = SK_ENG_SW(skode_eng(ctx)).readonly[n];
+  int refcount = SK_ENG_SW(skode_eng(ctx)).refcount[n];
+  int size = SK_ENG_SW(skode_eng(ctx)).size[n];
+  float rate = SK_ENG_SW(skode_eng(ctx)).rate[n] > 0.0f ? SK_ENG_SW(skode_eng(ctx)).rate[n] : (float)MAIN_SAMPLE_RATE;
   float ms = (float)size * 1000.0f / rate;
   char eval_buf[32] = "";
-  if (sw.eval_ms && sw.eval_ms[n] > 0.0f && sw.source && sw.source[n] && sw.source[n][0] != '\0') {
-    snprintf(eval_buf, sizeof(eval_buf), " | %5.2f ms eval", sw.eval_ms[n]);
+  if (SK_ENG_SW(skode_eng(ctx)).eval_ms && SK_ENG_SW(skode_eng(ctx)).eval_ms[n] > 0.0f && SK_ENG_SW(skode_eng(ctx)).source && SK_ENG_SW(skode_eng(ctx)).source[n] && SK_ENG_SW(skode_eng(ctx)).source[n][0] != '\0') {
+    snprintf(eval_buf, sizeof(eval_buf), " | %5.2f ms eval", SK_ENG_SW(skode_eng(ctx)).eval_ms[n]);
   }
   
-  if (sw.one_shot[n]) {
+  if (SK_ENG_SW(skode_eng(ctx)).one_shot[n]) {
     ctx->printf(ctx, "# W%-3d | %6d smp | %6.1f ms%s | %s | ref#%-2d | 1-shot %5gHz | [%s]\n", 
-      n, size, ms, eval_buf, readonly ? "R/O" : "R/W", refcount, rate, sw.name[n]);
-  } else if (sw.mip_levels && sw.mip_levels[n] > 0) {
+      n, size, ms, eval_buf, readonly ? "R/O" : "R/W", refcount, rate, SK_ENG_SW(skode_eng(ctx)).name[n]);
+  } else if (SK_ENG_SW(skode_eng(ctx)).mip_levels && SK_ENG_SW(skode_eng(ctx)).mip_levels[n] > 0) {
     char cycle_buf[20];
-    snprintf(cycle_buf, sizeof(cycle_buf), "cycle (%dtbl)", sw.mip_levels[n]);
+    snprintf(cycle_buf, sizeof(cycle_buf), "cycle (%dtbl)", SK_ENG_SW(skode_eng(ctx)).mip_levels[n]);
     ctx->printf(ctx, "# W%-3d | %6d smp | %6.1f ms%s | %s | ref#%-2d | %-14s | [%s]\n", 
-      n, size, ms, eval_buf, readonly ? "R/O" : "R/W", refcount, cycle_buf, sw.name[n]);
+      n, size, ms, eval_buf, readonly ? "R/O" : "R/W", refcount, cycle_buf, SK_ENG_SW(skode_eng(ctx)).name[n]);
   } else {
     ctx->printf(ctx, "# W%-3d | %6d smp | %6.1f ms%s | %s | ref#%-2d | cycle          | [%s]\n", 
-      n, size, ms, eval_buf, readonly ? "R/O" : "R/W", refcount, sw.name[n]);
+      n, size, ms, eval_buf, readonly ? "R/O" : "R/W", refcount, SK_ENG_SW(skode_eng(ctx)).name[n]);
   }
   return 0;
 }
 
 int wavetable_show(skode_t *ctx, int n) {
   if (!skode_wave_valid(n)) return 0;
-  if (!sw.data[n] || sw.size[n] == 0) {
-    int refcount = sw.refcount ? sw.refcount[n] : 0;
+  if (!SK_ENG_SW(skode_eng(ctx)).data[n] || SK_ENG_SW(skode_eng(ctx)).size[n] == 0) {
+    int refcount = SK_ENG_SW(skode_eng(ctx)).refcount ? SK_ENG_SW(skode_eng(ctx)).refcount[n] : 0;
     if ((n >= WAVE_TABLE_SQR && n <= WAVE_TABLE_TRI) || n == WAVE_TABLE_COSINE || n == WAVE_TABLE_CENTERED_PULSE) {
-      ctx->printf(ctx, "# W%d R/O ref#%d [%s]\n", n, refcount, sw.name[n]);
+      ctx->printf(ctx, "# W%d R/O ref#%d [%s]\n", n, refcount, SK_ENG_SW(skode_eng(ctx)).name[n]);
       ctx->printf(ctx, "# type: PolyBLEP closed-form analytic bandlimited oscillator (zero table memory)\n");
     } else if (n == WAVE_TABLE_NOISE || n == WAVE_TABLE_NOISE_ALT) {
-      ctx->printf(ctx, "# W%d R/O ref#%d [%s]\n", n, refcount, sw.name[n]);
+      ctx->printf(ctx, "# W%d R/O ref#%d [%s]\n", n, refcount, SK_ENG_SW(skode_eng(ctx)).name[n]);
       ctx->printf(ctx, "# type: Procedural %s noise generator (zero table memory)\n",
         n == WAVE_TABLE_NOISE ? "clocked LFSR chiptune" : "64-bit continuous xorshift white");
     } else if (n >= WAVE_TABLE_CAP_1 && n <= WAVE_TABLE_CAP_2) {
-      ctx->printf(ctx, "# W%d R/O ref#%d [%s]\n", n, refcount, sw.name[n]);
+      ctx->printf(ctx, "# W%d R/O ref#%d [%s]\n", n, refcount, SK_ENG_SW(skode_eng(ctx)).name[n]);
       ctx->printf(ctx, "# type: Live audio input stream (%s)\n",
         n == WAVE_TABLE_CAP_1 ? "left channel / stereo pass-through" : "right channel");
     } else if (n >= WAVE_TABLE_SILENCE && n <= WAVE_TABLE_CONTROL) {
@@ -583,27 +583,27 @@ int wavetable_show(skode_t *ctx, int n) {
         case WAVE_TABLE_DELAY_TAP: desc = "delay line audio return tap"; break;
         case WAVE_TABLE_CONTROL: desc = "live MIDI CC / control plane stream"; break;
       }
-      ctx->printf(ctx, "# W%d R/O ref#%d [%s]\n", n, refcount, sw.name[n]);
+      ctx->printf(ctx, "# W%d R/O ref#%d [%s]\n", n, refcount, SK_ENG_SW(skode_eng(ctx)).name[n]);
       ctx->printf(ctx, "# type: Procedural modular utility: %s\n", desc);
     }
     return 0;
   }
-  int readonly = sw.readonly[n];
-  int refcount = sw.refcount[n];
-  int size = sw.size[n];
-  int loop_start = sw.loop_start[n];
-  int loop_end = sw.loop_end[n];
+  int readonly = SK_ENG_SW(skode_eng(ctx)).readonly[n];
+  int refcount = SK_ENG_SW(skode_eng(ctx)).refcount[n];
+  int size = SK_ENG_SW(skode_eng(ctx)).size[n];
+  int loop_start = SK_ENG_SW(skode_eng(ctx)).loop_start[n];
+  int loop_end = SK_ENG_SW(skode_eng(ctx)).loop_end[n];
   if (loop_start < 0) loop_start = 0;
   if (loop_end < loop_start) loop_end = loop_start;
   if (loop_end > size) loop_end = size;
   int loop_len = loop_end - loop_start;
-  float rate = sw.rate[n] > 0.0f ? sw.rate[n] : (float)MAIN_SAMPLE_RATE;
-  wave_stats_t stats = wave_stats(sw.data[n], size);
+  float rate = SK_ENG_SW(skode_eng(ctx)).rate[n] > 0.0f ? SK_ENG_SW(skode_eng(ctx)).rate[n] : (float)MAIN_SAMPLE_RATE;
+  wave_stats_t stats = wave_stats(SK_ENG_SW(skode_eng(ctx)).data[n], size);
   ctx->printf(ctx, "# W%d", n);
   WTWFS(wave_samples_to_ms(size, rate));
   if (readonly) ctx->printf(ctx, " R/O"); else ctx->printf(ctx, " R/W");
   ctx->printf(ctx, " ref#%d", refcount);
-  int chs = sw.channels ? sw.channels[n] : 1;
+  int chs = SK_ENG_SW(skode_eng(ctx)).channels ? SK_ENG_SW(skode_eng(ctx)).channels[n] : 1;
   if (chs > 2) {
     ctx->printf(ctx, " (%d-channel, %d pairs)", chs, chs / 2);
   } else if (chs == 2) {
@@ -611,26 +611,26 @@ int wavetable_show(skode_t *ctx, int n) {
   } else {
     ctx->printf(ctx, " (mono)");
   }
-  if (sw.mip_levels && sw.mip_levels[n] > 0) {
-    ctx->printf(ctx, " (%d tables)", sw.mip_levels[n]);
+  if (SK_ENG_SW(skode_eng(ctx)).mip_levels && SK_ENG_SW(skode_eng(ctx)).mip_levels[n] > 0) {
+    ctx->printf(ctx, " (%d tables)", SK_ENG_SW(skode_eng(ctx)).mip_levels[n]);
   }
-  ctx->printf(ctx, " [%s]", sw.name[n]);
+  ctx->printf(ctx, " [%s]", SK_ENG_SW(skode_eng(ctx)).name[n]);
   ctx->puts(ctx, "");
   ctx->printf(ctx, "# playback rate %gHz offset %+gHz MIDI %g mode %s",
-    sw.rate[n], sw.offset_hz[n], sw.midi_note[n],
-    sw.one_shot[n] ? "one-shot" : "cycle");
-  if (!sw.one_shot[n] && sw.mip_levels && sw.mip_levels[n] > 0) {
-    ctx->printf(ctx, " (%d bandlimited tables)", sw.mip_levels[n]);
+    SK_ENG_SW(skode_eng(ctx)).rate[n], SK_ENG_SW(skode_eng(ctx)).offset_hz[n], SK_ENG_SW(skode_eng(ctx)).midi_note[n],
+    SK_ENG_SW(skode_eng(ctx)).one_shot[n] ? "one-shot" : "cycle");
+  if (!SK_ENG_SW(skode_eng(ctx)).one_shot[n] && SK_ENG_SW(skode_eng(ctx)).mip_levels && SK_ENG_SW(skode_eng(ctx)).mip_levels[n] > 0) {
+    ctx->printf(ctx, " (%d bandlimited tables)", SK_ENG_SW(skode_eng(ctx)).mip_levels[n]);
   }
   ctx->puts(ctx, "");
   ctx->printf(ctx, "# loop %d..%d |%d| %gms\n", loop_start, loop_end, loop_len, wave_samples_to_ms(loop_len, rate));
-  if (sw.num_cues && sw.num_cues[n] > 0 && sw.cues && sw.cues[n]) {
-    ctx->printf(ctx, "# cues (%d):", sw.num_cues[n]);
-    for (int c = 0; c < sw.num_cues[n]; c++) {
-      if (sw.cues[n][c].start != sw.cues[n][c].end && sw.cues[n][c].end > 0) {
-        ctx->printf(ctx, " %s@%u..%u", sw.cues[n][c].label, sw.cues[n][c].start, sw.cues[n][c].end);
+  if (SK_ENG_SW(skode_eng(ctx)).num_cues && SK_ENG_SW(skode_eng(ctx)).num_cues[n] > 0 && SK_ENG_SW(skode_eng(ctx)).cues && SK_ENG_SW(skode_eng(ctx)).cues[n]) {
+    ctx->printf(ctx, "# cues (%d):", SK_ENG_SW(skode_eng(ctx)).num_cues[n]);
+    for (int c = 0; c < SK_ENG_SW(skode_eng(ctx)).num_cues[n]; c++) {
+      if (SK_ENG_SW(skode_eng(ctx)).cues[n][c].start != SK_ENG_SW(skode_eng(ctx)).cues[n][c].end && SK_ENG_SW(skode_eng(ctx)).cues[n][c].end > 0) {
+        ctx->printf(ctx, " %s@%u..%u", SK_ENG_SW(skode_eng(ctx)).cues[n][c].label, SK_ENG_SW(skode_eng(ctx)).cues[n][c].start, SK_ENG_SW(skode_eng(ctx)).cues[n][c].end);
       } else {
-        ctx->printf(ctx, " %s@%u", sw.cues[n][c].label, sw.cues[n][c].start);
+        ctx->printf(ctx, " %s@%u", SK_ENG_SW(skode_eng(ctx)).cues[n][c].label, SK_ENG_SW(skode_eng(ctx)).cues[n][c].start);
       }
     }
     ctx->puts(ctx, "");
@@ -640,12 +640,12 @@ int wavetable_show(skode_t *ctx, int n) {
     stats.min, stats.max, stats.peak, stats.rms, stats.dc, stats.zero_crossings);
   if (stats.clipped) ctx->printf(ctx, " clip %d", stats.clipped);
   ctx->puts(ctx, "");
-  if (sw.eval_ms && sw.eval_ms[n] > 0.0f && sw.source && sw.source[n] && sw.source[n][0] != '\0') {
-    ctx->printf(ctx, "# ksynth eval: %.3f ms\n", sw.eval_ms[n]);
+  if (SK_ENG_SW(skode_eng(ctx)).eval_ms && SK_ENG_SW(skode_eng(ctx)).eval_ms[n] > 0.0f && SK_ENG_SW(skode_eng(ctx)).source && SK_ENG_SW(skode_eng(ctx)).source[n] && SK_ENG_SW(skode_eng(ctx)).source[n][0] != '\0') {
+    ctx->printf(ctx, "# ksynth eval: %.3f ms\n", SK_ENG_SW(skode_eng(ctx)).eval_ms[n]);
   }
-  if (ctx->trace && sw.source && sw.source[n] && sw.source[n][0] != '\0') {
+  if (ctx->trace && SK_ENG_SW(skode_eng(ctx)).source && SK_ENG_SW(skode_eng(ctx)).source[n] && SK_ENG_SW(skode_eng(ctx)).source[n][0] != '\0') {
     ctx->printf(ctx, "# ksynth source:\n");
-    const char *p = sw.source[n];
+    const char *p = SK_ENG_SW(skode_eng(ctx)).source[n];
     while (*p) {
       char line[256];
       size_t len = strcspn(p, "\n\r");
@@ -665,18 +665,18 @@ void wavetable_waveform_show_ex(skode_t *ctx, int wave, int width, int height,
                                 int playhead_phase, int voice_idx,
                                 const char *label) {
   if (!skode_wave_valid(wave)) return;
-  if (!sw.data[wave] || sw.size[wave] <= 0) {
+  if (!SK_ENG_SW(skode_eng(ctx)).data[wave] || SK_ENG_SW(skode_eng(ctx)).size[wave] <= 0) {
     if (label && label[0]) ctx->printf(ctx, "# %s\n", label);
     wavetable_show(ctx, wave);
     return;
   }
   wavetable_show(ctx, wave);
   if (label && label[0]) ctx->printf(ctx, "# %s\n", label);
-  print_audio_braille_labeled_ex(ctx, sw.data[wave], sw.size[wave], width, height,
+  print_audio_braille_labeled_ex(ctx, SK_ENG_SW(skode_eng(ctx)).data[wave], SK_ENG_SW(skode_eng(ctx)).size[wave], width, height,
     loop_start, loop_end, playhead_phase, voice_idx, wave);
-  ctx->printf(ctx, "# wave [0..%d) baseline", sw.size[wave]);
-  double rate = sw.rate[wave] > 0.0f ? sw.rate[wave] : (float)MAIN_SAMPLE_RATE;
-  double ms = wave_samples_to_ms(sw.size[wave], rate);
+  ctx->printf(ctx, "# wave [0..%d) baseline", SK_ENG_SW(skode_eng(ctx)).size[wave]);
+  double rate = SK_ENG_SW(skode_eng(ctx)).rate[wave] > 0.0f ? SK_ENG_SW(skode_eng(ctx)).rate[wave] : (float)MAIN_SAMPLE_RATE;
+  double ms = wave_samples_to_ms(SK_ENG_SW(skode_eng(ctx)).size[wave], rate);
   WTWFS(ms);
   ctx->printf(ctx, "\n# loop [%d..%d)", loop_start, loop_end);
   double lms = wave_samples_to_ms(loop_end - loop_start, rate);
@@ -798,10 +798,10 @@ int spectro_fit_color_mode(skode_t *ctx, int color_mode, int width, int use_brai
 void wavetable_spectrogram_show(skode_t *ctx, int wave, int width, int height,
                                         int loop_start, int loop_end,
                                         const char *label) {
-    if (!skode_wave_valid(wave) || !sw.data[wave] || sw.size[wave] <= 0) return;
+    if (!skode_wave_valid(wave) || !SK_ENG_SW(skode_eng(ctx)).data[wave] || SK_ENG_SW(skode_eng(ctx)).size[wave] <= 0) return;
 
-    float *data = sw.data[wave];
-    int n = sw.size[wave];
+    float *data = SK_ENG_SW(skode_eng(ctx)).data[wave];
+    int n = SK_ENG_SW(skode_eng(ctx)).size[wave];
     int use_braille = skode_wave_display_use_braille();
     int color_mode = skode_spectrogram_color_mode();
     color_mode = spectro_fit_color_mode(ctx, color_mode, width, use_braille);
@@ -968,7 +968,7 @@ void wavetable_spectrogram_show(skode_t *ctx, int wave, int width, int height,
     free(mag);
 
     ctx->printf(ctx, "# spectrogram [0..%d) fft=%d", n, fft_size);
-    double rate = sw.rate[wave] > 0.0f ? sw.rate[wave] : (float)MAIN_SAMPLE_RATE;
+    double rate = SK_ENG_SW(skode_eng(ctx)).rate[wave] > 0.0f ? SK_ENG_SW(skode_eng(ctx)).rate[wave] : (float)MAIN_SAMPLE_RATE;
     double ms = wave_samples_to_ms(n, rate);
     WTWFS(ms);
     ctx->printf(ctx, " floor %gdB\n", SPECTRO_NOISE_FLOOR_DB);

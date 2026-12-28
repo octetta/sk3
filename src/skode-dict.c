@@ -331,7 +331,7 @@ int skode_execute_word(skode_t *ctx, ands_t *s, uint32_t atom, double *arg,
     op.code = (uint16_t)opcode_num;
     op.argc = (uint8_t)inner_argc;
     for (int i = 0; i < inner_argc && i < SEQ_OPCODE_ARG_MAX; i++) op.arg[i] = (float)arg[i+1];
-    int r = skode_execute_voice_opcode(&op, ctx ? ctx->voice : 0);
+    int r = skode_execute_voice_opcode_ctx(ctx ? ctx->eng : NULL, &op, ctx ? ctx->voice : 0);
     if (r < 0) {
       skode_set_error(ctx, r, "EXEC opcode %d: %s", opcode_num, sk_strerror(r));
     }
@@ -379,7 +379,7 @@ int skode_execute_word(skode_t *ctx, ands_t *s, uint32_t atom, double *arg,
         for (int i = 0; i < argc && i < SEQ_OPCODE_ARG_MAX; i++) {
           op.arg[i] = ands_is_tie(arg[i]) ? skode_double_to_float_note(arg[i]) : (float)arg[i];
         }
-        int r = skode_execute_voice_opcode(&op, ctx ? ctx->voice : 0);
+        int r = skode_execute_voice_opcode_ctx(ctx ? ctx->eng : NULL, &op, ctx ? ctx->voice : 0);
         if (r < 0) {
           skode_set_error(ctx, r, "%s: %s", gw->name, sk_strerror(r));
         }
@@ -1393,7 +1393,7 @@ static int user_alias_exec_def(const skode_word_t *self, skode_t *ctx,
     for (int i = 0; i < argc && i < SEQ_OPCODE_ARG_MAX; i++) {
       op.arg[i] = ands_is_tie(arg[i]) ? skode_double_to_float_note(arg[i]) : (float)arg[i];
     }
-    return skode_execute_voice_opcode(&op, ctx ? ctx->voice : 0);
+    return skode_execute_voice_opcode_ctx(ctx ? ctx->eng : NULL, &op, ctx ? ctx->voice : 0);
   }
   return -1;
 }

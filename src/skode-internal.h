@@ -9,6 +9,15 @@
 #include "skode_module.h"
 #include "container.h"
 #include "seq.h"
+#include "synth-state.h"
+
+static inline skred_engine_t *skode_eng(const skode_t *ctx) {
+    return (ctx && ctx->eng) ? ctx->eng : &skred_global_engine;
+}
+
+static inline sk_seq_state_t *skode_seq(const skode_t *ctx) {
+    return (ctx && ctx->seq) ? ctx->seq : &skred_global_seq;
+}
 
 typedef struct {
     char      RIFFChunkID[4];

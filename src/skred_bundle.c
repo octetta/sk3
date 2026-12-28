@@ -261,8 +261,8 @@ int skred_bundle_voice_configured(const skred_bundle_player_t *player, int voice
 }
 
 const char *skred_bundle_voice_title(int voice) {
-    if (voice < 0 || voice >= synth_config.voice_max) return "";
-    return sv.text[voice];
+    if (voice < 0 || voice >= SK_ENG_CFG_C(&skred_global_engine).voice_max) return "";
+    return SK_ENG_SV(&skred_global_engine).text[voice];
 }
 
 size_t skred_bundle_writer_size(const skred_bundle_writer_t *w) {
@@ -347,13 +347,13 @@ void skred_bundle_exec_step(void *user, int pattern, int step,
     for (uint16_t k = 0; k < st->op_count; k++) {
         if (st->ops[k].op_id == SKB_OP_GLISSANDO) {
             int v = (int)st->ops[k].voice;
-            if (v >= 0 && v < synth_config.voice_max) {
+            if (v >= 0 && v < SK_ENG_CFG_C(&skred_global_engine).voice_max) {
                 if (st->ops[k].value <= 0.0f) {
-                    sv.glissando_enable[v] = 0;
-                    sv.glissando_time[v] = 0.0f;
+                    SK_ENG_SV(&skred_global_engine).glissando_enable[v] = 0;
+                    SK_ENG_SV(&skred_global_engine).glissando_time[v] = 0.0f;
                 } else {
-                    sv.glissando_enable[v] = 1;
-                    sv.glissando_time[v] = st->ops[k].value;
+                    SK_ENG_SV(&skred_global_engine).glissando_enable[v] = 1;
+                    SK_ENG_SV(&skred_global_engine).glissando_time[v] = st->ops[k].value;
                 }
             }
         } else if (player->dsp) {
@@ -707,7 +707,7 @@ int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, siz
                 return -1;
             }
             int mw = map_wave(remap, (int)wslot);
-            if (mw < 0 || mw >= synth_config.wave_table_max || nframes > (48000U * 60U)) {
+            if (mw < 0 || mw >= SK_ENG_CFG_C(&skred_global_engine).wave_table_max || nframes > (48000U * 60U)) {
                 free(decompressed);
                 return -1;
             }
@@ -719,15 +719,15 @@ int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, siz
             skred_dsp_begin_config(player->dsp);
             wave_free_one(mw);
             if (nframes > 0) {
-                sw.data[mw] = pcm;
-                sw.size[mw] = (int)nframes;
-                sw.rate[mw] = (sr > 0) ? (double)sr : 48000.0;
-                sw.is_heap[mw] = 1;
-                if (sw.one_shot) sw.one_shot[mw] = one_shot ? 1 : 0;
-                if (sw.channels) sw.channels[mw] = 1;
-                sw.loop_start[mw] = 0;
-                sw.loop_end[mw] = (int)nframes;
-                sw.loop_enabled[mw] = 0;
+                SK_ENG_SW(&skred_global_engine).data[mw] = pcm;
+                SK_ENG_SW(&skred_global_engine).size[mw] = (int)nframes;
+                SK_ENG_SW(&skred_global_engine).rate[mw] = (sr > 0) ? (double)sr : 48000.0;
+                SK_ENG_SW(&skred_global_engine).is_heap[mw] = 1;
+                if (SK_ENG_SW(&skred_global_engine).one_shot) SK_ENG_SW(&skred_global_engine).one_shot[mw] = one_shot ? 1 : 0;
+                if (SK_ENG_SW(&skred_global_engine).channels) SK_ENG_SW(&skred_global_engine).channels[mw] = 1;
+                SK_ENG_SW(&skred_global_engine).loop_start[mw] = 0;
+                SK_ENG_SW(&skred_global_engine).loop_end[mw] = (int)nframes;
+                SK_ENG_SW(&skred_global_engine).loop_enabled[mw] = 0;
                 if (!one_shot) wave_generate_mipmaps(mw);
             }
             skred_dsp_end_config(player->dsp);
@@ -743,7 +743,7 @@ int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, siz
                 return -1;
             }
             int mw = map_wave(remap, (int)wslot);
-            if (mw < 0 || mw >= synth_config.wave_table_max || nframes > (48000U * 60U)) {
+            if (mw < 0 || mw >= SK_ENG_CFG_C(&skred_global_engine).wave_table_max || nframes > (48000U * 60U)) {
                 free(decompressed);
                 return -1;
             }
@@ -758,15 +758,15 @@ int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, siz
             skred_dsp_begin_config(player->dsp);
             wave_free_one(mw);
             if (nframes > 0) {
-                sw.data[mw] = pcm;
-                sw.size[mw] = (int)nframes;
-                sw.rate[mw] = (sr > 0) ? (double)sr : 48000.0;
-                sw.is_heap[mw] = 1;
-                if (sw.one_shot) sw.one_shot[mw] = one_shot ? 1 : 0;
-                if (sw.channels) sw.channels[mw] = 1;
-                sw.loop_start[mw] = 0;
-                sw.loop_end[mw] = (int)nframes;
-                sw.loop_enabled[mw] = 0;
+                SK_ENG_SW(&skred_global_engine).data[mw] = pcm;
+                SK_ENG_SW(&skred_global_engine).size[mw] = (int)nframes;
+                SK_ENG_SW(&skred_global_engine).rate[mw] = (sr > 0) ? (double)sr : 48000.0;
+                SK_ENG_SW(&skred_global_engine).is_heap[mw] = 1;
+                if (SK_ENG_SW(&skred_global_engine).one_shot) SK_ENG_SW(&skred_global_engine).one_shot[mw] = one_shot ? 1 : 0;
+                if (SK_ENG_SW(&skred_global_engine).channels) SK_ENG_SW(&skred_global_engine).channels[mw] = 1;
+                SK_ENG_SW(&skred_global_engine).loop_start[mw] = 0;
+                SK_ENG_SW(&skred_global_engine).loop_end[mw] = (int)nframes;
+                SK_ENG_SW(&skred_global_engine).loop_enabled[mw] = 0;
                 if (!one_shot) wave_generate_mipmaps(mw);
             }
             skred_dsp_end_config(player->dsp);
@@ -807,24 +807,24 @@ int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, siz
             if (rd_i16(&r, &p.ring_osc) != 0) return -1;
             p.quantize = (int32_t)q_u32;
             int v = map_voice(remap, (int)p.voice);
-            if (v < 0 || v >= synth_config.voice_max) { free(decompressed); return -1; }
+            if (v < 0 || v >= SK_ENG_CFG_C(&skred_global_engine).voice_max) { free(decompressed); return -1; }
             int mw = map_wave(remap, (int)p.wave_slot);
             skred_dsp_begin_config(player->dsp);
             wave_set(v, mw >= 0 ? mw : (int)p.wave_slot);
-            if (sv.one_shot) sv.one_shot[v] = p.one_shot ? 1 : 0;
-            if (p.one_shot && sv.finished) sv.finished[v] = 1;
+            if (SK_ENG_SV(&skred_global_engine).one_shot) SK_ENG_SV(&skred_global_engine).one_shot[v] = p.one_shot ? 1 : 0;
+            if (p.one_shot && SK_ENG_SV(&skred_global_engine).finished) SK_ENG_SV(&skred_global_engine).finished[v] = 1;
             if (p.freq_hz > 0.0f) freq_set(v, p.freq_hz);
-            if (sv.amp) sv.amp[v] = p.amp_linear;
+            if (SK_ENG_SV(&skred_global_engine).amp) SK_ENG_SV(&skred_global_engine).amp[v] = p.amp_linear;
             envelope_set(v, p.attack, p.decay, p.sustain, p.release);
             if (p.pulse_width > 0.0f) pulse_width_set(v, p.pulse_width);
-            if (sv.quantize) sv.quantize[v] = (int)p.quantize;
-            if (p.cz_mode && sv.cz_mode) {
-                sv.cz_mode[v] = (int)p.cz_mode;
-                if (sv.cz_distortion) sv.cz_distortion[v] = p.cz_distortion;
+            if (SK_ENG_SV(&skred_global_engine).quantize) SK_ENG_SV(&skred_global_engine).quantize[v] = (int)p.quantize;
+            if (p.cz_mode && SK_ENG_SV(&skred_global_engine).cz_mode) {
+                SK_ENG_SV(&skred_global_engine).cz_mode[v] = (int)p.cz_mode;
+                if (SK_ENG_SV(&skred_global_engine).cz_distortion) SK_ENG_SV(&skred_global_engine).cz_distortion[v] = p.cz_distortion;
             }
             if (p.filter_mode > 0) {
                 mmf_init(&skred_global_engine, v, p.filter_freq, p.filter_res);
-                sv.filter_mode[v] = (int)p.filter_mode;
+                SK_ENG_SV(&skred_global_engine).filter_mode[v] = (int)p.filter_mode;
                 if (p.filter_drive > 0.0f) mmf_set_drive(&skred_global_engine, v, p.filter_drive);
             }
             if (p.fm_mod_osc >= 0) {
@@ -834,25 +834,25 @@ int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, siz
             }
             if (p.am_mod_osc >= 0) amp_mod_set(v, map_voice(remap, (int)p.am_mod_osc), p.am_depth, p.am_adder);
             if (p.cz_mod_osc >= 0) cmod_set(v, map_voice(remap, (int)p.cz_mod_osc), p.cz_depth);
-            if (p.glissando_time > 0.0f && sv.glissando_time) {
-                sv.glissando_time[v] = p.glissando_time;
-                if (sv.glissando_mode) sv.glissando_mode[v] = (int)p.glissando_mode;
+            if (p.glissando_time > 0.0f && SK_ENG_SV(&skred_global_engine).glissando_time) {
+                SK_ENG_SV(&skred_global_engine).glissando_time[v] = p.glissando_time;
+                if (SK_ENG_SV(&skred_global_engine).glissando_mode) SK_ENG_SV(&skred_global_engine).glissando_mode[v] = (int)p.glissando_mode;
             }
-            if (p.filter_env_depth != 0.0f && sv.filter_env_depth) {
-                sv.filter_env_depth[v] = p.filter_env_depth;
-                if (sv.use_filter_envelope) sv.use_filter_envelope[v] = 1;
+            if (p.filter_env_depth != 0.0f && SK_ENG_SV(&skred_global_engine).filter_env_depth) {
+                SK_ENG_SV(&skred_global_engine).filter_env_depth[v] = p.filter_env_depth;
+                if (SK_ENG_SV(&skred_global_engine).use_filter_envelope) SK_ENG_SV(&skred_global_engine).use_filter_envelope[v] = 1;
             }
-            if (p.freq_env_depth != 0.0f && sv.freq_env_depth) {
-                sv.freq_env_depth[v] = p.freq_env_depth;
-                if (sv.use_freq_envelope) sv.use_freq_envelope[v] = 1;
+            if (p.freq_env_depth != 0.0f && SK_ENG_SV(&skred_global_engine).freq_env_depth) {
+                SK_ENG_SV(&skred_global_engine).freq_env_depth[v] = p.freq_env_depth;
+                if (SK_ENG_SV(&skred_global_engine).use_freq_envelope) SK_ENG_SV(&skred_global_engine).use_freq_envelope[v] = 1;
             }
-            if (p.cz_env_depth != 0.0f && sv.cz_env_depth) {
-                sv.cz_env_depth[v] = p.cz_env_depth;
-                if (sv.use_cz_envelope) sv.use_cz_envelope[v] = 1;
+            if (p.cz_env_depth != 0.0f && SK_ENG_SV(&skred_global_engine).cz_env_depth) {
+                SK_ENG_SV(&skred_global_engine).cz_env_depth[v] = p.cz_env_depth;
+                if (SK_ENG_SV(&skred_global_engine).use_cz_envelope) SK_ENG_SV(&skred_global_engine).use_cz_envelope[v] = 1;
             }
-            if (p.pwm_env_depth != 0.0f && sv.pwm_env_depth) {
-                sv.pwm_env_depth[v] = p.pwm_env_depth;
-                if (sv.use_pwm_envelope) sv.use_pwm_envelope[v] = 1;
+            if (p.pwm_env_depth != 0.0f && SK_ENG_SV(&skred_global_engine).pwm_env_depth) {
+                SK_ENG_SV(&skred_global_engine).pwm_env_depth[v] = p.pwm_env_depth;
+                if (SK_ENG_SV(&skred_global_engine).use_pwm_envelope) SK_ENG_SV(&skred_global_engine).use_pwm_envelope[v] = 1;
             }
             static const uint8_t lane_dests[4] = {
                 SYNTH_OP_FILTER_ENV, SYNTH_OP_FREQ_ENV, SYNTH_OP_CZ_ENV, SYNTH_OP_PWM_ENV
@@ -865,19 +865,19 @@ int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, siz
                 }
             }
             for (int l = 0; l < 8 && l < SYNTH_VOICE_LINKS_MAX; l++) {
-                if (p.link_midi[l] >= 0) sv.link_midi[l][v] = map_voice(remap, p.link_midi[l]);
-                if (p.link_velo[l] >= 0) sv.link_velo[l][v] = map_voice(remap, p.link_velo[l]);
-                if (p.link_sync[l] >= 0) sv.link_sync[l][v] = map_voice(remap, p.link_sync[l]);
+                if (p.link_midi[l] >= 0) SK_ENG_SV(&skred_global_engine).link_midi[l][v] = map_voice(remap, p.link_midi[l]);
+                if (p.link_velo[l] >= 0) SK_ENG_SV(&skred_global_engine).link_velo[l][v] = map_voice(remap, p.link_velo[l]);
+                if (p.link_sync[l] >= 0) SK_ENG_SV(&skred_global_engine).link_sync[l][v] = map_voice(remap, p.link_sync[l]);
             }
-            if (sv.link_trig) sv.link_trig[v] = (p.link_voice >= 0) ? map_voice(remap, (int)p.link_voice) : (int)p.link_voice;
-            if (p.ring_osc >= 0) sv.ring_osc[v] = map_voice(remap, (int)p.ring_osc);
+            if (SK_ENG_SV(&skred_global_engine).link_trig) SK_ENG_SV(&skred_global_engine).link_trig[v] = (p.link_voice >= 0) ? map_voice(remap, (int)p.link_voice) : (int)p.link_voice;
+            if (p.ring_osc >= 0) SK_ENG_SV(&skred_global_engine).ring_osc[v] = map_voice(remap, (int)p.ring_osc);
             if (p.muted) wave_mute(v, 1);
             if (v >= 0 && v < 256 && !p.muted) player->voice_configured[v] = 1;
             pan_set(v, p.pan);
             synth_record_track_set(v, (int)p.record_track);
             delay_send_set(&skred_global_engine, v, p.delay_send);
-            if (sv.chorus_send) sv.chorus_send[v] = p.chorus_send;
-            if (sv.reverb_send) sv.reverb_send[v] = p.reverb_send;
+            if (SK_ENG_SV(&skred_global_engine).chorus_send) SK_ENG_SV(&skred_global_engine).chorus_send[v] = p.chorus_send;
+            if (SK_ENG_SV(&skred_global_engine).reverb_send) SK_ENG_SV(&skred_global_engine).reverb_send[v] = p.reverb_send;
             skred_dsp_end_config(player->dsp);
         } else if (rec_type == SKB_REC_FX) {
             uint8_t c_on = 0, r_on = 0, l_on = 0, r_type = 0, d_cnt = 0;
@@ -928,9 +928,9 @@ int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, siz
             }
             vname[SKB_TITLE_MAX - 1] = '\0';
             int mv = map_voice(remap, (int)v16);
-            if (mv >= 0 && mv < synth_config.voice_max) {
-                strncpy(sv.text[mv], vname, sizeof(sv.text[mv]) - 1);
-                sv.text[mv][sizeof(sv.text[mv]) - 1] = '\0';
+            if (mv >= 0 && mv < SK_ENG_CFG_C(&skred_global_engine).voice_max) {
+                strncpy(SK_ENG_SV(&skred_global_engine).text[mv], vname, sizeof(SK_ENG_SV(&skred_global_engine).text[mv]) - 1);
+                SK_ENG_SV(&skred_global_engine).text[mv][sizeof(SK_ENG_SV(&skred_global_engine).text[mv]) - 1] = '\0';
             }
         } else {
             free(decompressed);

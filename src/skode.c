@@ -1204,6 +1204,8 @@ void skode_init(skode_t *ctx) {
   skode_register_module((skode_vm_t *)ctx, skode_module_data());
   skode_register_module((skode_vm_t *)ctx, skode_module_system());
   ctx->vocab = NULL;
+  ctx->eng = &skred_global_engine;
+  ctx->seq = &skred_global_seq;
   ctx->container_id = -1;
   ctx->container_gen = 0;
   ctx->voice = 0;
@@ -1242,6 +1244,8 @@ void skode_free(skode_t *ctx) {
     skode_dict_vocab_destroy(ctx->vocab);
   }
   ctx->vocab = NULL;
+  ctx->eng = &skred_global_engine;
+  ctx->seq = &skred_global_seq;
   ctx->container_id = -1;
   ctx->container_gen = 0;
   if (ctx->upload_buffer) {

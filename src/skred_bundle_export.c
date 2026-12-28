@@ -25,38 +25,40 @@ static void append_step_op(skb_op_t *ops, uint16_t *count, uint16_t voice,
     (*count)++;
 }
 
-static void emit_release_with_links(skb_op_t *ops, uint16_t *count, uint16_t voice) {
+static void emit_release_with_links(const skred_engine_t *eng, skb_op_t *ops, uint16_t *count, uint16_t voice) {
     append_step_op(ops, count, voice, SYNTH_OP_RELEASE, 0.0f);
     for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
-        int lv = sv.link_velo[li][voice];
+        int lv = SK_ENG_SV_C(eng).link_velo[li][voice];
         if (lv >= 0) append_step_op(ops, count, (uint16_t)lv, SYNTH_OP_RELEASE, 0.0f);
     }
 }
 
-static void emit_trigger_with_links(skb_op_t *ops, uint16_t *count, uint16_t voice, float vel) {
+static void emit_trigger_with_links(const skred_engine_t *eng, skb_op_t *ops, uint16_t *count, uint16_t voice, float vel) {
     append_step_op(ops, count, voice, SYNTH_OP_TRIGGER, vel);
     for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
-        int lv = sv.link_velo[li][voice];
+        int lv = SK_ENG_SV_C(eng).link_velo[li][voice];
         if (lv >= 0) append_step_op(ops, count, (uint16_t)lv, SYNTH_OP_TRIGGER, vel);
     }
 }
 
-static void emit_pitch_with_links(skb_op_t *ops, uint16_t *count, uint16_t voice,
+static void emit_pitch_with_links(const skred_engine_t *eng, skb_op_t *ops, uint16_t *count, uint16_t voice,
                                   double note, double cents) {
-    double vp = note + (double)sv.midi_transpose[voice];
-    double vc = cents + (double)sv.midi_cents[voice];
+    double vp = note + (double)SK_ENG_SV_C(eng).midi_transpose[voice];
+    double vc = cents + (double)SK_ENG_SV_C(eng).midi_cents[voice];
     append_step_op(ops, count, voice, SYNTH_OP_PITCH, (float)midi2hz(vp, vc));
     for (int li = 0; li < SYNTH_VOICE_LINKS_MAX; li++) {
-        int lm = sv.link_midi[li][voice];
+        int lm = SK_ENG_SV_C(eng).link_midi[li][voice];
         if (lm >= 0) {
-            double lp = note + (double)sv.midi_transpose[lm];
-            double lc = cents + (double)sv.midi_cents[lm];
+            double lp = note + (double)SK_ENG_SV_C(eng).midi_transpose[lm];
+            double lc = cents + (double)SK_ENG_SV_C(eng).midi_cents[lm];
             append_step_op(ops, count, (uint16_t)lm, SYNTH_OP_PITCH, (float)midi2hz(lp, lc));
         }
     }
 }
 
-int skred_bundle_export_file(const char *out_path, int initial_scene) {
+int skred_bundle_export_file_ctx(skred_engine_t *eng, sk_seq_state_t *sq, const char *out_path, int initial_scene) {
+    if (!eng) eng = &skred_global_engine;
+    if (!sq) sq = &skred_global_seq;
     if (!out_path || !out_path[0]) return -1;
 
     size_t cap = 16 * 1024 * 1024;
@@ -69,21 +71,21 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
     /* 1. Export only user/procedural wavetables referenced by a configured voice (16-bit compact PCM) */
     uint8_t wave_used[1024];
     memset(wave_used, 0, sizeof(wave_used));
-    if (sv.wave_table_index) {
-        for (int v = 0; v < synth_config.voice_max; v++) {
-            int wi = sv.wave_table_index[v];
+    if (SK_ENG_SV(eng).wave_table_index) {
+        for (int v = 0; v < SK_ENG_CFG_C(eng).voice_max; v++) {
+            int wi = SK_ENG_SV(eng).wave_table_index[v];
             if (wi >= 16 && wi < 1024) wave_used[wi] = 1;
         }
     }
-    if (sw.data && sw.size && sw.is_heap) {
-        for (int wi = 16; wi < synth_config.wave_table_max && wi < 1024; wi++) {
-            if (wave_used[wi] && sw.data[wi] && sw.size[wi] > 0 && sw.is_heap[wi]) {
-                uint8_t os = (sw.one_shot && sw.one_shot[wi]) ? 1 : 0;
+    if (SK_ENG_SW(eng).data && SK_ENG_SW(eng).size && SK_ENG_SW(eng).is_heap) {
+        for (int wi = 16; wi < SK_ENG_CFG_C(eng).wave_table_max && wi < 1024; wi++) {
+            if (wave_used[wi] && SK_ENG_SW(eng).data[wi] && SK_ENG_SW(eng).size[wi] > 0 && SK_ENG_SW(eng).is_heap[wi]) {
+                uint8_t os = (SK_ENG_SW(eng).one_shot && SK_ENG_SW(eng).one_shot[wi]) ? 1 : 0;
                 if (skred_bundle_write_wave_i16(&w, (uint16_t)wi, os,
                                                 (uint32_t)synth_sample_rate_get(),
-                                                (uint32_t)sw.size[wi], sw.data[wi]) != 0) {
+                                                (uint32_t)SK_ENG_SW(eng).size[wi], SK_ENG_SW(eng).data[wi]) != 0) {
                     fprintf(stderr, "skred_bundle_export_file: write_wave(%d, size=%d) overflow at pos=%zu\n",
-                            wi, sw.size[wi], w.pos);
+                            wi, SK_ENG_SW(eng).size[wi], w.pos);
                     free(buf);
                     return -1;
                 }
@@ -92,74 +94,74 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
     }
 
     /* 2. Export configured voices */
-    for (int v = 0; v < synth_config.voice_max; v++) {
-        int configured = voice_is_configured_gen_ctx(&skred_global_engine, v);
-        if (!configured && sv.wave_table_index && sv.wave_table_index[v] != 0) configured = 1;
-        if (!configured && sv.record_pending && atomic_load_int(&sv.record_pending[v]) > 0) configured = 1;
-        if (!configured && sv.delay_send && sv.delay_send[v] > 0.0f) configured = 1;
+    for (int v = 0; v < SK_ENG_CFG_C(eng).voice_max; v++) {
+        int configured = voice_is_configured_gen_ctx(eng, v);
+        if (!configured && SK_ENG_SV(eng).wave_table_index && SK_ENG_SV(eng).wave_table_index[v] != 0) configured = 1;
+        if (!configured && SK_ENG_SV(eng).record_pending && atomic_load_int(&SK_ENG_SV(eng).record_pending[v]) > 0) configured = 1;
+        if (!configured && SK_ENG_SV(eng).delay_send && SK_ENG_SV(eng).delay_send[v] > 0.0f) configured = 1;
         if (!configured) continue;
 
         skb_voice_patch_t vp;
         memset(&vp, 0, sizeof(vp));
         vp.voice = (uint16_t)v;
-        vp.wave_slot = sv.wave_table_index ? (uint16_t)sv.wave_table_index[v] : 0;
-        vp.one_shot = (sv.one_shot && sv.one_shot[v]) ? 1 : 0;
-        vp.filter_mode = sv.filter_mode ? (uint8_t)sv.filter_mode[v] : 0;
-        vp.fm_mode = sv.freq_mod_mode ? (uint8_t)sv.freq_mod_mode[v] : 0;
-        vp.link_voice = sv.link_trig ? (int16_t)sv.link_trig[v] : -1;
-        vp.fm_mod_osc = sv.freq_mod_osc ? (int16_t)sv.freq_mod_osc[v] : -1;
-        vp.am_mod_osc = sv.amp_mod_osc ? (int16_t)sv.amp_mod_osc[v] : -1;
-        vp.cz_mod_osc = sv.cz_mod_osc ? (int16_t)sv.cz_mod_osc[v] : -1;
+        vp.wave_slot = SK_ENG_SV(eng).wave_table_index ? (uint16_t)SK_ENG_SV(eng).wave_table_index[v] : 0;
+        vp.one_shot = (SK_ENG_SV(eng).one_shot && SK_ENG_SV(eng).one_shot[v]) ? 1 : 0;
+        vp.filter_mode = SK_ENG_SV(eng).filter_mode ? (uint8_t)SK_ENG_SV(eng).filter_mode[v] : 0;
+        vp.fm_mode = SK_ENG_SV(eng).freq_mod_mode ? (uint8_t)SK_ENG_SV(eng).freq_mod_mode[v] : 0;
+        vp.link_voice = SK_ENG_SV(eng).link_trig ? (int16_t)SK_ENG_SV(eng).link_trig[v] : -1;
+        vp.fm_mod_osc = SK_ENG_SV(eng).freq_mod_osc ? (int16_t)SK_ENG_SV(eng).freq_mod_osc[v] : -1;
+        vp.am_mod_osc = SK_ENG_SV(eng).amp_mod_osc ? (int16_t)SK_ENG_SV(eng).amp_mod_osc[v] : -1;
+        vp.cz_mod_osc = SK_ENG_SV(eng).cz_mod_osc ? (int16_t)SK_ENG_SV(eng).cz_mod_osc[v] : -1;
         if (!sk3_env_adsr_get(v, 0, &vp.attack, &vp.decay, &vp.sustain, &vp.release)) {
             vp.attack = 0.0f;
             vp.decay = 0.0f;
             vp.sustain = 1.0f;
             vp.release = 0.0f;
         }
-        vp.filter_freq = sv.filter_freq ? sv.filter_freq[v] : 1000.0f;
-        vp.filter_res = sv.filter_res ? sv.filter_res[v] : 0.0f;
-        vp.filter_drive = sv.filter_drive ? sv.filter_drive[v] : 0.0f;
-        vp.fm_depth = sv.freq_mod_depth ? sv.freq_mod_depth[v] : 0.0f;
-        vp.am_depth = sv.amp_mod_depth ? sv.amp_mod_depth[v] : 0.0f;
-        vp.cz_depth = sv.cz_mod_depth ? sv.cz_mod_depth[v] : 0.0f;
-        vp.fm_feedback = sv.freq_mod_feedback ? sv.freq_mod_feedback[v] : 0.0f;
-        vp.pan = sv.pan ? sv.pan[v] : 0.0f;
-        vp.delay_send = sv.delay_send ? sv.delay_send[v] : 0.0f;
-        vp.chorus_send = sv.chorus_send ? sv.chorus_send[v] : 0.0f;
-        vp.reverb_send = sv.reverb_send ? sv.reverb_send[v] : 0.0f;
-        vp.amp_linear = sv.amp ? sv.amp[v] : 1.0f;
-        vp.freq_hz = sv.freq ? sv.freq[v] : 440.0f;
-        vp.record_track = sv.record_pending ? (uint8_t)atomic_load_int(&sv.record_pending[v]) : 0;
-        vp.muted = (sv.disconnect && sv.disconnect[v]) ? 1 : 0;
-        vp.cz_mode = sv.cz_mode ? (uint8_t)sv.cz_mode[v] : 0;
-        vp.quantize = sv.quantize ? (int32_t)sv.quantize[v] : 0;
-        vp.pulse_width = sv.pulse_width ? sv.pulse_width[v] : 0.5f;
-        vp.cz_distortion = sv.cz_distortion ? sv.cz_distortion[v] : 0.0f;
-        vp.fm_adder = sv.freq_mod_adder ? sv.freq_mod_adder[v] : 0.0f;
-        vp.am_adder = sv.amp_mod_adder ? sv.amp_mod_adder[v] : 0.0f;
-        vp.glissando_mode = sv.glissando_mode ? (uint8_t)sv.glissando_mode[v] : 0;
-        vp.glissando_time = sv.glissando_time ? sv.glissando_time[v] : 0.0f;
-        vp.filter_env_depth = (sv.use_filter_envelope && sv.use_filter_envelope[v] && sv.filter_env_depth) ? sv.filter_env_depth[v] : 0.0f;
-        vp.freq_env_depth = (sv.use_freq_envelope && sv.use_freq_envelope[v] && sv.freq_env_depth) ? sv.freq_env_depth[v] : 0.0f;
-        vp.cz_env_depth = (sv.use_cz_envelope && sv.use_cz_envelope[v] && sv.cz_env_depth) ? sv.cz_env_depth[v] : 0.0f;
-        vp.pwm_env_depth = (sv.use_pwm_envelope && sv.use_pwm_envelope[v] && sv.pwm_env_depth) ? sv.pwm_env_depth[v] : 0.0f;
+        vp.filter_freq = SK_ENG_SV(eng).filter_freq ? SK_ENG_SV(eng).filter_freq[v] : 1000.0f;
+        vp.filter_res = SK_ENG_SV(eng).filter_res ? SK_ENG_SV(eng).filter_res[v] : 0.0f;
+        vp.filter_drive = SK_ENG_SV(eng).filter_drive ? SK_ENG_SV(eng).filter_drive[v] : 0.0f;
+        vp.fm_depth = SK_ENG_SV(eng).freq_mod_depth ? SK_ENG_SV(eng).freq_mod_depth[v] : 0.0f;
+        vp.am_depth = SK_ENG_SV(eng).amp_mod_depth ? SK_ENG_SV(eng).amp_mod_depth[v] : 0.0f;
+        vp.cz_depth = SK_ENG_SV(eng).cz_mod_depth ? SK_ENG_SV(eng).cz_mod_depth[v] : 0.0f;
+        vp.fm_feedback = SK_ENG_SV(eng).freq_mod_feedback ? SK_ENG_SV(eng).freq_mod_feedback[v] : 0.0f;
+        vp.pan = SK_ENG_SV(eng).pan ? SK_ENG_SV(eng).pan[v] : 0.0f;
+        vp.delay_send = SK_ENG_SV(eng).delay_send ? SK_ENG_SV(eng).delay_send[v] : 0.0f;
+        vp.chorus_send = SK_ENG_SV(eng).chorus_send ? SK_ENG_SV(eng).chorus_send[v] : 0.0f;
+        vp.reverb_send = SK_ENG_SV(eng).reverb_send ? SK_ENG_SV(eng).reverb_send[v] : 0.0f;
+        vp.amp_linear = SK_ENG_SV(eng).amp ? SK_ENG_SV(eng).amp[v] : 1.0f;
+        vp.freq_hz = SK_ENG_SV(eng).freq ? SK_ENG_SV(eng).freq[v] : 440.0f;
+        vp.record_track = SK_ENG_SV(eng).record_pending ? (uint8_t)atomic_load_int(&SK_ENG_SV(eng).record_pending[v]) : 0;
+        vp.muted = (SK_ENG_SV(eng).disconnect && SK_ENG_SV(eng).disconnect[v]) ? 1 : 0;
+        vp.cz_mode = SK_ENG_SV(eng).cz_mode ? (uint8_t)SK_ENG_SV(eng).cz_mode[v] : 0;
+        vp.quantize = SK_ENG_SV(eng).quantize ? (int32_t)SK_ENG_SV(eng).quantize[v] : 0;
+        vp.pulse_width = SK_ENG_SV(eng).pulse_width ? SK_ENG_SV(eng).pulse_width[v] : 0.5f;
+        vp.cz_distortion = SK_ENG_SV(eng).cz_distortion ? SK_ENG_SV(eng).cz_distortion[v] : 0.0f;
+        vp.fm_adder = SK_ENG_SV(eng).freq_mod_adder ? SK_ENG_SV(eng).freq_mod_adder[v] : 0.0f;
+        vp.am_adder = SK_ENG_SV(eng).amp_mod_adder ? SK_ENG_SV(eng).amp_mod_adder[v] : 0.0f;
+        vp.glissando_mode = SK_ENG_SV(eng).glissando_mode ? (uint8_t)SK_ENG_SV(eng).glissando_mode[v] : 0;
+        vp.glissando_time = SK_ENG_SV(eng).glissando_time ? SK_ENG_SV(eng).glissando_time[v] : 0.0f;
+        vp.filter_env_depth = (SK_ENG_SV(eng).use_filter_envelope && SK_ENG_SV(eng).use_filter_envelope[v] && SK_ENG_SV(eng).filter_env_depth) ? SK_ENG_SV(eng).filter_env_depth[v] : 0.0f;
+        vp.freq_env_depth = (SK_ENG_SV(eng).use_freq_envelope && SK_ENG_SV(eng).use_freq_envelope[v] && SK_ENG_SV(eng).freq_env_depth) ? SK_ENG_SV(eng).freq_env_depth[v] : 0.0f;
+        vp.cz_env_depth = (SK_ENG_SV(eng).use_cz_envelope && SK_ENG_SV(eng).use_cz_envelope[v] && SK_ENG_SV(eng).cz_env_depth) ? SK_ENG_SV(eng).cz_env_depth[v] : 0.0f;
+        vp.pwm_env_depth = (SK_ENG_SV(eng).use_pwm_envelope && SK_ENG_SV(eng).use_pwm_envelope[v] && SK_ENG_SV(eng).pwm_env_depth) ? SK_ENG_SV(eng).pwm_env_depth[v] : 0.0f;
         for (int l = 0; l < 4; l++) {
             vp.env_lane_valid[l] = (uint8_t)sk3_env_adsr_get(v, l + 1,
                 &vp.env_lane_a[l], &vp.env_lane_d[l], &vp.env_lane_s[l], &vp.env_lane_r[l]);
         }
         for (int l = 0; l < 8; l++) {
-            vp.link_midi[l] = (l < SYNTH_VOICE_LINKS_MAX) ? (int16_t)sv.link_midi[l][v] : -1;
-            vp.link_velo[l] = (l < SYNTH_VOICE_LINKS_MAX) ? (int16_t)sv.link_velo[l][v] : -1;
-            vp.link_sync[l] = (l < SYNTH_VOICE_LINKS_MAX) ? (int16_t)sv.link_sync[l][v] : -1;
+            vp.link_midi[l] = (l < SYNTH_VOICE_LINKS_MAX) ? (int16_t)SK_ENG_SV(eng).link_midi[l][v] : -1;
+            vp.link_velo[l] = (l < SYNTH_VOICE_LINKS_MAX) ? (int16_t)SK_ENG_SV(eng).link_velo[l][v] : -1;
+            vp.link_sync[l] = (l < SYNTH_VOICE_LINKS_MAX) ? (int16_t)SK_ENG_SV(eng).link_sync[l][v] : -1;
         }
-        vp.ring_osc = (int16_t)sv.ring_osc[v];
+        vp.ring_osc = (int16_t)SK_ENG_SV(eng).ring_osc[v];
 
         if (skred_bundle_write_voice_patch(&w, &vp) != 0) {
             free(buf);
             return -1;
         }
-        if (sv.text[v][0] != '\0') {
-            if (skred_bundle_write_voice_name(&w, (uint16_t)v, sv.text[v]) != 0) {
+        if (SK_ENG_SV(eng).text[v][0] != '\0') {
+            if (skred_bundle_write_voice_name(&w, (uint16_t)v, SK_ENG_SV(eng).text[v]) != 0) {
                 free(buf);
                 return -1;
             }
@@ -224,7 +226,7 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
         for (int ki = 0; ki < 256; ki++) poly_keys[pi][ki] = -1;
     }
     for (int p = 0; p < PATTERNS_MAX; p++) {
-        int plen = seq_pattern_length[p];
+        int plen = sq->pattern_length[p];
         if (plen <= 0 || plen > STEP_MAX) continue;
 
         skb_step_desc_t *steps = (skb_step_desc_t *)calloc((size_t)plen, sizeof(skb_step_desc_t));
@@ -283,7 +285,7 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                                 float note = oc->arg[0];
                                 if (!skode_float_is_tie(note) && !isnan(note) && note >= -127.0f) {
                                     double cents = (oc->argc >= 2) ? (double)oc->arg[1] : 0.0;
-                                    emit_pitch_with_links(s_ops, &cnt, cur_voice,
+                                    emit_pitch_with_links(eng, s_ops, &cnt, cur_voice,
                                                           (double)(note < 0.0f ? -note : note), cents);
                                 }
                             }
@@ -299,12 +301,12 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                                 if (skode_float_is_tie(note)) {
                                     /* tie: hold current note */
                                 } else if (isnan(note) || note < -127.0f) {
-                                    emit_release_with_links(s_ops, &cnt, cur_voice);
+                                    emit_release_with_links(eng, s_ops, &cnt, cur_voice);
                                 } else {
                                     float pitch = note < 0.0f ? -note : note;
-                                    emit_pitch_with_links(s_ops, &cnt, cur_voice, (double)pitch, cents);
+                                    emit_pitch_with_links(eng, s_ops, &cnt, cur_voice, (double)pitch, cents);
                                     if (note >= 0.0f) {
-                                        emit_trigger_with_links(s_ops, &cnt, cur_voice, vel);
+                                        emit_trigger_with_links(eng, s_ops, &cnt, cur_voice, vel);
                                     }
                                 }
                             }
@@ -318,15 +320,15 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                         case SKODE_OP_DISCRETE_skode_clause_velocity:
                             if (oc->argc >= 1 && !skode_float_is_tie(oc->arg[0])) {
                                 if (isnan(oc->arg[0]) || oc->arg[0] <= 0.0f) {
-                                    emit_release_with_links(s_ops, &cnt, cur_voice);
+                                    emit_release_with_links(eng, s_ops, &cnt, cur_voice);
                                 } else {
-                                    emit_trigger_with_links(s_ops, &cnt, cur_voice, oc->arg[0]);
+                                    emit_trigger_with_links(eng, s_ops, &cnt, cur_voice, oc->arg[0]);
                                 }
                             }
                             break;
                         case SKODE_OP_TRIGGER:
                         case SKODE_OP_DISCRETE_skode_clause_trigger_full:
-                            emit_trigger_with_links(s_ops, &cnt, cur_voice, 1.0f);
+                            emit_trigger_with_links(eng, s_ops, &cnt, cur_voice, 1.0f);
                             break;
                         case SKODE_OP_FILTER_FREQ:
                         case SKODE_OP_DISCRETE_skode_clause_filter_freq_set:
@@ -381,8 +383,8 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                                         poly_keys[pidx][slot] = key;
                                         uint16_t pv = (uint16_t)(pp->base + slot * width);
                                         double pnote = (double)(note < 0.0f ? -note : note);
-                                        emit_pitch_with_links(s_ops, &cnt, pv, pnote, cents);
-                                        emit_trigger_with_links(s_ops, &cnt, pv, vel);
+                                        emit_pitch_with_links(eng, s_ops, &cnt, pv, pnote, cents);
+                                        emit_trigger_with_links(eng, s_ops, &cnt, pv, vel);
                                     }
                                 }
                             }
@@ -400,7 +402,7 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
                                         for (int j = 0; j < lim; j++) {
                                             if (poly_keys[pidx][j] == key) {
                                                 uint16_t pv = (uint16_t)(pp->base + j * width);
-                                                emit_release_with_links(s_ops, &cnt, pv);
+                                                emit_release_with_links(eng, s_ops, &cnt, pv);
                                                 poly_keys[pidx][j] = -1;
                                                 break;
                                             }
@@ -418,7 +420,7 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
             steps[s].ops = s_ops;
         }
 
-        int mod = seq_modulo[p] > 0 ? seq_modulo[p] : 1;
+        int mod = sq->modulo[p] > 0 ? sq->modulo[p] : 1;
         int ce = seq_control_events[p] ? 1 : 0;
         int rc = skred_bundle_write_pattern(&w, (uint16_t)p, (uint16_t)mod,
                                             (uint16_t)plen, (uint8_t)ce,
@@ -437,15 +439,15 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
         int has_pat = 0;
         int16_t pats[SCENE_LANES];
         for (int l = 0; l < SCENE_LANES; l++) {
-            pats[l] = (int16_t)seq_scenes[sc].pattern[l];
+            pats[l] = (int16_t)sq->scenes[sc].pattern[l];
             if (pats[l] >= 0) has_pat = 1;
         }
         const char *stxt = seq_scene_text_get(sc);
         if (!has_pat && (!stxt || !stxt[0])) continue;
         if (first_scene < 0) first_scene = sc;
         if (skred_bundle_write_scene(&w, (uint16_t)sc, pats,
-                                     (uint16_t)seq_scenes[sc].loop_count,
-                                     (int16_t)seq_scenes[sc].next_scene,
+                                     (uint16_t)sq->scenes[sc].loop_count,
+                                     (int16_t)sq->scenes[sc].next_scene,
                                      stxt) != 0) {
             free(buf);
             return -1;
@@ -494,4 +496,8 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
     fclose(f);
     free(buf);
     return (written == total) ? (int)total : -1;
+}
+
+int skred_bundle_export_file(const char *out_path, int initial_scene) {
+    return skred_bundle_export_file_ctx(&skred_global_engine, &skred_global_seq, out_path, initial_scene);
 }

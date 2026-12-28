@@ -16,8 +16,8 @@ void voice_show(skode_t *ctx, int v, char c, int verbose) {
   char s[1024];
   char e[8] = "";
   if (c != ' ') sprintf(e, " # *");
-  if (verbose == 2) voice_format_long(v, s, sizeof(s));
-  else voice_format(v, s, sizeof(s), verbose);
+  if (verbose == 2) voice_format_long_ctx(skode_eng(ctx), v, s, sizeof(s));
+  else voice_format_ctx(skode_eng(ctx), v, s, sizeof(s), verbose);
   if (strlen(s)) ctx->printf(ctx, "%s%s\n", s, e);
 }
 
@@ -39,24 +39,24 @@ void voice_show_connected(skode_t *ctx, int root_voice, int verbose) {
     int cand_count = 0;
 
     // Modulators:
-    if (sv.freq_mod_osc[v] >= 0) candidates[cand_count++] = sv.freq_mod_osc[v];
-    if (sv.amp_mod_osc[v] >= 0)  candidates[cand_count++] = sv.amp_mod_osc[v];
-    if (sv.ring_osc[v] >= 0)     candidates[cand_count++] = sv.ring_osc[v];
-    if (sv.cz_mode[v] != 0 && sv.cz_mod_depth[v] != 0.0f && sv.cz_mod_osc[v] >= 0)
-      candidates[cand_count++] = sv.cz_mod_osc[v];
+    if (SK_ENG_SV(skode_eng(ctx)).freq_mod_osc[v] >= 0) candidates[cand_count++] = SK_ENG_SV(skode_eng(ctx)).freq_mod_osc[v];
+    if (SK_ENG_SV(skode_eng(ctx)).amp_mod_osc[v] >= 0)  candidates[cand_count++] = SK_ENG_SV(skode_eng(ctx)).amp_mod_osc[v];
+    if (SK_ENG_SV(skode_eng(ctx)).ring_osc[v] >= 0)     candidates[cand_count++] = SK_ENG_SV(skode_eng(ctx)).ring_osc[v];
+    if (SK_ENG_SV(skode_eng(ctx)).cz_mode[v] != 0 && SK_ENG_SV(skode_eng(ctx)).cz_mod_depth[v] != 0.0f && SK_ENG_SV(skode_eng(ctx)).cz_mod_osc[v] >= 0)
+      candidates[cand_count++] = SK_ENG_SV(skode_eng(ctx)).cz_mod_osc[v];
 
     // Forward links (MIDI, Velocity, Hard Sync, Trigger):
     for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
-      if (!isnan(sv.link_midi[i][v]) && (int)sv.link_midi[i][v] >= 0)
-        candidates[cand_count++] = (int)sv.link_midi[i][v];
-      if (!isnan(sv.link_velo[i][v]) && (int)sv.link_velo[i][v] >= 0)
-        candidates[cand_count++] = (int)sv.link_velo[i][v];
-      if (!isnan(sv.link_sync[i][v]) && (int)sv.link_sync[i][v] >= 0)
-        candidates[cand_count++] = (int)sv.link_sync[i][v];
+      if (!isnan(SK_ENG_SV(skode_eng(ctx)).link_midi[i][v]) && (int)SK_ENG_SV(skode_eng(ctx)).link_midi[i][v] >= 0)
+        candidates[cand_count++] = (int)SK_ENG_SV(skode_eng(ctx)).link_midi[i][v];
+      if (!isnan(SK_ENG_SV(skode_eng(ctx)).link_velo[i][v]) && (int)SK_ENG_SV(skode_eng(ctx)).link_velo[i][v] >= 0)
+        candidates[cand_count++] = (int)SK_ENG_SV(skode_eng(ctx)).link_velo[i][v];
+      if (!isnan(SK_ENG_SV(skode_eng(ctx)).link_sync[i][v]) && (int)SK_ENG_SV(skode_eng(ctx)).link_sync[i][v] >= 0)
+        candidates[cand_count++] = (int)SK_ENG_SV(skode_eng(ctx)).link_sync[i][v];
     }
 
-    if (!isnan(sv.link_trig[v]) && (int)sv.link_trig[v] >= 0) {
-      candidates[cand_count++] = (int)sv.link_trig[v];
+    if (!isnan(SK_ENG_SV(skode_eng(ctx)).link_trig[v]) && (int)SK_ENG_SV(skode_eng(ctx)).link_trig[v] >= 0) {
+      candidates[cand_count++] = (int)SK_ENG_SV(skode_eng(ctx)).link_trig[v];
     }
 
     for (int i = 0; i < cand_count; i++) {
@@ -71,9 +71,9 @@ void voice_show_connected(skode_t *ctx, int root_voice, int verbose) {
 }
 
 int voice_show_all(skode_t *ctx, int voice, int verbose) {
-  for (int i=0; i<synth_config.voice_max; i++) {
-    int active = (auto_voice_has_active_lanes(i) || sv.mark_go[i] || (!sv.finished[i] && sv.one_shot[i]));
-    int configured = voice_is_configured_gen_ctx(&skred_global_engine, i) || sv.text[i][0] != '\0' || auto_voice_has_attached_lanes(i);
+  for (int i=0; i<SK_ENG_CFG_C(skode_eng(ctx)).voice_max; i++) {
+    int active = (auto_voice_has_active_lanes(i) || SK_ENG_SV(skode_eng(ctx)).mark_go[i] || (!SK_ENG_SV(skode_eng(ctx)).finished[i] && SK_ENG_SV(skode_eng(ctx)).one_shot[i]));
+    int configured = voice_is_configured_gen_ctx(skode_eng(ctx), i) || SK_ENG_SV(skode_eng(ctx)).text[i][0] != '\0' || auto_voice_has_attached_lanes(i);
         
     if (!active && !configured && i != voice) continue;
     
@@ -85,13 +85,13 @@ int voice_show_all(skode_t *ctx, int voice, int verbose) {
 }
 
 int voice_show_names(skode_t *ctx, int voice) {
-  for (int i=0; i<synth_config.voice_max; i++) {
+  for (int i=0; i<SK_ENG_CFG_C(skode_eng(ctx)).voice_max; i++) {
     int pool_idx = -1, inst_idx = -1, group_idx = -1;
-    int in_pool = (skred_poly_voice_pool(i, &pool_idx, &inst_idx) >= 0);
-    int in_group = (skred_poly_voice_group(i, &group_idx) >= 0);
+    int in_pool = (skred_poly_voice_pool_ctx(skode_eng(ctx), i, &pool_idx, &inst_idx) >= 0);
+    int in_group = (skred_poly_voice_group_ctx(skode_eng(ctx), i, &group_idx) >= 0);
 
-    int active = (auto_voice_has_active_lanes(i) || sv.mark_go[i] || (!sv.finished[i] && sv.one_shot[i]));
-    int configured = voice_is_configured_gen_ctx(&skred_global_engine, i) || sv.text[i][0] != '\0' || in_pool || in_group;
+    int active = (auto_voice_has_active_lanes(i) || SK_ENG_SV(skode_eng(ctx)).mark_go[i] || (!SK_ENG_SV(skode_eng(ctx)).finished[i] && SK_ENG_SV(skode_eng(ctx)).one_shot[i]));
+    int configured = voice_is_configured_gen_ctx(skode_eng(ctx), i) || SK_ENG_SV(skode_eng(ctx)).text[i][0] != '\0' || in_pool || in_group;
         
     if (!active && !configured && i != voice) continue;
     
@@ -109,11 +109,11 @@ int voice_show_names(skode_t *ctx, int voice) {
       snprintf(e, sizeof(e), " # pg%d", group_idx);
     }
     
-    if (sv.text[i][0] != '\0') {
-      ctx->printf(ctx, "v%d [%s] vt%s\n", i, sv.text[i], e);
+    if (SK_ENG_SV(skode_eng(ctx)).text[i][0] != '\0') {
+      ctx->printf(ctx, "v%d [%s] vt%s\n", i, SK_ENG_SV(skode_eng(ctx)).text[i], e);
     } else {
-      const char *m = sv.disconnect[i] ? " m1" : "";
-      ctx->printf(ctx, "v%d w%d%s%s\n", i, sv.wave_table_index[i], m, e);
+      const char *m = SK_ENG_SV(skode_eng(ctx)).disconnect[i] ? " m1" : "";
+      ctx->printf(ctx, "v%d w%d%s%s\n", i, SK_ENG_SV(skode_eng(ctx)).wave_table_index[i], m, e);
     }
   }
   return 0;
@@ -125,7 +125,7 @@ void record_tracks_show(skode_t *ctx) {
     ctx->printf(ctx, "[%s] rt%d rv%d,%g #",
       name && name[0] ? name : "",
       track, track, synth_track_volume_db_get(track));
-    for (int voice = 0; voice < synth_config.voice_max; voice++) {
+    for (int voice = 0; voice < SK_ENG_CFG_C(skode_eng(ctx)).voice_max; voice++) {
       if (synth_record_track_get(voice) == track)
         ctx->printf(ctx, " v%d", voice);
     }
@@ -139,7 +139,7 @@ void system_show(skode_t *ctx) {
     ctx = &wprime;
     skode_init(ctx);
   }
-  ctx->printf(ctx, "# active_voices_rendered %d\n", atomic_load_int(&skred_global_engine.active_voices_count));
+  ctx->printf(ctx, "# active_voices_rendered %d\n", atomic_load_int(&skode_eng(ctx)->active_voices_count));
   #ifdef UDP
   int u = udp_info();
   int e = skred_udp_events_info();
@@ -176,18 +176,18 @@ void synth_mem_report(skode_t *ctx) {
 
   size_t wave_pcm_total = 0;
   int wave_pcm_count = 0;
-  if (sw.data && sw.size) {
-    for (int w = 0; w < synth_config.wave_table_max; w++) {
-      if (sw.data[w] && sw.size[w] > 0) {
-        int ch = (sw.channels && sw.channels[w] > 1) ? sw.channels[w] : 1;
-        size_t pcm_bytes = (size_t)sw.size[w] * sizeof(float) * ch;
+  if (SK_ENG_SW(skode_eng(ctx)).data && SK_ENG_SW(skode_eng(ctx)).size) {
+    for (int w = 0; w < SK_ENG_CFG_C(skode_eng(ctx)).wave_table_max; w++) {
+      if (SK_ENG_SW(skode_eng(ctx)).data[w] && SK_ENG_SW(skode_eng(ctx)).size[w] > 0) {
+        int ch = (SK_ENG_SW(skode_eng(ctx)).channels && SK_ENG_SW(skode_eng(ctx)).channels[w] > 1) ? SK_ENG_SW(skode_eng(ctx)).channels[w] : 1;
+        size_t pcm_bytes = (size_t)SK_ENG_SW(skode_eng(ctx)).size[w] * sizeof(float) * ch;
         wave_pcm_total += pcm_bytes;
         wave_pcm_count++;
         if (pcm_bytes >= 4096) {
           char wave_label[48];
           snprintf(wave_label, sizeof(wave_label), "wave-pcm[%d]", w);
           ctx->printf(ctx, "# %-24s %-16s %10zu %8d %8zu dyn\n",
-                      wave_label, "wave-data", pcm_bytes, sw.size[w], sizeof(float));
+                      wave_label, "wave-data", pcm_bytes, SK_ENG_SW(skode_eng(ctx)).size[w], sizeof(float));
           shown++;
         }
       }
@@ -205,11 +205,11 @@ void synth_mem_summary(skode_t *ctx) {
 
   size_t wave_pcm_total = 0;
   int wave_pcm_count = 0;
-  if (sw.data && sw.size) {
-    for (int w = 0; w < synth_config.wave_table_max; w++) {
-      if (sw.data[w] && sw.size[w] > 0) {
-        int ch = (sw.channels && sw.channels[w] > 1) ? sw.channels[w] : 1;
-        wave_pcm_total += (size_t)sw.size[w] * sizeof(float) * ch;
+  if (SK_ENG_SW(skode_eng(ctx)).data && SK_ENG_SW(skode_eng(ctx)).size) {
+    for (int w = 0; w < SK_ENG_CFG_C(skode_eng(ctx)).wave_table_max; w++) {
+      if (SK_ENG_SW(skode_eng(ctx)).data[w] && SK_ENG_SW(skode_eng(ctx)).size[w] > 0) {
+        int ch = (SK_ENG_SW(skode_eng(ctx)).channels && SK_ENG_SW(skode_eng(ctx)).channels[w] > 1) ? SK_ENG_SW(skode_eng(ctx)).channels[w] : 1;
+        wave_pcm_total += (size_t)SK_ENG_SW(skode_eng(ctx)).size[w] * sizeof(float) * ch;
         wave_pcm_count++;
       }
     }
@@ -250,13 +250,13 @@ void skode_macros_show(skode_t *ctx, int pasteable) {
 }
 
 void wave_labels_show(skode_t *ctx) {
-  for (int wave = 0; wave < synth_config.wave_table_max; wave++) {
-    if (!sw.data[wave] || sw.size[wave] <= 0 || sw.readonly[wave])
+  for (int wave = 0; wave < SK_ENG_CFG_C(skode_eng(ctx)).wave_table_max; wave++) {
+    if (!SK_ENG_SW(skode_eng(ctx)).data[wave] || SK_ENG_SW(skode_eng(ctx)).size[wave] <= 0 || SK_ENG_SW(skode_eng(ctx)).readonly[wave])
       continue;
-    if (sw.name[wave][0] != '\0')
-      ctx->printf(ctx, "[%s] wt%d\n", sw.name[wave], wave);
+    if (SK_ENG_SW(skode_eng(ctx)).name[wave][0] != '\0')
+      ctx->printf(ctx, "[%s] wt%d\n", SK_ENG_SW(skode_eng(ctx)).name[wave], wave);
     ctx->printf(ctx, "WL%d,%d,%d\n",
-      wave, sw.loop_start[wave], sw.loop_end[wave]);
+      wave, SK_ENG_SW(skode_eng(ctx)).loop_start[wave], SK_ENG_SW(skode_eng(ctx)).loop_end[wave]);
   }
 }
 
@@ -286,7 +286,7 @@ static void auto_defs_snapshot_show(skode_t *ctx) {
       emitted[id] = 1;
     }
   }
-  for (int v = 0; v < synth_config.voice_max; v++) {
+  for (int v = 0; v < SK_ENG_CFG_C(skode_eng(ctx)).voice_max; v++) {
     if (!auto_voice_has_attached_lanes(v)) continue;
     for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
       const auto_lane_t *lane = auto_lane_get(v, l);
@@ -307,12 +307,12 @@ static void auto_defs_snapshot_show(skode_t *ctx) {
 
 static void auto_snapshot_show(skode_t *ctx) {
   int restore = ctx->voice;
-  for (int v = 0; v < synth_config.voice_max; v++) {
+  for (int v = 0; v < SK_ENG_CFG_C(skode_eng(ctx)).voice_max; v++) {
     if (!auto_voice_has_attached_lanes(v)) continue;
     for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
       const auto_lane_t *lane = auto_lane_get(v, l);
       if (!lane || lane->state == AUTO_LANE_STATE_FREE || !lane->def) continue;
-      /* Built-in env/lfo lanes (>= 0x8100) are serialized by voice_format(). */
+      /* Built-in env/lfo lanes (>= 0x8100) are serialized by voice_format_ctx(skode_eng(ctx), ). */
       if (lane->def->def_id >= 0x8100) continue;
       if (!skode_auto_source_get(lane->def->def_id)) {
         char dsl[256];
@@ -357,7 +357,7 @@ void global_status_show(skode_t *ctx, int full) {
     ctx->printf(ctx, "M%g %g\n", tempo_bpm_get(), tempo_subdivision_get());
   }
   ctx->printf(ctx, "# sample_rate %d voices %d waves %d\n",
-    synth_sample_rate_get(), synth_config.voice_max, synth_config.wave_table_max);
+    synth_sample_rate_get(), SK_ENG_CFG_C(skode_eng(ctx)).voice_max, SK_ENG_CFG_C(skode_eng(ctx)).wave_table_max);
   ctx->printf(ctx, "%s", delay_format());
   if (!full) return;
 
@@ -369,10 +369,10 @@ void global_status_show(skode_t *ctx, int full) {
   auto_defs_snapshot_show(ctx);
   voice_show_all(ctx, ctx->voice, full == 2 ? 2 : 0);
   auto_snapshot_show(ctx);
-  ctx->printf(ctx, "%s", skred_poly_group_status(-1));
-  ctx->printf(ctx, "%s", skred_poly_pool_status(-1));
+  ctx->printf(ctx, "%s", skred_poly_group_status_ctx(skode_eng(ctx), -1));
+  ctx->printf(ctx, "%s", skred_poly_pool_status_ctx(skode_eng(ctx), -1));
   for (int pattern = 0; pattern < PATTERNS_MAX; pattern++) {
-    if (seq_pattern_length[pattern] > 0 || seq_state[pattern] != 0)
+    if (skode_seq(ctx)->pattern_length[pattern] > 0 || skode_seq(ctx)->state[pattern] != 0)
       pattern_show(ctx, pattern, 1);
   }
   for (int i = 0; i < ANDS_VAR_MAX; i++) {
@@ -462,7 +462,7 @@ void show_stats(skode_t *ctx) {
   ctx->printf(ctx, "# synth frames per callback %d : %gms\n",
     synth_frames_per_callback, SAMPLES_TO_MSEC(synth_frames_per_callback));
   ctx->printf(ctx, "# seq frames per callback %d : %gms\n",
-    seq_frames_per_callback, SAMPLES_TO_MSEC(seq_frames_per_callback));
+    skode_seq(ctx)->frames_per_callback, SAMPLES_TO_MSEC(skode_seq(ctx)->frames_per_callback));
   ctx->printf(ctx, "# queue_size %d\n", seq_queued());
   seq_foreach(show_stats_cb, ctx);
 }
@@ -638,8 +638,8 @@ void opcode_pattern_show(skode_t *ctx, int pattern, int step) {
     return;
   }
   ctx->printf(ctx, "# opcode pattern:%d length:%d\n",
-    pattern, seq_pattern_length[pattern]);
-  for (int s = 0; s < seq_pattern_length[pattern]; s++)
+    pattern, skode_seq(ctx)->pattern_length[pattern]);
+  for (int s = 0; s < skode_seq(ctx)->pattern_length[pattern]; s++)
     opcode_pattern_step_show(ctx, pattern, s);
   seq_edit_unlock();
 }
@@ -739,23 +739,23 @@ void pattern_show(skode_t *ctx, int pattern_pointer, int verbose);
 void pattern_show(skode_t *ctx, int pattern_pointer, int verbose) {
   if (pattern_pointer < 0 || pattern_pointer >= PATTERNS_MAX) return;
   seq_edit_lock();
-  int len = seq_pattern_length[pattern_pointer];
-  if (len == 0 && seq_state[pattern_pointer] == 0 && seq_mute[pattern_pointer] == 0 && verbose == 0) {
+  int len = skode_seq(ctx)->pattern_length[pattern_pointer];
+  if (len == 0 && skode_seq(ctx)->state[pattern_pointer] == 0 && skode_seq(ctx)->mute[pattern_pointer] == 0 && verbose == 0) {
     seq_edit_unlock();
     return;
   }
   ctx->printf(ctx, "y%d %%%d z%d ym%d",
     pattern_pointer,
-    seq_modulo[pattern_pointer] > 0 ? seq_modulo[pattern_pointer] : 1,
-    seq_state[pattern_pointer],
-    seq_mute[pattern_pointer]);
-  if (seq_explicit_length[pattern_pointer] > 0) {
-    ctx->printf(ctx, " yl %d", seq_explicit_length[pattern_pointer]);
+    skode_seq(ctx)->modulo[pattern_pointer] > 0 ? skode_seq(ctx)->modulo[pattern_pointer] : 1,
+    skode_seq(ctx)->state[pattern_pointer],
+    skode_seq(ctx)->mute[pattern_pointer]);
+  if (skode_seq(ctx)->explicit_length[pattern_pointer] > 0) {
+    ctx->printf(ctx, " yl %d", skode_seq(ctx)->explicit_length[pattern_pointer]);
   }
-  if (seq_control_events[pattern_pointer]) ctx->printf(ctx, " yc1");
+  if (skode_seq(ctx)->control_events[pattern_pointer]) ctx->printf(ctx, " yc1");
   if (seq_master_pattern_get() == pattern_pointer) ctx->printf(ctx, " yp%d", pattern_pointer);
-  if (seq_text[pattern_pointer][0] != '\0') ctx->printf(ctx, " [%s] yt", seq_text[pattern_pointer]);
-  ctx->printf(ctx, " # used:%d step:%d\n", seq_pattern_length[pattern_pointer], seq_pointer[pattern_pointer]);
+  if (skode_seq(ctx)->text[pattern_pointer][0] != '\0') ctx->printf(ctx, " [%s] yt", skode_seq(ctx)->text[pattern_pointer]);
+  ctx->printf(ctx, " # used:%d step:%d\n", skode_seq(ctx)->pattern_length[pattern_pointer], skode_seq(ctx)->pointer[pattern_pointer]);
   if (verbose) {
     int s = 0;
     while (s < len) {

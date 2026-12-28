@@ -21,7 +21,7 @@ static int word_exec_cte(const skode_word_t *self, skode_t *ctx, ands_t *s, doub
   int len = s ? ands_data_len(s) : 0;
   if (len > 0) {
       sk3_env_multistage_set(voice, 3, SYNTH_OP_CZ_ENV, data, len);
-      sv.use_cz_envelope[voice] = 1;
+      SK_ENG_SV(skode_eng(ctx)).use_cz_envelope[voice] = 1;
   }
   return 0;
 }
@@ -36,14 +36,14 @@ static int word_exec_ft(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (argc == 0) {
         sk3_env_adsr_set(voice, 1, SYNTH_OP_FILTER_ENV, 0.0f, 0.0f, 1.0f, 0.0f, 0);
-        sv.use_filter_envelope[voice] = 0;
+        SK_ENG_SV(skode_eng(ctx)).use_filter_envelope[voice] = 0;
       } else if (argc >= 2) {
         float a = (float)arg[0];
         float d = (float)arg[1];
         float s = (argc > 2) ? (float)arg[2] : 0.0f;
         float r = (argc > 3) ? (float)arg[3] : 0.0f;
         sk3_env_adsr_set(voice, 1, SYNTH_OP_FILTER_ENV, a, d, s, r, 0);
-        sv.use_filter_envelope[voice] = !(a==0 && d==0 && s==1 && r==0);
+        SK_ENG_SV(skode_eng(ctx)).use_filter_envelope[voice] = !(a==0 && d==0 && s==1 && r==0);
       }
       return 0;
 }
@@ -56,7 +56,7 @@ static int word_exec_fte(const skode_word_t *self, skode_t *ctx, ands_t *s, doub
   int len = s ? ands_data_len(s) : 0;
   if (len > 0) {
       sk3_env_multistage_set(voice, 1, SYNTH_OP_FILTER_ENV, data, len);
-      sv.use_filter_envelope[voice] = 1;
+      SK_ENG_SV(skode_eng(ctx)).use_filter_envelope[voice] = 1;
   }
   return 0;
 }
@@ -69,7 +69,7 @@ static int word_exec_fd(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc) sv.filter_env_depth[voice] = arg[0];
+      if (argc) SK_ENG_SV(skode_eng(ctx)).filter_env_depth[voice] = arg[0];
       return 0;
 }
 
@@ -86,9 +86,9 @@ static int word_exec_G(const skode_word_t *self, skode_t *ctx, ands_t *s, double
           int link;
           if (i < argc && skode_double_to_int(arg[i], &link) &&
               (link = xlat_dsp_voice(ctx, link)) >= 0 && skode_voice_valid(link))
-            sv.link_midi[i][voice] = (float)link;
+            SK_ENG_SV(skode_eng(ctx)).link_midi[i][voice] = (float)link;
           else
-            sv.link_midi[i][voice] = -1.0f;
+            SK_ENG_SV(skode_eng(ctx)).link_midi[i][voice] = -1.0f;
         }
       }
       return 0;
@@ -104,10 +104,10 @@ static int word_exec_h(const skode_word_t *self, skode_t *ctx, ands_t *s, double
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (argc > 0) {
         float ratio = (float)arg[0];
-        int mode = sv.sample_hold_mode[voice];
+        int mode = SK_ENG_SV(skode_eng(ctx)).sample_hold_mode[voice];
         if (argc > 1 && isfinite(arg[1])) mode = (int)arg[1];
-        sv.sample_hold_ratio[voice] = ratio;
-        sv.sample_hold_mode[voice] = mode;
+        SK_ENG_SV(skode_eng(ctx)).sample_hold_ratio[voice] = ratio;
+        SK_ENG_SV(skode_eng(ctx)).sample_hold_mode[voice] = mode;
       }
       return 0;
 }
@@ -125,9 +125,9 @@ static int word_exec_H(const skode_word_t *self, skode_t *ctx, ands_t *s, double
           int link;
           if (i < argc && skode_double_to_int(arg[i], &link) &&
               (link = xlat_dsp_voice(ctx, link)) >= 0 && skode_voice_valid(link))
-            sv.link_velo[i][voice] = (float)link;
+            SK_ENG_SV(skode_eng(ctx)).link_velo[i][voice] = (float)link;
           else
-            sv.link_velo[i][voice] = -1.0f;
+            SK_ENG_SV(skode_eng(ctx)).link_velo[i][voice] = -1.0f;
         }
       }
       return 0;
@@ -145,12 +145,12 @@ static int word_exec_L(const skode_word_t *self, skode_t *ctx, ands_t *s, double
       if (argc) {
         double seconds = arg[0];
         if (!isfinite(seconds) || seconds <= 0.0) {
-          sv.link_trig[voice] = -1.0f;
-          sv.link_trig_samp[voice] = 0;
+          SK_ENG_SV(skode_eng(ctx)).link_trig[voice] = -1.0f;
+          SK_ENG_SV(skode_eng(ctx)).link_trig_samp[voice] = 0;
         } else {
           long double samples = (long double)seconds * (long double)MAIN_SAMPLE_RATE;
-          sv.link_trig[voice] = (float)seconds;
-          sv.link_trig_samp[voice] =
+          SK_ENG_SV(skode_eng(ctx)).link_trig[voice] = (float)seconds;
+          SK_ENG_SV(skode_eng(ctx)).link_trig_samp[voice] =
             samples >= (long double)UINT64_MAX ? UINT64_MAX : (uint64_t)samples;
         }
       }
@@ -167,12 +167,12 @@ static int word_exec_J(const skode_word_t *self, skode_t *ctx, ands_t *s, double
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (argc > 0) {
         int mode = (int)x;
-        int character = sv.filter_mode[voice] / 10;
+        int character = SK_ENG_SV(skode_eng(ctx)).filter_mode[voice] / 10;
         if (argc > 1 && isfinite(arg[1])) character = (int)arg[1];
-        sv.filter_mode[voice] = (character * 10) + (mode % 10);
-        mmf_set_params(&skred_global_engine, voice,
-          sv.filter_freq[voice],
-          sv.filter_res[voice]);
+        SK_ENG_SV(skode_eng(ctx)).filter_mode[voice] = (character * 10) + (mode % 10);
+        mmf_set_params(skode_eng(ctx), voice,
+          SK_ENG_SV(skode_eng(ctx)).filter_freq[voice],
+          SK_ENG_SV(skode_eng(ctx)).filter_res[voice]);
       }
       return 0;
 }
@@ -185,7 +185,7 @@ static int word_exec_K(const skode_word_t *self, skode_t *ctx, ands_t *s, double
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc) { mmf_set_freq(&skred_global_engine, voice, arg[0]); }
+      if (argc) { mmf_set_freq(skode_eng(ctx), voice, arg[0]); }
       return 0;
 }
 
@@ -207,7 +207,7 @@ static int word_exec_O(const skode_word_t *self, skode_t *ctx, ands_t *s, double
   uint32_t atom = ands_atom_num(s);
   int voice = ctx->voice;
   (void)self; (void)atom; (void)voice;
-  for (int i = 0; i < synth_config.voice_max; i++) {
+  for (int i = 0; i < SK_ENG_CFG_C(skode_eng(ctx)).voice_max; i++) {
     envelope_velocity(i, 0.0);
   }
   return 0;
@@ -221,7 +221,7 @@ static int word_exec_ds(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc) delay_send_set(&skred_global_engine, voice, arg[0]);
+      if (argc) delay_send_set(skode_eng(ctx), voice, arg[0]);
       return 0;
 }
 
@@ -237,10 +237,10 @@ static int word_exec_DG(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
         int bus = 1;
         int bits, native;
         if (argc > 0) skode_double_to_int(arg[0], &bus);
-        delay_grit_get(&skred_global_engine, bus, &bits, &native);
+        delay_grit_get(skode_eng(ctx), bus, &bits, &native);
         if (argc > 1 && isfinite(arg[1])) skode_double_to_int(arg[1], &bits);
         if (argc > 2 && isfinite(arg[2])) skode_double_to_int(arg[2], &native);
-        delay_grit_set(&skred_global_engine, bus, bits, native);
+        delay_grit_set(skode_eng(ctx), bus, bits, native);
       }
       return 0;
 }
@@ -257,14 +257,14 @@ static int word_exec_DL(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
         int bus = 1;
         int coarse, fine, feedback, mod_freq, mod_depth, level;
         if (argc > 0) skode_double_to_int(arg[0], &bus);
-        delay_params_get(&skred_global_engine, bus, &coarse, &fine, &feedback, &mod_freq, &mod_depth, &level);
+        delay_params_get(skode_eng(ctx), bus, &coarse, &fine, &feedback, &mod_freq, &mod_depth, &level);
         if (argc > 1 && isfinite(arg[1])) skode_double_to_int(arg[1], &coarse);
         if (argc > 2 && isfinite(arg[2])) skode_double_to_int(arg[2], &fine);
         if (argc > 3 && isfinite(arg[3])) skode_double_to_int(arg[3], &feedback);
         if (argc > 4 && isfinite(arg[4])) skode_double_to_int(arg[4], &mod_freq);
         if (argc > 5 && isfinite(arg[5])) skode_double_to_int(arg[5], &mod_depth);
         if (argc > 6 && isfinite(arg[6])) skode_double_to_int(arg[6], &level);
-        delay_params_set(&skred_global_engine, bus, coarse, fine, feedback, mod_freq, mod_depth, level);
+        delay_params_set(skode_eng(ctx), bus, coarse, fine, feedback, mod_freq, mod_depth, level);
       }
       return 0;
 }
@@ -299,10 +299,10 @@ static int word_exec_DD(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
         int bus = 1;
         int damping, hp;
         if (argc > 0) skode_double_to_int(arg[0], &bus);
-        delay_damping_get(&skred_global_engine, bus, &damping, &hp);
+        delay_damping_get(skode_eng(ctx), bus, &damping, &hp);
         if (argc > 1 && isfinite(arg[1])) skode_double_to_int(arg[1], &damping);
         if (argc > 2 && isfinite(arg[2])) skode_double_to_int(arg[2], &hp);
-        delay_damping_set(&skred_global_engine, bus, damping, hp);
+        delay_damping_set(skode_eng(ctx), bus, damping, hp);
       }
       return 0;
 }
@@ -319,9 +319,9 @@ static int word_exec_DF(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
         int bus = 1;
         int on;
         if (argc > 0) skode_double_to_int(arg[0], &bus);
-        on = delay_freeze_get(&skred_global_engine, bus);
+        on = delay_freeze_get(skode_eng(ctx), bus);
         if (argc > 1 && isfinite(arg[1])) skode_double_to_int(arg[1], &on);
-        delay_freeze_set(&skred_global_engine, bus, on);
+        delay_freeze_set(skode_eng(ctx), bus, on);
       }
       return 0;
 }
@@ -338,9 +338,9 @@ static int word_exec_DP(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
         int bus = 1;
         int on;
         if (argc > 0) skode_double_to_int(arg[0], &bus);
-        on = delay_pingpong_get(&skred_global_engine, bus);
+        on = delay_pingpong_get(skode_eng(ctx), bus);
         if (argc > 1 && isfinite(arg[1])) skode_double_to_int(arg[1], &on);
-        delay_pingpong_set(&skred_global_engine, bus, on);
+        delay_pingpong_set(skode_eng(ctx), bus, on);
       }
       return 0;
 }
@@ -356,7 +356,7 @@ static int word_exec_DT(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
       if (argc == 2) {
         int bus;
         if (skode_double_to_int(arg[0], &bus) && isfinite(arg[1]))
-          delay_time_ms_set(&skred_global_engine, bus, (float)arg[1]);
+          delay_time_ms_set(skode_eng(ctx), bus, (float)arg[1]);
       }
       return 0;
 }
@@ -372,7 +372,7 @@ static int word_exec_DS(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
       if (argc == 3) {
         int bus;
         if (skode_double_to_int(arg[0], &bus) && isfinite(arg[1]) && isfinite(arg[2]))
-          delay_time_sync_set(&skred_global_engine, bus, (float)arg[1], (float)arg[2]);
+          delay_time_sync_set(skode_eng(ctx), bus, (float)arg[1], (float)arg[2]);
       }
       return 0;
 }
@@ -400,7 +400,7 @@ static int word_exec_q(const skode_word_t *self, skode_t *ctx, ands_t *s, double
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (argc > 0) {
         int bits = (int)x;
-        int curve = sv.quantize[voice] / 100;
+        int curve = SK_ENG_SV(skode_eng(ctx)).quantize[voice] / 100;
         if (argc > 1 && isfinite(arg[1])) curve = (int)arg[1];
         wave_quant(voice, (curve * 100) + (bits % 100));
       }
@@ -415,7 +415,7 @@ static int word_exec_Q(const skode_word_t *self, skode_t *ctx, ands_t *s, double
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (argc) { mmf_set_res(&skred_global_engine, voice, arg[0]); }
+      if (argc) { mmf_set_res(skode_eng(ctx), voice, arg[0]); }
       return 0;
 }
 
@@ -474,10 +474,10 @@ static int word_exec_te(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   double *data = s ? ands_data(s) : NULL;
   int len = s ? ands_data_len(s) : 0;
   if (len > 0) {
-      sv.amp_envelope_mode[voice] = 0;
+      SK_ENG_SV(skode_eng(ctx)).amp_envelope_mode[voice] = 0;
       sk3_env_multistage_set(voice, 0, SYNTH_OP_AMP_ENV, data, len);
       auto_lane_set_one_shot(voice, 0, false);
-      sv.use_amp_envelope[voice] = 1;
+      SK_ENG_SV(skode_eng(ctx)).use_amp_envelope[voice] = 1;
   }
   return 0;
 }
@@ -520,7 +520,7 @@ static int word_exec_vt(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      skode_copy_string(sv.text[voice], TEXT_MAX, ands_string(ctx->parse));
+      skode_copy_string(SK_ENG_SV(skode_eng(ctx)).text[voice], TEXT_MAX, ands_string(ctx->parse));
       return 0;
 }
 
@@ -557,7 +557,7 @@ static int word_exec_VS(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
           if (voice_wave_range_set(voice, start, end) != 0) {
             skode_err(ctx,
               "# VS rejected for v%d: %d..%d must be within 0..%d\n",
-              voice, start, end, sv.table_size[voice]);
+              voice, start, end, SK_ENG_SV(skode_eng(ctx)).table_size[voice]);
           }
         }
       } else if (argc == 0) {
@@ -581,8 +581,8 @@ static int word_exec_VL(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
           if (voice_loop_points_set(voice, start, end) != 0) {
             skode_err(ctx,
               "# VL rejected for v%d: %d..%d must be within VS %d..%d\n",
-              voice, start, end, sv.wave_range_start[voice],
-              sv.wave_range_end[voice]);
+              voice, start, end, SK_ENG_SV(skode_eng(ctx)).wave_range_start[voice],
+              SK_ENG_SV(skode_eng(ctx)).wave_range_end[voice]);
           }
         }
       } else if (argc == 0) {
@@ -595,9 +595,9 @@ static int word_exec_VC(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   uint32_t atom = ands_atom_num(s);
   int voice = ctx->voice;
   (void)self; (void)atom;
-  int wave = sv.wave_table_index[voice];
+  int wave = SK_ENG_SV(skode_eng(ctx)).wave_table_index[voice];
 
-  if (!skode_wave_valid(wave) || !sw.cues || !sw.num_cues || !sw.cues[wave]) {
+  if (!skode_wave_valid(wave) || !SK_ENG_SW(skode_eng(ctx)).cues || !SK_ENG_SW(skode_eng(ctx)).num_cues || !SK_ENG_SW(skode_eng(ctx)).cues[wave]) {
     if (argc == 0) voice_wave_range_reset(voice);
     return 0;
   }
@@ -605,28 +605,28 @@ static int word_exec_VC(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   if (argc >= 1) {
     int cue_idx;
     if (skode_double_to_int(arg[0], &cue_idx)) {
-      if (cue_idx >= 0 && cue_idx < sw.num_cues[wave]) {
-        sk_cue_t *c = &sw.cues[wave][cue_idx];
+      if (cue_idx >= 0 && cue_idx < SK_ENG_SW(skode_eng(ctx)).num_cues[wave]) {
+        sk_cue_t *c = &SK_ENG_SW(skode_eng(ctx)).cues[wave][cue_idx];
         int start = (int)c->start;
         int end = (int)c->end;
-        if (end <= start) end = sw.size[wave];
+        if (end <= start) end = SK_ENG_SW(skode_eng(ctx)).size[wave];
         voice_wave_range_set(voice, start, end);
         if (c->type == SK_CUE_LOOP_SUSTAIN || c->type == SK_CUE_LOOP_RELEASE) {
           voice_loop_points_set(voice, (int)c->start, (int)c->end);
         }
       } else {
-        skode_err(ctx, "# cue index %d out of range (0..%d)\n", cue_idx, sw.num_cues[wave] - 1);
+        skode_err(ctx, "# cue index %d out of range (0..%d)\n", cue_idx, SK_ENG_SW(skode_eng(ctx)).num_cues[wave] - 1);
       }
     }
   } else if (ands_string_fresh(ctx->parse) && strlen(ands_string(ctx->parse)) > 0) {
     const char *label = ands_string(ctx->parse);
     int found = 0;
-    for (int i = 0; i < sw.num_cues[wave]; i++) {
-      if (strcmp(sw.cues[wave][i].label, label) == 0) {
-        sk_cue_t *c = &sw.cues[wave][i];
+    for (int i = 0; i < SK_ENG_SW(skode_eng(ctx)).num_cues[wave]; i++) {
+      if (strcmp(SK_ENG_SW(skode_eng(ctx)).cues[wave][i].label, label) == 0) {
+        sk_cue_t *c = &SK_ENG_SW(skode_eng(ctx)).cues[wave][i];
         int start = (int)c->start;
         int end = (int)c->end;
-        if (end <= start) end = sw.size[wave];
+        if (end <= start) end = SK_ENG_SW(skode_eng(ctx)).size[wave];
         voice_wave_range_set(voice, start, end);
         if (c->type == SK_CUE_LOOP_SUSTAIN || c->type == SK_CUE_LOOP_RELEASE) {
           voice_loop_points_set(voice, (int)c->start, (int)c->end);
@@ -659,20 +659,20 @@ static int word_exec_ca(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
       return 0;
     }
   } else if (argc == 2) {
-    slot = sv.wave_table_index[voice];
+    slot = SK_ENG_SV(skode_eng(ctx)).wave_table_index[voice];
     if (!skode_double_to_int(arg[0], &start) ||
         !skode_double_to_int(arg[1], &end)) {
       return 0;
     }
   } else if (argc == 1) {
-    slot = sv.wave_table_index[voice];
+    slot = SK_ENG_SV(skode_eng(ctx)).wave_table_index[voice];
     if (!skode_double_to_int(arg[0], &start)) return 0;
     end = start;
   } else {
     return 0;
   }
 
-  if (!skode_wave_valid(slot) || !sw.data[slot] || sw.size[slot] <= 0) {
+  if (!skode_wave_valid(slot) || !SK_ENG_SW(skode_eng(ctx)).data[slot] || SK_ENG_SW(skode_eng(ctx)).size[slot] <= 0) {
     skode_err(ctx, "# invalid wavetable slot %d for ca\n", slot);
     return 0;
   }
@@ -690,13 +690,13 @@ static int word_exec_ca(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
     return 0;
   }
 
-  const char *lbl = sw.cues[slot][idx].label;
+  const char *lbl = SK_ENG_SW(skode_eng(ctx)).cues[slot][idx].label;
   if (end > start) {
     skode_info(ctx, "# cue %d added to w%d: %s@%u..%u (slice)\n",
-               idx, slot, lbl, sw.cues[slot][idx].start, sw.cues[slot][idx].end);
+               idx, slot, lbl, SK_ENG_SW(skode_eng(ctx)).cues[slot][idx].start, SK_ENG_SW(skode_eng(ctx)).cues[slot][idx].end);
   } else {
     skode_info(ctx, "# cue %d added to w%d: %s@%u\n",
-               idx, slot, lbl, sw.cues[slot][idx].start);
+               idx, slot, lbl, SK_ENG_SW(skode_eng(ctx)).cues[slot][idx].start);
   }
   return 0;
 }
@@ -705,7 +705,7 @@ static int word_exec_cc(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   (void)self;
   (void)s;
   int voice = ctx->voice;
-  int slot = sv.wave_table_index[voice];
+  int slot = SK_ENG_SV(skode_eng(ctx)).wave_table_index[voice];
 
   if (argc >= 1) {
     if (!skode_double_to_int(arg[0], &slot)) return 0;
@@ -745,16 +745,16 @@ static int word_exec_VW(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
           w = wave_display_dim(arg[1], w, WAVE_DISPLAY_MIN_WIDTH, WAVE_DISPLAY_MAX_WIDTH);
           h = wave_display_dim(arg[2], h, WAVE_DISPLAY_MIN_HEIGHT, WAVE_DISPLAY_MAX_HEIGHT);
         }
-        if (target_voice >= 0 && target_voice < synth_config.voice_max) {
-          int wave = sv.wave_table_index[target_voice];
+        if (target_voice >= 0 && target_voice < SK_ENG_CFG_C(skode_eng(ctx)).voice_max) {
+          int wave = SK_ENG_SV(skode_eng(ctx)).wave_table_index[target_voice];
           if (skode_wave_valid(wave)) {
-            // ctx->printf(ctx, "# wave [%d..%d)\n", sv.wave_range_start[target_voice], sv.wave_range_end[target_voice]);
+            // ctx->printf(ctx, "# wave [%d..%d)\n", SK_ENG_SV(skode_eng(ctx)).wave_range_start[target_voice], SK_ENG_SV(skode_eng(ctx)).wave_range_end[target_voice]);
             char label[96];
             snprintf(label, sizeof(label), "voice %d wave %d%s", target_voice, wave,
-                     (sv.paused && sv.paused[target_voice]) ? " [PAUSED]" : "");
+                     (SK_ENG_SV(skode_eng(ctx)).paused && SK_ENG_SV(skode_eng(ctx)).paused[target_voice]) ? " [PAUSED]" : "");
             wavetable_waveform_show_ex(ctx, wave, w, h,
-              sv.loop_start[target_voice], sv.loop_end[target_voice],
-              (int)sv.phase[target_voice], target_voice, label);
+              SK_ENG_SV(skode_eng(ctx)).loop_start[target_voice], SK_ENG_SV(skode_eng(ctx)).loop_end[target_voice],
+              (int)SK_ENG_SV(skode_eng(ctx)).phase[target_voice], target_voice, label);
           }
         }
       }
@@ -769,12 +769,12 @@ static int word_exec_w_gtd(const skode_word_t *self, skode_t *ctx, ands_t *s, do
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (x_valid && (x = xlat_dsp_wave(ctx, x)) >= 0 && skode_wave_valid(x) && sw.data[x] && sw.size[x] > 0) {
-        if (sw.size[x] > ands_data_cap(ctx->parse)) ands_data_resize(ctx->parse, sw.size[x]);
+      if (x_valid && (x = xlat_dsp_wave(ctx, x)) >= 0 && skode_wave_valid(x) && SK_ENG_SW(skode_eng(ctx)).data[x] && SK_ENG_SW(skode_eng(ctx)).size[x] > 0) {
+        if (SK_ENG_SW(skode_eng(ctx)).size[x] > ands_data_cap(ctx->parse)) ands_data_resize(ctx->parse, SK_ENG_SW(skode_eng(ctx)).size[x]);
         double *data = ands_data(ctx->parse);
-        if (!data || sw.size[x] > ands_data_cap(ctx->parse)) return 0;
-        for (int i=0; i<sw.size[x]; i++) data[i] = sw.data[x][i];
-        ands_data_len_set(ctx->parse, sw.size[x]);
+        if (!data || SK_ENG_SW(skode_eng(ctx)).size[x] > ands_data_cap(ctx->parse)) return 0;
+        for (int i=0; i<SK_ENG_SW(skode_eng(ctx)).size[x]; i++) data[i] = SK_ENG_SW(skode_eng(ctx)).data[x][i];
+        ands_data_len_set(ctx->parse, SK_ENG_SW(skode_eng(ctx)).size[x]);
       }
       return 0;
 }
@@ -787,22 +787,22 @@ static int word_exec_w_gtr(const skode_word_t *self, skode_t *ctx, ands_t *s, do
   (void)x_valid;
   (void)voice;
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
-      if (x_valid && (x = xlat_dsp_wave(ctx, x)) >= 0 && skode_wave_valid(x) && sw.data[x] && sw.size[x] > 0) {
+      if (x_valid && (x = xlat_dsp_wave(ctx, x)) >= 0 && skode_wave_valid(x) && SK_ENG_SW(skode_eng(ctx)).data[x] && SK_ENG_SW(skode_eng(ctx)).size[x] > 0) {
         int valid = 1;
         int sample_state = atomic_load_int(&sampling.state);
         if (sample_state == SAMPLE_STATE_ARMED ||
             sample_state == SAMPLE_STATE_RECORDING) {
           valid = 0;
           skode_err(ctx, "# recording buffer busy\n");
-        } else if (sw.size[x] > sampling.capacity) {
-          skode_sample_alloc(sw.size[x]);
-          valid = sampling.where != NULL && sampling.capacity >= sw.size[x];
+        } else if (SK_ENG_SW(skode_eng(ctx)).size[x] > sampling.capacity) {
+          skode_sample_alloc(SK_ENG_SW(skode_eng(ctx)).size[x]);
+          valid = sampling.where != NULL && sampling.capacity >= SK_ENG_SW(skode_eng(ctx)).size[x];
         }
         if (valid) {
           sampling.offset = 0;
           sampling.trim = 0;
-          for (int i=0; i<sw.size[x]; i++) sampling.where[i] = sw.data[x][i];
-          sampling.len = sw.size[x];
+          for (int i=0; i<SK_ENG_SW(skode_eng(ctx)).size[x]; i++) sampling.where[i] = SK_ENG_SW(skode_eng(ctx)).data[x][i];
+          sampling.len = SK_ENG_SW(skode_eng(ctx)).size[x];
           sampling.channels = 1;
           atomic_store_int(&sampling.state, SAMPLE_STATE_COMPLETE);
         }
@@ -821,7 +821,7 @@ static int word_exec_w_gtw(const skode_word_t *self, skode_t *ctx, ands_t *s, do
       if (!ands_string(ctx->parse) || !ands_string(ctx->parse)[0]) {
         skode_err(ctx, "# w>w requires [filename]\n");
       } else if (!x_valid || (x = xlat_dsp_wave(ctx, x)) < 0 || !skode_wave_valid(x) ||
-                 !sw.data[x] || sw.size[x] <= 0) {
+                 !SK_ENG_SW(skode_eng(ctx)).data[x] || SK_ENG_SW(skode_eng(ctx)).size[x] <= 0) {
         skode_err(ctx, "# invalid wavetable for w>w\n");
       } else {
         skode_export_wave_wav(ctx, ands_string(ctx->parse), x);
@@ -954,7 +954,7 @@ static int word_exec_W(const skode_word_t *self, skode_t *ctx, ands_t *s, double
         int w = WAVE_DISPLAY_DEFAULT_WIDTH;
         int h = WAVE_DISPLAY_DEFAULT_HEIGHT;
         int m = 0;
-        int wave_max = synth_config.wave_table_max - 1;
+        int wave_max = SK_ENG_CFG_C(skode_eng(ctx)).wave_table_max - 1;
         int show_record_buffer = (arg[0] < 0 || isnan(arg[0]));
         if (show_record_buffer) {
           if (argc > 1) {
@@ -974,8 +974,8 @@ static int word_exec_W(const skode_word_t *self, skode_t *ctx, ands_t *s, double
         }
         if (!show_record_buffer && skode_wave_valid(x)) {
           if (argc != 2) {
-            wavetable_waveform_show_ex(ctx, x, w, h, sw.loop_start[x],
-              sw.loop_end[x], -1, -1, NULL);
+            wavetable_waveform_show_ex(ctx, x, w, h, SK_ENG_SW(skode_eng(ctx)).loop_start[x],
+              SK_ENG_SW(skode_eng(ctx)).loop_end[x], -1, -1, NULL);
           } else {
             ctx->printf(ctx, "# Wavetable Summary [%d..%d]\n", x, m);
             for (int i=x; i<=m; i++) {
@@ -1024,8 +1024,8 @@ static int word_exec_W(const skode_word_t *self, skode_t *ctx, ands_t *s, double
         }
       } else if (argc == 0) {
         int c = 0;
-        ctx->printf(ctx, "# Wavetable Summary (MAX %d)\n", synth_config.wave_table_max);
-        for (int i=0; i<synth_config.wave_table_max; i++) {
+        ctx->printf(ctx, "# Wavetable Summary (MAX %d)\n", SK_ENG_CFG_C(skode_eng(ctx)).wave_table_max);
+        for (int i=0; i<SK_ENG_CFG_C(skode_eng(ctx)).wave_table_max; i++) {
           wavetable_summary_show(ctx, i);
           c++;
         }

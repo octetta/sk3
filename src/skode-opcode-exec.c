@@ -204,7 +204,7 @@ int skode_foreign_function(skode_t *ctx, int index,
   return skred_foreign_function_call(&call);
 }
 
-static void skode_opcode_links(const opcode_event_t *opcode,
+static void skode_opcode_links(skred_engine_t *eng, const opcode_event_t *opcode,
     float * restrict links[SYNTH_VOICE_LINKS_MAX], int voice) {
   for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
     int link;
@@ -220,7 +220,8 @@ void skode_stream_copy(void *ctx, int dst, int src);
 void skode_stream_mode(void *ctx, int n, int mode);
 void skode_stream_pos(void *ctx, int n, int pos);
 
-int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
+int skode_execute_voice_opcode_ctx(skred_engine_t *eng, const opcode_event_t *opcode, int voice) {
+  if (!eng) eng = eng;
   if (!opcode || !skode_voice_valid(voice) ||
       
       opcode->argc > SEQ_OPCODE_ARG_MAX || opcode->var_mask != 0) return -1;
@@ -339,7 +340,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
     case SKODE_OP_PHASE_ENVELOPE:
       if (opcode->argc == 0) {
         sk3_env_adsr_set(voice, 3, SYNTH_OP_CZ_ENV, 0.0f, 0.0f, 1.0f, 0.0f, 0);
-        sv.use_cz_envelope[voice] = 0;
+        SK_ENG_SV(eng).use_cz_envelope[voice] = 0;
         return 0;
       }
       if (opcode->argc >= 2) {
@@ -348,20 +349,20 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
         float s = (opcode->argc > 2) ? opcode->arg[2] : 0.0f;
         float r = (opcode->argc > 3) ? opcode->arg[3] : 0.0f;
         sk3_env_adsr_set(voice, 3, SYNTH_OP_CZ_ENV, a, d, s, r, 0);
-        sv.use_cz_envelope[voice] = !(a == 0 && d == 0 && s == 1 && r == 0);
+        SK_ENG_SV(eng).use_cz_envelope[voice] = !(a == 0 && d == 0 && s == 1 && r == 0);
         return 0;
       }
       return -1;
     case SKODE_OP_PHASE_ENVELOPE_DEPTH:
       if (opcode->argc != 1) return -1;
-      sv.cz_env_depth[voice] = opcode->arg[0];
+      SK_ENG_SV(eng).cz_env_depth[voice] = opcode->arg[0];
       return 0;
     case SKODE_OP_FREQ:
       return opcode->argc == 1 ? synth_op_pitch(voice, opcode->arg[0]) : -1;
     case SKODE_OP_FILTER_ENVELOPE:
       if (opcode->argc == 0) {
         sk3_env_adsr_set(voice, 1, SYNTH_OP_FILTER_ENV, 0.0f, 0.0f, 1.0f, 0.0f, 0);
-        sv.use_filter_envelope[voice] = 0;
+        SK_ENG_SV(eng).use_filter_envelope[voice] = 0;
         return 0;
       }
       if (opcode->argc >= 2) {
@@ -370,13 +371,13 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
         float s = (opcode->argc > 2) ? opcode->arg[2] : 0.0f;
         float r = (opcode->argc > 3) ? opcode->arg[3] : 0.0f;
         sk3_env_adsr_set(voice, 1, SYNTH_OP_FILTER_ENV, a, d, s, r, 0);
-        sv.use_filter_envelope[voice] = !(a == 0 && d == 0 && s == 1 && r == 0);
+        SK_ENG_SV(eng).use_filter_envelope[voice] = !(a == 0 && d == 0 && s == 1 && r == 0);
         return 0;
       }
       return -1;
     case SKODE_OP_FILTER_ENVELOPE_DEPTH:
       if (opcode->argc != 1) return -1;
-      sv.filter_env_depth[voice] = opcode->arg[0];
+      SK_ENG_SV(eng).filter_env_depth[voice] = opcode->arg[0];
       return 0;
     case SKODE_OP_FREQ_MOD:
       if (opcode->argc <= 1) return freq_mod_set(voice, -1, 0, 0);
@@ -391,40 +392,40 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
     case SKODE_OP_GLISSANDO:
       if (opcode->argc > 2) return -1;
       if (opcode->argc == 0 || opcode->arg[0] <= 0) {
-        sv.glissando_enable[voice] = 0;
-        sv.glissando_time[voice] = 0;
-        sv.glissando_mode[voice] = 0;
+        SK_ENG_SV(eng).glissando_enable[voice] = 0;
+        SK_ENG_SV(eng).glissando_time[voice] = 0;
+        SK_ENG_SV(eng).glissando_mode[voice] = 0;
       } else {
-        sv.glissando_time[voice] = opcode->arg[0];
-        sv.glissando_mode[voice] = (opcode->argc > 1) ? (int)opcode->arg[1] : 0;
+        SK_ENG_SV(eng).glissando_time[voice] = opcode->arg[0];
+        SK_ENG_SV(eng).glissando_mode[voice] = (opcode->argc > 1) ? (int)opcode->arg[1] : 0;
       }
       return 0;
     case SKODE_OP_LINK_MIDI:
       if (opcode->argc < 1) return -1;
-      skode_opcode_links(opcode, sv.link_midi, voice);
+      skode_opcode_links(eng, opcode, SK_ENG_SV(eng).link_midi, voice);
       return 0;
     case SKODE_OP_SAMPLE_HOLD:
       if (!x_valid) return -1;
-      sv.sample_hold_ratio[voice] = (float)x;
+      SK_ENG_SV(eng).sample_hold_ratio[voice] = (float)x;
       if (opcode->argc > 1) {
         int m;
-        if (!skode_opcode_int(opcode, 1, &m)) sv.sample_hold_mode[voice] = m;
+        if (!skode_opcode_int(opcode, 1, &m)) SK_ENG_SV(eng).sample_hold_mode[voice] = m;
       }
       return 0;
     case SKODE_OP_LINK_VELOCITY:
       if (opcode->argc < 1) return -1;
-      skode_opcode_links(opcode, sv.link_velo, voice);
+      skode_opcode_links(eng, opcode, SK_ENG_SV(eng).link_velo, voice);
       return 0;
     case SKODE_OP_TRIGGER_DELAY:
       if (opcode->argc != 1) return -1;
       if (opcode->arg[0] <= 0) {
-        sv.link_trig[voice] = -1;
-        sv.link_trig_samp[voice] = 0;
+        SK_ENG_SV(eng).link_trig[voice] = -1;
+        SK_ENG_SV(eng).link_trig_samp[voice] = 0;
       } else {
         long double samples =
           (long double)opcode->arg[0] * MAIN_SAMPLE_RATE;
-        sv.link_trig[voice] = opcode->arg[0];
-        sv.link_trig_samp[voice] = samples >= (long double)UINT64_MAX ?
+        SK_ENG_SV(eng).link_trig[voice] = opcode->arg[0];
+        SK_ENG_SV(eng).link_trig_samp[voice] = samples >= (long double)UINT64_MAX ?
           UINT64_MAX : (uint64_t)samples;
       }
       return 0;
@@ -432,20 +433,20 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
       if (!x_valid) return -1;
       {
         int mode = (int)x;
-        int character = sv.filter_mode[voice] / 10;
+        int character = SK_ENG_SV(eng).filter_mode[voice] / 10;
         if (opcode->argc > 1) {
           int c;
           if (!skode_opcode_int(opcode, 1, &c)) character = c;
         }
-        sv.filter_mode[voice] = (character * 10) + (mode % 10);
-        mmf_set_params(&skred_global_engine, voice, sv.filter_freq[voice], sv.filter_res[voice]);
+        SK_ENG_SV(eng).filter_mode[voice] = (character * 10) + (mode % 10);
+        mmf_set_params(eng, voice, SK_ENG_SV(eng).filter_freq[voice], SK_ENG_SV(eng).filter_res[voice]);
       }
       return 0;
     case SKODE_OP_FILTER_FREQ:
       return opcode->argc == 1 ? synth_op_filter_freq(voice, opcode->arg[0]) : -1;
     case SKODE_OP_ENVELOPE_MODE:
       if (!x_valid) return -1;
-      sv.amp_envelope_mode[voice] = x;
+      SK_ENG_SV(eng).amp_envelope_mode[voice] = x;
       auto_lane_set_one_shot(voice, 0, x == 1);
       return 0;
     case SKODE_OP_ENVELOPE_VELOCITY:
@@ -471,8 +472,8 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
     case SKODE_OP_MIDI_DETUNE:
       if (opcode->argc < 1 || opcode->argc > 2) return -1;
       if (!isnan(opcode->arg[0]))
-        sv.midi_transpose[voice] = opcode->arg[0];
-      if (opcode->argc > 1) sv.midi_cents[voice] = opcode->arg[1];
+        SK_ENG_SV(eng).midi_transpose[voice] = opcode->arg[0];
+      if (opcode->argc > 1) SK_ENG_SV(eng).midi_cents[voice] = opcode->arg[1];
       return 0;
     case SKODE_OP_PAN:
       return opcode->argc == 1 ? synth_op_pan(voice, opcode->arg[0]) : -1;
@@ -480,7 +481,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
       if (!x_valid) return -1;
       {
         int bits = (int)x;
-        int curve = sv.quantize[voice] / 100;
+        int curve = SK_ENG_SV(eng).quantize[voice] / 100;
         if (opcode->argc > 1) {
           int c;
           if (!skode_opcode_int(opcode, 1, &c)) curve = c;
@@ -495,10 +496,10 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
     case SKODE_OP_SMOOTHER:
       if (opcode->argc != 1) return -1;
       if (opcode->arg[0] <= 0) {
-        sv.smoother_enable[voice] = 0;
+        SK_ENG_SV(eng).smoother_enable[voice] = 0;
       } else {
-        sv.smoother_enable[voice] = 1;
-        sv.smoother_smoothing[voice] = opcode->arg[0];
+        SK_ENG_SV(eng).smoother_enable[voice] = 1;
+        SK_ENG_SV(eng).smoother_smoothing[voice] = opcode->arg[0];
       }
       return 0;
     case SKODE_OP_VOICE_RESET:
@@ -519,11 +520,11 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
       if (opcode->argc != 0) return -1;
       envelope_velocity(voice, 1);
       for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
-        if (sv.link_velo[i][voice] >= 0) envelope_velocity(sv.link_velo[i][voice], 1);
+        if (SK_ENG_SV(eng).link_velo[i][voice] >= 0) envelope_velocity(SK_ENG_SV(eng).link_velo[i][voice], 1);
       }
       return 0;
     case SKODE_OP_LINK_SYNC:
-      skode_opcode_links(opcode, sv.link_sync, voice);
+      skode_opcode_links(eng, opcode, SK_ENG_SV(eng).link_sync, voice);
       osc_hard_sync_sanitize(voice);
       return 0;
     case SKODE_OP_WAVE:
@@ -531,14 +532,14 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
       if (opcode->argc > 1) {
         int value;
         if (!skode_opcode_int(opcode, 1, &value)) return -1;
-        sv.interpolate[voice] = value != 0;
+        SK_ENG_SV(eng).interpolate[voice] = value != 0;
       }
       if (opcode->argc > 2) {
         int value;
         if (!skode_opcode_int(opcode, 2, &value)) return -1;
-        sv.one_shot[voice] = value != 0;
-      } else sv.one_shot[voice] = sw.one_shot[x];
-      osc_reclassify(&skred_global_engine, voice);
+        SK_ENG_SV(eng).one_shot[voice] = value != 0;
+      } else SK_ENG_SV(eng).one_shot[voice] = SK_ENG_SW(eng).one_shot[x];
+      osc_reclassify(eng, voice);
       return 0;
     case SKODE_OP_VOICE_COPY:
       return x_valid && skode_voice_valid(x) ? voice_copy(voice, x) : -1;
@@ -557,7 +558,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
         int coarse, fine, feedback, mod_freq, mod_depth, level;
         if (opcode->argc < 1 || opcode->argc > 7 ||
             !skode_opcode_int(opcode, 0, &bus)) return -1;
-        delay_params_get(&skred_global_engine, bus, &coarse, &fine, &feedback, &mod_freq,
+        delay_params_get(eng, bus, &coarse, &fine, &feedback, &mod_freq,
           &mod_depth, &level);
         if (opcode->argc > 1 && isfinite(opcode->arg[1]) &&
             !skode_opcode_int(opcode, 1, &coarse)) return -1;
@@ -571,7 +572,7 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
             !skode_opcode_int(opcode, 5, &mod_depth)) return -1;
         if (opcode->argc > 6 && isfinite(opcode->arg[6]) &&
             !skode_opcode_int(opcode, 6, &level)) return -1;
-        return delay_params_set(&skred_global_engine, bus, coarse, fine, feedback, mod_freq,
+        return delay_params_set(eng, bus, coarse, fine, feedback, mod_freq,
           mod_depth, level);
       }
     case SKODE_OP_DELAY_DAMPING:
@@ -580,12 +581,12 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
         int damping, hp;
         if (opcode->argc < 1 || opcode->argc > 3 ||
             !skode_opcode_int(opcode, 0, &bus)) return -1;
-        delay_damping_get(&skred_global_engine, bus, &damping, &hp);
+        delay_damping_get(eng, bus, &damping, &hp);
         if (opcode->argc > 1 && isfinite(opcode->arg[1]) &&
             !skode_opcode_int(opcode, 1, &damping)) return -1;
         if (opcode->argc > 2 && isfinite(opcode->arg[2]) &&
             !skode_opcode_int(opcode, 2, &hp)) return -1;
-        return delay_damping_set(&skred_global_engine, bus, damping, hp);
+        return delay_damping_set(eng, bus, damping, hp);
       }
     case SKODE_OP_DELAY_FREEZE:
       {
@@ -593,10 +594,10 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
         int on;
         if (opcode->argc < 1 || opcode->argc > 2 ||
             !skode_opcode_int(opcode, 0, &bus)) return -1;
-        on = delay_freeze_get(&skred_global_engine, bus);
+        on = delay_freeze_get(eng, bus);
         if (opcode->argc > 1 && isfinite(opcode->arg[1]) &&
             !skode_opcode_int(opcode, 1, &on)) return -1;
-        return delay_freeze_set(&skred_global_engine, bus, on);
+        return delay_freeze_set(eng, bus, on);
       }
     case SKODE_OP_DELAY_PINGPONG:
       {
@@ -604,24 +605,24 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
         int on;
         if (opcode->argc < 1 || opcode->argc > 2 ||
             !skode_opcode_int(opcode, 0, &bus)) return -1;
-        on = delay_pingpong_get(&skred_global_engine, bus);
+        on = delay_pingpong_get(eng, bus);
         if (opcode->argc > 1 && isfinite(opcode->arg[1]) &&
             !skode_opcode_int(opcode, 1, &on)) return -1;
-        return delay_pingpong_set(&skred_global_engine, bus, on);
+        return delay_pingpong_set(eng, bus, on);
       }
     case SKODE_OP_DELAY_TIME:
       {
         int bus;
         if (opcode->argc != 2 || !skode_opcode_int(opcode, 0, &bus) ||
             !isfinite(opcode->arg[1])) return -1;
-        return delay_time_ms_set(&skred_global_engine, bus, (float)opcode->arg[1]);
+        return delay_time_ms_set(eng, bus, (float)opcode->arg[1]);
       }
     case SKODE_OP_DELAY_SYNC:
       {
         int bus;
         if (opcode->argc != 3 || !skode_opcode_int(opcode, 0, &bus) ||
             !isfinite(opcode->arg[1]) || !isfinite(opcode->arg[2])) return -1;
-        return delay_time_sync_set(&skred_global_engine, bus, (float)opcode->arg[1],
+        return delay_time_sync_set(eng, bus, (float)opcode->arg[1],
           (float)opcode->arg[2]);
       }
     case SKODE_OP_DELAY_GRIT:
@@ -630,18 +631,18 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
         int bits, native;
         if (opcode->argc < 1 || opcode->argc > 3 ||
             !skode_opcode_int(opcode, 0, &bus)) return -1;
-        delay_grit_get(&skred_global_engine, bus, &bits, &native);
+        delay_grit_get(eng, bus, &bits, &native);
         if (opcode->argc > 1 && isfinite(opcode->arg[1]) &&
             !skode_opcode_int(opcode, 1, &bits)) return -1;
         if (opcode->argc > 2 && isfinite(opcode->arg[2]) &&
             !skode_opcode_int(opcode, 2, &native)) return -1;
-        return delay_grit_set(&skred_global_engine, bus, bits, native);
+        return delay_grit_set(eng, bus, bits, native);
       }
     case SKODE_OP_RING_MOD:
       if (opcode->argc < 1 || opcode->argc > 2) return -1;
-      sv.ring_osc[voice] =
+      SK_ENG_SV(eng).ring_osc[voice] =
         x_valid && skode_voice_valid(x) ? x : -1;
-      sv.ring_amount[voice] =
+      SK_ENG_SV(eng).ring_amount[voice] =
         opcode->argc > 1 ? opcode->arg[1] : 0;
       return 0;
     case SKODE_OP_WAVE_RANGE_SET:
@@ -665,15 +666,15 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
       }
       return -1;
     case SKODE_OP_VOICE_CUE_SET: {
-      int wave = sv.wave_table_index[voice];
+      int wave = SK_ENG_SV(eng).wave_table_index[voice];
       if (opcode->argc >= 1) {
         int cue_idx = (int)opcode->arg[0];
-        if (skode_wave_valid(wave) && sw.cues && sw.num_cues &&
-            cue_idx >= 0 && cue_idx < sw.num_cues[wave] && sw.cues[wave]) {
-          sk_cue_t *c = &sw.cues[wave][cue_idx];
+        if (skode_wave_valid(wave) && SK_ENG_SW(eng).cues && SK_ENG_SW(eng).num_cues &&
+            cue_idx >= 0 && cue_idx < SK_ENG_SW(eng).num_cues[wave] && SK_ENG_SW(eng).cues[wave]) {
+          sk_cue_t *c = &SK_ENG_SW(eng).cues[wave][cue_idx];
           int start = (int)c->start;
           int end = (int)c->end;
-          if (end <= start) end = sw.size[wave];
+          if (end <= start) end = SK_ENG_SW(eng).size[wave];
           voice_wave_range_set(voice, start, end);
           if (c->type == SK_CUE_LOOP_SUSTAIN || c->type == SK_CUE_LOOP_RELEASE) {
             voice_loop_points_set(voice, (int)c->start, (int)c->end);
@@ -757,4 +758,8 @@ int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
     default:
       return -1;
   }
+}
+
+int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
+  return skode_execute_voice_opcode_ctx(&skred_global_engine, opcode, voice);
 }

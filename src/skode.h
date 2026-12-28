@@ -161,7 +161,12 @@ typedef enum {
   SK_OUT_DEBUG  = 4  /* Trace, verbose, internal diagnostics */
 } sk_out_class_t;
 
+struct skred_engine_s;
+struct sk_seq_state_s;
+
 typedef struct skode_s {
+  struct skred_engine_s *eng;
+  struct sk_seq_state_s *seq;
   int voice;
   voice_stack_t stack;
   uint64_t defer_sample_time;
@@ -223,6 +228,7 @@ int skode_program_push_ex(event_program_t *program, skode_opcode_t code,
     struct ands_s *parser, const double *arg, int argc, int arg_offset, char mode,
     uint8_t default_mask);
 int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice);
+int skode_execute_voice_opcode_ctx(struct skred_engine_s *eng, const opcode_event_t *opcode, int voice);
 int skode_voice_valid(int voice);
 int skode_emit_control_event_opcode(const opcode_event_t *opcode, int voice,
   int pattern, int step, int tag);
