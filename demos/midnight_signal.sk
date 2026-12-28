@@ -1,6 +1,6 @@
 # ======================================================================
 #  MIDNIGHT SIGNAL — Dark Warehouse / Algorave Showcase (sk3 v7.3)
-#  128 BPM · D Phrygian (D - Eb - F - G - Ab - Bb - C) · 32-Bar Arc
+#  128 BPM · D Phrygian (D - Eb - F - G - Ab - Bb - C) · 56-Bar Arc (~105s)
 #
 #  Written in readable long-form Skode (v7.3) to showcase:
 #    - Procedural 909/808 drums & industrial metal (gen!, ring mod)
@@ -245,11 +245,11 @@ y12 yl 32 z1
 # Scene 6 (4 bars): Full Drop (Groove + Acid Bass + Lead B + Vocals)
 (1 4 10 11 -1 -1 -1 -1) scene/def 6
 
-song/chain 0 2 1
-song/chain 1 2 2
-song/chain 2 2 3
-song/chain 3 4 4
-song/chain 4 4 5
-song/chain 5 2 6
-song/chain 6 4 0
+song/chain 0 8 1
+song/chain 1 8 2
+song/chain 2 8 3
+song/chain 3 8 4
+song/chain 4 8 5
+song/chain 5 4 6
+song/chain 6 12 0
 song/now 0
