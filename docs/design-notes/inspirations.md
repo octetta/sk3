@@ -2,7 +2,7 @@
 
 The architecture, sound design philosophy, and expressive control paradigms in `sk3` and the **Skode** language are deeply rooted in the history of electronic music, pioneering synthesizer hardware, and real-time audio programming languages.
 
-This document traces the direct technical lineages and visionary pioneers whose work inspired `sk3`. For the chronological evolution across earlier prototypes and projects (`amy-not-the-samey`, `rototem`, `rattle`, `hlokk`, `exsynthia`, `skred`, `pulp`), see [HISTORY.md](HISTORY.md).
+This document traces the direct technical lineages and visionary pioneers whose work inspired `sk3`. For the chronological evolution across earlier prototypes and projects (`amy-not-the-samey`, `rototem`, `rattle`, `hlokk`, `exsynthia`, `skred`, `pulp`), see [HISTORY.md](history.md).
 
 ---
 
@@ -31,7 +31,7 @@ The `dwg` wavetable recipes in `sk3` (`waves/dwg/` and internal oscillator confi
 ### Direct Influence: The DW-8000 Onboard Digital Delay
 The Korg DW-8000 was pioneering not only for its wavetables, but for incorporating one of the earliest onboard digital delay units in a commercial polyphonic synthesizer. The DW-8000 delay line was beloved for its warm, characterful chorus, flanging, doubling, and slapback echoes, parameterized by discrete coarse time ranges, fine adjustments, feedback amounts, and dedicated LFO modulation.
 
-The stereo delay line architecture in `pulp` and `sk3` ([src/synth-delay.c](file:///home/stewartj/book/sk3/src/synth-delay.c)) was **directly influenced and modeled after the Korg DW-8000 delay unit**:
+The stereo delay line architecture in `pulp` and `sk3` ([src/synth-delay.c](../../src/synth-delay.c)) was **directly influenced and modeled after the Korg DW-8000 delay unit**:
 - **Discrete Coarse & Fine Time Scaling**: The delay time calculation (`delay_base_ms`) derives base delay times via binary shifts scaled by fine fractions ($8.0 \times 2^{\text{coarse}} \times (0.5 + 0.5 \cdot \text{fine}/15)$), exactly reflecting the DW-8000 parameter hierarchy.
 - **Dedicated Delay Modulation**: Discrete modulation frequency ($0..31$) and depth ($0..31$) LFO parameters driving sub-sample delay time modulation for rich chorus and flanging effects.
 - **Grit & Bit-Depth Quantization**: Optional bit reduction (`delay_grit`) replicating the vintage conversion character and harmonic grit of early digital delay lines.
@@ -71,7 +71,7 @@ The interaction model of `sk3` and the **Skode** language is a direct spiritual 
 
 In 1984, Casio introduced the CZ-101 powered by **Phase Distortion (PD)** synthesis. Instead of filtering a harmonically rich waveform with expensive analog filters, Casio distorted the phase angle reading of a stored lookup table at non-linear rates, dynamically warping a basic cosine table into sawtooth, pulse, double-sine, and resonant waveforms via digital envelopes.
 
-The phase distortion engine in `sk3` and `pulp` (`cz_phasor` in [src/synth-osc.c](file:///home/stewartj/book/sk3/src/synth-osc.c) and opcode `c`) was directly inspired by the CZ-101, combined with a crucial creative breakthrough: **the realization that CZ phase distortion methods make pulse-width simulation possible on arbitrary single-cycle wavetables**.
+The phase distortion engine in `sk3` and `pulp` (`cz_phasor` in [src/synth-osc.c](../../src/synth-osc.c) and opcode `c`) was directly inspired by the CZ-101, combined with a crucial creative breakthrough: **the realization that CZ phase distortion methods make pulse-width simulation possible on arbitrary single-cycle wavetables**.
 
 In classical wavetable synthesis, altering the pulse width or duty cycle of a fixed single-cycle waveform normally requires either storing large multi-frame wavetables or computing expensive real-time FFT resynthesis. By applying piecewise-linear CZ phase warping (`saw -> pulse`, `folded sine`, etc.) to the normalized phase phasor *prior* to indexing the wavetable, `sk3` can continuously modulate the duty cycle and harmonic asymmetry of *any* single-cycle wavetable (including Korg DWGS, Ensoniq ESQ-1, and custom user tables) in real time with near-zero CPU overhead.
 

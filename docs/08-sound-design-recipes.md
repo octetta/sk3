@@ -2,7 +2,7 @@
 
 A practical cookbook for designing drums, classic analog, FM, Casio CZ, and modern electronic sounds in **sk3** (v6.0+). Every recipe can be pasted directly into the `./build/sk3` REPL or saved in a `.sk` script.
 
-> **Hear them all in action:** Run `./build/sk3 demos/v6_recipes_showcase.sk` ([demos/v6_recipes_showcase.sk](file:///home/stewartj/book/sk3/demos/v6_recipes_showcase.sk)) for an automated 8-scene tour featuring solo spotlights and full layered mixes.
+> **Hear them all in action:** Run `./build/sk3 demos/v6_recipes_showcase.sk` ([demos/v6_recipes_showcase.sk](../demos/v6_recipes_showcase.sk)) for an automated 8-scene tour featuring solo spotlights and full layered mixes.
 
 ---
 
@@ -265,4 +265,4 @@ v2 grain 1 gms 68 gsemi 12 gfz 1 gjms 85 on
 v3 w104 a-2.5 e .005 1.8 0 .25 grain 1 gms 32 gp -1.0 gt 0.50 gjms 0 on
 ```
 
-See [demos/v7_tts_eltro.sk](file:///home/stewartj/book/sk3/demos/v7_tts_eltro.sk) and [demos/v7_granular_eltro.sk](file:///home/stewartj/book/sk3/demos/v7_granular_eltro.sk) for full runnable examples.
+See [demos/v7_tts_eltro.sk](../demos/v7_tts_eltro.sk) and [demos/v7_granular_eltro.sk](../demos/v7_granular_eltro.sk) for full runnable examples.

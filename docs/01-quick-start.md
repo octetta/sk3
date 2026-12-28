@@ -83,4 +83,4 @@ Run any `.sk` Skode script file:
 ./build/sk3 samples/demo.sk
 ```
 
-For tracker module playback and conversion demonstrations, see [demos/mod-to-skode.md](file:///home/stewartj/book/sk3/demos/mod-to-skode.md).
+For tracker module playback and conversion demonstrations, see [demos/mod-to-skode.md](../demos/mod-to-skode.md).

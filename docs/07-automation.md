@@ -115,7 +115,7 @@ v0 ; as 0
 
 ## 4. Formal Timeline DSL Grammar
 
-The bracketed text passed to `auto!` is parsed by the C timeline compiler in [`src/automation-def.c`](file:///home/stewartj/book/sk3/src/automation-def.c). Statements are separated by spaces, commas, or semicolons.
+The bracketed text passed to `auto!` is parsed by the C timeline compiler in [`src/automation-def.c`](../src/automation-def.c). Statements are separated by spaces, commas, or semicolons.
 
 ### EBNF Grammar
 

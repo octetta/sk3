@@ -1,6 +1,6 @@
 # Cross-Version A/B Patch Suite (`patches/ab/`)
 
-This directory contains pure `.sk` patches used by [ab_patch_tests.c](file:///home/stewartj/book/sk3/tests/ab_patch_tests.c) (`ctest` target `synth.ab-patches`) and [ab_compare.sh](file:///home/stewartj/book/sk3/tools/ab_compare.sh) (`make ab-compare`).
+This directory contains pure `.sk` patches used by [ab_patch_tests.c](../../tests/ab_patch_tests.c) (`ctest` target `synth.ab-patches`) and [ab_compare.sh](../../tools/ab_compare.sh) (`make ab-compare`).
 
 ## Rules for keeping comparisons valid across `v3.1.0`, `v4.2.10`, and `v5+`
 1. **Use opcodes supported since `v3.1.0`** (`w`, `n`/`f`, `N`, `a`, `p`, `j`, `k`, `q`, `t`/`kt`/`ct`/`pt`/`pwt`, `te`/`fte`/`cte`, `F`/`FF`/`FB`, `c`/`cd`, `HS`, `XM`, `PW`/`pwd`, `A`, `h`, `bc`, `g`, `DS`/`DL`/`DD`/`DP`/`ds`, `gen!`, `~` defer). Put `v4+`-only `aa` / `auto!` patches in a separate directory so historical tags never fail to parse `patches/ab/`.

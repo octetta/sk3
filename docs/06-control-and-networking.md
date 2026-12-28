@@ -96,4 +96,4 @@ The **Binary Opcode Protocol (BOP)** provides microsecond-latency control with z
 - **Silence on Success**: Zero return traffic on valid commands to prevent reverse network bufferbloat.
 - **Batching**: Up to 64 BOP messages can be packed consecutively in a single UDP packet or WebSocket frame.
 
-For complete wire flags and language bindings, see [reference/bop.md](file:///home/stewartj/book/sk3/reference/bop.md).
+For complete wire flags and language bindings, see [reference/bop.md](../reference/bop.md).

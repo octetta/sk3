@@ -9,10 +9,10 @@ This directory contains the modular opcode definitions that power SKODE's unifie
 
 ## Architecture Overview
 
-All SKODE commands, aliases, real-time audio voice parameters, and sequencer controls are defined as declarative `.def` files. During the build phase, [`tools/mkopcodes.c`](file:///home/stewartj/book/sk3/tools/mkopcodes.c) parses all `.def` files and generates:
+All SKODE commands, aliases, real-time audio voice parameters, and sequencer controls are defined as declarative `.def` files. During the build phase, [`tools/mkopcodes.c`](../../tools/mkopcodes.c) parses all `.def` files and generates:
 
-1. [`src/gen/skode_dict_gen.h`](file:///home/stewartj/book/sk3/src/gen/skode_dict_gen.h): Deterministic static dictionary lookup tables, clause signatures, argument predicate matchers, and opcode ID constants.
-2. [`src/gen/skred_opcodes_gen.c`](file:///home/stewartj/book/sk3/src/gen/skred_opcodes_gen.c): Real-time function dispatch table (`g_skode_realtime_ops[]`) and immediate clause dispatch wrappers.
+1. [`src/gen/skode_dict_gen.h`](../../src/gen/skode_dict_gen.h): Deterministic static dictionary lookup tables, clause signatures, argument predicate matchers, and opcode ID constants.
+2. [`src/gen/skred_opcodes_gen.c`](../../src/gen/skred_opcodes_gen.c): Real-time function dispatch table (`g_skode_realtime_ops[]`) and immediate clause dispatch wrappers.
 
 ```
 +--------------------------+         +--------------------+
@@ -143,7 +143,7 @@ In a `.def` file with multiple clauses, `@name`, `@alias`, and `@group` are spec
 
 Real-time audio thread opcodes (`synth()`) execute on dedicated high-priority audio callback threads. In this execution context, parser state (`ands_t *s`, `skode_t *ctx`, input tokens, string buffers, and data vectors) does **not** exist; realtime handlers only receive `int voice` and `const float *args`.
 
-To protect audio thread stability and prevent accidental dereferences of parser structures, [`tools/mkopcodes.c`](file:///home/stewartj/book/pulp/tools/mkopcodes.c) enforces compile-time static safety:
+To protect audio thread stability and prevent accidental dereferences of parser structures, [`tools/mkopcodes.c`](../../tools/mkopcodes.c) enforces compile-time static safety:
 
 1. **Parser State Access Detection**: `mkopcodes` inspects clause code for references to `ands_string`, `ands_data`, `ctx->parse`, and `ctx->string_slot`.
 2. **Compile-Time Rejection of Invalid Realtime Handlers**: If a clause is declared `@type realtime` but accesses parser buffers or declares `@needs string` / `@needs data`, the build fails immediately with a fatal diagnostic:

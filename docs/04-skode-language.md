@@ -100,7 +100,7 @@ auto! 100 [ ramp bend 2.0 in 0.12 ]
 v0 ; aa 0 100 ; as 0
 ```
 
-For complete automation syntax and collision rules, see [docs/07-automation.md](file:///home/stewartj/book/sk3/docs/07-automation.md).
+For complete automation syntax and collision rules, see [docs/07-automation.md](07-automation.md).
 
 ---
 
@@ -131,7 +131,7 @@ For complete automation syntax and collision rules, see [docs/07-automation.md](
 | `7` | Noise | `ns`/`nt` | None | Centered at current `nm` (`0.1..0.4`) |
 | `8` | Delay Send | `r1..r4` + `DL`/`DD` | None | Centered at current `ds` (`0.1..0.5`) |
 
-For practical synthesis patches and drum recipes using these targets, see [docs/08-sound-design-recipes.md](file:///home/stewartj/book/sk3/docs/08-sound-design-recipes.md).
+For practical synthesis patches and drum recipes using these targets, see [docs/08-sound-design-recipes.md](08-sound-design-recipes.md).
 
 ### 4-Head Eltro / Granular Mode (`[RT]`)
 
@@ -147,4 +147,4 @@ Any wavetable voice (or live audio input `w7`/`w8`) can run in 4-head Hann-windo
 | `grain/jitter` | `gjms`, `gj` | `<ms>` | Random latch offset in milliseconds (`0` = strict Eltro) |
 | `grain/freeze` | `gfreeze`, `gfz` | `[0\|1]` | Toggle or set freeze (`grain/tempo 0.0` vs `1.0`) |
 
-See [demos/v7_granular_eltro.sk](file:///home/stewartj/book/sk3/demos/v7_granular_eltro.sk) for an interactive wavetable & live-input example.
+See [demos/v7_granular_eltro.sk](../demos/v7_granular_eltro.sk) for an interactive wavetable & live-input example.

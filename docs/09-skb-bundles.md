@@ -69,7 +69,7 @@ The WebAssembly build (`bash wasm/mkwasm`) produces two AudioWorklet modules:
 
 ## 5. C API Entry Points
 
-Declared in [skred_bundle.h](file:///home/stewartj/book/sk3/src/skred_bundle.h) and [api.h](file:///home/stewartj/book/sk3/src/api.h):
+Declared in [skred_bundle.h](../src/skred_bundle.h) and [api.h](../src/api.h):
 
 - `skred_bundle_player_create(skred_dsp_t *dsp)` / `skred_bundle_player_destroy(...)`
 - `skred_bundle_inspect_counts(data, len, &voices, &patterns)`

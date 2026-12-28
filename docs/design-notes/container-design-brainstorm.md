@@ -22,19 +22,19 @@ Consequences for modular livecoding / multi-deck jamming:
 
 Agents evaluating or prototyping this design should inspect these exact files/symbols:
 
-* **Parser / Session Context — [`src/skode.h`](../src/skode.h#L156-L181):**
+* **Parser / Session Context — [`src/skode.h`](../../src/skode.h#L156-L181):**
   `struct skode_s` (`skode_t`) already acts as a per-session/per-client control block holding `voice`, `pattern`, `step`, `stack` (`voice_stack_t`), `parse` (`ands_t *`), `vocab` (`struct skode_vocab *`), `string_slot[][]`, and `log`.
   * *Key insight:* `skode_t` already isolates parser cursors and macros (`vocab`), **but** numeric IDs emitted by commands index straight into global physical arrays.
-* **Sequencer, Patterns & Scenes — [`src/seq.h`](../src/seq.h#L121-L160), [`src/seq.c`](../src/seq.c#L1080-L1220):**
+* **Sequencer, Patterns & Scenes — [`src/seq.h`](../../src/seq.h#L121-L160), [`src/seq.c`](../../src/seq.c#L1080-L1220):**
   * `SCENE_MAX` (`2048`), `SCENE_LANES` (`8`), `seq_scene_t` (now includes `char text[SCENE_TEXT_MAX]`).
   * Global scene state: `seq_scenes[SCENE_MAX]`, `seq_active_scene`, `seq_pending_scene`, `seq_lane_pattern[SCENE_LANES]`, `seq_scene_loop_counter`.
   * Scene operations: `seq_scene_define`, `seq_scene_cue`, `seq_scene_now`, `seq_scene_stop`, `seq_scene_chain`, `seq_scene_copy`, `seq_scene_text_set`/`get`.
-* **Sequencer & Step Opcodes — [`schema/opcodes/seq/`](../schema/opcodes/seq/), [`src/skode-words-system.c`](../src/skode-words-system.c#L162-L245):**
+* **Sequencer & Step Opcodes — [`schema/opcodes/seq/`](../../schema/opcodes/seq/), [`src/skode-words-system.c`](../../src/skode-words-system.c#L162-L245):**
   * `scene_define.def`, `scene_show.def`, `scene_text.def` (`st`), `scene_cue.def`, `scene_now.def`, `scene_chain.def`, `scene_copy.def`.
   * Bulk/templated step assignment: `X:` (`skode_exec_x_range`), `X>` (`skode_exec_x_data`), plus `fmt` (`string_format`) and `/SS` / `/SG` (`skode_stream_gen` in `src/skode.c`).
-* **Reference `.sk` Examples in [`demos/`](../demos/):**
-  * [`demos/algorave-live.sk`](../demos/algorave-live.sk) — Launchpad using `gen!`, `wt`/`vt`/`yt`/`st`, `scene_show`, `X:`, `X>`, `/SS`, `/SG`, `N<semi>,<cents>`, `y<n> zq 1/0`.
-  * [`demos/kontrol_808.sk`](../demos/kontrol_808.sk) — Complex 80-bar `y0` conductor track running >8 simultaneous patterns (`y1..y11` + `y14`), voice slaving (`G`/`H`, `>`), ring mod (`XM`), FM (`FF`/`FB`/`F`), poly pool (`/pg`, `/pp`), and `ce 99` responder.
+* **Reference `.sk` Examples in [`demos/`](../../demos/):**
+  * [`demos/algorave-live.sk`](../../demos/algorave-live.sk) — Launchpad using `gen!`, `wt`/`vt`/`yt`/`st`, `scene_show`, `X:`, `X>`, `/SS`, `/SG`, `N<semi>,<cents>`, `y<n> zq 1/0`.
+  * [`demos/kontrol_808.sk`](../../demos/kontrol_808.sk) — Complex 80-bar `y0` conductor track running >8 simultaneous patterns (`y1..y11` + `y14`), voice slaving (`G`/`H`, `>`), ring mod (`XM`), FM (`FF`/`FB`/`F`), poly pool (`/pg`, `/pp`), and `ce 99` responder.
 
 ---
 

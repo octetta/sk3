@@ -1,6 +1,6 @@
 # Embedding and C API Integration
 
-`sk3` exposes a minimalist, C99-compatible embedding interface declared in [`src/api.h`](file:///home/stewartj/book/sk3/src/api.h). The runtime library is built as both a static archive (`libapi.a`) and a shared library (`libapi.so` / `libapi.dylib`).
+`sk3` exposes a minimalist, C99-compatible embedding interface declared in [`src/api.h`](../src/api.h). The runtime library is built as both a static archive (`libapi.a`) and a shared library (`libapi.so` / `libapi.dylib`).
 
 ---
 
