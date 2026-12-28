@@ -2,23 +2,23 @@
 #  MIDNIGHT SIGNAL — Dark Warehouse / Algorave Showcase (sk3 v7.3)
 #  128 BPM · D Phrygian (D - Eb - F - G - Ab - Bb - C) · 32-Bar Arc
 #
-#  Showcases:
-#    - Saturated 909/808 gen! kit + Sub Boom + Ring-Mod Metal Perc
+#  Written in readable long-form Skode (v7.3) to showcase:
+#    - Procedural 909/808 drums & industrial metal (gen!, ring mod)
 #    - Inline K-synth (k!/k>) stereo noise riser into the drop
-#    - Automation-lane-driven gritty granular TTS vocal ("MIDNIGHT SIGNAL")
-#    - Driven 303/SH-101 stacked octave bass (v6 > v7, q4.0, jd2.6)
-#    - Bitcrushed ping-pong Phrygian arp + saturated supersaw lead trio
+#    - Automation-lane-driven granular TTS vocal ("MIDNIGHT SIGNAL")
+#    - Resonant SVF + drive stacked acid bass (voice 6 > voice 7)
+#    - Bitcrushed ping-pong Phrygian arp & 3-voice supersaw lead trio
+#    - 7-Scene Song Conductor arrangement with true vocal breakdown
 # ======================================================================
 
 [MIDNIGHT SIGNAL - sk3 v7.3 Dark Algorave Showcase] puts
-Z0 O DQ
 V -2.5
-M 128 16
+tempo 128
 limiter 1
 
 # --- Global FX & Tempo-Synced Delay Buses (128 BPM) --------------------
-chorus 0.48 1.4 0.36 0.05
-reverb 2 0.26 0.32 0.48
+chorus 0.45 1.3 0.34 0.05
+reverb 2 0.25 0.32 0.48
 
 # Bus 1: 16th gritty ping-pong (Bass, Arp & Metal Perc)
 DS 1 128 .25
@@ -54,8 +54,8 @@ DF 3 0
 tts! 107 0 [M:70@105 IH1:130@105>115 D:60 N:70 AY1:185@115>130 T:65 _:90 S:80 IH1:135@120>105 G:65 N:70 AH0:110@105 L:125@100>85]
 [Midnight Signal Vox] wt 107
 
-# Automation Lane 1: Juicy resonant formant filter sweep on the vocal
-auto! 1 [ set filter 950, ramp filter 4400 in 0.45 quad, ramp filter 1150 in 0.45 linear, loop 0 0 ]
+# Automation Lane 1: Resonant SVF formant sweep on the vocal
+auto! 1 [ set filter 1100, ramp filter 4600 in 0.45 quad, ramp filter 1400 in 0.45 linear, loop 0 0 ]
 
 # --- Inline K-Synth Stereo Noise Riser (k! / k> -> w301) ---------------
 [
@@ -73,42 +73,42 @@ W: w E*((S*.35)+(H*.65))
 ] k!
 k>w301,44100,1
 
-# --- Drums & Industrial Percussion (v0..v5, v18..v22) ------------------
-v0  w100 f440 a-0.4 p0                               [909 Driven Kick] vt
-v5  w0   a-4.2 p0 t.002,.24,0,.05 j1,2 k145 q.7      [Sub Kick] vt
-v1  w101 f440 a-1.2 r2 p-.05 ds.20 rsend .14         [Industrial Snare] vt
-v4  w102 f440 a-1.6 r2 p.06  ds.24 rsend .18         [Warehouse Clap] vt
-v2  w103 f440 a-6.8 p.24                             [Closed Hat] vt
-v3  w104 f440 a-5.8 p-.24 rsend .08                  [Open Hat] vt
-v18 w1   pw .34 f587.3 a-5.2 t.001,.20,0,.08 bc6 r1 p-.28 ds.26 rsend .16 XM19 H19 [Metal Anvil] vt
-v19 w2   f415.3 a0 m1                                [Anvil Mod] vt
-v20 w105 f440 a-3.8 p.30  r1 ds.18                   [Rim Tick] vt
-v21 w106 f440 a-4.8 r3 p.20  ds.28 rsend .24         [Crash] vt
-v22 w301 f180 a-3.2 p0 t.005,.01,1,.30 r3 ds.30      [Noise Riser] vt
+# --- Drums & Industrial Percussion (voices 0..5, 18..22) ---------------
+voice 0  w100 freq 440 amp -0.4 pan 0                                    [909 Driven Kick] vt
+voice 5  wave SINE amp -4.2 pan 0 env 0 .002,.24,0,.05 filt LP cut 145 res 0.7 [Sub Kick] vt
+voice 1  w101 freq 440 amp -1.2 r2 pan -0.05 ds 0.20 rsend 0.14          [Industrial Snare] vt
+voice 4  w102 freq 440 amp -1.6 r2 pan  0.06 ds 0.24 rsend 0.18          [Warehouse Clap] vt
+voice 2  w103 freq 440 amp -6.8 pan  0.24                                [Closed Hat] vt
+voice 3  w104 freq 440 amp -5.8 pan -0.24 rsend 0.08                     [Open Hat] vt
+voice 18 wave PULSE pw 0.34 freq 587.3 amp -5.2 pan -0.28 env 0 .001,.20,0,.08 bc 6 r1 ds 0.26 rsend 0.16 XM19 H19 [Metal Anvil] vt
+voice 19 wave SAW freq 415.3 amp 0 m1                                    [Anvil Mod] vt
+voice 20 w105 freq 440 amp -3.8 pan  0.30 r1 ds 0.18                     [Rim Tick] vt
+voice 21 w106 freq 440 amp -4.8 r3 pan  0.20 ds 0.28 rsend 0.24          [Crash] vt
+voice 22 w301 freq 180 amp -3.2 pan 0 env 0 .005,.01,1,.30 r3 ds 0.30    [Noise Riser] vt
 
-# --- Stacked 303 / SH-101 Acid Bass (v6 > v7, resonant sweep + drive) --
-v6 w15 a-2.0 p0 t.002,.13,0,.04 j1,1 k520 q4.2 jd2.6 ft.001,.11,0,.03 fd2900 lfo 1 0.16 420 0 c4,.28 r1 ds.24 [Acid Bass Main] vt
-v6 >7
-v7 w16 a-4.4 N12,8 p0 r1 ds.24 [Acid Bass Oct] vt
-v6 G7 H7
+# --- Stacked 303 / SH-101 Acid Bass (voice 6 > voice 7) ----------------
+voice 6 w15 amp -2.0 pan 0 env 0 .002,.13,0,.04 filt 1,1 cut 520 res 4.2 drive 2.6 ft .001,.11,0,.03 fd 2900 lfo FILT 0.16 420 SIN c4,.28 r1 ds 0.24 [Acid Bass Main] vt
+voice 6 >7
+voice 7 w16 amp -4.4 detune 12 8 pan 0 r1 ds 0.24 [Acid Bass Oct] vt
+voice 6 G7 H7
 
-# --- Gritty Bitcrushed Phrygian Arp (v8) ------------------------------
-v8 w15 a-7.2 p.16 t.002,.10,0,.03 j1 k2800 q3.0 jd1.8 bc9,1 c3,.32 ct.001,.09,0,.03 cd.44 r1 ds.34 rsend .16 [Gritty Arp] vt
+# --- Gritty Bitcrushed Phrygian Arp (voice 8) --------------------------
+voice 8 w15 amp -7.2 pan 0.16 env 0 .002,.10,0,.03 filt LP cut 2800 res 3.0 drive 1.8 bc 9,1 c3,.32 ct .001,.09,0,.03 cd 0.44 r1 ds 0.34 rsend 0.16 [Gritty Arp] vt
 
-# --- Saturated 3-Voice Supersaw Lead Trio (v13 > v14, v15) ------------
-v13 w15 a-5.0 p0    t.004,.20,.55,.15 j1,1 k3600 q2.1 jd2.4 bc9 g0.035 c4,.30 ct.001,.16,0,.08 cd.40 lfo 2 5.2 0.12 0 0.16 r2 ds.34 rsend .22 [Lead Main] vt
-v13 >14
-v13 >15
-v14 w15 a-7.0 p-.55 N0,9  r0 [Lead L] vt
-v15 w16 a-7.0 p.55  N0,-9 r0 [Lead R] vt
-v13 G14,15 H14,15
+# --- Saturated 3-Voice Supersaw Lead Trio (voice 13 > 14, 15) ----------
+voice 13 w15 amp -5.0 pan 0 env 0 .004,.20,.55,.15 filt 1,1 cut 3600 res 2.1 drive 2.4 bc 9 gliss 0.035 c4,.30 ct .001,.16,0,.08 cd 0.40 lfo PITCH 5.2 0.12 SIN 0.16 r2 ds 0.34 rsend 0.22 [Lead Main] vt
+voice 13 >14
+voice 13 >15
+voice 14 w15 amp -7.0 pan -0.55 detune 0  9 r0 [Lead L] vt
+voice 15 w16 amp -7.0 pan  0.55 detune 0 -9 r0 [Lead R] vt
+voice 13 G14,15 H14,15
 
-# --- Brooding Dark PWM Stereo Pad (v10 + v11, resonant LFO sweep) -----
-v10 w16 pw0.50 a-10.5 p-.40 N0,-7 j1,1 k1100 q2.6 jd1.4 t.18,.50,.70,.40 lfo 1 0.12 700 0 lfo 4 0.55 0.25 0 csend .45 rsend .26 [Dark Pad L] vt
-v11 w16 pw0.50 a-10.5 p.40  N0,7  j1,1 k1100 q2.6 jd1.4 t.18,.50,.70,.40 lfo 1 0.12 700 0 lfo 4 0.62 0.25 0 csend .45 rsend .26 [Dark Pad R] vt
+# --- Brooding Dark PWM Stereo Pad (voice 10 + 11) ----------------------
+voice 10 w16 pw 0.50 amp -10.5 pan -0.40 detune 0 -7 filt 1,1 cut 1100 res 2.6 drive 1.4 env 0 .18,.50,.70,.40 lfo FILT 0.12 700 SIN lfo PWM 0.55 0.25 SIN csend 0.45 rsend 0.26 [Dark Pad L] vt
+voice 11 w16 pw 0.50 amp -10.5 pan  0.40 detune 0  7 filt 1,1 cut 1100 res 2.6 drive 1.4 env 0 .18,.50,.70,.40 lfo FILT 0.12 700 SIN lfo PWM 0.62 0.25 SIN csend 0.45 rsend 0.26 [Dark Pad R] vt
 
-# --- Automation-Driven Resonant Granular TTS Vocal (v16, Lane 5) ------
-v16 w107 a3.0 p0 j1,1 k1800 q3.6 jd1.8 bc10 e .005 2.4 0 .20 grain 1 gms 30 gsemi -4 gt 0.90 gjms 6 r2 ds .32 csend .28 rsend .24 [Vocal Hook] vt
+# --- Automation-Driven Resonant Granular TTS Vocal (voice 16, Lane 5) --
+voice 16 w107 amp 4.5 pan 0 filt 1,1 cut 2600 res 2.8 drive 1.4 env 0 .005,2.4,0,.20 grain 1 gms 30 gsemi -3 gt 0.92 gjms 4 r2 ds 0.28 csend 0.20 rsend 0.22 [Vocal Hook] vt
 aa 5 1
 as 5
 
@@ -182,11 +182,10 @@ y7 yl 32 z1
 [v13 n75 l1.00] x26
 [v13 l0]        x31
 
-# y8: Breakdown Sparse Pulse (No Kick/Bass — Metal Anvil + Hats)
+# y8: Breakdown Sparse Pulse (Quiet Rim + Hat so Vocal sits in open air)
 y8 yl 16 z1
-[v2 l0.75] x2,6,10,14
-[v18 l0.8] x4,12
-[v3 l0.75] x14
+[v20 l0.6] x4,12
+[v2 l0.55] x2,6,10,14
 
 # y9: Build-Up Snare & Kick Roll into Final Drop
 y9 yl 32 z1
@@ -209,17 +208,17 @@ y10 yl 32 z1
 [v13 n79 l0.90] x29
 [v13 l0]        x31
 
-# y11: Automation-Driven Granular TTS Vocal Hook
+# y11: Automation-Driven Granular TTS Vocal Hook (clean spotlight)
 y11 yl 32 z1
-[v16 grain 1 gsemi -4 gt 0.90 gjms 6  on] x0
-[v16 grain 1 gsemi 1  gt 1.02 gjms 12 on] x16
+[v16 grain 1 gsemi -3 gt 0.92 gjms 4  ON] x0
+[v16 grain 1 gsemi 2  gt 1.00 gjms 10 ON] x16
 
 # --- 7-Scene Arrangement (32-Bar Journey) ------------------------------
 (0 3 -1 -1 -1 -1 -1 -1) scene/def 0
 (1 3 5 -1 -1 -1 -1 -1) scene/def 1
 (1 2 4 5 6 -1 -1 -1) scene/def 2
 (1 4 5 6 7 -1 -1 -1) scene/def 3
-(8 5 6 11 -1 -1 -1 -1) scene/def 4
+(8 11 -1 -1 -1 -1 -1 -1) scene/def 4
 (9 2 4 5 6 11 -1 -1) scene/def 5
 (1 2 4 5 6 10 -1 -1) scene/def 6
 
