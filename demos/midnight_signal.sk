@@ -77,38 +77,38 @@ W: w E*((S*.35)+(H*.65))
 k>w301,44100,1
 
 # --- Drums & Industrial Percussion (voices 0..5, 18..22) ---------------
-voice 0  w100 freq 440 amp -0.4 pan 0                                    [909 Driven Kick] vt
-voice 5  wave SINE amp -4.2 pan 0 env 0 .002,.24,0,.05 filt LP cut 145 res 0.7 [Sub Kick] vt
-voice 1  w101 freq 440 amp -1.2 r2 pan -0.05 delay/send 0.20 reverb/send 0.14  [Industrial Snare] vt
-voice 4  w102 freq 440 amp -1.6 r2 pan  0.06 delay/send 0.24 reverb/send 0.18  [Warehouse Clap] vt
-voice 2  w103 freq 440 amp -7.2 pan  0.24                                [Closed Hat] vt
-voice 3  w104 freq 440 amp -6.2 pan -0.24 reverb/send 0.08               [Open Hat] vt
-voice 18 wave PULSE pw 0.34 freq 587.3 amp -4.2 pan -0.28 env 0 .001,.20,0,.08 bc 6 r1 delay/send 0.26 reverb/send 0.16 XM19 H19 [Metal Anvil] vt
+voice 0  w100 freq 440 amp -3.2 pan 0                                    [909 Driven Kick] vt
+voice 5  wave SINE amp -6.5 pan 0 env 0 .002,.24,0,.05 filt LP cut 145 res 0.7 [Sub Kick] vt
+voice 1  w101 freq 440 amp -4.0 r2 pan -0.05 delay/send 0.20 reverb/send 0.14  [Industrial Snare] vt
+voice 4  w102 freq 440 amp -4.5 r2 pan  0.06 delay/send 0.24 reverb/send 0.18  [Warehouse Clap] vt
+voice 2  w103 freq 440 amp -8.5 pan  0.24                                [Closed Hat] vt
+voice 3  w104 freq 440 amp -7.5 pan -0.24 reverb/send 0.08               [Open Hat] vt
+voice 18 wave PULSE pw 0.34 freq 587.3 amp -3.5 pan -0.28 env 0 .001,.20,0,.08 bc 6 r1 delay/send 0.26 reverb/send 0.16 XM19 H19 [Metal Anvil] vt
 voice 19 wave SAW freq 415.3 amp 0 m1                                    [Anvil Mod] vt
 voice 20 w105 freq 440 amp -3.8 pan  0.30 r1 delay/send 0.18             [Rim Tick] vt
 voice 21 w106 freq 440 amp -4.8 r3 pan  0.20 delay/send 0.28 reverb/send 0.24 [Crash] vt
 voice 22 w301 freq 180 amp -3.2 pan 0 env 0 .005,.01,1,.30 r3 delay/send 0.30 [Noise Riser] vt
 
 # --- Stacked 303 / SH-101 Acid Bass (voice 6 > voice 7) ----------------
-voice 6 w15 amp -2.0 pan 0 env 0 .002,.13,0,.04 filt 1,1 cut 520 res 4.2 drive 2.6 ft .001,.11,0,.03 fd 2900 lfo FILT 0.16 420 SIN c4,.28 r1 delay/send 0.20 [Acid Bass Main] vt
+voice 6 w15 amp -2.5 pan 0 env 0 .002,.13,0,.04 filt 1,1 cut 520 res 4.2 drive 2.6 ft .001,.11,0,.03 fd 2900 lfo FILT 0.16 420 SIN c4,.28 r1 delay/send 0.20 [Acid Bass Main] vt
 voice 6 >7
-voice 7 w16 amp -4.4 detune 12 8 pan 0 r1 delay/send 0.20 [Acid Bass Oct] vt
+voice 7 w16 amp -4.8 detune 12 8 pan 0 r1 delay/send 0.20 [Acid Bass Oct] vt
 voice 6 G7 H7
 
 # --- Gritty Bitcrushed Phrygian Arp (voice 8) --------------------------
-voice 8 w15 amp -5.5 pan 0.16 env 0 .002,.10,0,.03 filt LP cut 2800 res 3.0 drive 1.8 bc 9,1 c3,.32 ct .001,.09,0,.03 cd 0.44 r1 delay/send 0.34 reverb/send 0.16 [Gritty Arp] vt
+voice 8 w15 amp -1.5 pan 0.16 env 0 .002,.10,0,.03 filt LP cut 2800 res 3.0 drive 1.8 bc 9,1 c3,.32 ct .001,.09,0,.03 cd 0.44 r1 delay/send 0.34 reverb/send 0.16 [Gritty Arp] vt
 
 # --- Saturated 3-Voice Supersaw Lead Trio (voice 13 > 14, 15) ----------
-voice 13 w15 amp -9.0 pan 0 env 0 .006,.22,.55,.16 filt 1,1 cut 1650 res 1.8 drive 1.5 glissando 0.035 lfo PITCH 5.0 0.12 SIN 0.16 r2 delay/send 0.30 reverb/send 0.22 [Lead Main] vt
+voice 13 w15 amp -3.0 pan 0 env 0 .006,.22,.55,.16 filt 1,1 cut 1650 res 1.8 drive 1.5 glissando 0.035 lfo PITCH 5.0 0.12 SIN 0.16 r2 delay/send 0.30 reverb/send 0.22 [Lead Main] vt
 voice 13 >14
 voice 13 >15
-voice 14 w15 amp -11.5 pan -0.55 detune 0  8 r0 [Lead L] vt
-voice 15 w16 amp -11.5 pan  0.55 detune 0 -8 r0 [Lead R] vt
+voice 14 w15 amp -6.0 pan -0.55 detune 0  8 r0 [Lead L] vt
+voice 15 w16 amp -6.0 pan  0.55 detune 0 -8 r0 [Lead R] vt
 voice 13 G14,15 H14,15
 
 # --- Brooding Dark PWM Stereo Pad (voice 10 + 11) ----------------------
-voice 10 w16 pw 0.50 amp -8.5 pan -0.40 detune 0 -7 filt 1,1 cut 1100 res 2.6 drive 1.4 env 0 .18,.50,.70,.40 lfo FILT 0.12 700 SIN lfo PWM 0.55 0.25 SIN chorus/send 0.45 reverb/send 0.26 [Dark Pad L] vt
-voice 11 w16 pw 0.50 amp -8.5 pan  0.40 detune 0  7 filt 1,1 cut 1100 res 2.6 drive 1.4 env 0 .18,.50,.70,.40 lfo FILT 0.12 700 SIN lfo PWM 0.62 0.25 SIN chorus/send 0.45 reverb/send 0.26 [Dark Pad R] vt
+voice 10 w16 pw 0.50 amp -4.0 pan -0.40 detune 0 -7 filt 1,1 cut 1100 res 2.6 drive 1.4 env 0 .18,.50,.70,.40 lfo FILT 0.12 700 SIN lfo PWM 0.55 0.25 SIN chorus/send 0.45 reverb/send 0.26 [Dark Pad L] vt
+voice 11 w16 pw 0.50 amp -4.0 pan  0.40 detune 0  7 filt 1,1 cut 1100 res 2.6 drive 1.4 env 0 .18,.50,.70,.40 lfo FILT 0.12 700 SIN lfo PWM 0.62 0.25 SIN chorus/send 0.45 reverb/send 0.26 [Dark Pad R] vt
 
 # --- Automation-Driven Independent TTS Vocals (v16 & v17, Lane 5) ------
 voice 16 w107 amp 8.5 pan -0.25 filt 1,1 cut 5800 res 1.8 drive 1.1 env 0 0.005 1.4 0 0.15 grain 1 gms 28 gsemi -2 gt 0.95 gjms 0 r2 delay/send 0.18 chorus/send 0.05 reverb/send 0.16 [Vox Midnight] vt
