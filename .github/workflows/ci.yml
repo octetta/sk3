@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    name: Native Tests & Demos
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev ninja-build cmake
+
+      - name: Run test suite
+        run: make test
+
+      - name: Smoke-test demos (.sk -> .skb)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in demos/*.sk demos/racks/*.sk; do
+            out="$(./build/sk3 --export-skb "$f" /tmp/ci_demo.skb 2>&1)"
+            if echo "$out" | grep -qiE "unknown|error|warn|invalid|fail"; then
+              echo "Demo check failed for $f:"
+              echo "$out"
+              exit 1
+            fi
+          done
+          rm -f /tmp/ci_demo.skb
+
+  sanitizers:
+    name: ASan + UBSan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev ninja-build cmake
+
+      - name: Build and test with ASan + UBSan
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: |
+          make gen
+          cmake -B build-asan -S . -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g"
+          cmake --build build-asan -j4
+          ctest --test-dir build-asan --output-on-failure --timeout 120
+
+  wasm:
+    name: WASM Build & Control Dispatch
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: mymindstorm/setup-emsdk@v14
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev ninja-build cmake nodejs
+
+      - name: Build and test WASM
+        run: |
+          make wasm CMAKE=/usr/bin/cmake
+          make wasm-test NODE="${EMSDK_NODE:-node}"
