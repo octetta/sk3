@@ -243,9 +243,6 @@ void ands_string_swap(ands_t *s);
 int ands_string_concat(ands_t *s);       /* previous += current, then swap; new length or -1 */
 char *ands_string_from_external(ands_t *s, char *src, int len);
 
-#define ATOM4(c) (c)
-
-
 typedef int (*ands_builtin_lookup_fn)(const char *name);
 void ands_set_builtin_lookup(ands_builtin_lookup_fn fn);
 
