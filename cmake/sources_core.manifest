@@ -10,9 +10,11 @@ src/exp-vfs/miniz_tinfl.c
 src/exp-vfs/miniz_zip.c
 src/exp-vfs/skred_vfs.c
 src/skode-event.c
+src/skode-compile.c
 src/skode-dict.c
 src/skode-dict-macros.c
 src/gen/skred_opcodes_gen.c
+src/gen/skred_rt_opcodes_gen.c
 src/skqueue.c
 src/http.c
 src/api.c

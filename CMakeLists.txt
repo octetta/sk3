@@ -110,6 +110,22 @@ if(NOT WIN32 AND NOT EMSCRIPTEN)
     target_link_libraries(sk3_clock PUBLIC pthread)
 endif()
 
+# Layer 3A standalone Skode event/opcode runtime library (links sk3_clock only; no parser/compiler/IO)
+set(SK3_MACHINE_SOURCES
+    src/skode-event.c
+    src/skode-opcode-exec.c
+    src/gen/skred_rt_opcodes_gen.c
+    src/skode_module.c
+)
+add_library(sk3_machine STATIC ${SK3_MACHINE_SOURCES})
+set_target_properties(sk3_machine PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(sk3_machine PUBLIC
+    "${CMAKE_CURRENT_BINARY_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/gen"
+)
+target_link_libraries(sk3_machine PUBLIC sk3_clock)
+
 # Static library
 add_library(api STATIC ${API_SOURCES})
 set_target_properties(api PROPERTIES POSITION_INDEPENDENT_CODE ON)

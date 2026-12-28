@@ -56,6 +56,11 @@ FORBIDDEN_SYM_PREFIXES_L2 = (
     "skode_", "miniaudio", "ma_", "recorder_", "scope_ipc_", "udp_", "http_", "midi_",
 )
 
+FORBIDDEN_SYM_PREFIXES_L3A = (
+    "ands_", "skode_compile_", "skode_dict_", "skode_program_push",
+    "miniaudio", "ma_", "recorder_", "scope_ipc_", "udp_", "http_", "midi_",
+)
+
 
 def scan_archive_undefs(archive_path):
     if not os.path.isfile(archive_path):
@@ -118,6 +123,7 @@ def main():
         for lib_name, forbidden in (
             ("libsk3_dsp.a", FORBIDDEN_SYM_PREFIXES_L1),
             ("libsk3_clock.a", FORBIDDEN_SYM_PREFIXES_L2),
+            ("libsk3_machine.a", FORBIDDEN_SYM_PREFIXES_L3A),
         ):
             lib_path = os.path.join(os.path.abspath(args.build), lib_name)
             for sym in scan_archive_undefs(lib_path):
