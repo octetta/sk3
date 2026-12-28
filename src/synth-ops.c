@@ -139,8 +139,8 @@ static const synth_op_desc_t s_op_descriptors[SYNTH_OP_COUNT] = {
     { .op_id = SYNTH_OP_GRAIN_JITTER, .name = "grain_jitter", .unit = "ms",    .min_val = 0.0f,  .max_val = 500.0f, .default_val = 0.0f,  .dest_mask = SYNTH_DEST_MASK_GRAIN_JITTER }
 };
 
-static inline bool voice_valid(int voice) {
-    int max = skred_global_engine.config.voice_max > 0 ? skred_global_engine.config.voice_max : VOICE_MAX_HARD_LIMIT;
+static inline bool voice_valid_ctx(const skred_engine_t *eng, int voice) {
+    int max = (eng && eng->config.voice_max > 0) ? eng->config.voice_max : VOICE_MAX_HARD_LIMIT;
     return voice >= 0 && voice < max;
 }
 
@@ -153,164 +153,147 @@ bool synth_op_id_valid(uint8_t op_id) {
     return op_id < (uint8_t)SYNTH_OP_COUNT;
 }
 
-int synth_op_pitch(int voice, float freq_hz) {
-    if (!voice_valid(voice) || !isfinite(freq_hz)) return -1;
+static int synth_op_pitch_ctx(skred_engine_t *eng, int voice, float freq_hz) {
+    if (!voice_valid_ctx(eng, voice) || !isfinite(freq_hz)) return -1;
     float clamped = fmaxf(0.0f, fminf(24000.0f, freq_hz));
-    return freq_set(voice, clamped);
+    return freq_set_ctx(eng, voice, clamped);
 }
 
-int synth_op_amp(int voice, float amp_db) {
-    if (!voice_valid(voice) || !isfinite(amp_db)) return -1;
+static int synth_op_amp_ctx(skred_engine_t *eng, int voice, float amp_db) {
+    if (!voice_valid_ctx(eng, voice) || !isfinite(amp_db)) return -1;
     float clamped = fmaxf(-90.0f, fminf(24.0f, amp_db));
-    return amp_set(voice, clamped);
+    return amp_set_ctx(eng, voice, clamped);
 }
 
-int synth_op_filter_freq(int voice, float freq_hz) {
-    if (!voice_valid(voice) || !isfinite(freq_hz)) return -1;
+static int synth_op_filter_freq_ctx(skred_engine_t *eng, int voice, float freq_hz) {
+    if (!voice_valid_ctx(eng, voice) || !isfinite(freq_hz)) return -1;
     float clamped = fmaxf(10.0f, fminf(22050.0f, freq_hz));
-    if (SK_ENG_SV(&skred_global_engine).filter_mode && SK_ENG_SV(&skred_global_engine).filter_mode[voice] == 0) {
-        SK_ENG_SV(&skred_global_engine).filter_mode[voice] = 1; // Auto-enable lowpass mode if currently off
+    if (SK_ENG_SV(eng).filter_mode && SK_ENG_SV(eng).filter_mode[voice] == 0) {
+        SK_ENG_SV(eng).filter_mode[voice] = 1; /* Auto-enable lowpass mode if currently off */
     }
-    return mmf_set_freq(&skred_global_engine, voice, clamped);
+    return mmf_set_freq(eng, voice, clamped);
 }
 
-int synth_op_filter_res(int voice, float res) {
-    if (!voice_valid(voice) || !isfinite(res)) return -1;
+static int synth_op_filter_res_ctx(skred_engine_t *eng, int voice, float res) {
+    if (!voice_valid_ctx(eng, voice) || !isfinite(res)) return -1;
     float clamped = fmaxf(0.1f, fminf(20.0f, res));
-    if (SK_ENG_SV(&skred_global_engine).filter_mode && SK_ENG_SV(&skred_global_engine).filter_mode[voice] == 0) {
-        SK_ENG_SV(&skred_global_engine).filter_mode[voice] = 1; // Auto-enable lowpass mode if currently off
+    if (SK_ENG_SV(eng).filter_mode && SK_ENG_SV(eng).filter_mode[voice] == 0) {
+        SK_ENG_SV(eng).filter_mode[voice] = 1; /* Auto-enable lowpass mode if currently off */
     }
-    return mmf_set_res(&skred_global_engine, voice, clamped);
+    return mmf_set_res(eng, voice, clamped);
 }
 
-int synth_op_pan(int voice, float pan) {
-    if (!voice_valid(voice) || !isfinite(pan)) return -1;
+static int synth_op_pan_ctx(skred_engine_t *eng, int voice, float pan) {
+    if (!voice_valid_ctx(eng, voice) || !isfinite(pan)) return -1;
     float clamped = fmaxf(-1.0f, fminf(1.0f, pan));
-    return pan_set(voice, clamped);
+    return pan_set_ctx(eng, voice, clamped);
 }
 
-int synth_op_pwm(int voice, float duty) {
-    if (!voice_valid(voice) || !isfinite(duty)) return -1;
+static int synth_op_pwm_ctx(skred_engine_t *eng, int voice, float duty) {
+    if (!voice_valid_ctx(eng, voice) || !isfinite(duty)) return -1;
     float clamped = fmaxf(0.01f, fminf(0.99f, duty));
-    return pulse_width_set(voice, clamped);
+    return pulse_width_set_ctx(eng, voice, clamped);
 }
 
-int synth_op_cz_distortion(int voice, float dist) {
-    if (!voice_valid(voice) || !isfinite(dist)) return -1;
+static int synth_op_cz_distortion_ctx(skred_engine_t *eng, int voice, float dist) {
+    if (!voice_valid_ctx(eng, voice) || !isfinite(dist)) return -1;
     float clamped = fmaxf(-1.0f, fminf(1.0f, dist));
-    int mode = SK_ENG_SV(&skred_global_engine).cz_mode ? SK_ENG_SV(&skred_global_engine).cz_mode[voice] : 1;
+    int mode = SK_ENG_SV(eng).cz_mode ? SK_ENG_SV(eng).cz_mode[voice] : 1;
     if (mode == 0) mode = 1; /* Default to mode 1 if CZ was not pre-configured */
-    return cz_set(voice, mode, clamped);
+    return cz_set_ctx(eng, voice, mode, clamped);
 }
 
-int synth_op_trigger(int voice, float velocity) {
-    if (!voice_valid(voice) || !isfinite(velocity)) return -1;
+static int synth_op_trigger_ctx(skred_engine_t *eng, int voice, float velocity) {
+    if (!voice_valid_ctx(eng, voice) || !isfinite(velocity)) return -1;
     float clamped = fmaxf(0.0f, fminf(1.0f, velocity));
-    return envelope_velocity(voice, clamped);
+    return envelope_velocity_ctx(eng, voice, clamped);
 }
 
-int synth_op_release(int voice) {
-    if (!voice_valid(voice)) return -1;
+static int synth_op_release_ctx(skred_engine_t *eng, int voice) {
+    if (!voice_valid_ctx(eng, voice)) return -1;
     auto_voice_release(voice);
     return 0;
 }
 
-int synth_op_pitch_bend(int voice, float val) {
-    if (!voice_valid(voice) || !isfinite(val)) return -1;
+static int synth_op_pitch_bend_ctx(skred_engine_t *eng, int voice, float val) {
+    if (!voice_valid_ctx(eng, voice) || !isfinite(val)) return -1;
     float clamped = fmaxf(-1.0f, fminf(1.0f, val));
-    return freq_bend_set(voice, clamped);
+    return freq_bend_set_ctx(eng, voice, clamped);
 }
 
-int synth_op_amp_bend(int voice, float val) {
-    if (!voice_valid(voice) || !isfinite(val)) return -1;
+static int synth_op_amp_bend_ctx(skred_engine_t *eng, int voice, float val) {
+    if (!voice_valid_ctx(eng, voice) || !isfinite(val)) return -1;
     float clamped = fmaxf(-1.0f, fminf(1.0f, val));
-    return amp_bend_set(voice, clamped);
+    return amp_bend_set_ctx(eng, voice, clamped);
 }
 
-int synth_op_delay_send(int voice, float amount) {
-    if (!voice_valid(voice) || !isfinite(amount)) return -1;
+static int synth_op_delay_send_ctx(skred_engine_t *eng, int voice, float amount) {
+    if (!voice_valid_ctx(eng, voice) || !isfinite(amount)) return -1;
     float clamped = fmaxf(0.0f, fminf(1.0f, amount));
-    return delay_send_set(&skred_global_engine, voice, clamped);
+    return delay_send_set(eng, voice, clamped);
 }
 
-int synth_op_noise_mix(int voice, float amount) {
-    if (!voice_valid(voice) || !isfinite(amount)) return -1;
+static int synth_op_noise_mix_ctx(skred_engine_t *eng, int voice, float amount) {
+    if (!voice_valid_ctx(eng, voice) || !isfinite(amount)) return -1;
     float clamped = fmaxf(0.0f, fminf(1.0f, amount));
-    if (SK_ENG_SV(&skred_global_engine).noise_mix) SK_ENG_SV(&skred_global_engine).noise_mix[voice] = clamped;
+    if (SK_ENG_SV(eng).noise_mix) SK_ENG_SV(eng).noise_mix[voice] = clamped;
     return 0;
 }
 
-int synth_op_execute(int voice, synth_op_id_t op_id, float val) {
+static int synth_op_set_clamped(skred_engine_t *eng, int voice, float *arr, float val, float lo, float hi) {
+    if (!voice_valid_ctx(eng, voice) || !isfinite(val)) return -1;
+    if (arr) arr[voice] = fmaxf(lo, fminf(hi, val));
+    return 0;
+}
+
+int synth_op_pitch(int voice, float freq_hz)        { return synth_op_pitch_ctx(&skred_global_engine, voice, freq_hz); }
+int synth_op_amp(int voice, float amp_db)           { return synth_op_amp_ctx(&skred_global_engine, voice, amp_db); }
+int synth_op_filter_freq(int voice, float freq_hz)  { return synth_op_filter_freq_ctx(&skred_global_engine, voice, freq_hz); }
+int synth_op_filter_res(int voice, float res)       { return synth_op_filter_res_ctx(&skred_global_engine, voice, res); }
+int synth_op_pan(int voice, float pan)              { return synth_op_pan_ctx(&skred_global_engine, voice, pan); }
+int synth_op_pwm(int voice, float duty)             { return synth_op_pwm_ctx(&skred_global_engine, voice, duty); }
+int synth_op_cz_distortion(int voice, float dist)   { return synth_op_cz_distortion_ctx(&skred_global_engine, voice, dist); }
+int synth_op_trigger(int voice, float velocity)     { return synth_op_trigger_ctx(&skred_global_engine, voice, velocity); }
+int synth_op_release(int voice)                     { return synth_op_release_ctx(&skred_global_engine, voice); }
+int synth_op_pitch_bend(int voice, float val)       { return synth_op_pitch_bend_ctx(&skred_global_engine, voice, val); }
+int synth_op_amp_bend(int voice, float val)         { return synth_op_amp_bend_ctx(&skred_global_engine, voice, val); }
+int synth_op_delay_send(int voice, float amount)    { return synth_op_delay_send_ctx(&skred_global_engine, voice, amount); }
+int synth_op_noise_mix(int voice, float amount)     { return synth_op_noise_mix_ctx(&skred_global_engine, voice, amount); }
+
+int synth_op_execute_ctx(skred_engine_t *eng, int voice, synth_op_id_t op_id, float val) {
+    if (!eng) eng = &skred_global_engine;
     switch (op_id) {
-        case SYNTH_OP_PITCH:         return synth_op_pitch(voice, val);
-        case SYNTH_OP_AMP:           return synth_op_amp(voice, val);
-        case SYNTH_OP_FILTER_FREQ:   return synth_op_filter_freq(voice, val);
-        case SYNTH_OP_FILTER_RES:    return synth_op_filter_res(voice, val);
-        case SYNTH_OP_PAN:           return synth_op_pan(voice, val);
-        case SYNTH_OP_PWM:           return synth_op_pwm(voice, val);
-        case SYNTH_OP_CZ_DISTORTION: return synth_op_cz_distortion(voice, val);
-        case SYNTH_OP_TRIGGER:       return synth_op_trigger(voice, val);
-        case SYNTH_OP_RELEASE:       return synth_op_release(voice);
-        case SYNTH_OP_PITCH_BEND:    return synth_op_pitch_bend(voice, val);
-        case SYNTH_OP_AMP_BEND:      return synth_op_amp_bend(voice, val);
-        case SYNTH_OP_DELAY_SEND:    return synth_op_delay_send(voice, val);
-        case SYNTH_OP_NOISE_MIX:     return synth_op_noise_mix(voice, val);
-        case SYNTH_OP_AMP_ENV:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).amp_env_val) SK_ENG_SV(&skred_global_engine).amp_env_val[voice] = fmaxf(0.0f, fminf(1.0f, val));
-            return 0;
-        case SYNTH_OP_FILTER_ENV:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).filter_env_val) SK_ENG_SV(&skred_global_engine).filter_env_val[voice] = fmaxf(0.0f, fminf(1.0f, val));
-            return 0;
-        case SYNTH_OP_FREQ_ENV:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).freq_env_val) SK_ENG_SV(&skred_global_engine).freq_env_val[voice] = fmaxf(0.0f, fminf(1.0f, val));
-            return 0;
-        case SYNTH_OP_CZ_ENV:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).cz_env_val) SK_ENG_SV(&skred_global_engine).cz_env_val[voice] = fmaxf(0.0f, fminf(1.0f, val));
-            return 0;
-        case SYNTH_OP_PWM_ENV:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).pwm_env_val) SK_ENG_SV(&skred_global_engine).pwm_env_val[voice] = fmaxf(0.0f, fminf(1.0f, val));
-            return 0;
-        case SYNTH_OP_AMP_LFO:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).amp_lfo_val) SK_ENG_SV(&skred_global_engine).amp_lfo_val[voice] = fmaxf(-1.0f, fminf(1.0f, val));
-            return 0;
-        case SYNTH_OP_FILTER_LFO:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).filter_lfo_val) SK_ENG_SV(&skred_global_engine).filter_lfo_val[voice] = fmaxf(-22050.0f, fminf(22050.0f, val));
-            return 0;
-        case SYNTH_OP_FREQ_LFO:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).freq_lfo_val) SK_ENG_SV(&skred_global_engine).freq_lfo_val[voice] = fmaxf(-24.0f, fminf(24.0f, val));
-            return 0;
-        case SYNTH_OP_CZ_LFO:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).cz_lfo_val) SK_ENG_SV(&skred_global_engine).cz_lfo_val[voice] = fmaxf(-1.0f, fminf(1.0f, val));
-            return 0;
-        case SYNTH_OP_PWM_LFO:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).pwm_lfo_val) SK_ENG_SV(&skred_global_engine).pwm_lfo_val[voice] = fmaxf(-1.0f, fminf(1.0f, val));
-            return 0;
-        case SYNTH_OP_GRAIN_SIZE:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).grain_size_ms) SK_ENG_SV(&skred_global_engine).grain_size_ms[voice] = fmaxf(1.0f, fminf(500.0f, val));
-            return 0;
-        case SYNTH_OP_GRAIN_PITCH:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).grain_pitch) SK_ENG_SV(&skred_global_engine).grain_pitch[voice] = fmaxf(-8.0f, fminf(8.0f, val));
-            return 0;
-        case SYNTH_OP_GRAIN_TEMPO:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).grain_tempo) SK_ENG_SV(&skred_global_engine).grain_tempo[voice] = fmaxf(-4.0f, fminf(4.0f, val));
-            return 0;
-        case SYNTH_OP_GRAIN_JITTER:
-            if (!voice_valid(voice) || !isfinite(val)) return -1;
-            if (SK_ENG_SV(&skred_global_engine).grain_jitter_ms) SK_ENG_SV(&skred_global_engine).grain_jitter_ms[voice] = fmaxf(0.0f, fminf(500.0f, val));
-            return 0;
+        case SYNTH_OP_PITCH:         return synth_op_pitch_ctx(eng, voice, val);
+        case SYNTH_OP_AMP:           return synth_op_amp_ctx(eng, voice, val);
+        case SYNTH_OP_FILTER_FREQ:   return synth_op_filter_freq_ctx(eng, voice, val);
+        case SYNTH_OP_FILTER_RES:    return synth_op_filter_res_ctx(eng, voice, val);
+        case SYNTH_OP_PAN:           return synth_op_pan_ctx(eng, voice, val);
+        case SYNTH_OP_PWM:           return synth_op_pwm_ctx(eng, voice, val);
+        case SYNTH_OP_CZ_DISTORTION: return synth_op_cz_distortion_ctx(eng, voice, val);
+        case SYNTH_OP_TRIGGER:       return synth_op_trigger_ctx(eng, voice, val);
+        case SYNTH_OP_RELEASE:       return synth_op_release_ctx(eng, voice);
+        case SYNTH_OP_PITCH_BEND:    return synth_op_pitch_bend_ctx(eng, voice, val);
+        case SYNTH_OP_AMP_BEND:      return synth_op_amp_bend_ctx(eng, voice, val);
+        case SYNTH_OP_DELAY_SEND:    return synth_op_delay_send_ctx(eng, voice, val);
+        case SYNTH_OP_NOISE_MIX:     return synth_op_noise_mix_ctx(eng, voice, val);
+        case SYNTH_OP_AMP_ENV:       return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).amp_env_val, val, 0.0f, 1.0f);
+        case SYNTH_OP_FILTER_ENV:    return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).filter_env_val, val, 0.0f, 1.0f);
+        case SYNTH_OP_FREQ_ENV:      return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).freq_env_val, val, 0.0f, 1.0f);
+        case SYNTH_OP_CZ_ENV:        return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).cz_env_val, val, 0.0f, 1.0f);
+        case SYNTH_OP_PWM_ENV:       return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).pwm_env_val, val, 0.0f, 1.0f);
+        case SYNTH_OP_AMP_LFO:       return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).amp_lfo_val, val, -1.0f, 1.0f);
+        case SYNTH_OP_FILTER_LFO:    return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).filter_lfo_val, val, -22050.0f, 22050.0f);
+        case SYNTH_OP_FREQ_LFO:      return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).freq_lfo_val, val, -24.0f, 24.0f);
+        case SYNTH_OP_CZ_LFO:        return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).cz_lfo_val, val, -1.0f, 1.0f);
+        case SYNTH_OP_PWM_LFO:       return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).pwm_lfo_val, val, -1.0f, 1.0f);
+        case SYNTH_OP_GRAIN_SIZE:    return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).grain_size_ms, val, 1.0f, 500.0f);
+        case SYNTH_OP_GRAIN_PITCH:   return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).grain_pitch, val, -8.0f, 8.0f);
+        case SYNTH_OP_GRAIN_TEMPO:   return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).grain_tempo, val, -4.0f, 4.0f);
+        case SYNTH_OP_GRAIN_JITTER:  return synth_op_set_clamped(eng, voice, SK_ENG_SV(eng).grain_jitter_ms, val, 0.0f, 500.0f);
         default:                     return -1;
     }
+}
+
+int synth_op_execute(int voice, synth_op_id_t op_id, float val) {
+    return synth_op_execute_ctx(&skred_global_engine, voice, op_id, val);
 }

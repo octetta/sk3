@@ -87,6 +87,8 @@ const synth_op_desc_t *synth_op_descriptor(synth_op_id_t op_id);
 bool synth_op_id_valid(uint8_t op_id);
 
 /* Core real-time safe dispatchers */
+struct skred_engine_s;
+int synth_op_execute_ctx(struct skred_engine_s *eng, int voice, synth_op_id_t op_id, float val);
 int synth_op_execute(int voice, synth_op_id_t op_id, float val);
 
 int synth_op_pitch(int voice, float freq_hz);
