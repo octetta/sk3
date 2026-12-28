@@ -18,11 +18,9 @@ arrow "push" "lock-free" wid 1.0
 Q: box "skqueue" "(sorted ring)" wid 1.3 ht 0.8 fill 0xfefce8 rad 0.06
 arrow "drain" "per block" wid 1.0
 A: box "Audio Callback" "(sk3_clock + sk3_dsp)" wid 2.1 ht 0.8 fill 0xf0fdf4 rad 0.06
-down
-move 0.25 from A.s
-S: box "Control Event Ring" "(skred_control_event_t)" wid 2.1 ht 0.65 fill 0xfdf4ff rad 0.06 at A.s + (0, -0.75)
+S: box "Control Event Ring" "(skred_control_event_t)" wid 2.1 ht 0.65 fill 0xfdf4ff rad 0.06 with .n at A.s + (0, -0.45)
 arrow from A.s to S.n "emit" ljust
-arrow from S.w to C.s "poll / dispatch" rjust
+arrow from S.w to (C.s.x, S.w.y) then to C.s "poll / dispatch" below
 ```
 
 - **Control → Audio:** Parameter changes, pattern step edits (published via `seq_published` atomic snapshot pointers), and scheduled events cross over `skqueue` or atomic fields.
@@ -43,12 +41,10 @@ arrow "tokenize" "& consts" wid 0.95
 L: box "ands.c" "(macros + stack)" wid 1.6 ht 0.75 fill 0xf0f9ff rad 0.06
 arrow "lookup" wid 0.8
 D: box "skode-dict.c" "(skode_word_t)" wid 1.7 ht 0.75 fill 0xfefce8 rad 0.06
-down
-arrow from D.s "immediate" ljust
-I: box "word_exec_*" "(control thread)" wid 1.7 ht 0.65 fill 0xfff7ed rad 0.06 at D.s + (0, -0.65)
-right
 arrow from D.e "compile" "opcode_event_t" wid 1.15
 V: box "skode-opcode-exec.c" "(RT inner VM)" wid 2.0 ht 0.75 fill 0xf0fdf4 rad 0.06
+I: box "word_exec_*" "(control thread)" wid 1.7 ht 0.65 fill 0xfff7ed rad 0.06 with .n at D.s + (0, -0.45)
+arrow from D.s to I.n "immediate" ljust
 ```
 
 - **Single source of truth:** `schema/opcodes/**/*.def` is compiled by `tools/mkopcodes` into `src/gen/skode_dict_gen.h`, `src/gen/skred_opcodes_gen.c`, `src/gen/skode-doc.inc`, and `reference/REFERENCE.md`.
@@ -67,11 +63,9 @@ move 0.35
 Q: box "skred_global_seq" "(patterns, scenes)" wid 2.0 ht 0.8 fill 0xfefce8 rad 0.06
 move 0.35
 C: box "container.c" "(virtual ID -> slot)" wid 2.0 ht 0.8 fill 0xf0f9ff rad 0.06
-down
-arrow from E.s "skred_bundle_export" rjust
-B: box ".skb Cartridge" "(waves + bytecode)" wid 2.1 ht 0.65 fill 0xfdf4ff rad 0.06 at Q.s + (0, -0.75)
-right
-arrow from B.e "boot" wid 0.7
+B: box ".skb Cartridge" "(waves + bytecode)" wid 2.1 ht 0.65 fill 0xfdf4ff rad 0.06 with .n at Q.s + (0, -0.5)
+arrow from E.s to (E.s.x, B.w.y) then to B.w "skred_bundle_export" below
+arrow from B.e "boot" wid 0.8
 P: box "sk3_machine_player" "(standalone VM)" wid 2.0 ht 0.65 fill 0xf8fafc rad 0.06
 ```
 
@@ -87,25 +81,18 @@ P: box "sk3_machine_player" "(standalone VM)" wid 2.0 ht 0.65 fill 0xf8fafc rad 
 scale = 0.85
 right
 R: box "REPL Terminal" "(sendSkredCommand)" wid 1.9 ht 0.7 fill 0xf8fafc rad 0.06
-arrow "cmd" wid 0.8
+arrow "cmd" wid 0.75
 W: box "AudioWorklet" "skred_worklet_processor" wid 2.2 ht 0.7 fill 0xfefce8 rad 0.06
-arrow "_skred_command" wid 1.15
+arrow "_skred_command" wid 1.25
 CR: box "repl_ctx (w)" "(persistent cursor)" wid 1.9 ht 0.7 fill 0xf0f9ff rad 0.06
 
-down
-U: box "GUI Panels / Sliders" "(sendSkredUiCommand)" wid 1.9 ht 0.7 fill 0xf8fafc rad 0.06 at R.s + (0, -0.7)
-right
-arrow from U.e "ui_cmd" wid 0.8
-box same invisible at W.s + (0, -0.7)
-arrow from W.s to last.n dashed
-CU: box "ui_ctx (ui_w)" "(isolated cursor)" wid 1.9 ht 0.7 fill 0xf0fdf4 rad 0.06 at CR.s + (0, -0.7)
-arrow from U.e to CU.w "_skred_ui_command"
+U: box "GUI Panels / Sliders" "(sendSkredUiCommand)" wid 1.9 ht 0.7 fill 0xf8fafc rad 0.06 with .n at R.s + (0, -0.45)
+CU: box "ui_ctx (ui_w)" "(isolated cursor)" wid 1.9 ht 0.7 fill 0xf0fdf4 rad 0.06 with .n at CR.s + (0, -0.45)
+arrow from U.e to CU.w "ui_cmd -> _skred_ui_command"
 
-down
-VI: box "Voice Inspector" "(requestVoiceStatusSilent)" wid 2.1 ht 0.65 fill 0xfdf4ff rad 0.06 at U.s + (0, -0.65)
-right
-arrow from VI.e "voice_status" wid 1.0
-VS: box "skred_voice_status(v)" "(read-only, no REPL log)" wid 2.3 ht 0.65 fill 0xfdf4ff rad 0.06 at CU.s + (-0.2, -0.65)
+VI: box "Voice Inspector" "(requestVoiceStatusSilent)" wid 2.1 ht 0.65 fill 0xfdf4ff rad 0.06 with .n at U.s + (0.1, -0.45)
+VS: box "skred_voice_status(v)" "(read-only, no REPL log)" wid 2.3 ht 0.65 fill 0xfdf4ff rad 0.06 with .n at CU.s + (-0.2, -0.45)
+arrow from VI.e to VS.w "voice_status"
 ```
 
 - **No cursor battle:** Typing `v10` in the REPL moves `w.voice` to `10`; dragging a `v0` slider in the Voice Inspector moves `ui_w.voice` to `0` without ever touching `w.voice`.

@@ -1,75 +1,75 @@
-<svg xmlns='http://www.w3.org/2000/svg' style='font-size:initial;' class="pikchr" width="590" height="1311" viewBox="0 0 695.52 1543.68" data-pikchr-date="20260403102956">
-<path d="M13.68,114.48L681.84,114.48A11.52 11.52 0 0 0 693.36 102.96L693.36,13.68A11.52 11.52 0 0 0 681.84 2.16L13.68,2.16A11.52 11.52 0 0 0 2.16 13.68L2.16,102.96A11.52 11.52 0 0 0 13.68 114.48Z"  style="fill:rgb(248,250,252);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="25.2" text-anchor="middle" font-weight="bold" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">prepass (1)</text>
-<path d="M38.16,87.12L657.36,87.12L657.36,43.92L38.16,43.92Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="65.52" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_active_prepass</text>
-<path d="M13.68,235.44L681.84,235.44A11.52 11.52 0 0 0 693.36 223.92L693.36,134.64A11.52 11.52 0 0 0 681.84 123.12L13.68,123.12A11.52 11.52 0 0 0 2.16 134.64L2.16,223.92A11.52 11.52 0 0 0 13.68 235.44Z"  style="fill:rgb(248,250,252);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="146.16" text-anchor="middle" font-weight="bold" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">frame_setup (1)</text>
-<path d="M38.16,208.08L657.36,208.08L657.36,164.88L38.16,164.88Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="186.48" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">frame_init</text>
-<polygon points="347.76,123.12 343.44,114.48 352.08,114.48" style="fill:rgb(0,0,0)"/>
-<path d="M347.76,114.48L347.76,118.8"  style="fill:none;stroke-width:2.16;stroke:rgb(0,0,0);" />
-<path d="M13.68,1541.52L681.84,1541.52A11.52 11.52 0 0 0 693.36 1530L693.36,170.64A11.52 11.52 0 0 0 681.84 159.12L13.68,159.12A11.52 11.52 0 0 0 2.16 170.64L2.16,1530A11.52 11.52 0 0 0 13.68 1541.52Z"  style="fill:rgb(248,250,252);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="182.16" text-anchor="middle" font-weight="bold" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_dsp (22)</text>
-<path d="M38.16,244.08L657.36,244.08L657.36,200.88L38.16,200.88Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="222.48" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_gate_check</text>
-<path d="M38.16,301.68L657.36,301.68L657.36,258.48L38.16,258.48Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="280.08" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_glissando</text>
-<path d="M38.16,359.28L657.36,359.28L657.36,316.08L38.16,316.08Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="337.68" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">osc_source_select</text>
-<path d="M38.16,416.88L657.36,416.88L657.36,373.68L38.16,373.68Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="395.28" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">osc_source_capture</text>
-<path d="M38.16,474.48L657.36,474.48L657.36,431.28L38.16,431.28Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="452.88" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">osc_source_utility</text>
-<path d="M38.16,532.08L657.36,532.08L657.36,488.88L38.16,488.88Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="510.48" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">osc_source_noise</text>
-<path d="M38.16,589.68L657.36,589.68L657.36,546.48L38.16,546.48Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="568.08" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">osc_source_wavetable_fm</text>
-<path d="M38.16,647.28L657.36,647.28L657.36,604.08L38.16,604.08Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="625.68" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_loop_check</text>
-<path d="M38.16,704.88L657.36,704.88L657.36,661.68L38.16,661.68Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="683.28" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_ring_mod</text>
-<path d="M38.16,762.48L657.36,762.48L657.36,719.28L38.16,719.28Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="740.88" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_sample_hold</text>
-<path d="M38.16,820.08L657.36,820.08L657.36,776.88L38.16,776.88Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="798.48" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_noise_mix</text>
-<path d="M38.16,877.68L657.36,877.68L657.36,834.48L38.16,834.48Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="856.08" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_quantize</text>
-<path d="M38.16,935.28L657.36,935.28L657.36,892.08L38.16,892.08Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="913.68" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_filter</text>
-<path d="M38.16,992.88L657.36,992.88L657.36,949.68L38.16,949.68Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="971.28" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_smoother</text>
-<path d="M38.16,1050.48L657.36,1050.48L657.36,1007.28L38.16,1007.28Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="1028.88" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_amp_env</text>
-<path d="M38.16,1108.08L657.36,1108.08L657.36,1064.88L38.16,1064.88Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="1086.48" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_pause_fade</text>
-<path d="M38.16,1165.68L657.36,1165.68L657.36,1122.48L38.16,1122.48Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="1144.08" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_latency_probe</text>
-<path d="M38.16,1223.28L657.36,1223.28L657.36,1180.08L38.16,1180.08Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="1201.68" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_scale_output</text>
-<path d="M38.16,1280.88L657.36,1280.88L657.36,1237.68L38.16,1237.68Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="1259.28" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_fm_feedback</text>
-<path d="M38.16,1338.48L657.36,1338.48L657.36,1295.28L38.16,1295.28Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="1316.88" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_pan</text>
-<path d="M38.16,1396.08L657.36,1396.08L657.36,1352.88L38.16,1352.88Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="1374.48" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_sample_tap</text>
-<path d="M38.16,1453.68L657.36,1453.68L657.36,1410.48L38.16,1410.48Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="1432.08" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_delay_send_and_sum</text>
-<polygon points="347.76,159.12 352.08,170.64 343.44,170.64" style="fill:rgb(0,0,0)"/>
-<path d="M347.76,235.44L347.76,164.88"  style="fill:none;stroke-width:2.16;stroke:rgb(0,0,0);" />
-<path d="M13.68,367.92L681.84,367.92A11.52 11.52 0 0 0 693.36 356.4L693.36,206.64A11.52 11.52 0 0 0 681.84 195.12L13.68,195.12A11.52 11.52 0 0 0 2.16 206.64L2.16,356.4A11.52 11.52 0 0 0 13.68 367.92Z"  style="fill:rgb(248,250,252);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="218.16" text-anchor="middle" font-weight="bold" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">mix_effects (2)</text>
-<path d="M38.16,280.08L657.36,280.08L657.36,236.88L38.16,236.88Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="258.48" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">master_delay</text>
-<path d="M38.16,337.68L657.36,337.68L657.36,294.48L38.16,294.48Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="316.08" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">master_volume_clip</text>
-<polygon points="347.76,195.12 352.08,206.64 343.44,206.64" style="fill:rgb(0,0,0)"/>
-<path d="M347.76,1541.52L347.76,200.88"  style="fill:none;stroke-width:2.16;stroke:rgb(0,0,0);" />
-<path d="M13.68,343.44L681.84,343.44A11.52 11.52 0 0 0 693.36 331.92L693.36,242.64A11.52 11.52 0 0 0 681.84 231.12L13.68,231.12A11.52 11.52 0 0 0 2.16 242.64L2.16,331.92A11.52 11.52 0 0 0 13.68 343.44Z"  style="fill:rgb(248,250,252);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="254.16" text-anchor="middle" font-weight="bold" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">output_routing (1)</text>
-<path d="M38.16,316.08L657.36,316.08L657.36,272.88L38.16,272.88Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
-<text x="347.76" y="294.48" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">master_record_bus</text>
-<polygon points="347.76,231.12 352.08,242.64 343.44,242.64" style="fill:rgb(0,0,0)"/>
-<path d="M347.76,367.92L347.76,236.88"  style="fill:none;stroke-width:2.16;stroke:rgb(0,0,0);" />
+<svg xmlns='http://www.w3.org/2000/svg' style='font-size:initial;' class="pikchr" width="810" height="1214" viewBox="0 0 954.72 1429.92" data-pikchr-date="20260403102956">
+<path d="M157.68,120.24L797.04,120.24A11.52 11.52 0 0 0 808.56 108.72L808.56,13.68A11.52 11.52 0 0 0 797.04 2.16L157.68,2.16A11.52 11.52 0 0 0 146.16 13.68L146.16,108.72A11.52 11.52 0 0 0 157.68 120.24Z"  style="fill:rgb(248,250,252);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="477.36" y="28.08" text-anchor="middle" font-weight="bold" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">prepass (1)</text>
+<path d="M182.16,92.88L772.56,92.88L772.56,49.68L182.16,49.68Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="477.36" y="71.28" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_active_prepass</text>
+<path d="M157.68,288.72L797.04,288.72A11.52 11.52 0 0 0 808.56 277.2L808.56,182.16A11.52 11.52 0 0 0 797.04 170.64L157.68,170.64A11.52 11.52 0 0 0 146.16 182.16L146.16,277.2A11.52 11.52 0 0 0 157.68 288.72Z"  style="fill:rgb(248,250,252);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<polygon points="477.36,170.64 473.04,159.12 481.68,159.12" style="fill:rgb(0,0,0)"/>
+<path d="M477.36,120.24L477.36,164.88"  style="fill:none;stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="477.36" y="196.56" text-anchor="middle" font-weight="bold" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">frame_setup (1)</text>
+<path d="M182.16,261.36L772.56,261.36L772.56,218.16L182.16,218.16Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="477.36" y="239.76" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">frame_init</text>
+<path d="M13.68,1033.2L941.04,1033.2A11.52 11.52 0 0 0 952.56 1021.68L952.56,350.64A11.52 11.52 0 0 0 941.04 339.12L13.68,339.12A11.52 11.52 0 0 0 2.16 350.64L2.16,1021.68A11.52 11.52 0 0 0 13.68 1033.2Z"  style="fill:rgb(248,250,252);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<polygon points="477.36,339.12 473.04,327.6 481.68,327.6" style="fill:rgb(0,0,0)"/>
+<path d="M477.36,288.72L477.36,333.36"  style="fill:none;stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="477.36" y="365.04" text-anchor="middle" font-weight="bold" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_dsp (22)</text>
+<path d="M37.44,429.84L462.24,429.84L462.24,386.64L37.44,386.64Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="249.84" y="408.24" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_gate_check</text>
+<path d="M37.44,487.44L462.24,487.44L462.24,444.24L37.44,444.24Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="249.84" y="465.84" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_glissando</text>
+<path d="M37.44,545.04L462.24,545.04L462.24,501.84L37.44,501.84Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="249.84" y="523.44" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">osc_source_select</text>
+<path d="M37.44,602.64L462.24,602.64L462.24,559.44L37.44,559.44Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="249.84" y="581.04" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">osc_source_capture</text>
+<path d="M37.44,660.24L462.24,660.24L462.24,617.04L37.44,617.04Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="249.84" y="638.64" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">osc_source_utility</text>
+<path d="M37.44,717.84L462.24,717.84L462.24,674.64L37.44,674.64Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="249.84" y="696.24" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">osc_source_noise</text>
+<path d="M37.44,775.44L462.24,775.44L462.24,732.24L37.44,732.24Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="249.84" y="753.84" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">osc_source_wavetable_fm</text>
+<path d="M37.44,833.04L462.24,833.04L462.24,789.84L37.44,789.84Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="249.84" y="811.44" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_loop_check</text>
+<path d="M37.44,890.64L462.24,890.64L462.24,847.44L37.44,847.44Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="249.84" y="869.04" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_ring_mod</text>
+<path d="M37.44,948.24L462.24,948.24L462.24,905.04L37.44,905.04Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="249.84" y="926.64" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_sample_hold</text>
+<path d="M37.44,1005.84L462.24,1005.84L462.24,962.64L37.44,962.64Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="249.84" y="984.24" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_noise_mix</text>
+<path d="M492.48,429.84L917.28,429.84L917.28,386.64L492.48,386.64Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="704.88" y="408.24" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_quantize</text>
+<path d="M492.48,487.44L917.28,487.44L917.28,444.24L492.48,444.24Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="704.88" y="465.84" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_filter</text>
+<path d="M492.48,545.04L917.28,545.04L917.28,501.84L492.48,501.84Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="704.88" y="523.44" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_smoother</text>
+<path d="M492.48,602.64L917.28,602.64L917.28,559.44L492.48,559.44Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="704.88" y="581.04" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_amp_env</text>
+<path d="M492.48,660.24L917.28,660.24L917.28,617.04L492.48,617.04Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="704.88" y="638.64" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_pause_fade</text>
+<path d="M492.48,717.84L917.28,717.84L917.28,674.64L492.48,674.64Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="704.88" y="696.24" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_latency_probe</text>
+<path d="M492.48,775.44L917.28,775.44L917.28,732.24L492.48,732.24Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="704.88" y="753.84" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_scale_output</text>
+<path d="M492.48,833.04L917.28,833.04L917.28,789.84L492.48,789.84Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="704.88" y="811.44" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_fm_feedback</text>
+<path d="M492.48,890.64L917.28,890.64L917.28,847.44L492.48,847.44Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="704.88" y="869.04" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_pan</text>
+<path d="M492.48,948.24L917.28,948.24L917.28,905.04L492.48,905.04Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="704.88" y="926.64" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_sample_tap</text>
+<path d="M492.48,1005.84L917.28,1005.84L917.28,962.64L492.48,962.64Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="704.88" y="984.24" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">voice_delay_send_and_sum</text>
+<path d="M157.68,1259.28L797.04,1259.28A11.52 11.52 0 0 0 808.56 1247.76L808.56,1095.12A11.52 11.52 0 0 0 797.04 1083.6L157.68,1083.6A11.52 11.52 0 0 0 146.16 1095.12L146.16,1247.76A11.52 11.52 0 0 0 157.68 1259.28Z"  style="fill:rgb(248,250,252);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<polygon points="477.36,1083.6 473.04,1072.08 481.68,1072.08" style="fill:rgb(0,0,0)"/>
+<path d="M477.36,1033.2L477.36,1077.84"  style="fill:none;stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="477.36" y="1109.52" text-anchor="middle" font-weight="bold" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">mix_effects (2)</text>
+<path d="M182.16,1174.32L772.56,1174.32L772.56,1131.12L182.16,1131.12Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="477.36" y="1152.72" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">master_delay</text>
+<path d="M182.16,1231.92L772.56,1231.92L772.56,1188.72L182.16,1188.72Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="477.36" y="1210.32" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">master_volume_clip</text>
+<path d="M157.68,1427.76L797.04,1427.76A11.52 11.52 0 0 0 808.56 1416.24L808.56,1321.2A11.52 11.52 0 0 0 797.04 1309.68L157.68,1309.68A11.52 11.52 0 0 0 146.16 1321.2L146.16,1416.24A11.52 11.52 0 0 0 157.68 1427.76Z"  style="fill:rgb(248,250,252);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<polygon points="477.36,1309.68 473.04,1298.16 481.68,1298.16" style="fill:rgb(0,0,0)"/>
+<path d="M477.36,1259.28L477.36,1303.92"  style="fill:none;stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="477.36" y="1335.6" text-anchor="middle" font-weight="bold" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">output_routing (1)</text>
+<path d="M182.16,1400.4L772.56,1400.4L772.56,1357.2L182.16,1357.2Z"  style="fill:rgb(255,255,255);stroke-width:2.16;stroke:rgb(0,0,0);" />
+<text x="477.36" y="1378.8" text-anchor="middle" font-family="monospace" fill="rgb(0,0,0)" font-size="80%" dominant-baseline="central">master_record_bus</text>
 </svg>
 

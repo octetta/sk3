@@ -366,26 +366,35 @@ static void emit_pikchr(const int order[MAX_STAGES]) {
         }
         if (count == 0) continue;
 
-        printf("P_%s: box wid 4.8 ht %.2f fill 0xf8fafc rad 0.08\n",
-               phase, 0.36 + count * 0.42);
-        printf("text \"%s (%d)\" bold small at P_%s.n + (0, -0.16)\n",
+        int cols = (count > 8) ? 2 : 1;
+        int rows = (count + cols - 1) / cols;
+        double phase_wid = (cols == 2) ? 6.6 : 4.6;
+        double phase_ht  = 0.42 + rows * 0.40;
+
+        if (prev_phase_id >= 0) {
+            printf("P_%s: box wid %.2f ht %.2f fill 0xf8fafc rad 0.08 with .n at P_%s.s + (0, -0.35)\n",
+                   phase, phase_wid, phase_ht, PHASE_ORDER[prev_phase_id]);
+            printf("arrow from P_%s.s to P_%s.n\n", PHASE_ORDER[prev_phase_id], phase);
+        } else {
+            printf("P_%s: box wid %.2f ht %.2f fill 0xf8fafc rad 0.08\n",
+                   phase, phase_wid, phase_ht);
+        }
+        printf("text \"%s (%d)\" bold small at P_%s.n + (0, -0.18)\n",
                phase, count, phase);
 
-        int row = 0;
+        int idx = 0;
         for (int i = 0; i < g_stage_count; i++) {
             const stage_t *st = &g_stages[order[i]];
             if (strcmp(st->phase, phase) != 0) continue;
+            int col = (cols == 2) ? (idx / rows) : 0;
+            int row = (cols == 2) ? (idx % rows) : idx;
+            double xoff = (cols == 2) ? ((col == 0) ? -1.58 : 1.58) : 0.0;
+            double box_w = (cols == 2) ? 2.95 : 4.10;
             printf("S_");
             emit_pikchr_ident(st->id);
-            printf(": box \"%s\" mono small wid 4.3 ht 0.30 fill 0xffffff at P_%s.n + (0, %.2f)\n",
-                   st->id, phase, -0.44 - row * 0.40);
-            row++;
-        }
-        if (prev_phase_id >= 0) {
-            printf("arrow from P_%s.s to P_%s.n\n", PHASE_ORDER[prev_phase_id], phase);
-        }
-        if (p + 1 < PHASE_COUNT) {
-            printf("move 0.25\n");
+            printf(": box \"%s\" mono small wid %.2f ht 0.30 fill 0xffffff at P_%s.n + (%.2f, %.2f)\n",
+                   st->id, box_w, phase, xoff, -0.48 - row * 0.40);
+            idx++;
         }
         prev_phase_id = p;
     }

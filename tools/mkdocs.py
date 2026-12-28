@@ -21,6 +21,35 @@ def render_pikchr(src: str, pikchr_bin: str) -> str:
     return r.stdout
 
 
+def _split_table_row(line: str) -> list[str]:
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|"):
+        s = s[:-1]
+    return [cell.strip() for cell in s.split("|")]
+
+
+def _is_table_sep(line: str) -> bool:
+    s = line.strip()
+    if "|" not in s:
+        return False
+    cells = _split_table_row(s)
+    return bool(cells) and all(re.fullmatch(r":?-{2,}:?", c) for c in cells)
+
+
+def _col_aligns(sep_line: str) -> list[str]:
+    aligns = []
+    for c in _split_table_row(sep_line):
+        if c.startswith(":") and c.endswith(":"):
+            aligns.append("center")
+        elif c.endswith(":"):
+            aligns.append("right")
+        else:
+            aligns.append("left")
+    return aligns
+
+
 def md_to_html(md: str, pikchr_bin: str | None = None) -> str:
     lines = md.splitlines()
     out = []
@@ -28,6 +57,7 @@ def md_to_html(md: str, pikchr_bin: str | None = None) -> str:
     code_lang = ""
     code_buf: list[str] = []
     in_list = False
+    i = 0
 
     def flush_list():
         nonlocal in_list
@@ -42,7 +72,8 @@ def md_to_html(md: str, pikchr_bin: str | None = None) -> str:
         esc = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', esc)
         return esc
 
-    for line in lines:
+    while i < len(lines):
+        line = lines[i]
         if line.startswith("```"):
             flush_list()
             if not in_code:
@@ -58,24 +89,49 @@ def md_to_html(md: str, pikchr_bin: str | None = None) -> str:
                     out.append(f"<pre><code>{html.escape(body)}</code></pre>")
                 in_code = False
                 code_lang = ""
+            i += 1
             continue
 
         if in_code:
             code_buf.append(line)
+            i += 1
             continue
 
-        if line.startswith("---"):
+        # Markdown table: header row + separator row
+        if (
+            "|" in line
+            and i + 1 < len(lines)
+            and _is_table_sep(lines[i + 1])
+        ):
+            flush_list()
+            headers = _split_table_row(line)
+            aligns = _col_aligns(lines[i + 1])
+            out.append("<table><thead><tr>")
+            for idx, h in enumerate(headers):
+                al = aligns[idx] if idx < len(aligns) else "left"
+                out.append(f'<th style="text-align:{al}">{inline_fmt(h)}</th>')
+            out.append("</tr></thead><tbody>")
+            i += 2
+            while i < len(lines) and "|" in lines[i] and lines[i].strip():
+                cells = _split_table_row(lines[i])
+                out.append("<tr>")
+                for idx in range(max(len(headers), len(cells))):
+                    val = cells[idx] if idx < len(cells) else ""
+                    al = aligns[idx] if idx < len(aligns) else "left"
+                    out.append(f'<td style="text-align:{al}">{inline_fmt(val)}</td>')
+                out.append("</tr>")
+                i += 1
+            out.append("</tbody></table>")
+            continue
+
+        m_head = re.match(r"^(#{1,6})\s+(.*)$", line)
+        if m_head:
+            flush_list()
+            level = len(m_head.group(1))
+            out.append(f"<h{level}>{inline_fmt(m_head.group(2))}</h{level}>")
+        elif line.startswith("---"):
             flush_list()
             out.append("<hr>")
-        elif line.startswith("### "):
-            flush_list()
-            out.append(f"<h3>{inline_fmt(line[4:])}</h3>")
-        elif line.startswith("## "):
-            flush_list()
-            out.append(f"<h2>{inline_fmt(line[3:])}</h2>")
-        elif line.startswith("# "):
-            flush_list()
-            out.append(f"<h1>{inline_fmt(line[2:])}</h1>")
         elif line.startswith("- "):
             if not in_list:
                 out.append("<ul>")
@@ -86,6 +142,8 @@ def md_to_html(md: str, pikchr_bin: str | None = None) -> str:
         else:
             flush_list()
             out.append(f"<p>{inline_fmt(line)}</p>")
+
+        i += 1
 
     flush_list()
     return "\n".join(out)
@@ -115,11 +173,24 @@ def main() -> int:
     padding: 0 1.25rem 4rem;
     line-height: 1.55;
   }}
-  h1, h2, h3 {{ margin-top: 1.8rem; }}
+  h1, h2, h3, h4, h5, h6 {{ margin-top: 1.6rem; margin-bottom: 0.5rem; }}
+  h4 {{ font-size: 1.02rem; }}
+  h5, h6 {{ font-size: 0.94rem; opacity: 0.9; }}
   code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }}
   pre {{ overflow-x: auto; padding: 0.9rem; border-radius: 6px; background: rgba(127,127,127,0.12); }}
-  .diagram {{ margin: 1.2rem 0; overflow-x: auto; }}
-  .diagram svg {{ max-width: 100%; height: auto; }}
+  table {{ border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.94rem; }}
+  th, td {{ border: 1px solid rgba(127,127,127,0.3); padding: 0.45rem 0.65rem; }}
+  th {{ background: rgba(127,127,127,0.12); font-weight: 600; }}
+  .diagram {{
+    margin: 1.2rem 0;
+    padding: 0.75rem;
+    overflow-x: auto;
+    background: #ffffff;
+    color: #111111;
+    border: 1px solid rgba(127,127,127,0.25);
+    border-radius: 8px;
+  }}
+  .diagram svg {{ max-width: 100%; height: auto; display: block; margin: 0 auto; }}
   hr {{ border: 0; border-top: 1px solid rgba(127,127,127,0.3); margin: 2rem 0; }}
   nav {{ display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; font-size: 0.95rem; }}
 </style>
