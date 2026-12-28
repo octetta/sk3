@@ -66,7 +66,7 @@ int skred_scheduled_event_snapshot(skred_scheduled_event_t *events,
 
 int skred_pattern_state(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return -1;
-  return atomic_load_int((atomic_int_t *)&seq_state[pattern]);
+  return atomic_load_int((atomic_int_t *)&skred_global_seq.state[pattern]);
 }
 
 int skred_pattern_queued(int pattern) {

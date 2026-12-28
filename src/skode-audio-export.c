@@ -230,16 +230,16 @@ int skode_export_wave_wav(skode_t *ctx, const char *filename, int wave_slot) {
         if (ctx) ctx->printf(ctx, "# WAV output requires [filename]\n");
         return 0;
     }
-    if (!skode_wave_valid(wave_slot) || !sw.data[wave_slot] || sw.size[wave_slot] <= 0) {
+    if (!skode_wave_valid(wave_slot) || !SK_ENG_SW(skode_eng(ctx)).data[wave_slot] || SK_ENG_SW(skode_eng(ctx)).size[wave_slot] <= 0) {
         ctx->printf(ctx, "# invalid wavetable for w>w\n");
         return 0;
     }
 
-    int frames = sw.size[wave_slot];
-    int channels = (sw.channels && sw.channels[wave_slot] > 1) ? sw.channels[wave_slot] :
-                   ((sw.data_right && sw.data_right[wave_slot]) ? 2 : 1);
+    int frames = SK_ENG_SW(skode_eng(ctx)).size[wave_slot];
+    int channels = (SK_ENG_SW(skode_eng(ctx)).channels && SK_ENG_SW(skode_eng(ctx)).channels[wave_slot] > 1) ? SK_ENG_SW(skode_eng(ctx)).channels[wave_slot] :
+                   ((SK_ENG_SW(skode_eng(ctx)).data_right && SK_ENG_SW(skode_eng(ctx)).data_right[wave_slot]) ? 2 : 1);
 
-    double stored_rate = sw.rate ? sw.rate[wave_slot] : (double)MAIN_SAMPLE_RATE;
+    double stored_rate = SK_ENG_SW(skode_eng(ctx)).rate ? SK_ENG_SW(skode_eng(ctx)).rate[wave_slot] : (double)MAIN_SAMPLE_RATE;
     uint32_t sample_rate = (isfinite(stored_rate) && stored_rate >= 1.0) ?
                            (uint32_t)(stored_rate + 0.5) : MAIN_SAMPLE_RATE;
 
@@ -253,29 +253,29 @@ int skode_export_wave_wav(skode_t *ctx, const char *filename, int wave_slot) {
         for (int i = 0; i < frames; i++) {
             for (int ch = 0; ch < channels; ch++) {
                 float val = 0.0f;
-                if (sw.channels_data && sw.channels_data[wave_slot] && sw.channels_data[wave_slot][ch]) {
-                    val = sw.channels_data[wave_slot][ch][i];
+                if (SK_ENG_SW(skode_eng(ctx)).channels_data && SK_ENG_SW(skode_eng(ctx)).channels_data[wave_slot] && SK_ENG_SW(skode_eng(ctx)).channels_data[wave_slot][ch]) {
+                    val = SK_ENG_SW(skode_eng(ctx)).channels_data[wave_slot][ch][i];
                 } else if (ch == 0) {
-                    val = sw.data[wave_slot][i];
-                } else if (ch == 1 && sw.data_right && sw.data_right[wave_slot]) {
-                    val = sw.data_right[wave_slot][i];
+                    val = SK_ENG_SW(skode_eng(ctx)).data[wave_slot][i];
+                } else if (ch == 1 && SK_ENG_SW(skode_eng(ctx)).data_right && SK_ENG_SW(skode_eng(ctx)).data_right[wave_slot]) {
+                    val = SK_ENG_SW(skode_eng(ctx)).data_right[wave_slot][i];
                 }
                 interleaved[i * channels + ch] = val;
             }
         }
     }
 
-    const float *samples = interleaved ? interleaved : sw.data[wave_slot];
+    const float *samples = interleaved ? interleaved : SK_ENG_SW(skode_eng(ctx)).data[wave_slot];
 
-    int has_loop = (sw.loop_enabled && sw.loop_enabled[wave_slot] &&
-                    sw.loop_end && sw.loop_start &&
-                    sw.loop_end[wave_slot] > sw.loop_start[wave_slot]) ? 1 : 0;
-    int loop_start = has_loop ? sw.loop_start[wave_slot] : 0;
-    int loop_end = has_loop ? sw.loop_end[wave_slot] : 0;
-    float root_note = (sw.midi_note && sw.midi_note[wave_slot] > 0.0f) ? sw.midi_note[wave_slot] : 0.0f;
+    int has_loop = (SK_ENG_SW(skode_eng(ctx)).loop_enabled && SK_ENG_SW(skode_eng(ctx)).loop_enabled[wave_slot] &&
+                    SK_ENG_SW(skode_eng(ctx)).loop_end && SK_ENG_SW(skode_eng(ctx)).loop_start &&
+                    SK_ENG_SW(skode_eng(ctx)).loop_end[wave_slot] > SK_ENG_SW(skode_eng(ctx)).loop_start[wave_slot]) ? 1 : 0;
+    int loop_start = has_loop ? SK_ENG_SW(skode_eng(ctx)).loop_start[wave_slot] : 0;
+    int loop_end = has_loop ? SK_ENG_SW(skode_eng(ctx)).loop_end[wave_slot] : 0;
+    float root_note = (SK_ENG_SW(skode_eng(ctx)).midi_note && SK_ENG_SW(skode_eng(ctx)).midi_note[wave_slot] > 0.0f) ? SK_ENG_SW(skode_eng(ctx)).midi_note[wave_slot] : 0.0f;
 
-    int num_cues = (sw.num_cues && sw.cues && sw.cues[wave_slot]) ? sw.num_cues[wave_slot] : 0;
-    const sk_cue_t *cues = num_cues > 0 ? sw.cues[wave_slot] : NULL;
+    int num_cues = (SK_ENG_SW(skode_eng(ctx)).num_cues && SK_ENG_SW(skode_eng(ctx)).cues && SK_ENG_SW(skode_eng(ctx)).cues[wave_slot]) ? SK_ENG_SW(skode_eng(ctx)).num_cues[wave_slot] : 0;
+    const sk_cue_t *cues = num_cues > 0 ? SK_ENG_SW(skode_eng(ctx)).cues[wave_slot] : NULL;
 
     int res = skode_write_wav_riff(ctx, filename, samples, frames, (uint32_t)channels,
                                    sample_rate, 0, has_loop, loop_start, loop_end,

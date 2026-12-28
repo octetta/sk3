@@ -263,33 +263,33 @@ static int word_exec_k_gtw(const skode_word_t *self, skode_t *ctx, ands_t *s, do
         if (skode_ks_result_to_data(ctx)) {
           data_load(ctx, wave_slot, one_shot, rate, offset);
           if (skode_wave_valid(wave_slot)) {
-            if (sw.eval_ms) sw.eval_ms[wave_slot] = ctx->ks_last_eval_ms;
+            if (SK_ENG_SW(skode_eng(ctx)).eval_ms) SK_ENG_SW(skode_eng(ctx)).eval_ms[wave_slot] = ctx->ks_last_eval_ms;
             const char *meta = ands_string(ctx->parse);
             int is_sample = (meta && strstr(meta, "mode:sample") != NULL);
-            if (!is_sample && ctx->ks && sw.harmonics) {
+            if (!is_sample && ctx->ks && SK_ENG_SW(skode_eng(ctx)).harmonics) {
               K k_a = k_get(ctx->ks, 'A');
               if (k_a && k_a->n > 0) {
-                if (sw.harmonics[wave_slot]) free(sw.harmonics[wave_slot]);
-                sw.harmonics[wave_slot] = (double *)malloc(k_a->n * sizeof(double));
-                if (sw.harmonics[wave_slot]) {
-                  memcpy(sw.harmonics[wave_slot], k_a->f, k_a->n * sizeof(double));
-                  if (sw.num_harmonics) sw.num_harmonics[wave_slot] = k_a->n;
+                if (SK_ENG_SW(skode_eng(ctx)).harmonics[wave_slot]) free(SK_ENG_SW(skode_eng(ctx)).harmonics[wave_slot]);
+                SK_ENG_SW(skode_eng(ctx)).harmonics[wave_slot] = (double *)malloc(k_a->n * sizeof(double));
+                if (SK_ENG_SW(skode_eng(ctx)).harmonics[wave_slot]) {
+                  memcpy(SK_ENG_SW(skode_eng(ctx)).harmonics[wave_slot], k_a->f, k_a->n * sizeof(double));
+                  if (SK_ENG_SW(skode_eng(ctx)).num_harmonics) SK_ENG_SW(skode_eng(ctx)).num_harmonics[wave_slot] = k_a->n;
                 }
               }
-            } else if (is_sample && sw.harmonics && sw.harmonics[wave_slot]) {
-              free(sw.harmonics[wave_slot]);
-              sw.harmonics[wave_slot] = NULL;
-              if (sw.num_harmonics) sw.num_harmonics[wave_slot] = 0;
+            } else if (is_sample && SK_ENG_SW(skode_eng(ctx)).harmonics && SK_ENG_SW(skode_eng(ctx)).harmonics[wave_slot]) {
+              free(SK_ENG_SW(skode_eng(ctx)).harmonics[wave_slot]);
+              SK_ENG_SW(skode_eng(ctx)).harmonics[wave_slot] = NULL;
+              if (SK_ENG_SW(skode_eng(ctx)).num_harmonics) SK_ENG_SW(skode_eng(ctx)).num_harmonics[wave_slot] = 0;
             }
             if (ctx->ks_last_source) {
-              if (sw.source && sw.source_is_heap && sw.source_is_heap[wave_slot] && sw.source[wave_slot]) {
-                free((void *)sw.source[wave_slot]);
+              if (SK_ENG_SW(skode_eng(ctx)).source && SK_ENG_SW(skode_eng(ctx)).source_is_heap && SK_ENG_SW(skode_eng(ctx)).source_is_heap[wave_slot] && SK_ENG_SW(skode_eng(ctx)).source[wave_slot]) {
+                free((void *)SK_ENG_SW(skode_eng(ctx)).source[wave_slot]);
               }
-              if (sw.source) {
-                sw.source[wave_slot] = strdup(ctx->ks_last_source);
+              if (SK_ENG_SW(skode_eng(ctx)).source) {
+                SK_ENG_SW(skode_eng(ctx)).source[wave_slot] = strdup(ctx->ks_last_source);
               }
-              if (sw.source_is_heap) {
-                sw.source_is_heap[wave_slot] = 1;
+              if (SK_ENG_SW(skode_eng(ctx)).source_is_heap) {
+                SK_ENG_SW(skode_eng(ctx)).source_is_heap[wave_slot] = 1;
               }
             }
           }
@@ -389,11 +389,11 @@ static int word_exec_w_gtk(const skode_word_t *self, skode_t *ctx, ands_t *s, do
         int variable;
         if (!skode_double_to_int(arg[0], &wave) ||
             !skode_double_to_int(arg[1], &variable) ||
-            !skode_wave_valid(wave) || !sw.data[wave] || sw.size[wave] <= 0) {
+            !skode_wave_valid(wave) || !SK_ENG_SW(skode_eng(ctx)).data[wave] || SK_ENG_SW(skode_eng(ctx)).size[wave] <= 0) {
           ctx->printf(ctx, "# invalid wavetable for w>k\n");
           return 0;
         }
-        size_t len = (size_t)sw.size[wave];
+        size_t len = (size_t)SK_ENG_SW(skode_eng(ctx)).size[wave];
         if (len > 1000000 || len > SIZE_MAX / sizeof(double)) {
           ctx->printf(ctx, "# ksynth vector too large: %zu\n", len);
           return 0;
@@ -403,7 +403,7 @@ static int word_exec_w_gtk(const skode_word_t *self, skode_t *ctx, ands_t *s, do
           ctx->printf(ctx, "# allocation failed\n");
           return 0;
         }
-        for (size_t i = 0; i < len; i++) values[i] = sw.data[wave][i];
+        for (size_t i = 0; i < len; i++) values[i] = SK_ENG_SW(skode_eng(ctx)).data[wave][i];
         skode_ks_bind_values(ctx, variable, values, len);
         free(values);
       }
@@ -711,13 +711,13 @@ static int word_exec_v_star(const skode_word_t *self, skode_t *ctx, ands_t *s, d
         double val = 0.0;
         switch (x) {
           case 0: // wavetable index
-            val = sv.wave_table_index[voice];
+            val = SK_ENG_SV(skode_eng(ctx)).wave_table_index[voice];
             break;
           case 1: // amplitide
-            val = sv.user_amp[voice];
+            val = SK_ENG_SV(skode_eng(ctx)).user_amp[voice];
             break;
           case 2: // freq
-            val = sv.freq[voice];
+            val = SK_ENG_SV(skode_eng(ctx)).freq[voice];
             break;
           default:
             argc = 0; // hack to do-nothing on unknown parameter

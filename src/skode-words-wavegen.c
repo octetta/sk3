@@ -161,16 +161,16 @@ int skode_exec_wave_to_phonemes(skode_t *ctx, ands_t *s, const double *arg, int 
   } else {
     int v = ctx->voice;
     if (v >= 0 && v < synth_config.voice_max) {
-      slot = sv.wave_table_index[v];
+      slot = SK_ENG_SV(skode_eng(ctx)).wave_table_index[v];
     }
   }
 
-  if (slot < 0 || slot >= synth_config.wave_table_max || !sw.data || !sw.data[slot] || sw.size[slot] <= 0) {
+  if (slot < 0 || slot >= synth_config.wave_table_max || !SK_ENG_SW(skode_eng(ctx)).data || !SK_ENG_SW(skode_eng(ctx)).data[slot] || SK_ENG_SW(skode_eng(ctx)).size[slot] <= 0) {
     skode_set_string(ctx, "");
     return 0;
   }
 
-  float rate = (sw.rate && sw.rate[slot] > 0) ? (float)sw.rate[slot] : (float)MAIN_SAMPLE_RATE;
+  float rate = (SK_ENG_SW(skode_eng(ctx)).rate && SK_ENG_SW(skode_eng(ctx)).rate[slot] > 0) ? (float)SK_ENG_SW(skode_eng(ctx)).rate[slot] : (float)MAIN_SAMPLE_RATE;
   if (rate < 1000.0f) rate = 48000.0f;
 
   int max_dsl = 16384;
@@ -180,7 +180,7 @@ int skode_exec_wave_to_phonemes(skode_t *ctx, ands_t *s, const double *arg, int 
     return 0;
   }
 
-  int len = sk_speech_analyze_pcm(sw.data[slot], sw.size[slot], rate, dsl_buf, max_dsl);
+  int len = sk_speech_analyze_pcm(SK_ENG_SW(skode_eng(ctx)).data[slot], SK_ENG_SW(skode_eng(ctx)).size[slot], rate, dsl_buf, max_dsl);
   if (len > 0) {
     while (len > 0 && (dsl_buf[len - 1] == ' ' || dsl_buf[len - 1] == '\n' || dsl_buf[len - 1] == '\r')) {
       dsl_buf[--len] = '\0';
@@ -588,12 +588,12 @@ int skode_exec_wave_findloop(skode_t *ctx, ands_t *s, const double *arg, int arg
   if (argc > 0 && skode_double_to_int(arg[0], &wave_slot)) {
     /* Slot explicitly passed */
   } else if (ctx->voice >= 0 && ctx->voice < synth_config.voice_max) {
-    wave_slot = sv.wave_table_index[ctx->voice];
+    wave_slot = SK_ENG_SV(skode_eng(ctx)).wave_table_index[ctx->voice];
   } else {
     wave_slot = 0;
   }
 
-  if (!skode_wave_valid(wave_slot) || !sw.data[wave_slot] || sw.size[wave_slot] < 512) {
+  if (!skode_wave_valid(wave_slot) || !SK_ENG_SW(skode_eng(ctx)).data[wave_slot] || SK_ENG_SW(skode_eng(ctx)).size[wave_slot] < 512) {
     skode_err(ctx, "# findloop: invalid or empty wave slot %d\n", wave_slot);
     return -1;
   }
@@ -605,8 +605,8 @@ int skode_exec_wave_findloop(skode_t *ctx, ands_t *s, const double *arg, int arg
     } else if (a1 > 0.0f) {
       pitch_hint = sk_mtof(a1); /* explicit MIDI note number */
     }
-  } else if (sw.midi_note[wave_slot] > 0.0f) {
-    pitch_hint = sk_mtof(sw.midi_note[wave_slot]);
+  } else if (SK_ENG_SW(skode_eng(ctx)).midi_note[wave_slot] > 0.0f) {
+    pitch_hint = sk_mtof(SK_ENG_SW(skode_eng(ctx)).midi_note[wave_slot]);
   } else if (ctx->parse) {
     /* Try parsing pitch/root from metadata string in parse register */
     const char *str = ands_string(ctx->parse);
@@ -614,14 +614,14 @@ int skode_exec_wave_findloop(skode_t *ctx, ands_t *s, const double *arg, int arg
       sk_meta_info_t meta;
       if (sk_parse_metadata(str, &meta) && meta.has_root_note) {
         pitch_hint = sk_mtof(meta.root_note);
-        sw.midi_note[wave_slot] = meta.root_note;
+        SK_ENG_SW(skode_eng(ctx)).midi_note[wave_slot] = meta.root_note;
       }
     }
   }
 
-  float *audio = sw.data[wave_slot];
-  int len = sw.size[wave_slot];
-  float rate = sw.rate[wave_slot] > 0.0f ? sw.rate[wave_slot] : (float)MAIN_SAMPLE_RATE;
+  float *audio = SK_ENG_SW(skode_eng(ctx)).data[wave_slot];
+  int len = SK_ENG_SW(skode_eng(ctx)).size[wave_slot];
+  float rate = SK_ENG_SW(skode_eng(ctx)).rate[wave_slot] > 0.0f ? SK_ENG_SW(skode_eng(ctx)).rate[wave_slot] : (float)MAIN_SAMPLE_RATE;
 
   int loop_start = 0, loop_end = 0;
   float best_corr = 0.0f;
@@ -634,20 +634,20 @@ int skode_exec_wave_findloop(skode_t *ctx, ands_t *s, const double *arg, int arg
   }
 
   /* If pitch was not previously known, store detected pitch in wave slot */
-  if (sw.midi_note[wave_slot] <= 0.0f && detected_freq > 20.0f) {
-    sw.midi_note[wave_slot] = sk_ftom(detected_freq);
+  if (SK_ENG_SW(skode_eng(ctx)).midi_note[wave_slot] <= 0.0f && detected_freq > 20.0f) {
+    SK_ENG_SW(skode_eng(ctx)).midi_note[wave_slot] = sk_ftom(detected_freq);
   }
 
   /* Apply loop points directly to wavetable slot.
    * NOTE: PCM samples MUST retain one_shot = 1!
    * In sk3, one_shot=0 specifies single-cycle oscillator mode (1 period = table_size),
    * which causes a multi-thousand sample buffer to play at hyper-speed (high-pitched whine).
-   * Sample looping is governed strictly by sw.loop_enabled. */
+   * Sample looping is governed strictly by SK_ENG_SW(skode_eng(ctx)).loop_enabled. */
   wave_loop_points_set(wave_slot, loop_start, loop_end);
-  sw.loop_enabled[wave_slot] = 1;
-  sw.one_shot[wave_slot] = 1;
+  SK_ENG_SW(skode_eng(ctx)).loop_enabled[wave_slot] = 1;
+  SK_ENG_SW(skode_eng(ctx)).one_shot[wave_slot] = 1;
 
-  float root_note = sw.midi_note[wave_slot] > 0.0f ? sw.midi_note[wave_slot] : (detected_freq > 20.0f ? sk_ftom(detected_freq) : 69.0f);
+  float root_note = SK_ENG_SW(skode_eng(ctx)).midi_note[wave_slot] > 0.0f ? SK_ENG_SW(skode_eng(ctx)).midi_note[wave_slot] : (detected_freq > 20.0f ? sk_ftom(detected_freq) : 69.0f);
 
   /* Format standard metadata string into ctx->parse */
   char meta_buf[256];

@@ -938,13 +938,13 @@ int skred_dispatch_word(int voice, const char *word, const float *args, int argc
     if (voice < 0) {
       int ret = 0;
       for (int v = 0; v < synth_config.voice_max; v++) {
-        int r = c->rt_handler(v, args, argc);
+        int r = c->rt_handler(&skred_global_engine, v, args, argc);
         if (r < 0) ret = r;
       }
       return ret;
     }
     if (!skode_voice_valid(voice)) return -1;
-    return c->rt_handler(voice, args, argc);
+    return c->rt_handler(&skred_global_engine, voice, args, argc);
   }
 
   return -1;
@@ -1052,7 +1052,7 @@ int skred_command_ctx(char* line, skode_t* ctx) {
           int slot = atoi(arg + 7);
           if (slot < 0 || slot >= synth_config.wave_table_max) {
               skode_err(ctx, "# invalid slot\n");
-          } else if (sw.refcount[slot] > 0) {
+          } else if (SK_ENG_SW(&skred_global_engine).refcount[slot] > 0) {
               skode_err(ctx, "# slot %d is busy\n", slot);
           } else if (ctx->upload_buffer && ctx->upload_len > 0 && ctx->flag > 0) {
               uLongf decomp_len = ctx->flag;
@@ -1060,18 +1060,18 @@ int skred_command_ctx(char* line, skode_t* ctx) {
               if (decomp_data) {
                   if (uncompress((unsigned char*)decomp_data, &decomp_len, ctx->upload_buffer, ctx->upload_len) == MZ_OK) {
                       wave_free_one(slot);
-                      sw.data[slot] = decomp_data;
-                      sw.size[slot] = decomp_len / sizeof(float);
-                      sw.is_heap[slot] = 1;
-                      sw.rate[slot] = MAIN_SAMPLE_RATE;
-                      sw.one_shot[slot] = 1;
-                      sw.loop_enabled[slot] = 0;
-                      sw.loop_start[slot] = 0;
-                      sw.loop_end[slot] = sw.size[slot];
-                      sw.direction[slot] = 0.0f;
-                      strncpy(sw.name[slot], "upload", WAVE_NAME_MAX);
-                      sw.name[slot][WAVE_NAME_MAX-1] = '\0';
-                      skode_info(ctx, "# upload committed to slot %d (%d frames)\n", slot, sw.size[slot]);
+                      SK_ENG_SW(&skred_global_engine).data[slot] = decomp_data;
+                      SK_ENG_SW(&skred_global_engine).size[slot] = decomp_len / sizeof(float);
+                      SK_ENG_SW(&skred_global_engine).is_heap[slot] = 1;
+                      SK_ENG_SW(&skred_global_engine).rate[slot] = MAIN_SAMPLE_RATE;
+                      SK_ENG_SW(&skred_global_engine).one_shot[slot] = 1;
+                      SK_ENG_SW(&skred_global_engine).loop_enabled[slot] = 0;
+                      SK_ENG_SW(&skred_global_engine).loop_start[slot] = 0;
+                      SK_ENG_SW(&skred_global_engine).loop_end[slot] = SK_ENG_SW(&skred_global_engine).size[slot];
+                      SK_ENG_SW(&skred_global_engine).direction[slot] = 0.0f;
+                      strncpy(SK_ENG_SW(&skred_global_engine).name[slot], "upload", WAVE_NAME_MAX);
+                      SK_ENG_SW(&skred_global_engine).name[slot][WAVE_NAME_MAX-1] = '\0';
+                      skode_info(ctx, "# upload committed to slot %d (%d frames)\n", slot, SK_ENG_SW(&skred_global_engine).size[slot]);
                       
                       free(ctx->upload_buffer);
                       ctx->upload_buffer = NULL;

@@ -419,68 +419,88 @@ skode_compile_result_t skode_compile_program_describe_ctr(const char *text,
 
 static uint8_t voice_is_rest[VOICE_MAX];
 
-int skode_midi_note(int voice, float note, float cents) {
-  if (!event_voice_valid(voice)) return -1;
+int skode_midi_note_ctx(skred_engine_t *eng, int voice, float note, float cents) {
+  if (!eng) eng = &skred_global_engine;
+  if (sk_voice_invalid(eng, voice)) return -1;
   if (skode_float_is_tie(note)) {
     return 0;
   }
   if (isnan(note) || (note < 0.0f && note < -127.0f)) {
     voice_is_rest[voice] = 1;
-    skode_linked_velocity(voice, 0.0f, SAMPLE_COUNT_GET());
+    skode_linked_velocity_ctx(eng, voice, 0.0f, eng->sample_count);
     return 0;
   }
   voice_is_rest[voice] = 0;
   float pitch = note < 0.0f ? -note : note;
-  int result = freq_midi(voice, pitch, cents);
+  int result = freq_midi_ctx(eng, voice, pitch, cents);
   for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
-    if (sv.link_midi[i][voice] >= 0) freq_midi(sv.link_midi[i][voice], pitch, cents);
+    if (SK_ENG_SV_C(eng).link_midi[i][voice] >= 0) freq_midi_ctx(eng, SK_ENG_SV_C(eng).link_midi[i][voice], pitch, cents);
   }
   return result;
 }
 
-int skode_inst_note(int voice, float note, float velocity, float cents) {
-  if (!event_voice_valid(voice)) return -1;
+int skode_midi_note(int voice, float note, float cents) {
+  return skode_midi_note_ctx(&skred_global_engine, voice, note, cents);
+}
+
+int skode_inst_note_ctx(skred_engine_t *eng, int voice, float note, float velocity, float cents) {
+  if (!eng) eng = &skred_global_engine;
+  if (sk_voice_invalid(eng, voice)) return -1;
   if (skode_float_is_tie(note)) {
     return 0;
   }
   if (isnan(note) || note < -127.0f) {
     voice_is_rest[voice] = 1;
-    skode_linked_velocity(voice, 0.0f, SAMPLE_COUNT_GET());
+    skode_linked_velocity_ctx(eng, voice, 0.0f, eng->sample_count);
     return 0;
   }
   voice_is_rest[voice] = 0;
   float pitch = note < 0.0f ? -note : note;
-  freq_midi(voice, pitch, cents);
+  freq_midi_ctx(eng, voice, pitch, cents);
   for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
-    if (sv.link_midi[i][voice] >= 0) freq_midi(sv.link_midi[i][voice], pitch, cents);
+    if (SK_ENG_SV_C(eng).link_midi[i][voice] >= 0) freq_midi_ctx(eng, SK_ENG_SV_C(eng).link_midi[i][voice], pitch, cents);
   }
 
   if (note >= 0.0f) {
     float vel = velocity > 0.0f ? velocity : 1.0f;
-    skode_linked_velocity(voice, vel, SAMPLE_COUNT_GET());
+    skode_linked_velocity_ctx(eng, voice, vel, eng->sample_count);
   }
   return 0;
 }
 
-int skode_linked_freq(int voice, float hz) {
-  if (!event_voice_valid(voice)) return -1;
-  int result = freq_set(voice, hz);
+int skode_inst_note(int voice, float note, float velocity, float cents) {
+  return skode_inst_note_ctx(&skred_global_engine, voice, note, velocity, cents);
+}
+
+int skode_linked_freq_ctx(skred_engine_t *eng, int voice, float hz) {
+  if (!eng) eng = &skred_global_engine;
+  if (sk_voice_invalid(eng, voice)) return -1;
+  int result = freq_set_ctx(eng, voice, hz);
   for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
-    if (sv.link_midi[i][voice] >= 0) freq_set((int)sv.link_midi[i][voice], hz);
+    if (SK_ENG_SV_C(eng).link_midi[i][voice] >= 0) freq_set_ctx(eng, (int)SK_ENG_SV_C(eng).link_midi[i][voice], hz);
   }
   return result;
 }
 
-int skode_linked_velocity(int voice, float velocity, uint64_t sample) {
-  if (!event_voice_valid(voice)) return -1;
+int skode_linked_freq(int voice, float hz) {
+  return skode_linked_freq_ctx(&skred_global_engine, voice, hz);
+}
+
+int skode_linked_velocity_ctx(skred_engine_t *eng, int voice, float velocity, uint64_t sample) {
+  if (!eng) eng = &skred_global_engine;
+  if (sk_voice_invalid(eng, voice)) return -1;
   if (!skode_float_is_tie(velocity) && voice_is_rest[voice]) {
     velocity = 0.0f;
   }
-  skode_envelope_velocity(voice, velocity, sample);
+  skode_envelope_velocity_ctx(eng, voice, velocity, sample);
   for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
-    if (sv.link_velo[i][voice] >= 0) skode_envelope_velocity(sv.link_velo[i][voice], velocity, sample);
+    if (SK_ENG_SV_C(eng).link_velo[i][voice] >= 0) skode_envelope_velocity_ctx(eng, SK_ENG_SV_C(eng).link_velo[i][voice], velocity, sample);
   }
   return 0;
+}
+
+int skode_linked_velocity(int voice, float velocity, uint64_t sample) {
+  return skode_linked_velocity_ctx(&skred_global_engine, voice, velocity, sample);
 }
 
 extern double skode_stream_pull(void *ctx, int n);

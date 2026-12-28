@@ -363,7 +363,7 @@ void skred_control_voice_reset(int voice) {
 
 void skred_control_voice_event(uint32_t type, uint64_t sample, int voice) {
   if (voice < 0 || voice >= SKRED_CONTROL_VOICE_CAPACITY) return;
-  if (!sv.control_events || !sv.control_events[voice]) {
+  if (!SK_ENG_SV(&skred_global_engine).control_events || !SK_ENG_SV(&skred_global_engine).control_events[voice]) {
     atomic_store_int(&control_voice_playing[voice], 0);
     return;
   }
@@ -409,7 +409,7 @@ void skred_control_pattern_event(uint32_t type, uint64_t sample, int pattern,
 void skred_control_cue_event(uint64_t sample, int voice, int wave, int cue_index,
     uint32_t cue_start, uint32_t cue_end, uint32_t cue_type) {
   if (voice < 0 || voice >= SKRED_CONTROL_VOICE_CAPACITY) return;
-  if (!sv.control_events || !sv.control_events[voice]) return;
+  if (!SK_ENG_SV(&skred_global_engine).control_events || !SK_ENG_SV(&skred_global_engine).control_events[voice]) return;
   double values[3] = { (double)cue_start, (double)cue_end, (double)cue_type };
   skred_control_event_publish(SKRED_CONTROL_EVENT_CUE, sample, voice,
     control_voice_pattern[voice], control_voice_step[voice], wave,

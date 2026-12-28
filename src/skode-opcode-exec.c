@@ -4,14 +4,15 @@
 #include "automation-def.h"
 #include "automation-runtime.h"
 
-void skode_envelope_velocity(int voice, float x, uint64_t now) {
-  if (voice < 0 || voice >= synth_config.voice_max) return;
-  if (x > 0.0f && synth_config.trace_latency) {
+void skode_envelope_velocity_ctx(skred_engine_t *eng, int voice, float x, uint64_t now) {
+  if (!eng) eng = &skred_global_engine;
+  if (sk_voice_invalid(eng, voice)) return;
+  if (x > 0.0f && SK_ENG_CFG_C(eng).trace_latency) {
       struct timespec ts;
       clock_gettime(CLOCK_MONOTONIC, &ts);
-      sv.latency_timestamp_ns[voice] = (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
+      SK_ENG_SV(eng).latency_timestamp_ns[voice] = (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
   }
-  uint64_t t = sv.link_trig_samp[voice];
+  uint64_t t = SK_ENG_SV_C(eng).link_trig_samp[voice];
   if (t > 0) {
     uint64_t qt = t > UINT64_MAX - now ? UINT64_MAX : t + now;
     event_t event = {0};
@@ -21,8 +22,12 @@ void skode_envelope_velocity(int voice, float x, uint64_t now) {
     event.opcode.arg[0] = x;
     queue_event(qt, &event, 0);
   } else {
-    envelope_velocity(voice, x);
+    envelope_velocity_ctx(eng, voice, x);
   }
+}
+
+void skode_envelope_velocity(int voice, float x, uint64_t now) {
+  skode_envelope_velocity_ctx(&skred_global_engine, voice, x, now);
 }
 
 int skode_compile_scheduled(skode_t *ctx, const char *text,
@@ -244,7 +249,7 @@ int skode_execute_voice_opcode_ctx(skred_engine_t *eng, const opcode_event_t *op
   int x_valid = skode_opcode_int(opcode, 0, &x);
   if (opcode->code >= SKODE_OP_DISCRETE_BASE && opcode->code < SKODE_REALTIME_OPS_CAPACITY) {
     if (g_skode_realtime_ops[opcode->code]) {
-      return g_skode_realtime_ops[opcode->code](voice, opcode->arg, opcode->argc);
+      return g_skode_realtime_ops[opcode->code](eng, voice, opcode->arg, opcode->argc);
     }
   }
   switch ((skode_opcode_t)opcode->code) {
@@ -451,15 +456,15 @@ int skode_execute_voice_opcode_ctx(skred_engine_t *eng, const opcode_event_t *op
       return 0;
     case SKODE_OP_ENVELOPE_VELOCITY:
       return opcode->argc == 1 ?
-        envelope_velocity(voice, opcode->arg[0]) : -1;
+        envelope_velocity_ctx(eng, voice, opcode->arg[0]) : -1;
     case SKODE_OP_VELOCITY:
       return opcode->argc == 1 ?
-        skode_linked_velocity(voice, opcode->arg[0], SAMPLE_COUNT_GET()) : -1;
+        skode_linked_velocity_ctx(eng, voice, opcode->arg[0], eng->sample_count) : -1;
     case SKODE_OP_MUTE:
-      return x_valid ? wave_mute(voice, x) : -1;
+      return x_valid ? wave_mute_ctx(eng, voice, x) : -1;
     case SKODE_OP_MIDI_NOTE:
       if (opcode->argc != 1 && opcode->argc != 2) return -1;
-      return skode_midi_note(voice, opcode->arg[0],
+      return skode_midi_note_ctx(eng, voice, opcode->arg[0],
         opcode->argc == 2 ? opcode->arg[1] : 0);
     case SKODE_OP_INST_NOTE:
       if (opcode->argc < 1 || opcode->argc > 3) return -1;
@@ -467,7 +472,7 @@ int skode_execute_voice_opcode_ctx(skred_engine_t *eng, const opcode_event_t *op
         float note = opcode->arg[0];
         float vel = opcode->argc > 1 ? opcode->arg[1] : 1.0f;
         float cents = opcode->argc > 2 ? opcode->arg[2] : 0.0f;
-        return skode_inst_note(voice, note, vel, cents);
+        return skode_inst_note_ctx(eng, voice, note, vel, cents);
       }
     case SKODE_OP_MIDI_DETUNE:
       if (opcode->argc < 1 || opcode->argc > 2) return -1;

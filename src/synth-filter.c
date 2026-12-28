@@ -11,7 +11,7 @@
 // Process a single sample through the TPT State-Variable Filter.
 // Unconditionally stable under fast cutoff/resonance modulation.
 float mmf_process(skred_engine_t *engine, int n, float input) {
-    mmf_t *flt = &sv.filter[n];
+    mmf_t *flt = &SK_ENG_SV(&skred_global_engine).filter[n];
     float v3 = input - flt->ic2eq;
     float v1 = flt->a1 * flt->ic1eq + flt->a2 * v3;
     float v2 = flt->ic2eq + flt->a2 * flt->ic1eq + flt->a3 * v3;

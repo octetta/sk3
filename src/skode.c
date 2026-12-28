@@ -591,8 +591,8 @@ __attribute__((unused)) static const char *skode_wave_display_name(void) {
 void wave_table_dynamic_expand(int n) {
   float fbig = 0.0;
   float fsmall = 0.0;
-  int len = sw.size[n];
-  float *samples = sw.data[n];
+  int len = SK_ENG_SW(&skred_global_engine).size[n];
+  float *samples = SK_ENG_SW(&skred_global_engine).data[n];
   if (len <= 0 || samples == NULL) {
     return;
   }
@@ -1156,7 +1156,7 @@ int audio_show(skode_t *ctx) {
   ctx->printf(ctx, "# synth backend is running\n");
   ctx->printf(ctx, "# synth total voice count %d\n", synth_config.voice_max);
   int active = 0;
-  for (int i = 0; i < synth_config.voice_max; i++) if (sv.amp[i] != 0) active++;
+  for (int i = 0; i < synth_config.voice_max; i++) if (SK_ENG_SV(skode_eng(ctx)).amp[i] != 0) active++;
   ctx->printf(ctx, "# synth active voice count %d\n", active);
 #ifdef _WIN32
   ctx->printf(ctx, "# synth sample count %lld\n", SAMPLE_COUNT_GET());

@@ -271,7 +271,7 @@ int sk_container_free(int id) {
     int pv = c->v_map[vv];
     if (pv >= 0 && pv < VOICE_MAX_HARD_LIMIT) {
       wave_reset(pv);
-      if (sv.record) sv.record[pv] = 0;
+      if (SK_ENG_SV(&skred_global_engine).record) SK_ENG_SV(&skred_global_engine).record[pv] = 0;
       s_voice_owner[pv] = -1;
     }
     c->v_map[vv] = -1;
@@ -760,11 +760,11 @@ int sk_container_set_track(int id, int track_id) {
   if (track_id < -1 || track_id > RECORD_TRACK_MAX) return -1;
   c->track_id = (track_id > 0) ? track_id : -1;
   int rec_val = (track_id > 0) ? track_id : 0;
-  if (sv.record) {
+  if (SK_ENG_SV(&skred_global_engine).record) {
     for (int vv = 0; vv < (int)c->voice_limit; vv++) {
       int pv = c->v_map[vv];
       if (pv >= 0 && pv < VOICE_MAX_HARD_LIMIT) {
-        sv.record[pv] = rec_val;
+        SK_ENG_SV(&skred_global_engine).record[pv] = rec_val;
       }
     }
   }

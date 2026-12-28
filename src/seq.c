@@ -430,7 +430,7 @@ void seq_pattern_clock_reset_locked(int p, uint64_t now) {
 }
 
 int seq_downbeat_for_pattern(int p) {
-  if (p < 0 || p >= PATTERNS_MAX || seq_state[p] != SEQ_RUNNING || seq_pattern_length[p] <= 0)
+  if (p < 0 || p >= PATTERNS_MAX || skred_global_seq.state[p] != SEQ_RUNNING || seq_pattern_length[p] <= 0)
     return 0;
   int m = seq_modulo[p] > 0 ? seq_modulo[p] : 1;
   if ((master_tick % (uint64_t)m) != 0) return 0;
@@ -445,8 +445,8 @@ int seq_downbeat_for_pattern(int p) {
  * @scope            engine
  * @rate             sample
  * @phase            sequencer
- * @reads            [tempo_time_per_step, seq_sample_origin, seq_tick_origin, master_tick, seq_state, seq_modulo, seq_pattern_length, seq_pointer, seq_offset, seq_pending_state, seq_control_events, seq_mute]
- * @writes           [master_tick, seq_pointer, seq_offset, seq_state, seq_pending_state, seq_current_pattern]
+ * @reads            [tempo_time_per_step, seq_sample_origin, seq_tick_origin, master_tick, skred_global_seq.state, seq_modulo, seq_pattern_length, seq_pointer, seq_offset, seq_pending_state, seq_control_events, seq_mute]
+ * @writes           [master_tick, seq_pointer, seq_offset, skred_global_seq.state, seq_pending_state, seq_current_pattern]
  * @configures       [bpm, tempo, pat, play, stop]
  * @consumes         [now, program_fn]
  * @produces         []

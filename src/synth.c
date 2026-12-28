@@ -42,17 +42,17 @@ int synth_sample_rate_set(int sample_rate) {
   if (sample_rate < 1) sample_rate = SKRED_DEFAULT_SAMPLE_RATE;
   int old_rate = synth_sample_rate;
   synth_sample_rate = sample_rate;
-  if (old_rate != sample_rate && sw.data) {
+  if (old_rate != sample_rate && SK_ENG_SW(&skred_global_engine).data) {
     for (int w = 0; w < synth_config.wave_table_max; w++) {
-      if (sw.data[w] && (sw.rate[w] == (float)old_rate || sw.rate[w] <= 0.0f)) {
-        sw.rate[w] = (float)sample_rate;
+      if (SK_ENG_SW(&skred_global_engine).data[w] && (SK_ENG_SW(&skred_global_engine).rate[w] == (float)old_rate || SK_ENG_SW(&skred_global_engine).rate[w] <= 0.0f)) {
+        SK_ENG_SW(&skred_global_engine).rate[w] = (float)sample_rate;
       }
     }
     for (int v = 0; v < synth_config.voice_max; v++) {
-      if (sv.table_rate) {
-        if (sv.table_rate[v] == (float)old_rate) sv.table_rate[v] = (float)sample_rate;
-        sv.table_size_rate[v] = (float)sv.table_size[v] / (float)sample_rate;
-        float f = sv.freq[v] > 0.0f ? sv.freq[v] : 440.0f;
+      if (SK_ENG_SV(&skred_global_engine).table_rate) {
+        if (SK_ENG_SV(&skred_global_engine).table_rate[v] == (float)old_rate) SK_ENG_SV(&skred_global_engine).table_rate[v] = (float)sample_rate;
+        SK_ENG_SV(&skred_global_engine).table_size_rate[v] = (float)SK_ENG_SV(&skred_global_engine).table_size[v] / (float)sample_rate;
+        float f = SK_ENG_SV(&skred_global_engine).freq[v] > 0.0f ? SK_ENG_SV(&skred_global_engine).freq[v] : 440.0f;
         osc_set_freq(&skred_global_engine, v, f);
       }
     }
@@ -149,13 +149,13 @@ int synth_record_track_set(int voice, int track) {
       track < 0 || track > RECORD_TRACK_MAX) {
     return -1;
   }
-  atomic_store_int(&sv.record_pending[voice], track);
+  atomic_store_int(&SK_ENG_SV(&skred_global_engine).record_pending[voice], track);
   return 0;
 }
 
 int synth_record_track_get(int voice) {
   if (voice < 0 || voice >= synth_config.voice_max) return -1;
-  return atomic_load_int(&sv.record_pending[voice]);
+  return atomic_load_int(&SK_ENG_SV(&skred_global_engine).record_pending[voice]);
 }
 
 int synth_track_volume_set(int track, float db) {
@@ -208,10 +208,10 @@ int clampi(int value, int min_value, int max_value) {
 }
 
 void synth_voice_bench(int voice) {
-  sv.mark_b[voice].tv_sec = 0;
-  sv.mark_b[voice].tv_nsec = 0;
-  //clock_gettime(VOICE_CLOCK, &sv.mark_a[voice]);
-  sv.mark_go[voice] = 1;
+  SK_ENG_SV(&skred_global_engine).mark_b[voice].tv_sec = 0;
+  SK_ENG_SV(&skred_global_engine).mark_b[voice].tv_nsec = 0;
+  //clock_gettime(VOICE_CLOCK, &SK_ENG_SV(&skred_global_engine).mark_a[voice]);
+  SK_ENG_SV(&skred_global_engine).mark_go[voice] = 1;
 }
 
 
@@ -228,10 +228,6 @@ synth_sample_t sampling = {
   .channels = 1
 };
 
-#undef sv
-#define sv (engine->sv)
-#undef sw
-#define sw (engine->sw)
 #undef synth_config
 #define synth_config (engine->config)
 #undef synth_sample_rate
@@ -360,7 +356,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   for (int track = 1; track <= RECORD_TRACK_MAX; track++)
     track_gain[track] = synth_track_volume_linear_get(track);
   for (int n = 0; n < nvoices; n++) {
-    sv.record[n] = atomic_load_int(&sv.record_pending[n]);
+    SK_ENG_SV(engine).record[n] = atomic_load_int(&SK_ENG_SV(engine).record_pending[n]);
   }
   static uint64_t synth_random;
   static int first = 1;
@@ -389,7 +385,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
    * @scope            engine
    * @rate             block
    * @phase            prepass
-   * @reads            [sv.finished, sv.one_shot, sv.use_amp_envelope, sv.cz_mod_osc, sv.freq_mod_osc, sv.amp_mod_osc, sv.ring_osc, sv.pwm_mod_osc, sv.link_sync, sv.mark_go]
+   * @reads            [SK_ENG_SV(engine).finished, SK_ENG_SV(engine).one_shot, SK_ENG_SV(engine).use_amp_envelope, SK_ENG_SV(engine).cz_mod_osc, SK_ENG_SV(engine).freq_mod_osc, SK_ENG_SV(engine).amp_mod_osc, SK_ENG_SV(engine).ring_osc, SK_ENG_SV(engine).pwm_mod_osc, SK_ENG_SV(engine).link_sync, SK_ENG_SV(engine).mark_go]
    * @writes           [skred_global_engine.active_voices_count]
    * @configures       [v, gate, trig, c, C, F, P, A, XM, PW, sync]
    * @consumes         [nvoices]
@@ -402,8 +398,8 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   int current_active_voices = 0;
   uint8_t voice_active[VOICE_MAX] = {0};
   for (int n = 0; n < nvoices; n++) {
-    if (auto_voice_has_active_lanes(n) || sv.mark_go[n] ||
-        (!sv.finished[n] && (sv.one_shot[n] || !sv.use_amp_envelope[n]))) {
+    if (auto_voice_has_active_lanes(n) || SK_ENG_SV(engine).mark_go[n] ||
+        (!SK_ENG_SV(engine).finished[n] && (SK_ENG_SV(engine).one_shot[n] || !SK_ENG_SV(engine).use_amp_envelope[n]))) {
       voice_active[n] = 1;
     }
   }
@@ -411,21 +407,21 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   for (int n = 0; n < nvoices; n++) {
     if (!voice_active[n]) continue;
     int m;
-    if (sv.cz_mode[n] != 0 && sv.cz_mod_depth[n] != 0.0f) {
-      m = sv.cz_mod_osc[n];   if (m >= 0 && m < nvoices) voice_active[m] = 1;
+    if (SK_ENG_SV(engine).cz_mode[n] != 0 && SK_ENG_SV(engine).cz_mod_depth[n] != 0.0f) {
+      m = SK_ENG_SV(engine).cz_mod_osc[n];   if (m >= 0 && m < nvoices) voice_active[m] = 1;
     }
-    m = sv.freq_mod_osc[n]; if (m >= 0 && m < nvoices) voice_active[m] = 1;
-    m = sv.amp_mod_osc[n];  if (m >= 0 && m < nvoices) voice_active[m] = 1;
-    m = sv.ring_osc[n];     if (m >= 0 && m < nvoices) voice_active[m] = 1;
-    m = sv.pwm_mod_osc[n];  if (m >= 0 && m < nvoices) voice_active[m] = 1;
+    m = SK_ENG_SV(engine).freq_mod_osc[n]; if (m >= 0 && m < nvoices) voice_active[m] = 1;
+    m = SK_ENG_SV(engine).amp_mod_osc[n];  if (m >= 0 && m < nvoices) voice_active[m] = 1;
+    m = SK_ENG_SV(engine).ring_osc[n];     if (m >= 0 && m < nvoices) voice_active[m] = 1;
+    m = SK_ENG_SV(engine).pwm_mod_osc[n];  if (m >= 0 && m < nvoices) voice_active[m] = 1;
   }
 
   /* A hard-sync master must keep running while any of its targets sounds,
      even if the master's own note has ended (it is the clock for them). */
   for (int n = 0; n < nvoices; n++) {
     for (int k = 0; k < SYNTH_VOICE_LINKS_MAX; k++) {
-      int t = (int)sv.link_sync[k][n];
-      if (sv.link_sync[k][n] >= 0.0f && t < nvoices && voice_active[t]) { voice_active[n] = 1; break; }
+      int t = (int)SK_ENG_SV(engine).link_sync[k][n];
+      if (SK_ENG_SV(engine).link_sync[k][n] >= 0.0f && t < nvoices && voice_active[t]) { voice_active[n] = 1; break; }
     }
   }
 
@@ -443,7 +439,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   uint8_t rem_lane_mask[VOICE_MAX] = {0};
 
   for (int n = 0; n < nvoices; n++) {
-    if (voice_active[n] && (!sv.paused || !sv.paused[n]) &&
+    if (voice_active[n] && (!SK_ENG_SV(engine).paused || !SK_ENG_SV(engine).paused[n]) &&
         ((n < 64) ? ((auto_voice_mask & (1ULL << n)) != 0) : auto_runtime_voice_is_active(n))) {
       float *ptrs[5] = {
         s_env_block_buf[n][0], s_env_block_buf[n][1], s_env_block_buf[n][2],
@@ -568,23 +564,23 @@ static void synth_grain_fill_params(int voice, sk_grain_params_t *gp) {
   skred_engine_t *engine = &skred_global_engine;
   int sr = engine->sample_rate > 0 ? engine->sample_rate : 48000;
   float sr_ms = (float)sr / 1000.0f;
-  float ms = sv.grain_size_ms ? sv.grain_size_ms[voice] : 25.0f;
-  float jit = sv.grain_jitter_ms ? sv.grain_jitter_ms[voice] : 0.0f;
+  float ms = SK_ENG_SV(&skred_global_engine).grain_size_ms ? SK_ENG_SV(&skred_global_engine).grain_size_ms[voice] : 25.0f;
+  float jit = SK_ENG_SV(&skred_global_engine).grain_jitter_ms ? SK_ENG_SV(&skred_global_engine).grain_jitter_ms[voice] : 0.0f;
   gp->grain_size = ms * sr_ms;
   if (gp->grain_size < 1.0f) gp->grain_size = 1.0f;
-  gp->pitch_ratio = sv.grain_pitch ? sv.grain_pitch[voice] : 1.0f;
-  gp->tempo_ratio = sv.grain_tempo ? sv.grain_tempo[voice] : 1.0f;
+  gp->pitch_ratio = SK_ENG_SV(&skred_global_engine).grain_pitch ? SK_ENG_SV(&skred_global_engine).grain_pitch[voice] : 1.0f;
+  gp->tempo_ratio = SK_ENG_SV(&skred_global_engine).grain_tempo ? SK_ENG_SV(&skred_global_engine).grain_tempo[voice] : 1.0f;
   gp->jitter = jit * sr_ms;
 }
 
 float synth_grain_process_sample(int voice, const float *src, size_t src_len) {
   if (voice < 0 || voice >= VOICE_MAX_HARD_LIMIT || !src || src_len == 0) return 0.0f;
   skred_engine_t *engine = &skred_global_engine;
-  if (sv.one_shot && sv.one_shot[voice] && sv.finished && sv.finished[voice]) return 0.0f;
+  if (SK_ENG_SV(&skred_global_engine).one_shot && SK_ENG_SV(&skred_global_engine).one_shot[voice] && SK_ENG_SV(&skred_global_engine).finished && SK_ENG_SV(&skred_global_engine).finished[voice]) return 0.0f;
   sk_grain_params_t gp;
   synth_grain_fill_params(voice, &gp);
   int sr = engine->sample_rate > 0 ? engine->sample_rate : 48000;
-  float table_rate = (sv.table_rate && sv.table_rate[voice] > 0.0f) ? sv.table_rate[voice] : (float)sr;
+  float table_rate = (SK_ENG_SV(&skred_global_engine).table_rate && SK_ENG_SV(&skred_global_engine).table_rate[voice] > 0.0f) ? SK_ENG_SV(&skred_global_engine).table_rate[voice] : (float)sr;
   float rate_ratio = table_rate / (float)sr;
   if (rate_ratio != 1.0f) {
     gp.grain_size *= rate_ratio;
@@ -595,10 +591,10 @@ float synth_grain_process_sample(int voice, const float *src, size_t src_len) {
   }
   float out = 0.0f;
   sk_grain_process(&s_voice_grain_state[voice], &gp, src, src_len, &out, 1);
-  if (sv.one_shot && sv.one_shot[voice] && fabsf(gp.tempo_ratio) > 1e-4f) {
+  if (SK_ENG_SV(&skred_global_engine).one_shot && SK_ENG_SV(&skred_global_engine).one_shot[voice] && fabsf(gp.tempo_ratio) > 1e-4f) {
     s_voice_grain_scanned[voice] += (double)fabsf(gp.tempo_ratio);
-    if (s_voice_grain_scanned[voice] >= (double)src_len && sv.finished) {
-      sv.finished[voice] = 1;
+    if (s_voice_grain_scanned[voice] >= (double)src_len && SK_ENG_SV(&skred_global_engine).finished) {
+      SK_ENG_SV(&skred_global_engine).finished[voice] = 1;
     }
   }
   return out;
@@ -623,10 +619,6 @@ float synth_grain_process_live(int voice, int ch) {
   return out;
 }
 
-#undef sv
-#define sv (skred_global_engine.sv)
-#undef sw
-#define sw (skred_global_engine.sw)
 #undef synth_config
 #define synth_config (skred_global_engine.config)
 #undef synth_sample_rate

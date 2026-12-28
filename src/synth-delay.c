@@ -169,7 +169,7 @@ int delay_send_set(skred_engine_t *engine, int voice, float amount) {
   if (voice_invalid(voice) || !isfinite(amount))
     return SYNTH_INVALID_VOICE;
   if (amount > 1.0f) amount /= 15.0f;
-  sv.delay_send[voice] = clampf(amount, 0.0f, 1.0f);
+  SK_ENG_SV(&skred_global_engine).delay_send[voice] = clampf(amount, 0.0f, 1.0f);
   return 0;
 }
 
@@ -372,9 +372,9 @@ const char *delay_status(void) {
   }
 
   for (int voice = 0; voice < synth_config.voice_max; voice++) {
-    if (sv.delay_send[voice] <= 0.0f) continue;
+    if (SK_ENG_SV(&skred_global_engine).delay_send[voice] <= 0.0f) continue;
     sends++;
-    int track = atomic_load_int(&sv.record_pending[voice]);
+    int track = atomic_load_int(&SK_ENG_SV(&skred_global_engine).record_pending[voice]);
     if (track >= 1 && track <= RECORD_TRACK_MAX &&
         delay_voice_can_send(&skred_global_engine, voice)) {
       eligible++;

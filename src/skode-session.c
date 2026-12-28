@@ -156,23 +156,23 @@ int skode_session_save(skode_t *ctx, const char *filename) {
   output.output_user = &state;
 
   for (int wave = 0; ok && wave < synth_config.wave_table_max; wave++) {
-    if (!sw.data[wave] || sw.size[wave] <= 0 || sw.readonly[wave]) continue;
+    if (!SK_ENG_SW(skode_eng(ctx)).data[wave] || SK_ENG_SW(skode_eng(ctx)).size[wave] <= 0 || SK_ENG_SW(skode_eng(ctx)).readonly[wave]) continue;
     
     char entry_name[128];
-    const char *wave_name = sw.name[wave][0] ? sw.name[wave] : NULL;
+    const char *wave_name = SK_ENG_SW(skode_eng(ctx)).name[wave][0] ? SK_ENG_SW(skode_eng(ctx)).name[wave] : NULL;
     if (wave_name) {
       snprintf(entry_name, sizeof(entry_name), "waves/%s.wav", wave_name);
     } else {
       snprintf(entry_name, sizeof(entry_name), "waves/wave%d.wav", wave);
     }
     
-    double stored_rate = sw.rate[wave];
+    double stored_rate = SK_ENG_SW(skode_eng(ctx)).rate[wave];
     uint32_t sample_rate = MAIN_SAMPLE_RATE;
     if (isfinite(stored_rate) && stored_rate >= 1.0 && stored_rate <= (double)UINT32_MAX - 0.5) {
       sample_rate = (uint32_t)(stored_rate + 0.5);
     }
 
-    uint32_t data_bytes = sw.size[wave] * sizeof(float);
+    uint32_t data_bytes = SK_ENG_SW(skode_eng(ctx)).size[wave] * sizeof(float);
     uint32_t total_size = sizeof(skode_wav_header_t) + data_bytes;
     char *buf = malloc(total_size);
     if (!buf) {
@@ -195,7 +195,7 @@ int skode_session_save(skode_t *ctx, const char *filename) {
     memcpy(h->data_chunk, "data", 4);
     h->data_sz = data_bytes;
     
-    memcpy(buf + sizeof(skode_wav_header_t), sw.data[wave], data_bytes);
+    memcpy(buf + sizeof(skode_wav_header_t), SK_ENG_SW(skode_eng(ctx)).data[wave], data_bytes);
     
     ok = skode_session_zip_add(&zip, entry_name, buf, total_size);
     free(buf);
@@ -208,15 +208,15 @@ int skode_session_save(skode_t *ctx, const char *filename) {
   }
 
   for (int wave = 0; ok && wave < synth_config.wave_table_max; wave++) {
-    if (!sw.data[wave] || sw.size[wave] <= 0 || !sw.cues || !sw.num_cues ||
-        !sw.cues[wave] || sw.num_cues[wave] <= 0) {
+    if (!SK_ENG_SW(skode_eng(ctx)).data[wave] || SK_ENG_SW(skode_eng(ctx)).size[wave] <= 0 || !SK_ENG_SW(skode_eng(ctx)).cues || !SK_ENG_SW(skode_eng(ctx)).num_cues ||
+        !SK_ENG_SW(skode_eng(ctx)).cues[wave] || SK_ENG_SW(skode_eng(ctx)).num_cues[wave] <= 0) {
       continue;
     }
     char clear_cmd[64];
     snprintf(clear_cmd, sizeof(clear_cmd), "cue/clear %d\n", wave);
     skode_session_buffer_append(&state, clear_cmd, strlen(clear_cmd));
-    for (int ci = 0; ci < sw.num_cues[wave]; ci++) {
-      const sk_cue_t *c = &sw.cues[wave][ci];
+    for (int ci = 0; ci < SK_ENG_SW(skode_eng(ctx)).num_cues[wave]; ci++) {
+      const sk_cue_t *c = &SK_ENG_SW(skode_eng(ctx)).cues[wave][ci];
       char safe_lbl[64];
       size_t li = 0;
       for (size_t k = 0; c->label[k] && li + 1 < sizeof(safe_lbl); k++) {

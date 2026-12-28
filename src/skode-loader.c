@@ -767,28 +767,28 @@ extern synth_sample_t sampling;
 void wave_install_memory_stereo(int wave_slot, float *table_left, float *table_right, int len,
                                 float rate, int one_shot, const char *name,
                                 float midi_note, float offset_hz) {
-  skode_copy_string(sw.name[wave_slot], WAVE_NAME_MAX, name ? name : "data");
-  sw.is_heap[wave_slot] = 1;
-  sw.data[wave_slot] = table_left;
-  if (sw.data_right) sw.data_right[wave_slot] = table_right;
-  if (sw.channels) sw.channels[wave_slot] = table_right ? 2 : 1;
-  sw.size[wave_slot] = len;
-  sw.rate[wave_slot] = rate;
-  sw.one_shot[wave_slot] = one_shot != 0;
-  sw.loop_enabled[wave_slot] = 0;
-  sw.loop_start[wave_slot] = 0;
-  sw.loop_end[wave_slot] = len;
-  sw.direction[wave_slot] = 0.0f;
-  sw.midi_note[wave_slot] = midi_note;
-  sw.offset_hz[wave_slot] = offset_hz;
-  if (sw.eval_ms) sw.eval_ms[wave_slot] = 0.0f;
-  if (sw.source) {
-    if (sw.source_is_heap && sw.source_is_heap[wave_slot] && sw.source[wave_slot]) {
-      free((void *)sw.source[wave_slot]);
+  skode_copy_string(SK_ENG_SW(&skred_global_engine).name[wave_slot], WAVE_NAME_MAX, name ? name : "data");
+  SK_ENG_SW(&skred_global_engine).is_heap[wave_slot] = 1;
+  SK_ENG_SW(&skred_global_engine).data[wave_slot] = table_left;
+  if (SK_ENG_SW(&skred_global_engine).data_right) SK_ENG_SW(&skred_global_engine).data_right[wave_slot] = table_right;
+  if (SK_ENG_SW(&skred_global_engine).channels) SK_ENG_SW(&skred_global_engine).channels[wave_slot] = table_right ? 2 : 1;
+  SK_ENG_SW(&skred_global_engine).size[wave_slot] = len;
+  SK_ENG_SW(&skred_global_engine).rate[wave_slot] = rate;
+  SK_ENG_SW(&skred_global_engine).one_shot[wave_slot] = one_shot != 0;
+  SK_ENG_SW(&skred_global_engine).loop_enabled[wave_slot] = 0;
+  SK_ENG_SW(&skred_global_engine).loop_start[wave_slot] = 0;
+  SK_ENG_SW(&skred_global_engine).loop_end[wave_slot] = len;
+  SK_ENG_SW(&skred_global_engine).direction[wave_slot] = 0.0f;
+  SK_ENG_SW(&skred_global_engine).midi_note[wave_slot] = midi_note;
+  SK_ENG_SW(&skred_global_engine).offset_hz[wave_slot] = offset_hz;
+  if (SK_ENG_SW(&skred_global_engine).eval_ms) SK_ENG_SW(&skred_global_engine).eval_ms[wave_slot] = 0.0f;
+  if (SK_ENG_SW(&skred_global_engine).source) {
+    if (SK_ENG_SW(&skred_global_engine).source_is_heap && SK_ENG_SW(&skred_global_engine).source_is_heap[wave_slot] && SK_ENG_SW(&skred_global_engine).source[wave_slot]) {
+      free((void *)SK_ENG_SW(&skred_global_engine).source[wave_slot]);
     }
-    sw.source[wave_slot] = NULL;
+    SK_ENG_SW(&skred_global_engine).source[wave_slot] = NULL;
   }
-  if (sw.source_is_heap) sw.source_is_heap[wave_slot] = 0;
+  if (SK_ENG_SW(&skred_global_engine).source_is_heap) SK_ENG_SW(&skred_global_engine).source_is_heap[wave_slot] = 0;
 }
 
 void wave_install_memory_multich(int wave_slot, float **data_channels, int channels, int len,
@@ -796,15 +796,15 @@ void wave_install_memory_multich(int wave_slot, float **data_channels, int chann
                                  float midi_note, float offset_hz) {
   wave_install_memory_stereo(wave_slot, data_channels[0], data_channels[1], len,
                              rate, one_shot, name, midi_note, offset_hz);
-  if (sw.channels) sw.channels[wave_slot] = channels;
-  if (sw.channels_data) {
-    if (sw.channels_data[wave_slot]) {
-      for (int c = 2; c < sw.channels[wave_slot]; c++) {
-        if (sw.channels_data[wave_slot][c]) free(sw.channels_data[wave_slot][c]);
+  if (SK_ENG_SW(&skred_global_engine).channels) SK_ENG_SW(&skred_global_engine).channels[wave_slot] = channels;
+  if (SK_ENG_SW(&skred_global_engine).channels_data) {
+    if (SK_ENG_SW(&skred_global_engine).channels_data[wave_slot]) {
+      for (int c = 2; c < SK_ENG_SW(&skred_global_engine).channels[wave_slot]; c++) {
+        if (SK_ENG_SW(&skred_global_engine).channels_data[wave_slot][c]) free(SK_ENG_SW(&skred_global_engine).channels_data[wave_slot][c]);
       }
-      free(sw.channels_data[wave_slot]);
+      free(SK_ENG_SW(&skred_global_engine).channels_data[wave_slot]);
     }
-    sw.channels_data[wave_slot] = data_channels;
+    SK_ENG_SW(&skred_global_engine).channels_data[wave_slot] = data_channels;
   }
 }
 

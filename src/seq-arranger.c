@@ -97,7 +97,7 @@ static void seq_tick_container_scenes_locked(uint64_t now) {
     int ref_p = -1;
     for (int l = 0; l < SCENE_LANES; l++) {
       int lp = c->lane_pattern[l];
-      if (lp >= 0 && lp < PATTERNS_MAX && seq_state[lp] == SEQ_RUNNING && seq_pattern_length[lp] > 0) {
+      if (lp >= 0 && lp < PATTERNS_MAX && skred_global_seq.state[lp] == SEQ_RUNNING && seq_pattern_length[lp] > 0) {
         ref_p = lp;
         break;
       }
@@ -143,7 +143,7 @@ static void seq_tick_container_scenes_locked(uint64_t now) {
   if (s_song_pending_step >= 0 ||
       (s_song_active_step >= 0 && s_song_steps[s_song_active_step].repeats > 0)) {
     int mp = seq_master_pattern_get();
-    int song_trigger = (mp >= 0 && seq_state[mp] == SEQ_RUNNING)
+    int song_trigger = (mp >= 0 && skred_global_seq.state[mp] == SEQ_RUNNING)
       ? seq_downbeat_for_pattern(mp)
       : ((mt % 16) == 0);
     if (song_trigger) {
@@ -246,7 +246,7 @@ void seq_scene_pause_ctr(int ctr_id) {
   seq_edit_lock();
   for (int vp = 0; vp < (int)c->pattern_limit; vp++) {
     int pp = c->p_map[vp];
-    if (pp >= 0 && pp < PATTERNS_MAX && seq_state[pp] == SEQ_RUNNING) {
+    if (pp >= 0 && pp < PATTERNS_MAX && skred_global_seq.state[pp] == SEQ_RUNNING) {
       seq_state_set_locked_ctx(&skred_global_seq, pp, SEQ_PAUSED);
     }
   }
@@ -260,7 +260,7 @@ void seq_scene_resume_ctr(int ctr_id) {
   seq_edit_lock();
   for (int vp = 0; vp < (int)c->pattern_limit; vp++) {
     int pp = c->p_map[vp];
-    if (pp >= 0 && pp < PATTERNS_MAX && seq_state[pp] == SEQ_PAUSED) {
+    if (pp >= 0 && pp < PATTERNS_MAX && skred_global_seq.state[pp] == SEQ_PAUSED) {
       seq_state_set_locked_ctx(&skred_global_seq, pp, 3);
     }
   }

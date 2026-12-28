@@ -818,7 +818,8 @@ static void emit_header(const char *out_path, int total_rt_opcodes) {
     fprintf(f, "    SKODE_CLAUSE_NEEDS_DATA   = (1 << 3)\n");
     fprintf(f, "} skode_clause_flags_t;\n\n");
 
-    fprintf(f, "typedef int (*skode_realtime_fn_t)(int voice, const float *args, int argc);\n");
+    fprintf(f, "struct skred_engine_s;\n");
+    fprintf(f, "typedef int (*skode_realtime_fn_t)(struct skred_engine_s *eng, int voice, const float *args, int argc);\n");
     fprintf(f, "typedef int (*skode_clause_guard_fn_t)(const double *args, int argc);\n");
     fprintf(f, "struct skode_s;\nstruct ands_s;\n");
     fprintf(f, "typedef int (*skode_immediate_fn_t)(struct skode_s *ctx, struct ands_s *s, const double *args, int argc);\n\n");
@@ -884,6 +885,72 @@ static void emit_header(const char *out_path, int total_rt_opcodes) {
     fclose(f);
 }
 
+static void emit_ctx_rewritten_code(FILE *f, const char *code, int is_rt) {
+    static const char *const rt_setters[] = {
+        "amp_set", "freq_set", "wave_set", "pan_set", "freq_midi",
+        "envelope_velocity", "envelope_set", "wave_dir", "wave_loop",
+        "wave_loop_count", "wave_mute", "wave_quant", "wave_default",
+        "cz_set", "cmod_set", "pulse_width_set", "pwm_mod_set",
+        "amp_mod_set", "freq_mod_set", "freq_mod_mode_set",
+        "freq_feedback_set", "freq_ratio_set", "osc_hard_sync_sanitize",
+        "voice_wave_range_set", "voice_wave_range_reset",
+        "voice_loop_points_set", "voice_loop_points_reset",
+        "voice_control_events_set", "voice_channel_pair_set",
+        "voice_jump_to_cue", "voice_jump_to_cue_label",
+        "freq_bend_set", "freq_bend_param_set",
+        "amp_bend_set", "amp_bend_param_set", "voice_trigger",
+        "skode_linked_freq", "skode_linked_velocity",
+        "skode_midi_note", "skode_inst_note", "skode_envelope_velocity",
+        NULL
+    };
+    const char *eng_expr = is_rt ? "eng" : "skode_eng(ctx)";
+    const char *p = code;
+    while (*p) {
+        if (!is_rt && strncmp(p, "voice_jump_to_cue_label(", 24) == 0 &&
+            (p == code || (!isalnum((unsigned char)p[-1]) && p[-1] != '_'))) {
+            fprintf(f, "voice_jump_to_cue_label_ctx(%s, ", eng_expr);
+            p += 24;
+            continue;
+        }
+        if (strncmp(p, "&skred_global_engine", 20) == 0 &&
+            (p == code || (!isalnum((unsigned char)p[-1]) && p[-1] != '_'))) {
+            fputs(eng_expr, f);
+            p += 20;
+            continue;
+        }
+        if (strncmp(p, "sv.", 3) == 0 && (p == code || (!isalnum((unsigned char)p[-1]) && p[-1] != '_'))) {
+            fprintf(f, "SK_ENG_SV(%s).", eng_expr);
+            p += 3;
+            continue;
+        }
+        if (strncmp(p, "sw.", 3) == 0 && (p == code || (!isalnum((unsigned char)p[-1]) && p[-1] != '_'))) {
+            fprintf(f, "SK_ENG_SW(%s).", eng_expr);
+            p += 3;
+            continue;
+        }
+        if (strncmp(p, "synth_config.", 13) == 0 && (p == code || (!isalnum((unsigned char)p[-1]) && p[-1] != '_'))) {
+            fprintf(f, "SK_ENG_CFG_C(%s).", eng_expr);
+            p += 13;
+            continue;
+        }
+        if (is_rt && (p == code || (!isalnum((unsigned char)p[-1]) && p[-1] != '_'))) {
+            int matched = 0;
+            for (int si = 0; rt_setters[si]; si++) {
+                size_t slen = strlen(rt_setters[si]);
+                if (strncmp(p, rt_setters[si], slen) == 0 && p[slen] == '(') {
+                    fprintf(f, "%s_ctx(eng, ", rt_setters[si]);
+                    p += slen + 1;
+                    matched = 1;
+                    break;
+                }
+            }
+            if (matched) continue;
+        }
+        fputc(*p, f);
+        p++;
+    }
+}
+
 static void emit_c_source(const char *out_path) {
     FILE *f = fopen(out_path, "w");
     int i, j;
@@ -923,7 +990,7 @@ static void emit_c_source(const char *out_path) {
     for (i = 0; i < g_clause_count; i++) {
         def_clause_t *c = &g_clauses[i];
         if (c->is_realtime) {
-            fprintf(f, "int %s(int voice, const float *args, int argc);\n", c->c_name);
+            fprintf(f, "int %s(skred_engine_t *eng, int voice, const float *args, int argc);\n", c->c_name);
         } else {
             fprintf(f, "int %s(skode_t *ctx, ands_t *s, const double *args, int argc);\n", c->c_name);
         }
@@ -934,14 +1001,16 @@ static void emit_c_source(const char *out_path) {
     for (i = 0; i < g_clause_count; i++) {
         def_clause_t *c = &g_clauses[i];
         if (c->is_realtime) {
-            fprintf(f, "int %s(int voice, const float *args, int argc) {\n", c->c_name);
+            fprintf(f, "int %s(skred_engine_t *eng, int voice, const float *args, int argc) {\n", c->c_name);
+            fprintf(f, "    if (!eng) eng = &skred_global_engine;\n");
+            fprintf(f, "    (void)eng;\n");
             fprintf(f, "    (void)argc;\n");
             int g;
             for (g = 0; g < c->guard_count; g++) {
                 if (strcmp(c->guards[g], "voice") == 0 ||
                     strcmp(c->guards[g], "voice_bound") == 0 ||
                     strcmp(c->guards[g], "voice_valid") == 0) {
-                    fprintf(f, "    if (voice < 0 || voice >= synth_config.voice_max) return -1;\n");
+                    fprintf(f, "    if (voice < 0 || voice >= SK_ENG_CFG_C(eng).voice_max) return -1;\n");
                 } else {
                     fprintf(f, "    if (!(%s)) return -1;\n", c->guards[g]);
                 }
@@ -949,7 +1018,12 @@ static void emit_c_source(const char *out_path) {
             if (c->ifdef[0]) {
                 emit_pp_if(f, c->ifdef);
             }
-            fprintf(f, "%s\n", c->code[0] ? c->code : "    return 0;");
+            if (c->code[0]) {
+                emit_ctx_rewritten_code(f, c->code, 1);
+                fputc('\n', f);
+            } else {
+                fprintf(f, "    return 0;\n");
+            }
             if (c->code[0] && !strstr(c->code, "return")) {
                 fprintf(f, "    return 0;\n");
             }
@@ -968,7 +1042,7 @@ static void emit_c_source(const char *out_path) {
                 if (strcmp(c->guards[g], "voice") == 0 ||
                     strcmp(c->guards[g], "voice_bound") == 0 ||
                     strcmp(c->guards[g], "voice_valid") == 0) {
-                    fprintf(f, "    if (!ctx || ctx->voice < 0 || ctx->voice >= synth_config.voice_max) return -1;\n");
+                    fprintf(f, "    if (!ctx || ctx->voice < 0 || ctx->voice >= SK_ENG_CFG_C(skode_eng(ctx)).voice_max) return -1;\n");
                 } else {
                     fprintf(f, "    if (!(%s)) return -1;\n", c->guards[g]);
                 }
@@ -976,7 +1050,12 @@ static void emit_c_source(const char *out_path) {
             if (c->ifdef[0]) {
                 emit_pp_if(f, c->ifdef);
             }
-            fprintf(f, "%s\n", c->code[0] ? c->code : "    return 0;");
+            if (c->code[0]) {
+                emit_ctx_rewritten_code(f, c->code, 0);
+                fputc('\n', f);
+            } else {
+                fprintf(f, "    return 0;\n");
+            }
             if (c->code[0] && !strstr(c->code, "return")) {
                 fprintf(f, "    return 0;\n");
             }

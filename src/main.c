@@ -64,11 +64,11 @@ static int handle_wave_command(const char *line) {
   int wave_idx = 0;
   sscanf(line, "-wave %d", &wave_idx);
 
-  // Bounds check (assume wave_idx 0-255 is safe, or check sw.data)
+  // Bounds check (assume wave_idx 0-255 is safe, or check SK_ENG_SW(&skred_global_engine).data)
   if (wave_idx < 0 || wave_idx >= synth_config.wave_table_max) return 1;
 
-  float *wave_data_f = sw.data[wave_idx];
-  size_t wave_len = sw.size[wave_idx] * sizeof(float);
+  float *wave_data_f = SK_ENG_SW(&skred_global_engine).data[wave_idx];
+  size_t wave_len = SK_ENG_SW(&skred_global_engine).size[wave_idx] * sizeof(float);
 
   if (!wave_data_f || wave_len == 0) {
     printf("~WAVE:START\n~WAVE:END\n");

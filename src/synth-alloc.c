@@ -425,8 +425,8 @@ void synth_free_voices_ctx(skred_engine_t *eng) {
     VFREE(amp_bend);         VFREE(amp_bend_range);  VFREE(amp_bend_offset);
     VFREE(wave_table_index); VFREE(disconnect);      VFREE(control_events);
     VFREE(record);
-    free((void *)sv.record_pending);
-    sv.record_pending = NULL;
+    free((void *)SK_ENG_SV(&skred_global_engine).record_pending);
+    SK_ENG_SV(&skred_global_engine).record_pending = NULL;
     VFREE(interpolate);      VFREE(phase_reset);     VFREE(channel_pair);
     VFREE(paused);           VFREE(pause_gain);      VFREE(cue_cursor);
     VFREE(mark_go);          VFREE(mark_a);          VFREE(mark_b);
@@ -574,9 +574,9 @@ void synth_free_waves_ctx(skred_engine_t *eng) {
     WFREE(direction);    WFREE(is_heap);      WFREE(refcount);
     WFREE(readonly);     WFREE(name);
     WFREE(eval_ms);      WFREE(source);       WFREE(source_is_heap);
-    if (sw.cues) {
+    if (SK_ENG_SW(&skred_global_engine).cues) {
         for (int i = 0; i < synth_config.wave_table_max; i++) {
-            if (sw.cues[i]) free(sw.cues[i]);
+            if (SK_ENG_SW(&skred_global_engine).cues[i]) free(SK_ENG_SW(&skred_global_engine).cues[i]);
         }
     }
     WFREE(cues);

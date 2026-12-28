@@ -361,9 +361,11 @@ static inline void sk_eng_reset_runtime(skred_engine_t *eng, float volume_defaul
     eng->sample_count = 0;
 }
 
-// These macros transparently map the old globals into the new engine context.
+// Legacy global compatibility macros (opt-out with -DSKRED_NO_LEGACY_GLOBALS).
+#ifndef SKRED_NO_LEGACY_GLOBALS
 #define sv (skred_global_engine.sv)
 #define sw (skred_global_engine.sw)
+#endif
 
 #define synth_config (skred_global_engine.config)
 #define synth_sample_rate (skred_global_engine.sample_rate)

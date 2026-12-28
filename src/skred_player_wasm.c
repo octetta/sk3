@@ -159,11 +159,11 @@ static void player_silence_all(skred_player_handle_t *h) {
         for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
             auto_lane_stop(v, l);
         }
-        if (sv.amp_env_val && (!sv.one_shot || !sv.one_shot[v])) {
-            sv.amp_env_val[v] = 0.0f;
+        if (SK_ENG_SV(&skred_global_engine).amp_env_val && (!SK_ENG_SV(&skred_global_engine).one_shot || !SK_ENG_SV(&skred_global_engine).one_shot[v])) {
+            SK_ENG_SV(&skred_global_engine).amp_env_val[v] = 0.0f;
         }
-        if (sv.finished && sv.one_shot && sv.one_shot[v]) {
-            sv.finished[v] = 1;
+        if (SK_ENG_SV(&skred_global_engine).finished && SK_ENG_SV(&skred_global_engine).one_shot && SK_ENG_SV(&skred_global_engine).one_shot[v]) {
+            SK_ENG_SV(&skred_global_engine).finished[v] = 1;
         }
     }
     delay_clear(&skred_global_engine);
@@ -281,6 +281,6 @@ const char *skred_player_voice_title(void *ptr, int voice) {
 
 int skred_player_voice_one_shot(void *ptr, int voice) {
     (void)ptr;
-    if (voice < 0 || voice >= synth_config.voice_max || !sv.one_shot) return 0;
-    return sv.one_shot[voice] ? 1 : 0;
+    if (voice < 0 || voice >= synth_config.voice_max || !SK_ENG_SV(&skred_global_engine).one_shot) return 0;
+    return SK_ENG_SV(&skred_global_engine).one_shot[voice] ? 1 : 0;
 }

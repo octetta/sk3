@@ -153,21 +153,21 @@ static int sk3_auto_legacy_adsr(int voice, uint8_t dest, float s, float *start_v
         *end_val = -1.0f;
         curve = AUTO_CURVE_EXPONENTIAL;
     } else if (dest == SYNTH_OP_PITCH_BEND) {
-        float depth = (sv.freq_env_depth && sv.freq_env_depth[voice] != 0.0f) ? sv.freq_env_depth[voice] : 1.0f;
+        float depth = (SK_ENG_SV(&skred_global_engine).freq_env_depth && SK_ENG_SV(&skred_global_engine).freq_env_depth[voice] != 0.0f) ? SK_ENG_SV(&skred_global_engine).freq_env_depth[voice] : 1.0f;
         *start_val = 0.0f;
         *peak_val = depth;
         *sustain_val = depth * s;
         *end_val = 0.0f;
         curve = AUTO_CURVE_EXPONENTIAL;
     } else if (dest == SYNTH_OP_FILTER_FREQ) {
-        float base_cutoff = (sv.filter_freq && sv.filter_freq[voice] > 0.0f) ? sv.filter_freq[voice] : 400.0f;
-        float depth = (sv.filter_env_depth && sv.filter_env_depth[voice] != 0.0f) ? sv.filter_env_depth[voice] : 3600.0f;
+        float base_cutoff = (SK_ENG_SV(&skred_global_engine).filter_freq && SK_ENG_SV(&skred_global_engine).filter_freq[voice] > 0.0f) ? SK_ENG_SV(&skred_global_engine).filter_freq[voice] : 400.0f;
+        float depth = (SK_ENG_SV(&skred_global_engine).filter_env_depth && SK_ENG_SV(&skred_global_engine).filter_env_depth[voice] != 0.0f) ? SK_ENG_SV(&skred_global_engine).filter_env_depth[voice] : 3600.0f;
         *start_val = base_cutoff;
         *peak_val = fminf(20000.0f, base_cutoff + depth);
         *sustain_val = fminf(20000.0f, base_cutoff + depth * s);
         *end_val = base_cutoff;
         curve = AUTO_CURVE_EXPONENTIAL;
-        if (sv.filter_mode && sv.filter_mode[voice] == 0) sv.filter_mode[voice] = 1;
+        if (SK_ENG_SV(&skred_global_engine).filter_mode && SK_ENG_SV(&skred_global_engine).filter_mode[voice] == 0) SK_ENG_SV(&skred_global_engine).filter_mode[voice] = 1;
     } else if (dest == SYNTH_OP_PWM) {
         *start_val = 0.5f; *peak_val = 0.85f; *sustain_val = 0.5f + (0.35f * s); *end_val = 0.5f;
     } else if (dest == SYNTH_OP_CZ_DISTORTION) {
@@ -306,7 +306,7 @@ int sk3_env_copy_lane(int dst_voice, int src_voice, int lane_idx) {
     int rc = sk3_env_attach_def(dst_voice, lane_idx, dst_def, next_slot);
     if (rc == AUTO_OK) {
         auto_lane_set_one_shot(dst_voice, lane_idx, src_one_shot);
-        if (lane_idx == 0 && sv.amp_env_val) sv.amp_env_val[dst_voice] = 0.0f;
+        if (lane_idx == 0 && SK_ENG_SV(&skred_global_engine).amp_env_val) SK_ENG_SV(&skred_global_engine).amp_env_val[dst_voice] = 0.0f;
         s_sk3_adsr_valid[dst_voice][lane_idx] = s_sk3_adsr_valid[src_voice][lane_idx];
         if (s_sk3_adsr_valid[src_voice][lane_idx]) {
             memcpy(s_sk3_adsr_cache[dst_voice][lane_idx],
@@ -327,17 +327,17 @@ int sk3_env_adsr_set(int voice, int lane_idx, uint8_t dest,
             auto_instance_destroy(s_sk3_env_insts[voice][lane_idx]);
             s_sk3_env_insts[voice][lane_idx] = NULL;
         }
-        if (dest == SYNTH_OP_AMP_ENV && sv.amp_env_val) {
-            sv.amp_env_val[voice] = 1.0f;
+        if (dest == SYNTH_OP_AMP_ENV && SK_ENG_SV(&skred_global_engine).amp_env_val) {
+            SK_ENG_SV(&skred_global_engine).amp_env_val[voice] = 1.0f;
         }
         s_sk3_adsr_valid[voice][lane_idx] = 0;
         return auto_lane_detach(voice, lane_idx);
     }
 
-    if (dest == SYNTH_OP_AMP_ENV && sv.amp_env_val) {
+    if (dest == SYNTH_OP_AMP_ENV && SK_ENG_SV(&skred_global_engine).amp_env_val) {
         const auto_lane_t *cur = auto_lane_get(voice, lane_idx);
         if (!cur || cur->state != AUTO_LANE_STATE_RUNNING) {
-            sv.amp_env_val[voice] = 0.0f;
+            SK_ENG_SV(&skred_global_engine).amp_env_val[voice] = 0.0f;
         }
     }
     uint8_t next_slot = 0;
@@ -400,10 +400,10 @@ int sk3_env_multistage_set(int voice, int lane_idx, uint8_t dest,
     int pairs = count / 2;
     if (pairs > 16) pairs = 16;
 
-    if (dest == SYNTH_OP_AMP_ENV && sv.amp_env_val) {
+    if (dest == SYNTH_OP_AMP_ENV && SK_ENG_SV(&skred_global_engine).amp_env_val) {
         const auto_lane_t *cur = auto_lane_get(voice, lane_idx);
         if (!cur || cur->state != AUTO_LANE_STATE_RUNNING) {
-            sv.amp_env_val[voice] = 0.0f;
+            SK_ENG_SV(&skred_global_engine).amp_env_val[voice] = 0.0f;
         }
     }
     uint8_t next_slot = 0;
@@ -493,16 +493,16 @@ static int sk3_find_extra_lane(int voice, uint8_t dest) {
 static void sk3_set_target_env_flag(int voice, int target, int enabled) {
     switch (target) {
         case SK3_MOD_TARGET_FILTER:
-            if (sv.use_filter_envelope) sv.use_filter_envelope[voice] = enabled;
+            if (SK_ENG_SV(&skred_global_engine).use_filter_envelope) SK_ENG_SV(&skred_global_engine).use_filter_envelope[voice] = enabled;
             break;
         case SK3_MOD_TARGET_PITCH:
-            if (sv.use_freq_envelope) sv.use_freq_envelope[voice] = enabled;
+            if (SK_ENG_SV(&skred_global_engine).use_freq_envelope) SK_ENG_SV(&skred_global_engine).use_freq_envelope[voice] = enabled;
             break;
         case SK3_MOD_TARGET_CZ:
-            if (sv.use_cz_envelope) sv.use_cz_envelope[voice] = enabled;
+            if (SK_ENG_SV(&skred_global_engine).use_cz_envelope) SK_ENG_SV(&skred_global_engine).use_cz_envelope[voice] = enabled;
             break;
         case SK3_MOD_TARGET_PWM:
-            if (sv.use_pwm_envelope) sv.use_pwm_envelope[voice] = enabled;
+            if (SK_ENG_SV(&skred_global_engine).use_pwm_envelope) SK_ENG_SV(&skred_global_engine).use_pwm_envelope[voice] = enabled;
             break;
         default:
             break;

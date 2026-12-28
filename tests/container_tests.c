@@ -991,9 +991,7 @@ static void test_multi_instance_engine_isolation(void) {
   ctx2.eng = &eng2;
   ctx2.seq = &seq2;
 
-  wave_set_ctx(ctx2.eng, 0, 1);
-  freq_set_ctx(ctx2.eng, 0, 220.0f);
-  amp_set_ctx(ctx2.eng, 0, -6.0f);
+  consume("multi-instance", &ctx2, "v0 w1 f220 a-6");
   expect_float("multi-instance", SK_ENG_SV_C(&eng2).freq[0], 220.0f, 0.01f,
                "eng2 v0 freq should be 220 Hz");
   expect_float("multi-instance", SK_ENG_SV_C(&skred_global_engine).freq[0], global_f0, 0.01f,
