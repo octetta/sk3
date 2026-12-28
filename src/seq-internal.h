@@ -9,6 +9,7 @@
 void seq_edit_lock(void);
 void seq_edit_unlock(void);
 void seq_state_set_locked(int p, int state);
+void seq_state_set_locked_ctx(sk_seq_state_t *sq, int p, int state);
 int seq_downbeat_for_pattern(int p);
 uint64_t seq_master_tick_get(void);
 void seq_pattern_clock_reset_locked(int p, uint64_t now);

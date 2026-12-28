@@ -28,7 +28,9 @@ void synth_free_voices(void);
 void synth_free_voices_ctx(struct skred_engine_s *eng);
 
 void synth_alloc_waves(int wave_table_max);
+void synth_alloc_waves_ctx(struct skred_engine_s *eng, int wave_table_max);
 void synth_free_waves(void);
+void synth_free_waves_ctx(struct skred_engine_s *eng);
 
 /* ------------------------------------------------------------------ */
 /* Lightweight allocation registry (control-thread only)              */

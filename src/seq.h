@@ -60,13 +60,19 @@ typedef event_t seq_event_t;
 typedef program_op_t seq_program_op_t;
 typedef event_program_t seq_event_program_t;
 
+struct sk_seq_state_s;
 void seq(uint64_t now, void (*event_fn)(const event_t *event),
   void (*program_fn)(int pattern, int step, const event_program_t *program));
+void seq_ctx(struct sk_seq_state_s *sq, uint64_t now, void (*event_fn)(const event_t *event),
+  void (*program_fn)(int pattern, int step, const event_program_t *program));
 int seq_next_boundary(uint64_t now, uint64_t limit, uint64_t *boundary);
+int seq_next_boundary_ctx(struct sk_seq_state_s *sq, uint64_t now, uint64_t limit, uint64_t *boundary);
 void seq_init(void);
+void seq_init_ctx(struct sk_seq_state_s *sq);
 void seq_rewind(void);
 uint64_t seq_master_tick(void);
 void pattern_reset(int p);
+void pattern_reset_ctx(struct sk_seq_state_s *sq, int p);
 int queue_event(uint64_t when, const event_t *event, int tag);
 int tempo_set_subdivision(float bpm, float subdivision);
 int tempo_set_subdivision_locked(float bpm, float subdivision, int in_audio_thread);
@@ -101,7 +107,9 @@ void seq_pattern_length_set(int pattern, int len);
 void seq_step_goto(int pattern, int step);
 void seq_step_goto_locked(int pattern, int step);
 void seq_state_set(int p, int state);
+void seq_state_set_ctx(struct sk_seq_state_s *sq, int p, int state);
 void seq_state_set_locked(int p, int state);
+void seq_state_set_locked_ctx(struct sk_seq_state_s *sq, int p, int state);
 void seq_state_queue(int p, int state);
 void seq_state_all(int state);
 void seq_state_multi(int state, const int *patterns, int count);
@@ -186,12 +194,18 @@ float seq_pattern_hz_get(int pattern);
 void seq_pattern_hz_set(int pattern, float hz);
 
 void seq_scene_define(int scene_id, const int *patterns, int count);
+void seq_scene_define_ctx(sk_seq_state_t *sq, int scene_id, const int *patterns, int count);
 void seq_scene_cue(int scene_id);
+void seq_scene_cue_ctx(sk_seq_state_t *sq, int scene_id);
 void seq_scene_now(int scene_id);
+void seq_scene_now_ctx(sk_seq_state_t *sq, int scene_id);
 void seq_scene_stop(void);
+void seq_scene_stop_ctx(sk_seq_state_t *sq);
 void seq_scene_stop_cue(void);
 void seq_scene_pause(void);
+void seq_scene_pause_ctx(sk_seq_state_t *sq);
 void seq_scene_resume(void);
+void seq_scene_resume_ctx(sk_seq_state_t *sq);
 int seq_scene_active_get(void);
 int seq_scene_pending_get(void);
 int seq_scene_pattern_get(int scene_id, int lane);

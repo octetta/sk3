@@ -141,11 +141,11 @@ static void *synth_alloc(int n, size_t sz, const char *name) {
     SK_ENG_SV(eng).field = synth_alloc(v, sizeof(type), #field)
 
 #define WALLOC(field, type) \
-    sw.field = synth_alloc(w, sizeof(type), #field)
+    SK_ENG_SW(eng).field = synth_alloc(w, sizeof(type), #field)
 
 /* Free and NULL one field — free(NULL) is safe so partial frees are fine */
 #define VFREE(field) do { free(SK_ENG_SV(eng).field); SK_ENG_SV(eng).field = NULL; } while (0)
-#define WFREE(field) do { free(sw.field); sw.field = NULL; } while (0)
+#define WFREE(field) do { free(SK_ENG_SW(eng).field); SK_ENG_SW(eng).field = NULL; } while (0)
 
 /* ------------------------------------------------------------------ */
 /* synth_config                                                        */
@@ -473,18 +473,19 @@ void synth_free_voices(void) {
 /* Wave table allocation                                               */
 /* ------------------------------------------------------------------ */
 
-void synth_alloc_waves(int wave_table_max) {
+void synth_alloc_waves_ctx(skred_engine_t *eng, int wave_table_max) {
+    if (!eng) eng = &skred_global_engine;
     int w = wave_table_max;
 
     WALLOC(data,         float *);
     WALLOC(data_right,   float *);
-    sw.channels_data = synth_alloc(w, sizeof(float **), "channels_data");
+    SK_ENG_SW(eng).channels_data = synth_alloc(w, sizeof(float **), "channels_data");
     WALLOC(channels,     int);
     for (int lvl = 0; lvl < WAVETABLE_MIP_LEVELS; lvl++) {
-        sw.mip_data[lvl] = synth_alloc(w, sizeof(float *), "mip_data");
+        SK_ENG_SW(eng).mip_data[lvl] = synth_alloc(w, sizeof(float *), "mip_data");
     }
     WALLOC(mip_levels,   int);
-    sw.harmonics = synth_alloc(w, sizeof(double *), "harmonics");
+    SK_ENG_SW(eng).harmonics = synth_alloc(w, sizeof(double *), "harmonics");
     WALLOC(num_harmonics, int);
     WALLOC(size,         int);
     WALLOC(rate,         float);
@@ -506,58 +507,63 @@ void synth_alloc_waves(int wave_table_max) {
     WALLOC(num_cues,     int);
 }
 
-void synth_free_waves(void) {
+void synth_alloc_waves(int wave_table_max) {
+    synth_alloc_waves_ctx(&skred_global_engine, wave_table_max);
+}
+
+void synth_free_waves_ctx(skred_engine_t *eng) {
+    if (!eng) eng = &skred_global_engine;
     synth_mem_clear_static();
-    if (sw.source && sw.source_is_heap) {
-        for (int i = 0; i < synth_config.wave_table_max; i++) {
-            if (sw.source_is_heap[i] && sw.source[i]) {
-                free((void *)sw.source[i]);
+    if (SK_ENG_SW(eng).source && SK_ENG_SW(eng).source_is_heap) {
+        for (int i = 0; i < SK_ENG_CFG_C(eng).wave_table_max; i++) {
+            if (SK_ENG_SW(eng).source_is_heap[i] && SK_ENG_SW(eng).source[i]) {
+                free((void *)SK_ENG_SW(eng).source[i]);
             }
         }
     }
-    for (int i = 0; i < synth_config.wave_table_max; i++) {
-        if (sw.mip_levels && sw.mip_levels[i] > 0) {
+    for (int i = 0; i < SK_ENG_CFG_C(eng).wave_table_max; i++) {
+        if (SK_ENG_SW(eng).mip_levels && SK_ENG_SW(eng).mip_levels[i] > 0) {
             for (int lvl = 0; lvl < WAVETABLE_MIP_LEVELS; lvl++) {
-                if (sw.mip_data[lvl] && sw.mip_data[lvl][i]) {
-                    free(sw.mip_data[lvl][i]);
-                    sw.mip_data[lvl][i] = NULL;
+                if (SK_ENG_SW(eng).mip_data[lvl] && SK_ENG_SW(eng).mip_data[lvl][i]) {
+                    free(SK_ENG_SW(eng).mip_data[lvl][i]);
+                    SK_ENG_SW(eng).mip_data[lvl][i] = NULL;
                 }
             }
         }
     }
     for (int lvl = 0; lvl < WAVETABLE_MIP_LEVELS; lvl++) {
-        if (sw.mip_data[lvl]) {
-            free(sw.mip_data[lvl]);
-            sw.mip_data[lvl] = NULL;
+        if (SK_ENG_SW(eng).mip_data[lvl]) {
+            free(SK_ENG_SW(eng).mip_data[lvl]);
+            SK_ENG_SW(eng).mip_data[lvl] = NULL;
         }
     }
-    if (sw.harmonics) {
-        for (int i = 0; i < synth_config.wave_table_max; i++) {
-            if (sw.harmonics[i]) {
-                free(sw.harmonics[i]);
-                sw.harmonics[i] = NULL;
+    if (SK_ENG_SW(eng).harmonics) {
+        for (int i = 0; i < SK_ENG_CFG_C(eng).wave_table_max; i++) {
+            if (SK_ENG_SW(eng).harmonics[i]) {
+                free(SK_ENG_SW(eng).harmonics[i]);
+                SK_ENG_SW(eng).harmonics[i] = NULL;
             }
         }
-        free(sw.harmonics);
-        sw.harmonics = NULL;
+        free(SK_ENG_SW(eng).harmonics);
+        SK_ENG_SW(eng).harmonics = NULL;
     }
-    for (int i = 0; i < synth_config.wave_table_max; i++) {
-        if (sw.data_right && sw.data_right[i]) {
-            free(sw.data_right[i]);
-            sw.data_right[i] = NULL;
+    for (int i = 0; i < SK_ENG_CFG_C(eng).wave_table_max; i++) {
+        if (SK_ENG_SW(eng).data_right && SK_ENG_SW(eng).data_right[i]) {
+            free(SK_ENG_SW(eng).data_right[i]);
+            SK_ENG_SW(eng).data_right[i] = NULL;
         }
-        if (sw.channels_data && sw.channels_data[i]) {
-            int chs = sw.channels ? sw.channels[i] : 0;
+        if (SK_ENG_SW(eng).channels_data && SK_ENG_SW(eng).channels_data[i]) {
+            int chs = SK_ENG_SW(eng).channels ? SK_ENG_SW(eng).channels[i] : 0;
             for (int c = 2; c < chs; c++) {
-                if (sw.channels_data[i][c]) free(sw.channels_data[i][c]);
+                if (SK_ENG_SW(eng).channels_data[i][c]) free(SK_ENG_SW(eng).channels_data[i][c]);
             }
-            free(sw.channels_data[i]);
-            sw.channels_data[i] = NULL;
+            free(SK_ENG_SW(eng).channels_data[i]);
+            SK_ENG_SW(eng).channels_data[i] = NULL;
         }
     }
-    if (sw.channels_data) {
-        free(sw.channels_data);
-        sw.channels_data = NULL;
+    if (SK_ENG_SW(eng).channels_data) {
+        free(SK_ENG_SW(eng).channels_data);
+        SK_ENG_SW(eng).channels_data = NULL;
     }
     WFREE(num_harmonics);
     WFREE(mip_levels);
@@ -575,6 +581,10 @@ void synth_free_waves(void) {
     }
     WFREE(cues);
     WFREE(num_cues);
+}
+
+void synth_free_waves(void) {
+    synth_free_waves_ctx(&skred_global_engine);
 }
 
 #include "../src/gen/synth_alloc_gen.c"

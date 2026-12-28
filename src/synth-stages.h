@@ -224,13 +224,13 @@ typedef struct {
 static inline void stage_voice_gate_check(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    if (sv.mark_go[n]) {
-        sv.mark_go[n] = 0;
+    if (SK_ENG_SV(fc->engine).mark_go[n]) {
+        SK_ENG_SV(fc->engine).mark_go[n] = 0;
     }
-    if (vc->rem_lane_mask != 0 && (!sv.paused || !sv.paused[n])) {
+    if (vc->rem_lane_mask != 0 && (!SK_ENG_SV(fc->engine).paused || !SK_ENG_SV(fc->engine).paused[n])) {
         auto_runtime_step_sample_mask(fc->current_sample, n, vc->rem_lane_mask);
     }
-    if (!vc->voice_active[n] || sv.finished[n]) {
+    if (!vc->voice_active[n] || SK_ENG_SV(fc->engine).finished[n]) {
         vc->skip = 1;
     }
 }
@@ -238,15 +238,15 @@ static inline void stage_voice_gate_check(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc
 static inline void stage_voice_glissando(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    if (sv.glissando_enable[n]) {
-        if (!sk_glissando_step(&sv.phase_inc[n], sv.glissando_target[n],
-                               sv.glissando_mode[n], sv.glissando_delta[n],
-                               sv.glissando_speed[n])) {
-            sv.glissando_enable[n] = 0;
+    if (SK_ENG_SV(fc->engine).glissando_enable[n]) {
+        if (!sk_glissando_step(&SK_ENG_SV(fc->engine).phase_inc[n], SK_ENG_SV(fc->engine).glissando_target[n],
+                               SK_ENG_SV(fc->engine).glissando_mode[n], SK_ENG_SV(fc->engine).glissando_delta[n],
+                               SK_ENG_SV(fc->engine).glissando_speed[n])) {
+            SK_ENG_SV(fc->engine).glissando_enable[n] = 0;
         }
-        osc_update_wavetable_mip(n);
+        osc_update_wavetable_mip_ctx(fc->engine, n);
     }
-    vc->was_finished = sv.finished[n];
+    vc->was_finished = SK_ENG_SV(fc->engine).finished[n];
     vc->is_capture = 0;
 }
 
@@ -255,38 +255,38 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
     const int n = vc->n;
     const uint64_t current_sample = fc->current_sample;
 
-    if (sv.grain_enable && sv.grain_enable[n]) {
-        if (sv.source_type[n] == OSC_SOURCE_CAPTURE) {
-            vc->f = synth_grain_process_live(n, sv.wave_table_index[n] - WAVE_TABLE_CAPTURE_FIRST);
-            if (sv.sample_r) sv.sample_r[n] = vc->f;
+    if (SK_ENG_SV(fc->engine).grain_enable && SK_ENG_SV(fc->engine).grain_enable[n]) {
+        if (SK_ENG_SV(fc->engine).source_type[n] == OSC_SOURCE_CAPTURE) {
+            vc->f = synth_grain_process_live(n, SK_ENG_SV(fc->engine).wave_table_index[n] - WAVE_TABLE_CAPTURE_FIRST);
+            if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = vc->f;
             vc->is_capture = 1;
             return;
-        } else if (sv.source_type[n] == OSC_SOURCE_SAMPLE && sv.table[n] && sv.table_size[n] > 0) {
-            const float *gsrc = sv.table[n];
-            size_t glen = (size_t)sv.table_size[n];
-            if (sv.wave_range_override && sv.wave_range_override[n]) {
-                int ws = sv.wave_range_start[n];
-                int we = sv.wave_range_end[n];
-                if (ws >= 0 && we > ws && we <= sv.table_size[n]) {
+        } else if (SK_ENG_SV(fc->engine).source_type[n] == OSC_SOURCE_SAMPLE && SK_ENG_SV(fc->engine).table[n] && SK_ENG_SV(fc->engine).table_size[n] > 0) {
+            const float *gsrc = SK_ENG_SV(fc->engine).table[n];
+            size_t glen = (size_t)SK_ENG_SV(fc->engine).table_size[n];
+            if (SK_ENG_SV(fc->engine).wave_range_override && SK_ENG_SV(fc->engine).wave_range_override[n]) {
+                int ws = SK_ENG_SV(fc->engine).wave_range_start[n];
+                int we = SK_ENG_SV(fc->engine).wave_range_end[n];
+                if (ws >= 0 && we > ws && we <= SK_ENG_SV(fc->engine).table_size[n]) {
                     gsrc += ws;
                     glen = (size_t)(we - ws);
                 }
             }
             vc->f = synth_grain_process_sample(n, gsrc, glen);
-            if (sv.sample_r) sv.sample_r[n] = vc->f;
+            if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = vc->f;
             return;
         }
     }
 
-    switch (sv.source_type[n]) {
+    switch (SK_ENG_SV(fc->engine).source_type[n]) {
         case OSC_SOURCE_CAPTURE: {
-            int capture_channel = sv.wave_table_index[n] - WAVE_TABLE_CAPTURE_FIRST;
+            int capture_channel = SK_ENG_SV(fc->engine).wave_table_index[n] - WAVE_TABLE_CAPTURE_FIRST;
             if (capture_channel == 0) {
                 vc->f = (this_capture_channels > 0)
                     ? this_capture[(size_t)fc->frame_idx * this_capture_channels + 0]
                     : 0.0f;
-                if (sv.sample_r) {
-                    sv.sample_r[n] = (this_capture_channels >= 2)
+                if (SK_ENG_SV(fc->engine).sample_r) {
+                    SK_ENG_SV(fc->engine).sample_r[n] = (this_capture_channels >= 2)
                         ? this_capture[(size_t)fc->frame_idx * this_capture_channels + 1]
                         : vc->f;
                 }
@@ -294,7 +294,7 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
                 vc->f = (this_capture_channels >= 2)
                     ? this_capture[(size_t)fc->frame_idx * this_capture_channels + 1]
                     : (this_capture_channels > 0 ? this_capture[(size_t)fc->frame_idx * this_capture_channels + 0] : 0.0f);
-                if (sv.sample_r) sv.sample_r[n] = vc->f;
+                if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = vc->f;
             } else {
                 vc->f = 0.0f;
             }
@@ -302,24 +302,24 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
             break;
         }
         case OSC_SOURCE_UTILITY: {
-            int util = sv.wave_table_index[n];
+            int util = SK_ENG_SV(fc->engine).wave_table_index[n];
             switch (util) {
                 case WAVE_TABLE_SILENCE:
                     vc->f = 0.0f;
-                    if (sv.sample_r) sv.sample_r[n] = 0.0f;
+                    if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = 0.0f;
                     break;
                 case WAVE_TABLE_UNITY:
                     vc->f = 1.0f;
-                    if (sv.sample_r) sv.sample_r[n] = 1.0f;
+                    if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = 1.0f;
                     break;
                 case WAVE_TABLE_IMPULSE: {
-                    double sinc = (double)fabsf(sv.phase_inc[n]);
+                    double sinc = (double)fabsf(SK_ENG_SV(fc->engine).phase_inc[n]);
                     if (sinc < 1.0) sinc = 1.0;
-                    vc->f = (sv.phase[n] < sinc) ? 1.0f : 0.0f;
-                    if (sv.sample_r) sv.sample_r[n] = vc->f;
-                    sv.phase[n] += sinc;
-                    double table_sz = sv.table_size[n] > 0 ? (double)sv.table_size[n] : 4096.0;
-                    if (sv.phase[n] >= table_sz) sv.phase[n] -= table_sz;
+                    vc->f = (SK_ENG_SV(fc->engine).phase[n] < sinc) ? 1.0f : 0.0f;
+                    if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = vc->f;
+                    SK_ENG_SV(fc->engine).phase[n] += sinc;
+                    double table_sz = SK_ENG_SV(fc->engine).table_size[n] > 0 ? (double)SK_ENG_SV(fc->engine).table_size[n] : 4096.0;
+                    if (SK_ENG_SV(fc->engine).phase[n] >= table_sz) SK_ENG_SV(fc->engine).phase[n] -= table_sz;
                     break;
                 }
                 case WAVE_TABLE_METRO: {
@@ -329,99 +329,99 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
                     if (samples_per_beat < 1) samples_per_beat = 1;
                     uint64_t beat_phase = current_sample % samples_per_beat;
                     vc->f = (beat_phase < 48) ? (1.0f - ((float)beat_phase / 48.0f)) : 0.0f;
-                    if (sv.sample_r) sv.sample_r[n] = vc->f;
+                    if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = vc->f;
                     break;
                 }
                 case WAVE_TABLE_DELAY_TAP:
                     vc->f = delay_bus[0].last_out_l;
-                    if (sv.sample_r) sv.sample_r[n] = delay_bus[0].last_out_r;
+                    if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = delay_bus[0].last_out_r;
                     break;
                 case WAVE_TABLE_CONTROL:
-                    vc->f = sv.freq_bend ? sv.freq_bend[n] : 0.0f;
-                    if (sv.sample_r) sv.sample_r[n] = vc->f;
+                    vc->f = SK_ENG_SV(fc->engine).freq_bend ? SK_ENG_SV(fc->engine).freq_bend[n] : 0.0f;
+                    if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = vc->f;
                     break;
                 default:
                     vc->f = 0.0f;
-                    if (sv.sample_r) sv.sample_r[n] = 0.0f;
+                    if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = 0.0f;
                     break;
             }
             break;
         }
         case OSC_SOURCE_NOISE: {
-            if (sv.wave_table_index[n] == WAVE_TABLE_NOISE_ALT) {
+            if (SK_ENG_SV(fc->engine).wave_table_index[n] == WAVE_TABLE_NOISE_ALT) {
                 if (!vc->whiteish_ready) {
                     vc->whiteish = audio_rng_raw_float(vc->noise_raw);
                     vc->whiteish_ready = 1;
                 }
                 vc->f = vc->whiteish;
             } else {
-                float phase_inc = sv.phase_inc[n];
+                float phase_inc = SK_ENG_SV(fc->engine).phase_inc[n];
                 float pitch_mod = 0.0f;
-                if (sv.use_freq_envelope[n]) {
-                    float ev = (vc->env_block_mask & 4U) ? vc->env_buf[2][fc->frame_idx] : sv.freq_env_val[n];
-                    float freq_env_val = ev * sv.env_velocity[n];
-                    pitch_mod += freq_env_val * sv.freq_env_depth[n];
+                if (SK_ENG_SV(fc->engine).use_freq_envelope[n]) {
+                    float ev = (vc->env_block_mask & 4U) ? vc->env_buf[2][fc->frame_idx] : SK_ENG_SV(fc->engine).freq_env_val[n];
+                    float freq_env_val = ev * SK_ENG_SV(fc->engine).env_velocity[n];
+                    pitch_mod += freq_env_val * SK_ENG_SV(fc->engine).freq_env_depth[n];
                 }
-                if (sv.freq_lfo_val && sv.freq_lfo_val[n] != 0.0f) {
-                    pitch_mod += sv.freq_lfo_val[n] / 12.0f;
+                if (SK_ENG_SV(fc->engine).freq_lfo_val && SK_ENG_SV(fc->engine).freq_lfo_val[n] != 0.0f) {
+                    pitch_mod += SK_ENG_SV(fc->engine).freq_lfo_val[n] / 12.0f;
                 }
                 if (pitch_mod != 0.0f) {
                     phase_inc *= exp2f(pitch_mod);
                 }
-                if (sv.freq_mod_osc[n] >= 0 && sv.freq_mod_osc[n] != n) {
-                    int mod = sv.freq_mod_osc[n];
-                    float g = sv.sample[mod] * sv.freq_mod_depth[n] + sv.freq_mod_adder[n];
-                    if (sv.freq_mod_mode[n] == 1) {
-                        phase_inc = (g * sv.table_size_rate[n]);
-                    } else if (sv.freq_mod_mode[n] == 0) {
-                        phase_inc += (sv.phase_inc[mod] * sv.freq_scale[n] * g);
+                if (SK_ENG_SV(fc->engine).freq_mod_osc[n] >= 0 && SK_ENG_SV(fc->engine).freq_mod_osc[n] != n) {
+                    int mod = SK_ENG_SV(fc->engine).freq_mod_osc[n];
+                    float g = SK_ENG_SV(fc->engine).sample[mod] * SK_ENG_SV(fc->engine).freq_mod_depth[n] + SK_ENG_SV(fc->engine).freq_mod_adder[n];
+                    if (SK_ENG_SV(fc->engine).freq_mod_mode[n] == 1) {
+                        phase_inc = (g * SK_ENG_SV(fc->engine).table_size_rate[n]);
+                    } else if (SK_ENG_SV(fc->engine).freq_mod_mode[n] == 0) {
+                        phase_inc += (SK_ENG_SV(fc->engine).phase_inc[mod] * SK_ENG_SV(fc->engine).freq_scale[n] * g);
                     }
                 }
-                double table_sz = sv.table_size[n] > 0 ? (double)sv.table_size[n] : 1024.0;
-                double phase = sv.phase[n] + (double)fabsf(phase_inc);
+                double table_sz = SK_ENG_SV(fc->engine).table_size[n] > 0 ? (double)SK_ENG_SV(fc->engine).table_size[n] : 1024.0;
+                double phase = SK_ENG_SV(fc->engine).phase[n] + (double)fabsf(phase_inc);
                 while (phase >= table_sz) {
                     phase -= table_sz;
                     double d = (phase_inc > 0.0f) ? (phase / (double)phase_inc) : 0.0;
-                    osc_hard_sync_fire(n, d);
-                    osc_noise_step(n);
+                    osc_hard_sync_fire_ctx(fc->engine, n, d);
+                    osc_noise_step_ctx(fc->engine, n);
                 }
-                sv.phase[n] = phase;
-                vc->f = sv.noise_sample[n];
+                SK_ENG_SV(fc->engine).phase[n] = phase;
+                vc->f = SK_ENG_SV(fc->engine).noise_sample[n];
             }
             break;
         }
         default: {
-            float phase_inc = sv.phase_inc[n];
+            float phase_inc = SK_ENG_SV(fc->engine).phase_inc[n];
             float pitch_mod = 0.0f;
-            if (sv.use_freq_envelope[n]) {
-                float ev = (vc->env_block_mask & 4U) ? vc->env_buf[2][fc->frame_idx] : sv.freq_env_val[n];
-                float freq_env_val = ev * sv.env_velocity[n];
-                pitch_mod += freq_env_val * sv.freq_env_depth[n];
+            if (SK_ENG_SV(fc->engine).use_freq_envelope[n]) {
+                float ev = (vc->env_block_mask & 4U) ? vc->env_buf[2][fc->frame_idx] : SK_ENG_SV(fc->engine).freq_env_val[n];
+                float freq_env_val = ev * SK_ENG_SV(fc->engine).env_velocity[n];
+                pitch_mod += freq_env_val * SK_ENG_SV(fc->engine).freq_env_depth[n];
             }
-            if (sv.freq_lfo_val && sv.freq_lfo_val[n] != 0.0f) {
-                pitch_mod += sv.freq_lfo_val[n] / 12.0f;
+            if (SK_ENG_SV(fc->engine).freq_lfo_val && SK_ENG_SV(fc->engine).freq_lfo_val[n] != 0.0f) {
+                pitch_mod += SK_ENG_SV(fc->engine).freq_lfo_val[n] / 12.0f;
             }
             if (pitch_mod != 0.0f) {
                 phase_inc *= exp2f(pitch_mod);
             }
-            if (vc->env_block_mask & 8U)  sv.cz_env_val[n]  = vc->env_buf[3][fc->frame_idx];
-            if (vc->env_block_mask & 16U) sv.pwm_env_val[n] = vc->env_buf[4][fc->frame_idx];
-            if (sv.freq_mod_mode[n] == 2) {
+            if (vc->env_block_mask & 8U)  SK_ENG_SV(fc->engine).cz_env_val[n]  = vc->env_buf[3][fc->frame_idx];
+            if (vc->env_block_mask & 16U) SK_ENG_SV(fc->engine).pwm_env_val[n] = vc->env_buf[4][fc->frame_idx];
+            if (SK_ENG_SV(fc->engine).freq_mod_mode[n] == 2) {
                 float phase_offset = 0.0f;
-                if (sv.freq_mod_osc[n] >= 0 && sv.freq_mod_osc[n] != n) {
-                    int mod = sv.freq_mod_osc[n];
-                    phase_offset += sv.sample[mod] * sv.freq_mod_depth[n] + sv.freq_mod_adder[n];
+                if (SK_ENG_SV(fc->engine).freq_mod_osc[n] >= 0 && SK_ENG_SV(fc->engine).freq_mod_osc[n] != n) {
+                    int mod = SK_ENG_SV(fc->engine).freq_mod_osc[n];
+                    phase_offset += SK_ENG_SV(fc->engine).sample[mod] * SK_ENG_SV(fc->engine).freq_mod_depth[n] + SK_ENG_SV(fc->engine).freq_mod_adder[n];
                 }
-                if (sv.freq_mod_feedback[n] > 0.0f) {
-                    phase_offset += 0.5f * (sv.freq_mod_feedback_z1[n] + sv.freq_mod_feedback_z2[n]) * sv.freq_mod_feedback[n];
+                if (SK_ENG_SV(fc->engine).freq_mod_feedback[n] > 0.0f) {
+                    phase_offset += 0.5f * (SK_ENG_SV(fc->engine).freq_mod_feedback_z1[n] + SK_ENG_SV(fc->engine).freq_mod_feedback_z2[n]) * SK_ENG_SV(fc->engine).freq_mod_feedback[n];
                 }
                 vc->f = osc_next_at(engine, n, phase_inc, phase_offset, current_sample);
-            } else if (sv.freq_mod_osc[n] >= 0 && sv.freq_mod_osc[n] != n) {
-                int mod = sv.freq_mod_osc[n];
-                float g = sv.sample[mod] * sv.freq_mod_depth[n] + sv.freq_mod_adder[n];
-                float inc = sv.freq_mod_mode[n]
-                    ? (g * sv.table_size_rate[n])
-                    : (phase_inc + (sv.phase_inc[mod] * sv.freq_scale[n] * g));
+            } else if (SK_ENG_SV(fc->engine).freq_mod_osc[n] >= 0 && SK_ENG_SV(fc->engine).freq_mod_osc[n] != n) {
+                int mod = SK_ENG_SV(fc->engine).freq_mod_osc[n];
+                float g = SK_ENG_SV(fc->engine).sample[mod] * SK_ENG_SV(fc->engine).freq_mod_depth[n] + SK_ENG_SV(fc->engine).freq_mod_adder[n];
+                float inc = SK_ENG_SV(fc->engine).freq_mod_mode[n]
+                    ? (g * SK_ENG_SV(fc->engine).table_size_rate[n])
+                    : (phase_inc + (SK_ENG_SV(fc->engine).phase_inc[mod] * SK_ENG_SV(fc->engine).freq_scale[n] * g));
                 vc->f = osc_next_at(engine, n, inc, 0.0f, current_sample);
             } else {
                 vc->f = osc_next_at(engine, n, phase_inc, 0.0f, current_sample);
@@ -434,16 +434,16 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
 static inline void stage_voice_loop_check(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    if (sv.loop_ended[n]) {
-        int release_tail = sv.one_shot[n] && sv.loop_release_tail[n];
-        sv.loop_ended[n] = 0;
+    if (SK_ENG_SV(fc->engine).loop_ended[n]) {
+        int release_tail = SK_ENG_SV(fc->engine).one_shot[n] && SK_ENG_SV(fc->engine).loop_release_tail[n];
+        SK_ENG_SV(fc->engine).loop_ended[n] = 0;
         if (!release_tail) {
             auto_voice_release_audio(n);
         }
-        sv.loop_release_tail[n] = 0;
+        SK_ENG_SV(fc->engine).loop_release_tail[n] = 0;
         synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE, fc->current_sample, n);
     }
-    if (!vc->was_finished && sv.finished[n]) {
+    if (!vc->was_finished && SK_ENG_SV(fc->engine).finished[n]) {
         synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_FINISHED, fc->current_sample, n);
     }
 }
@@ -451,60 +451,60 @@ static inline void stage_voice_loop_check(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc
 static inline void stage_voice_ring_mod(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    if (sv.ring_osc[n] >= 0.0) {
-        vc->f *= sv.sample[sv.ring_osc[n]];
+    if (SK_ENG_SV(fc->engine).ring_osc[n] >= 0.0) {
+        vc->f *= SK_ENG_SV(fc->engine).sample[SK_ENG_SV(fc->engine).ring_osc[n]];
     }
 }
 
 static inline void stage_voice_sample_hold(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    if (sv.sample_hold_ratio[n] > 0.0f) {
-        float f_hz = sv.freq[n] > 0.0f ? sv.freq[n] : 440.0f;
-        int sah_period = (int)(((float)MAIN_SAMPLE_RATE / f_hz) * sv.sample_hold_ratio[n]);
+    if (SK_ENG_SV(fc->engine).sample_hold_ratio[n] > 0.0f) {
+        float f_hz = SK_ENG_SV(fc->engine).freq[n] > 0.0f ? SK_ENG_SV(fc->engine).freq[n] : 440.0f;
+        int sah_period = (int)(((float)MAIN_SAMPLE_RATE / f_hz) * SK_ENG_SV(fc->engine).sample_hold_ratio[n]);
         if (sah_period < 1) sah_period = 1;
-        int sah_mode = sv.sample_hold_mode[n];
+        int sah_mode = SK_ENG_SV(fc->engine).sample_hold_mode[n];
         int sah_limit = sah_period;
         if (sah_mode == 2) {
-            if (sv.sample_hold_count[n] == 0) {
+            if (SK_ENG_SV(fc->engine).sample_hold_count[n] == 0) {
                 int lo = sah_period / 2;
                 if (lo < 1) lo = 1;
                 float jitter = audio_rng_float(fc->synth_random);
-                sv.sample_hold_jitter_target[n] = lo + (int)(jitter * (float)sah_period);
+                SK_ENG_SV(fc->engine).sample_hold_jitter_target[n] = lo + (int)(jitter * (float)sah_period);
             }
-            sah_limit = sv.sample_hold_jitter_target[n];
+            sah_limit = SK_ENG_SV(fc->engine).sample_hold_jitter_target[n];
             if (sah_limit < 1) sah_limit = 1;
         }
-        if (sv.sample_hold_count[n] == 0) {
-            sv.sample_hold[n] = vc->f;
+        if (SK_ENG_SV(fc->engine).sample_hold_count[n] == 0) {
+            SK_ENG_SV(fc->engine).sample_hold[n] = vc->f;
         }
         if (sah_mode == 1) {
             float coeff = 4.0f / (float)sah_period;
             if (coeff > 1.0f) coeff = 1.0f;
-            sv.sample_hold_smooth[n] += coeff * (sv.sample_hold[n] - sv.sample_hold_smooth[n]);
-            sv.sample[n] = sv.sample_hold_smooth[n];
+            SK_ENG_SV(fc->engine).sample_hold_smooth[n] += coeff * (SK_ENG_SV(fc->engine).sample_hold[n] - SK_ENG_SV(fc->engine).sample_hold_smooth[n]);
+            SK_ENG_SV(fc->engine).sample[n] = SK_ENG_SV(fc->engine).sample_hold_smooth[n];
         } else {
-            sv.sample[n] = sv.sample_hold[n];
+            SK_ENG_SV(fc->engine).sample[n] = SK_ENG_SV(fc->engine).sample_hold[n];
         }
-        sv.sample_hold_count[n]++;
-        if (sv.sample_hold_count[n] >= sah_limit) {
-            sv.sample_hold_count[n] = 0;
+        SK_ENG_SV(fc->engine).sample_hold_count[n]++;
+        if (SK_ENG_SV(fc->engine).sample_hold_count[n] >= sah_limit) {
+            SK_ENG_SV(fc->engine).sample_hold_count[n] = 0;
         }
     } else {
-        sv.sample[n] = vc->f;
+        SK_ENG_SV(fc->engine).sample[n] = vc->f;
     }
 }
 
 static inline void stage_voice_noise_mix(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    if (sv.noise_mix && sv.noise_mix[n] > 0.0f) {
+    if (SK_ENG_SV(fc->engine).noise_mix && SK_ENG_SV(fc->engine).noise_mix[n] > 0.0f) {
         float n_sample;
-        if (sv.noise_source && sv.noise_source[n] == 1) {
-            if (sv.noise_lfsr[n] == 0 || sv.noise_sample[n] == 0.0f) {
-                osc_noise_step(n);
+        if (SK_ENG_SV(fc->engine).noise_source && SK_ENG_SV(fc->engine).noise_source[n] == 1) {
+            if (SK_ENG_SV(fc->engine).noise_lfsr[n] == 0 || SK_ENG_SV(fc->engine).noise_sample[n] == 0.0f) {
+                osc_noise_step_ctx(fc->engine, n);
             }
-            n_sample = sv.noise_sample[n];
+            n_sample = SK_ENG_SV(fc->engine).noise_sample[n];
         } else {
             if (!vc->whiteish_ready) {
                 vc->whiteish = audio_rng_raw_float(vc->noise_raw);
@@ -512,10 +512,10 @@ static inline void stage_voice_noise_mix(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc)
             }
             n_sample = vc->whiteish;
         }
-        float mix = sv.noise_mix[n];
-        sv.sample[n] = (1.0f - mix) * sv.sample[n] + mix * n_sample;
-        if (sv.sample_r && sv.channel_pair && sv.channel_pair[n] == 1) {
-            sv.sample_r[n] = (1.0f - mix) * sv.sample_r[n] + mix * n_sample;
+        float mix = SK_ENG_SV(fc->engine).noise_mix[n];
+        SK_ENG_SV(fc->engine).sample[n] = (1.0f - mix) * SK_ENG_SV(fc->engine).sample[n] + mix * n_sample;
+        if (SK_ENG_SV(fc->engine).sample_r && SK_ENG_SV(fc->engine).channel_pair && SK_ENG_SV(fc->engine).channel_pair[n] == 1) {
+            SK_ENG_SV(fc->engine).sample_r[n] = (1.0f - mix) * SK_ENG_SV(fc->engine).sample_r[n] + mix * n_sample;
         }
     }
 }
@@ -523,58 +523,58 @@ static inline void stage_voice_noise_mix(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc)
 static inline void stage_voice_quantize(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    if (sv.quantize[n]) {
-        int q_bits = sv.quantize[n] % 100;
-        int q_curve = sv.quantize[n] / 100;
-        sv.sample[n] = quantize_bits_curve(sv.sample[n], q_bits, q_curve, fc->synth_random);
+    if (SK_ENG_SV(fc->engine).quantize[n]) {
+        int q_bits = SK_ENG_SV(fc->engine).quantize[n] % 100;
+        int q_curve = SK_ENG_SV(fc->engine).quantize[n] / 100;
+        SK_ENG_SV(fc->engine).sample[n] = quantize_bits_curve(SK_ENG_SV(fc->engine).sample[n], q_bits, q_curve, fc->synth_random);
     }
 }
 
 static inline void stage_voice_filter(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    if (sv.filter_mode[n]) {
-        if (sv.filter_update_counter[n] <= 0) {
-            float cutoff = sv.filter_freq[n];
-            if (sv.filter_keytrack && sv.filter_keytrack[n] != 0.0f) {
-                float note_hz = sv.freq[n] > 0.0f ? sv.freq[n] : 261.6256f;
-                cutoff *= powf(note_hz / 261.6256f, sv.filter_keytrack[n]);
+    if (SK_ENG_SV(fc->engine).filter_mode[n]) {
+        if (SK_ENG_SV(fc->engine).filter_update_counter[n] <= 0) {
+            float cutoff = SK_ENG_SV(fc->engine).filter_freq[n];
+            if (SK_ENG_SV(fc->engine).filter_keytrack && SK_ENG_SV(fc->engine).filter_keytrack[n] != 0.0f) {
+                float note_hz = SK_ENG_SV(fc->engine).freq[n] > 0.0f ? SK_ENG_SV(fc->engine).freq[n] : 261.6256f;
+                cutoff *= powf(note_hz / 261.6256f, SK_ENG_SV(fc->engine).filter_keytrack[n]);
             }
-            if (sv.use_filter_envelope[n]) {
-                float ev = (vc->env_block_mask & 2U) ? vc->env_buf[1][fc->frame_idx] : sv.filter_env_val[n];
-                float env = ev * sv.env_velocity[n];
+            if (SK_ENG_SV(fc->engine).use_filter_envelope[n]) {
+                float ev = (vc->env_block_mask & 2U) ? vc->env_buf[1][fc->frame_idx] : SK_ENG_SV(fc->engine).filter_env_val[n];
+                float env = ev * SK_ENG_SV(fc->engine).env_velocity[n];
                 env = fmaxf(0.0f, fminf(1.0f, env));
-                cutoff = cutoff + (env * sv.filter_env_depth[n]);
+                cutoff = cutoff + (env * SK_ENG_SV(fc->engine).filter_env_depth[n]);
             }
-            if (sv.filter_lfo_val && sv.filter_lfo_val[n] != 0.0f) {
-                cutoff += sv.filter_lfo_val[n];
+            if (SK_ENG_SV(fc->engine).filter_lfo_val && SK_ENG_SV(fc->engine).filter_lfo_val[n] != 0.0f) {
+                cutoff += SK_ENG_SV(fc->engine).filter_lfo_val[n];
             }
             cutoff = fmaxf(20.0f, fminf(20000.0f, cutoff));
-            mmf_set_params(engine, n, cutoff, sv.filter_res[n]);
-            sv.filter_update_counter[n] = FILTER_UC;
+            mmf_set_params(engine, n, cutoff, SK_ENG_SV(fc->engine).filter_res[n]);
+            SK_ENG_SV(fc->engine).filter_update_counter[n] = FILTER_UC;
         }
-        sv.filter_update_counter[n]--;
-        sv.sample[n] = mmf_process(engine, n, sv.sample[n]);
+        SK_ENG_SV(fc->engine).filter_update_counter[n]--;
+        SK_ENG_SV(fc->engine).sample[n] = mmf_process(engine, n, SK_ENG_SV(fc->engine).sample[n]);
     }
 }
 
 static inline void stage_voice_smoother(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    float amp = sv.amp[n];
-    if (sv.smoother_enable[n]) {
-        if (sv.smoother_mode[n] == 1) {
-            if (sv.smoother_delta[n] > 0.0f) {
-                sv.smoother_gain[n] += sv.smoother_delta[n];
-                if (sv.smoother_gain[n] >= amp) sv.smoother_gain[n] = amp;
-            } else if (sv.smoother_delta[n] < 0.0f) {
-                sv.smoother_gain[n] += sv.smoother_delta[n];
-                if (sv.smoother_gain[n] <= amp) sv.smoother_gain[n] = amp;
+    float amp = SK_ENG_SV(fc->engine).amp[n];
+    if (SK_ENG_SV(fc->engine).smoother_enable[n]) {
+        if (SK_ENG_SV(fc->engine).smoother_mode[n] == 1) {
+            if (SK_ENG_SV(fc->engine).smoother_delta[n] > 0.0f) {
+                SK_ENG_SV(fc->engine).smoother_gain[n] += SK_ENG_SV(fc->engine).smoother_delta[n];
+                if (SK_ENG_SV(fc->engine).smoother_gain[n] >= amp) SK_ENG_SV(fc->engine).smoother_gain[n] = amp;
+            } else if (SK_ENG_SV(fc->engine).smoother_delta[n] < 0.0f) {
+                SK_ENG_SV(fc->engine).smoother_gain[n] += SK_ENG_SV(fc->engine).smoother_delta[n];
+                if (SK_ENG_SV(fc->engine).smoother_gain[n] <= amp) SK_ENG_SV(fc->engine).smoother_gain[n] = amp;
             }
         } else {
-            sv.smoother_gain[n] += sv.smoother_smoothing[n] * (amp - sv.smoother_gain[n]);
+            SK_ENG_SV(fc->engine).smoother_gain[n] += SK_ENG_SV(fc->engine).smoother_smoothing[n] * (amp - SK_ENG_SV(fc->engine).smoother_gain[n]);
         }
-        amp = sv.smoother_gain[n];
+        amp = SK_ENG_SV(fc->engine).smoother_gain[n];
     }
     vc->amp = amp;
 }
@@ -585,34 +585,34 @@ static inline void stage_voice_amp_env(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     float env = 1.0f;
     float mod = 1.0f;
 
-    int amp_env_was_active = sv.amp_env_was_active ? sv.amp_env_was_active[n] : 0;
+    int amp_env_was_active = SK_ENG_SV(fc->engine).amp_env_was_active ? SK_ENG_SV(fc->engine).amp_env_was_active[n] : 0;
     const auto_lane_t *amp_lane = auto_lane_get(n, 0);
     int amp_env_now_active = (amp_lane && amp_lane->state == AUTO_LANE_STATE_RUNNING);
-    if (sv.use_amp_envelope[n]) {
-        float ev = (vc->env_block_mask & 1U) ? vc->env_buf[0][fc->frame_idx] : sv.amp_env_val[n];
-        env = ev * sv.env_velocity[n];
-        if (sv.amp_envelope_mode[n] == 2) {
+    if (SK_ENG_SV(fc->engine).use_amp_envelope[n]) {
+        float ev = (vc->env_block_mask & 1U) ? vc->env_buf[0][fc->frame_idx] : SK_ENG_SV(fc->engine).amp_env_val[n];
+        env = ev * SK_ENG_SV(fc->engine).env_velocity[n];
+        if (SK_ENG_SV(fc->engine).amp_envelope_mode[n] == 2) {
             env = 1.0f - env;
         }
-    } else if (sv.amp_envelope_mode[n] == 2) {
+    } else if (SK_ENG_SV(fc->engine).amp_envelope_mode[n] == 2) {
         env = 1.0f;
-    } else if (sv.env_velocity) {
-        env = sv.env_velocity[n];
+    } else if (SK_ENG_SV(fc->engine).env_velocity) {
+        env = SK_ENG_SV(fc->engine).env_velocity[n];
         if (env == 0.0f) {
-            sv.finished[n] = 1;
+            SK_ENG_SV(fc->engine).finished[n] = 1;
         }
     }
-    if (sv.amp_env_was_active) sv.amp_env_was_active[n] = (uint8_t)amp_env_now_active;
+    if (SK_ENG_SV(fc->engine).amp_env_was_active) SK_ENG_SV(fc->engine).amp_env_was_active[n] = (uint8_t)amp_env_now_active;
     if (amp_env_was_active && !amp_env_now_active) {
         synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_FINISHED, fc->current_sample, n);
     }
 
-    if (sv.amp_mod_osc[n] >= 0) {
-        int m = sv.amp_mod_osc[n];
-        mod = sv.sample[m] * sv.amp_mod_depth[n] + sv.amp_mod_adder[n];
+    if (SK_ENG_SV(fc->engine).amp_mod_osc[n] >= 0) {
+        int m = SK_ENG_SV(fc->engine).amp_mod_osc[n];
+        mod = SK_ENG_SV(fc->engine).sample[m] * SK_ENG_SV(fc->engine).amp_mod_depth[n] + SK_ENG_SV(fc->engine).amp_mod_adder[n];
     }
-    if (sv.amp_lfo_val && sv.amp_lfo_val[n] != 0.0f) {
-        float lfo_gain = 1.0f + sv.amp_lfo_val[n];
+    if (SK_ENG_SV(fc->engine).amp_lfo_val && SK_ENG_SV(fc->engine).amp_lfo_val[n] != 0.0f) {
+        float lfo_gain = 1.0f + SK_ENG_SV(fc->engine).amp_lfo_val[n];
         if (lfo_gain < 0.0f) lfo_gain = 0.0f;
         mod *= lfo_gain;
     }
@@ -625,60 +625,60 @@ static inline void stage_voice_amp_env(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
 static inline void stage_voice_pause_fade(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    if (sv.paused && sv.pause_gain) {
-        float pause_target = sv.paused[n] ? 0.0f : 1.0f;
-        if (sv.pause_gain[n] < pause_target) {
-            sv.pause_gain[n] += (1.0f / 48.0f);
-            if (sv.pause_gain[n] > pause_target) sv.pause_gain[n] = pause_target;
-        } else if (sv.pause_gain[n] > pause_target) {
-            sv.pause_gain[n] -= (1.0f / 48.0f);
-            if (sv.pause_gain[n] < pause_target) sv.pause_gain[n] = pause_target;
+    if (SK_ENG_SV(fc->engine).paused && SK_ENG_SV(fc->engine).pause_gain) {
+        float pause_target = SK_ENG_SV(fc->engine).paused[n] ? 0.0f : 1.0f;
+        if (SK_ENG_SV(fc->engine).pause_gain[n] < pause_target) {
+            SK_ENG_SV(fc->engine).pause_gain[n] += (1.0f / 48.0f);
+            if (SK_ENG_SV(fc->engine).pause_gain[n] > pause_target) SK_ENG_SV(fc->engine).pause_gain[n] = pause_target;
+        } else if (SK_ENG_SV(fc->engine).pause_gain[n] > pause_target) {
+            SK_ENG_SV(fc->engine).pause_gain[n] -= (1.0f / 48.0f);
+            if (SK_ENG_SV(fc->engine).pause_gain[n] < pause_target) SK_ENG_SV(fc->engine).pause_gain[n] = pause_target;
         }
-        vc->final_gain *= sv.pause_gain[n];
+        vc->final_gain *= SK_ENG_SV(fc->engine).pause_gain[n];
     }
 }
 
 static inline void stage_voice_latency_probe(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    if (synth_config.trace_latency && vc->env > 0.0f && sv.latency_timestamp_ns[n] > 0) {
+    if (SK_ENG_CFG_C(fc->engine).trace_latency && vc->env > 0.0f && SK_ENG_SV(fc->engine).latency_timestamp_ns[n] > 0) {
         struct timespec ts;
         clock_gettime(CLOCK_MONOTONIC, &ts);
         uint64_t now_ns = (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
-        uint64_t delta_ns = now_ns - sv.latency_timestamp_ns[n];
+        uint64_t delta_ns = now_ns - SK_ENG_SV(fc->engine).latency_timestamp_ns[n];
         fprintf(stderr, "# command latency [v%d]: %llu ns (%.3f ms)\n",
                 n, (unsigned long long)delta_ns, delta_ns / 1000000.0);
-        sv.latency_timestamp_ns[n] = 0;
+        SK_ENG_SV(fc->engine).latency_timestamp_ns[n] = 0;
     }
 }
 
 static inline void stage_voice_scale_output(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    sv.sample[n] *= vc->final_gain;
-    if (sv.sample_r) {
-        sv.sample_r[n] *= vc->final_gain;
+    SK_ENG_SV(fc->engine).sample[n] *= vc->final_gain;
+    if (SK_ENG_SV(fc->engine).sample_r) {
+        SK_ENG_SV(fc->engine).sample_r[n] *= vc->final_gain;
     }
 }
 
 static inline void stage_voice_fm_feedback(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    if (sv.freq_mod_mode[n] == 2 && sv.freq_mod_feedback[n] > 0.0f) {
-        sv.freq_mod_feedback_z2[n] = sv.freq_mod_feedback_z1[n];
-        sv.freq_mod_feedback_z1[n] = sv.sample[n];
+    if (SK_ENG_SV(fc->engine).freq_mod_mode[n] == 2 && SK_ENG_SV(fc->engine).freq_mod_feedback[n] > 0.0f) {
+        SK_ENG_SV(fc->engine).freq_mod_feedback_z2[n] = SK_ENG_SV(fc->engine).freq_mod_feedback_z1[n];
+        SK_ENG_SV(fc->engine).freq_mod_feedback_z1[n] = SK_ENG_SV(fc->engine).sample[n];
     }
 }
 
 static inline void stage_voice_pan(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    float left  = sv.sample[n];
-    float right = (sv.sample_r && (vc->is_capture || (sv.table_right && sv.table_right[n]) ||
-                  (sv.source_type && sv.source_type[n] == OSC_SOURCE_UTILITY)))
-                  ? sv.sample_r[n] : left;
-    vc->left  = left  * sv.pan_left[n];
-    vc->right = right * sv.pan_right[n];
+    float left  = SK_ENG_SV(fc->engine).sample[n];
+    float right = (SK_ENG_SV(fc->engine).sample_r && (vc->is_capture || (SK_ENG_SV(fc->engine).table_right && SK_ENG_SV(fc->engine).table_right[n]) ||
+                  (SK_ENG_SV(fc->engine).source_type && SK_ENG_SV(fc->engine).source_type[n] == OSC_SOURCE_UTILITY)))
+                  ? SK_ENG_SV(fc->engine).sample_r[n] : left;
+    vc->left  = left  * SK_ENG_SV(fc->engine).pan_left[n];
+    vc->right = right * SK_ENG_SV(fc->engine).pan_right[n];
     float ctr_gain = synth_host_voice_gain(n);
     vc->left  *= ctr_gain;
     vc->right *= ctr_gain;
@@ -695,7 +695,7 @@ static inline void stage_voice_sample_tap(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc
     }
     if (fc->sample_state == SAMPLE_STATE_RECORDING &&
         sampling.source == SAMPLE_SOURCE_DRY &&
-        (sv.disconnect[n] == 0 || vc->is_capture)) {
+        (SK_ENG_SV(fc->engine).disconnect[n] == 0 || vc->is_capture)) {
         fc->record_dry_left += vc->left;
         fc->record_dry_right += vc->right;
     }
@@ -703,7 +703,7 @@ static inline void stage_voice_sample_tap(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc
         fc->scope_tap_left = vc->left;
         fc->scope_tap_right = vc->right;
     }
-    int track = sv.record[n];
+    int track = SK_ENG_SV(fc->engine).record[n];
     if (track >= 1 && track <= RECORD_TRACK_MAX) {
         fc->record_left[track] += vc->left;
         fc->record_right[track] += vc->right;
@@ -713,35 +713,35 @@ static inline void stage_voice_sample_tap(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc
 static inline void stage_voice_delay_send_and_sum(sk_frame_ctx_t *fc, sk_voice_ctx_t *vc) {
     skred_engine_t *engine = fc->engine;
     const int n = vc->n;
-    if (sv.disconnect[n] == 0) {
-        int track = sv.record[n];
-        if (sv.delay_send[n] > 0.0f && delay_voice_can_send(engine, n)) {
+    if (SK_ENG_SV(fc->engine).disconnect[n] == 0) {
+        int track = SK_ENG_SV(fc->engine).record[n];
+        if (SK_ENG_SV(fc->engine).delay_send[n] > 0.0f && delay_voice_can_send(engine, n)) {
             int bus = -1;
             if (track >= 1 && track <= RECORD_TRACK_MAX) bus = track - 1;
             if (bus >= 0 && bus < DELAY_BUS_COUNT) {
                 int d_owner = synth_host_owner_delay(bus);
                 if (d_owner < 0 || d_owner == synth_host_owner_voice(n)) {
-                    float send = sv.delay_send[n];
-                    float pan = sv.pan ? sv.pan[n] : 0.0f;
+                    float send = SK_ENG_SV(fc->engine).delay_send[n];
+                    float pan = SK_ENG_SV(fc->engine).pan ? SK_ENG_SV(fc->engine).pan[n] : 0.0f;
                     float pan_l = (1.0f - pan) * 0.5f;
                     float pan_r = (1.0f + pan) * 0.5f;
-                    float v_l = sv.sample[n];
-                    float v_r = (sv.sample_r && (vc->is_capture || (sv.table_right && sv.table_right[n]) ||
-                                  (sv.source_type && sv.source_type[n] == OSC_SOURCE_UTILITY)))
-                                  ? sv.sample_r[n] : v_l;
+                    float v_l = SK_ENG_SV(fc->engine).sample[n];
+                    float v_r = (SK_ENG_SV(fc->engine).sample_r && (vc->is_capture || (SK_ENG_SV(fc->engine).table_right && SK_ENG_SV(fc->engine).table_right[n]) ||
+                                  (SK_ENG_SV(fc->engine).source_type && SK_ENG_SV(fc->engine).source_type[n] == OSC_SOURCE_UTILITY)))
+                                  ? SK_ENG_SV(fc->engine).sample_r[n] : v_l;
                     float ctr_gain = synth_host_voice_gain(n);
                     fc->delay_input_left[bus]  += v_l * pan_l * send * ctr_gain;
                     fc->delay_input_right[bus] += v_r * pan_r * send * ctr_gain;
                 }
             }
         }
-        if (sv.chorus_send && sv.chorus_send[n] > 0.0f) {
-            float cs = sv.chorus_send[n];
+        if (SK_ENG_SV(fc->engine).chorus_send && SK_ENG_SV(fc->engine).chorus_send[n] > 0.0f) {
+            float cs = SK_ENG_SV(fc->engine).chorus_send[n];
             fc->chorus_input_left  += vc->left  * cs;
             fc->chorus_input_right += vc->right * cs;
         }
-        if (sv.reverb_send && sv.reverb_send[n] > 0.0f) {
-            float rs = sv.reverb_send[n];
+        if (SK_ENG_SV(fc->engine).reverb_send && SK_ENG_SV(fc->engine).reverb_send[n] > 0.0f) {
+            float rs = SK_ENG_SV(fc->engine).reverb_send[n];
             fc->reverb_input_left  += vc->left  * rs;
             fc->reverb_input_right += vc->right * rs;
         }

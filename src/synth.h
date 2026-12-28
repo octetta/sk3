@@ -67,13 +67,16 @@ float osc_next(skred_engine_t *engine, int voice, float phase_inc);
 void osc_set_wave_table_index(skred_engine_t *engine, int voice, int wave);
 void osc_trigger(skred_engine_t *engine, int voice);
 void osc_hard_sync_sanitize(int voice);
+void osc_hard_sync_sanitize_ctx(skred_engine_t *engine, int voice);
 int osc_noise_set_type(int voice, int type);
 int osc_noise_set_custom(int voice, int bits, int tap, int dac);
 void osc_noise_step(int voice);
+void osc_noise_step_ctx(skred_engine_t *engine, int voice);
 int wave_generate_mipmaps(int w);
 int wave_generate_mipmaps_ksynth(int w, const double *harmonics, int num_harmonics);
 int wave_generate_mipmaps_fft(int w);
 void osc_update_wavetable_mip(int voice);
+void osc_update_wavetable_mip_ctx(skred_engine_t *engine, int voice);
 
 int volume_set(float v);
 extern int chorus_bus_active;

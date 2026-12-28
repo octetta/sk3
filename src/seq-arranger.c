@@ -19,7 +19,7 @@ static uint64_t s_song_apply_tick = UINT64_MAX;
 
 static void seq_scene_apply_ctr_locked(int ctr_id, int virt_scene, uint64_t now) {
   if (ctr_id < 0) {
-    seq_scene_now(virt_scene);
+    seq_scene_now_ctx(&skred_global_seq, virt_scene);
     return;
   }
   sk_container_t *c = sk_container_get_mut(ctr_id);
@@ -32,10 +32,10 @@ static void seq_scene_apply_ctr_locked(int ctr_id, int virt_scene, uint64_t now)
     int new_pat = sc->pattern[lane];
     if (old_pat != new_pat) {
       if (old_pat >= 0 && old_pat < PATTERNS_MAX) {
-        seq_state_set_locked(old_pat, SEQ_STOPPED);
+        seq_state_set_locked_ctx(&skred_global_seq, old_pat, SEQ_STOPPED);
       }
       if (new_pat >= 0 && new_pat < PATTERNS_MAX) {
-        seq_state_set_locked(new_pat, SEQ_RUNNING);
+        seq_state_set_locked_ctx(&skred_global_seq, new_pat, SEQ_RUNNING);
         if (seq_pattern_rate[new_pat] > 0.0f || seq_pattern_hz[new_pat] > 0.0f) {
           seq_pattern_clock_reset_locked(new_pat, now);
         }
@@ -62,7 +62,7 @@ static void seq_song_apply_locked(int step, uint64_t now) {
     if (target == -2) {
       for (int vp = 0; vp < (int)c->pattern_limit; vp++) {
         int pp = c->p_map[vp];
-        if (pp >= 0 && pp < PATTERNS_MAX) seq_state_set_locked(pp, SEQ_STOPPED);
+        if (pp >= 0 && pp < PATTERNS_MAX) seq_state_set_locked_ctx(&skred_global_seq, pp, SEQ_STOPPED);
       }
       c->active_scene = -1;
       c->pending_scene = -1;
@@ -108,7 +108,7 @@ static void seq_tick_container_scenes_locked(uint64_t now) {
     if (c->scene_stop_pending) {
       for (int vp = 0; vp < (int)c->pattern_limit; vp++) {
         int pp = c->p_map[vp];
-        if (pp >= 0 && pp < PATTERNS_MAX) seq_state_set_locked(pp, SEQ_STOPPED);
+        if (pp >= 0 && pp < PATTERNS_MAX) seq_state_set_locked_ctx(&skred_global_seq, pp, SEQ_STOPPED);
       }
       c->active_scene = -1;
       c->pending_scene = -1;
@@ -127,7 +127,7 @@ static void seq_tick_container_scenes_locked(uint64_t now) {
         } else {
           for (int vp = 0; vp < (int)c->pattern_limit; vp++) {
             int pp = c->p_map[vp];
-            if (pp >= 0 && pp < PATTERNS_MAX) seq_state_set_locked(pp, SEQ_STOPPED);
+            if (pp >= 0 && pp < PATTERNS_MAX) seq_state_set_locked_ctx(&skred_global_seq, pp, SEQ_STOPPED);
           }
           c->active_scene = -1;
           c->pending_scene = -1;
@@ -203,7 +203,7 @@ void seq_scene_cue_ctr(int ctr_id, int scene_id) {
 }
 
 void seq_scene_now_ctr(int ctr_id, int scene_id) {
-  if (ctr_id < 0) { seq_scene_now(scene_id); return; }
+  if (ctr_id < 0) { seq_scene_now_ctx(&skred_global_seq, scene_id); return; }
   sk_container_t *c = sk_container_get_mut(ctr_id);
   if (!c || scene_id < 0) return;
   seq_edit_lock();
@@ -247,7 +247,7 @@ void seq_scene_pause_ctr(int ctr_id) {
   for (int vp = 0; vp < (int)c->pattern_limit; vp++) {
     int pp = c->p_map[vp];
     if (pp >= 0 && pp < PATTERNS_MAX && seq_state[pp] == SEQ_RUNNING) {
-      seq_state_set_locked(pp, SEQ_PAUSED);
+      seq_state_set_locked_ctx(&skred_global_seq, pp, SEQ_PAUSED);
     }
   }
   seq_edit_unlock();
@@ -261,7 +261,7 @@ void seq_scene_resume_ctr(int ctr_id) {
   for (int vp = 0; vp < (int)c->pattern_limit; vp++) {
     int pp = c->p_map[vp];
     if (pp >= 0 && pp < PATTERNS_MAX && seq_state[pp] == SEQ_PAUSED) {
-      seq_state_set_locked(pp, 3);
+      seq_state_set_locked_ctx(&skred_global_seq, pp, 3);
     }
   }
   seq_edit_unlock();
@@ -412,7 +412,7 @@ void seq_song_stop(void) {
     if (!c) continue;
     for (int vp = 0; vp < (int)c->pattern_limit; vp++) {
       int pp = c->p_map[vp];
-      if (pp >= 0 && pp < PATTERNS_MAX) seq_state_set_locked(pp, SEQ_STOPPED);
+      if (pp >= 0 && pp < PATTERNS_MAX) seq_state_set_locked_ctx(&skred_global_seq, pp, SEQ_STOPPED);
     }
     c->active_scene = -1;
     c->pending_scene = -1;
