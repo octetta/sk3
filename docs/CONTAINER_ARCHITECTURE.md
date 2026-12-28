@@ -1,7 +1,7 @@
 # SK3 6.1 Container Architecture
 
 - **Baseline Inspected:** `sk3 v6.0.4` / `v6.0.5` (`src/`, `schema/`, `tests/`)
-- **Prior Brainstorm Reviewed:** `design-notes/container-design-brainstorm.md` (written against `v5.2.0`)
+- **Prior Brainstorm Reviewed:** `docs/design-notes/container-design-brainstorm.md` (written against `v5.2.0`)
 - **Status:** Phase A Architecture & Audit Deliverable (design specification; no runtime implementation yet)
 
 ---

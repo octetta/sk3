@@ -14,6 +14,10 @@
 
 👉 **Try it in your browser (no install):** **[sk3 Web Studio](https://octetta.github.io/skred-web/)** · **[Interactive Tutorial Notebook](https://octetta.github.io/skred-web/learn.html)** · **[Cartridge Player (`.skb`)](https://octetta.github.io/skred-web/player-card.html)**
 
+<p align="center">
+  <img src="docs/assets/gui-screenshot.png" alt="sk3 Desktop Engine &amp; Control Server" width="460" />
+</p>
+
 ---
 
 ## Core Engineering Invariants
@@ -28,7 +32,7 @@
 
 ---
 
-## Feature Overview (`v7.0`)
+## Feature Overview (`v7.3`)
 
 | Area | Status | Notes |
 | :--- | :---: | :--- |
@@ -116,7 +120,7 @@ voices?         # Inspect all active voices
 - **[Live Jam Guide](demos/live-jam-guide.md)**: Terminal workflow and arrangement guide.
 - **[Tracker Playback Demo](demos/mod-to-skode.md)**: Mod-to-skode player and showcase.
 - **[Future-Facing: SRR & MIDI](docs/future-srr-and-midi.md)**: Speculative notes on pairing `sk3` (BOP/Skode) with `srr` / `srr_wire` and MIDI (`minimidio`).
-- **[Project History](design-notes/history.md)** & **[Inspirations](design-notes/inspirations.md)**: Historical evolution and architectural lineage.
+- **[Project History](docs/design-notes/history.md)** & **[Inspirations](docs/design-notes/inspirations.md)**: Historical evolution and architectural lineage.
 
 ---
 

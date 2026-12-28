@@ -27,7 +27,7 @@ This roadmap tracks bringing **mod-to-skode**, **sid-to-skode**, and the **skode
 ## 3. `sid-to-skode` (Gleam + C `c_src` + Vite)
 
 1. **Runtime sync**: Update `SKRED_VERSION` and vendored WASM/worklet files to `7.0.0`.
-2. **Audit against [sid-enhancements.md](../sid-enhancements.md)**:
+2. **Audit against [sid-enhancements.md](sid-enhancements.md)**:
    - Re-test `scene_define` (>255 patterns), `scene_chain` step lengths (`yl`), and `pause`/`resume` against `7.0.0`.
    - Check `auto!` profile reuse/compactness on large tunes (`delta.sid`, `commando.sid`).
 3. **Add `.skb` Cartridge Export**:
