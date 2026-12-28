@@ -5,6 +5,7 @@
 #  Showcases:
 #    - Layered 909/808 gen! kit + Sine Sub Kick + Crash & Rimshot
 #    - Inline K-synth (k!/k>) stereo noise riser into the drop
+#    - Automation-lane-driven granular TTS vocal hook ("MIDNIGHT SIGNAL")
 #    - Linked Pro-One/SH-101 stacked octave bass (v6 > v7, G7/H7)
 #    - 16th ping-pong CZ/FM arpeggiator + dotted-8th stereo delay
 #    - 3-voice wide stereo supersaw lead trio (v13 > v14, v15)
@@ -50,6 +51,13 @@ DF 3 0
 [drum:hat decay:0.28 bright:0.86]                104 gen!
 [drum:rim f:587 decay:0.050]                     105 gen!
 [drum:crash decay:1.85 bright:0.84]              106 gen!
+
+# --- Granular TTS Vocal Hook ("MIDNIGHT SIGNAL" -> w107) --------------
+tts! 107 0 [M:70@110 IH1:130@110>125 D:60 N:70 AY1:180@125>145 T:65 _:90 S:80 IH1:135@135>120 G:65 N:70 AH0:110@120 L:120@110>95]
+[Midnight Signal Vox] wt 107
+
+# Automation Lane 1: Expressive resonant formant filter sweep on the vocal
+auto! 1 [ set filter 650, ramp filter 2900 in 0.48 quad, ramp filter 800 in 0.48 linear, loop 0 0 ]
 
 # --- Inline K-Synth Stereo Noise Riser (k! / k> -> w301) ---------------
 [
@@ -98,6 +106,10 @@ v13 G14,15 H14,15
 # --- Warm Juno PWM Stereo Pad (v10 + v11) ------------------------------
 v10 w16 pw0.50 a-9.5 p-.40 N0,-7 j1,1 k1400 q1.2 t.20,.50,.70,.42 lfo 4 0.55 0.24 0 csend .48 rsend .28 [Pad L] vt
 v11 w16 pw0.50 a-9.5 p.40  N0,7  j1,1 k1400 q1.2 t.20,.50,.70,.42 lfo 4 0.62 0.24 0 csend .48 rsend .28 [Pad R] vt
+
+# --- Automation-Driven Granular TTS Vocal (v16, Lane 5 -> auto! 1) -----
+v16 w107 a-2.5 p0 j1,1 k1400 q2.0 jd1.1 e .006 1.8 0 .18 grain 1 gms 30 gsemi -3 gt 0.90 gjms 8 r2 ds .34 csend .32 rsend .26 [Vocal Hook] vt
+v16 5 1 aa
 
 # --- Patterns ----------------------------------------------------------
 # y0: Ignition Beat (Kick + Sub + crisp Hats, Scene 0)
@@ -196,6 +208,11 @@ y10 yl 32 z1
 [v13 n79 l0.90] x29
 [v13 l0]        x31
 
+# y11: Granular TTS Vocal Hook (Breakdown & Build statement)
+y11 yl 32 z1
+[v16 grain 1 gsemi -3 gt 0.90 gjms 8 on] x0
+[v16 grain 1 gsemi 2  gt 1.05 gjms 14 on] x16
+
 # Scene 0: Ignition (4 bars: 909/Sub Kick + Stacked SH-101 Bass)
 (0 3 -1 -1 -1 -1 -1 -1) scene/def 0
 # Scene 1: Tension (4 bars: Full Groove + Clap + Ping-Pong Glass Arp)
@@ -204,10 +221,10 @@ y10 yl 32 z1
 (1 2 4 5 6 -1 -1 -1) scene/def 2
 # Scene 3: Signal Drop A (4 bars: Full Groove + Supersaw Trio Lead A)
 (1 4 5 6 7 -1 -1 -1) scene/def 3
-# Scene 4: Breakdown (4 bars: Kick/Bass out — Pad + Arp + Sparse Rim)
-(8 5 6 -1 -1 -1 -1 -1) scene/def 4
-# Scene 5: Build + Riser (4 bars: Snare Roll + Chord Bass + Riser)
-(9 2 4 5 6 -1 -1 -1) scene/def 5
+# Scene 4: Breakdown (4 bars: Pad + Arp + Sparse Rim + Granular TTS Vocal)
+(8 5 6 11 -1 -1 -1 -1) scene/def 4
+# Scene 5: Build + Riser (4 bars: Snare Roll + Chord Bass + Riser + Vocal)
+(9 2 4 5 6 11 -1 -1) scene/def 5
 # Scene 6: Final Climax B (8 bars: Crash + Full Groove + Octave Lift Lead)
 (1 2 4 5 6 10 -1 -1) scene/def 6
 
