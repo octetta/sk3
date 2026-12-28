@@ -15,6 +15,7 @@ src/gen/skred_opcodes_gen.c
 src/skqueue.c
 src/http.c
 src/api.c
+src/api_audio.c
 src/api_control.c
 src/api_seq.c
 src/api_wave.c
