@@ -3,6 +3,10 @@
 #include "synth-state.h"
 #include "sk_thread.h"
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten/html5.h>
+#endif
+
 #include <ctype.h>
 #include <errno.h>
 #include <stdarg.h>
