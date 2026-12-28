@@ -58,10 +58,7 @@ tts! 107 2 [M:90@150 IH1:135@150>168 D:60 _:35 N:80 AY1:195@168>185 T:90]
 tts! 108 0 [S:135 IH1:135@135>120 G:75 _:30 N:80 AH0:120@115 L:140@110>95]
 [Vox Signal] wt 108
 
-# --- Automation Lane 1 & Vocal Streams (&0=pitch, &1=speed, &2=pan) ---
-auto! 1 [ set filter 2200, ramp filter 5800 in 0.45 quad, ramp filter 2400 in 0.45 linear, loop 0 0 ]
-( -3 -2 -1 0 -4 1 ) stream/set 0
-( 0.94 1.04 0.90 1.08 ) stream/set 1
+# --- Vocal Pan Stream (&2) ----------------------------------------------
 ( -0.35 0.35 -0.20 0.20 ) stream/set 2
 
 # --- Inline K-Synth Airy Noise Swell (k! / k> -> w301) -----------------
@@ -104,14 +101,10 @@ voice 11 wave TRI amp -6.5 pan  0.35 detune 0  5 filt LP cut 950 res 0.9 env 0 0
 # --- Moody Analog Saw Lead (voice 13, warm & bittersweet) --------------
 voice 13 wave SAW amp -2.5 pan -0.06 env 0 0.008 0.48 0 0.16 filt 1,1 cut 1350 res 1.8 drive 1.4 glissando 0.045 lfo PITCH 5.0 0.10 SIN 0.18 r2 delay/send 0.28 reverb/send 0.24 [Analog Lead] vt
 
-# --- Stream-Driven TTS Vocal Duet (v16 Betty, v17 Paul, Lane 5) --------
+# --- TTS Vocal Duet (v16 Betty, v17 Paul) ------------------------------
 voice 16 w107 amp 18.0 pan -0.30 filt 1,1 cut 5800 res 1.6 env 0 0.005 1.4 0 0.15 grain 1 gms 28 gsemi 0 gt 0.96 gjms 0 r2 delay/send 0.18 chorus/send 0.06 reverb/send 0.18 [Vox Midnight] vt
-aa 5 1
-as 5
 
 voice 17 w108 amp 18.0 pan  0.30 filt 1,1 cut 6000 res 1.6 env 0 0.005 1.4 0 0.15 grain 1 gms 28 gsemi 2 gt 0.98 gjms 0 r2 delay/send 0.20 chorus/send 0.06 reverb/send 0.18 [Vox Signal] vt
-aa 5 1
-as 5
 
 # --- Patterns (E Minor / G Major, lots of air & bounce) ----------------
 # y0: Funky Electro Pocket (syncopated kick + crisp 2&4 snare + steady 8th hats)
@@ -201,10 +194,10 @@ y10 yl 32 z1
 [v13 n63 l1.00] x26
 [v13 n64 l0.90] x29
 
-# y11: Stream-Driven Vocal Duet (once every 2 bars — balanced spacing)
+# y11: Vocal Duet (once every 2 bars — balanced spacing)
 y11 yl 32 z1
-[v16 grain 1 gsemi &0 gt &1 pan &2 gjms 0 on] x0
-[v17 grain 1 gsemi &0 gt &1 pan &2 gjms 0 on] x12
+[v16 pan &2 on] x0
+[v17 pan &2 on] x12
 
 # y12: Sparse Root Bass Anchor (Em -> C -> Am -> B)
 y12 yl 32 z1
