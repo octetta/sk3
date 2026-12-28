@@ -545,6 +545,7 @@ int skode_dict_word_is_promoted_macro(const skode_word_t *word);
  */
 skode_word_t *skode_dict_free_promoted_macro(skode_word_t *word);
 
+uint32_t skode_dict_pack_atom(const char *name, int len);
 const char *skode_help_category_for_word(const char *name);
 int skode_help_categories(char categories[][96], int max_categories);
 

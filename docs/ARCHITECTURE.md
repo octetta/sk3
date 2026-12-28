@@ -110,3 +110,54 @@ VS: box "skred_voice_status(v)" "(read-only, no REPL log)" wid 2.3 ht 0.65 fill 
 
 - **No cursor battle:** Typing `v10` in the REPL moves `w.voice` to `10`; dragging a `v0` slider in the Voice Inspector moves `ui_w.voice` to `0` without ever touching `w.voice`.
 - **No REPL log spam:** Background Voice Inspector sync queries `skred_voice_status(v)` directly and updates the UI via `type: "voice_status"`, never printing unsolicited lines to the REPL.
+
+---
+
+## 5. Polyphony Groups, Pools & Voice Graphs (`src/polyphony.c`)
+
+```pikchr
+scale = 0.85
+right
+G: box "poly_group_t" "(source, width, root_offset)" wid 2.1 ht 0.75 fill 0xf0f9ff rad 0.06
+arrow "materialize" "count copies" wid 1.1
+P: box "poly_pool_t" "(base, policy, mode, held[])" wid 2.1 ht 0.75 fill 0xfefce8 rad 0.06
+arrow "clone_instance" "remap links" wid 1.1
+V: box "Physical Voices" "(root + mod/link slaves)" wid 2.0 ht 0.75 fill 0xf0fdf4 rad 0.06
+```
+
+- **State ownership:** `poly_group` and `poly_pool` live inside `skred_engine_t` (`eng->poly_group`, `eng->poly_pool`) and are manipulated via `skred_poly_*_ctx(eng, ...)`.
+- **Internal link remapping:** When a multi-voice group (`width > 1`) is cloned to `dest_base`, `remap_dependencies` translates intra-group `link_midi`, `link_velo`, `link_sync`, `amp_mod_osc`, `freq_mod_osc`, `cz_mod_osc`, `ring_osc`, and `pwm_mod_osc` relative to `dest_base` while leaving external modulation sources intact.
+- **Steal & mono policies:** `choose_instance` supports `RELEASE_OLDEST`, `OLDEST`, `ROUND_ROBIN`, `QUIETEST`, and `NONE`; mono mode tracks `held[]` with `LAST`/`HIGH`/`LOW`/`FIRST` priority and `RETRIGGER`/`LEGATO` articulation.
+
+---
+
+## 6. Automation Runtime & Target Routing (`src/automation-runtime.c`)
+
+```pikchr
+scale = 0.85
+right
+D: box "auto_def_t" "(ADSR / MENV / LFO)" wid 1.8 ht 0.7 fill 0xf8fafc rad 0.06
+arrow "attach" wid 0.75
+L: box "Voice Lane" "(0..4 built-in, 5+ extra)" wid 2.0 ht 0.7 fill 0xfefce8 rad 0.06
+arrow "sk3_auto_apply_dest" wid 1.25
+S: box "SK_ENG_SV(eng)" "(amp/filter/freq/cz/pwm)" wid 2.1 ht 0.7 fill 0xf0fdf4 rad 0.06
+```
+
+- **Built-in vs. extra lanes:** Lanes `0..4` correspond to `AMP_ENV`, `FILTER_ENV`, `FREQ_ENV`, `CZ_ENV`, and `PWM_ENV`; higher lanes carry arbitrary `auto!` definitions attached to voices.
+- **Callback isolation:** `sk3_auto_get_dest`, `sk3_auto_apply_dest`, `sk3_auto_sample_rate`, and `sk3_auto_sample_count` accept `void *user` (`skred_engine_t *eng`), reading/writing `SK_ENG_SV(eng)` without touching legacy global macros.
+
+---
+
+## 7. Compiled `.skb` Cartridge Format (`src/skred_bundle.c`, `src/skred_bundle_export.c`)
+
+```pikchr
+scale = 0.85
+right
+E: box "skred_bundle_export_file_ctx" "(eng, sq)" wid 2.2 ht 0.75 fill 0xf0f9ff rad 0.06
+arrow "serialize" wid 0.85
+B: box "SKB1 Binary" "(waves, patches, patterns, scenes, fx)" wid 2.6 ht 0.75 fill 0xfefce8 rad 0.06
+arrow "skred_bundle_load_ex" wid 1.25
+P: box "skred_bundle_player_t" "(sk3_dsp + sk3_clock)" wid 2.0 ht 0.75 fill 0xf0fdf4 rad 0.06
+```
+
+- **Self-contained playback:** `skred_bundle_export_file_ctx(eng, sq, path, initial_scene)` snapshots active waves, `voice_patch_t`, FX bus settings, patterns, and scenes into an `SKB1` byte stream that `sk3_machine_player` (`skred_player.wasm`) executes without `skode` text parsing or OS audio drivers.
