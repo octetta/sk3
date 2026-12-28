@@ -11,6 +11,7 @@ struct skred_clock {
     skred_clock_callbacks_t cb;
     int has_cb;
     uint64_t sample_cursor;
+    sk_seq_state_t seq;
 };
 
 static skred_clock_t *s_active_clock = NULL;
@@ -32,8 +33,15 @@ static double clock_stream_trampoline(int container_id, int stream_id) {
     return 0.0;
 }
 
-static uint64_t clock_sample_now_trampoline(void) {
-    return s_active_clock ? s_active_clock->sample_cursor : SAMPLE_COUNT_GET();
+sk_seq_state_t *skred_clock_seq(skred_clock_t *clock) {
+    return clock ? &clock->seq : &skred_global_seq;
+}
+
+skred_clock_t *skred_clock_bind(skred_clock_t *clock) {
+    skred_clock_t *prev = s_active_clock;
+    s_active_clock = clock;
+    seq_bind(clock ? &clock->seq : NULL);
+    return prev;
 }
 
 skred_clock_t *skred_clock_create(double sample_rate,
@@ -45,16 +53,22 @@ skred_clock_t *skred_clock_create(double sample_rate,
         clock->cb = *callbacks;
         clock->has_cb = 1;
     }
+    clock->seq.current_pattern = -1;
+    clock->seq.requested_frames_per_callback = SEQ_FRAMES_PER_CALLBACK;
+    clock->seq.active_scene = -1;
+    clock->seq.pending_scene = -1;
+    clock->seq.sample_rate = clock->sample_rate;
+    clock->seq.use_clock_cursor = 1;
     s_active_clock = clock;
+    seq_bind(&clock->seq);
     if (clock->has_cb && clock->cb.event_sink) {
         seq_event_sink_set(clock->cb.event_sink);
     }
     if (clock->has_cb && clock->cb.pull_stream) {
         seq_stream_pull_hook_set(clock_stream_trampoline);
     }
-    seq_clock_hooks_set(clock_sample_now_trampoline, clock->sample_rate);
-    seq_init();
-    tempo_set(120.0);
+    seq_init_ctx(&clock->seq);
+    tempo_set_ctx(&clock->seq, 120.0f);
     return clock;
 }
 
@@ -62,7 +76,7 @@ void skred_clock_destroy(skred_clock_t *clock) {
     if (!clock) return;
     if (s_active_clock == clock) {
         s_active_clock = NULL;
-        seq_clock_hooks_set(NULL, 0.0);
+        seq_bind(NULL);
     }
     free(clock);
 }
@@ -70,9 +84,13 @@ void skred_clock_destroy(skred_clock_t *clock) {
 void skred_clock_reset(skred_clock_t *clock) {
     if (!clock) return;
     s_active_clock = clock;
+    seq_bind(&clock->seq);
     clock->sample_cursor = 0;
-    seq_clock_hooks_set(clock_sample_now_trampoline, clock->sample_rate);
-    seq_init();
+    clock->seq.sample_cursor = 0;
+    clock->seq.sample_rate = clock->sample_rate;
+    clock->seq.use_clock_cursor = 1;
+    seq_init_ctx(&clock->seq);
+    tempo_set_ctx(&clock->seq, 120.0f);
 }
 
 uint64_t skred_clock_sample_now(const skred_clock_t *clock) {
@@ -83,10 +101,13 @@ void skred_clock_process_block(skred_clock_t *clock, skred_dsp_t *dsp,
                                float *output, const float *input,
                                int frames, int out_channels, int in_channels) {
     if (!dsp || !output || frames <= 0) return;
+    skred_clock_t *prev_clock = s_active_clock;
+    sk_seq_state_t *prev_seq = seq_bind(clock ? &clock->seq : NULL);
+    sk_seq_state_t *sq = clock ? &clock->seq : &skred_global_seq;
     if (clock) {
         s_active_clock = clock;
         clock->sample_cursor = skred_dsp_sample_count(dsp);
-        seq_clock_hooks_set(clock_sample_now_trampoline, clock->sample_rate);
+        clock->seq.sample_cursor = clock->sample_cursor;
         if (clock->has_cb && clock->cb.event_sink) {
             seq_event_sink_set(clock->cb.event_sink);
         }
@@ -99,12 +120,15 @@ void skred_clock_process_block(skred_clock_t *clock, skred_dsp_t *dsp,
     int offset = 0;
     while (offset < frames) {
         uint64_t now = skred_dsp_sample_count(dsp);
-        if (clock) clock->sample_cursor = now;
+        if (clock) {
+            clock->sample_cursor = now;
+            clock->seq.sample_cursor = now;
+        }
         uint64_t boundary = 0;
         int immediate_passes = 0;
         do {
-            seq(now, clock_event_trampoline, clock_pattern_trampoline);
-            if (!seq_next_boundary(now, block_end, &boundary) || boundary != now) break;
+            seq_ctx(sq, now, clock_event_trampoline, clock_pattern_trampoline);
+            if (!seq_next_boundary_ctx(sq, now, block_end, &boundary) || boundary != now) break;
             immediate_passes++;
         } while (immediate_passes < SEQ_MAX_CATCHUP_TICKS);
 
@@ -124,7 +148,10 @@ void skred_clock_process_block(skred_clock_t *clock, skred_dsp_t *dsp,
     }
     if (clock) {
         clock->sample_cursor = skred_dsp_sample_count(dsp);
+        clock->seq.sample_cursor = clock->sample_cursor;
     }
+    s_active_clock = prev_clock;
+    seq_bind(prev_seq);
 }
 
 void skred_clock_process_block_host(const event_t *(*unused_evt_sig),

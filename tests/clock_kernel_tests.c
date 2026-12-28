@@ -104,7 +104,59 @@ int main(void) {
 
     skred_clock_destroy(clk);
     skred_dsp_destroy(dsp);
-    printf("clock_kernel_tests passed (steps=%d, evts=%d, rms=%.4f, samples=24000)\n",
-           ctx.step_callbacks, ctx.pattern_events, rms);
+
+    /* Multi-instance clock isolation check: 120 BPM vs 240 BPM */
+    skred_dsp_t *dsp_a = skred_dsp_create(&dsp_cfg);
+    skred_dsp_t *dsp_b = skred_dsp_create(&dsp_cfg);
+    clock_test_ctx_t ctx_a = { .dsp = dsp_a, .last_step = -1 };
+    clock_test_ctx_t ctx_b = { .dsp = dsp_b, .last_step = -1 };
+    skred_clock_callbacks_t cbs_a = { .user = &ctx_a, .exec_step = test_step_exec };
+    skred_clock_callbacks_t cbs_b = { .user = &ctx_b, .exec_step = test_step_exec };
+
+    skred_clock_t *clk_a = skred_clock_create(48000.0, &cbs_a);
+    skred_clock_t *clk_b = skred_clock_create(48000.0, &cbs_b);
+    if (!dsp_a || !dsp_b || !clk_a || !clk_b) {
+        fprintf(stderr, "FAIL: multi-instance clock creation failed\n");
+        return 1;
+    }
+
+    skred_clock_bind(clk_a);
+    tempo_set(120.0f);
+    seq_modulo_set(0, 1);
+    seq_pattern_length_set(0, 4);
+    seq_state_set(0, SEQ_RUNNING);
+
+    skred_clock_bind(clk_b);
+    tempo_set(240.0f);
+    seq_modulo_set(0, 1);
+    seq_pattern_length_set(0, 4);
+    seq_state_set(0, SEQ_RUNNING);
+
+    for (int blk = 0; blk < 5; blk++) {
+        memset(out, 0, sizeof(out));
+        skred_clock_process_block(clk_a, dsp_a, out, NULL, 4800, 2, 0);
+        memset(out, 0, sizeof(out));
+        skred_clock_process_block(clk_b, dsp_b, out, NULL, 4800, 2, 0);
+    }
+
+    if (ctx_a.step_callbacks < 4 || ctx_b.step_callbacks < 8 ||
+        ctx_b.step_callbacks <= ctx_a.step_callbacks + 2) {
+        fprintf(stderr, "FAIL: multi-instance clocks did not isolate tempo (a=%d, b=%d)\n",
+                ctx_a.step_callbacks, ctx_b.step_callbacks);
+        return 1;
+    }
+    if (skred_clock_sample_now(clk_a) != 24000 || skred_clock_sample_now(clk_b) != 24000) {
+        fprintf(stderr, "FAIL: multi-instance sample clock mismatch\n");
+        return 1;
+    }
+
+    skred_clock_destroy(clk_b);
+    skred_clock_destroy(clk_a);
+    skred_dsp_destroy(dsp_b);
+    skred_dsp_destroy(dsp_a);
+
+    printf("clock_kernel_tests passed (steps=%d, evts=%d, rms=%.4f, samples=24000, multi=(%d vs %d))\n",
+           ctx.step_callbacks, ctx.pattern_events, rms,
+           ctx_a.step_callbacks, ctx_b.step_callbacks);
     return 0;
 }

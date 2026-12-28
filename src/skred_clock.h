@@ -38,6 +38,8 @@ skred_clock_t *skred_clock_create(double sample_rate,
 void skred_clock_destroy(skred_clock_t *clock);
 void skred_clock_reset(skred_clock_t *clock);
 uint64_t skred_clock_sample_now(const skred_clock_t *clock);
+sk_seq_state_t *skred_clock_seq(skred_clock_t *clock);
+skred_clock_t *skred_clock_bind(skred_clock_t *clock);
 
 /* Sample-accurate block-splitting process loop (extracted from internal_synth_process) */
 void skred_clock_process_block(skred_clock_t *clock, skred_dsp_t *dsp,

@@ -13,6 +13,7 @@ void seq_state_set_locked_ctx(sk_seq_state_t *sq, int p, int state);
 int seq_downbeat_for_pattern(int p);
 uint64_t seq_master_tick_get(void);
 void seq_pattern_clock_reset_locked(int p, uint64_t now);
+void seq_pattern_clock_reset_locked_ctx(sk_seq_state_t *sq, int p, uint64_t now);
 
 void seq_emit_pattern_event(uint32_t type, uint64_t sample, int pattern, int step);
 void seq_emit_rack_event(uint32_t type, uint64_t sample, int id, int step, int tag, double value);

@@ -2,6 +2,7 @@
 #define SKRED_SEQ_H
 
 #include <stdint.h>
+#include "portable_atomic.h"
 
 #define SEQ_FRAMES_PER_CALLBACK (128)
 
@@ -154,9 +155,32 @@ typedef struct sk_seq_state_s {
   int pending_scene;
   int lane_pattern[SCENE_LANES];
   int scene_loop_counter;
+
+  /* Per-instance clock/transport state (owned by skred_clock_t or skred_global_seq) */
+  uint64_t pattern_start_sample[PATTERNS_MAX];
+  uint64_t pattern_step_count[PATTERNS_MAX];
+  int64_t offset[PATTERNS_MAX];
+  uint64_t master_tick;
+  uint64_t sample_origin;
+  double tick_origin;
+  float tempo_time_per_step;
+  float tempo_subdivision_val;
+  atomic_int_t tempo_step_micros;
+  atomic_int_t tempo_bpm_milli;
+  atomic_int_t master_pattern_idx;
+  uint64_t scene_apply_tick;
+  int scene_stop_pending;
+  int pattern_limit;
+  double sample_rate;
+  uint64_t sample_cursor;
+  int use_clock_cursor;
 } sk_seq_state_t;
 
 extern sk_seq_state_t skred_global_seq;
+sk_seq_state_t *seq_bind(sk_seq_state_t *sq);
+int tempo_set_ctx(sk_seq_state_t *sq, float bpm);
+int tempo_set_subdivision_ctx(sk_seq_state_t *sq, float bpm, float subdivision);
+float tempo_bpm_get_ctx(const sk_seq_state_t *sq);
 
 /* Legacy seq_state macro retired; use sq->state or skred_global_seq.state. */
 
