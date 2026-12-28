@@ -534,7 +534,7 @@ void wave_table_init_ctx(skred_engine_t *eng, int flag) {
         w == WAVE_TABLE_COSINE || w == WAVE_TABLE_CENTERED_PULSE) {
       SK_ENG_SW(eng).data[w] = NULL;
       SK_ENG_SW(eng).size[w] = 0;
-      SK_ENG_SW(eng).rate[w] = MAIN_SAMPLE_RATE;
+      SK_ENG_SW(eng).rate[w] = SK_ENG_SR(eng);
       SK_ENG_SW(eng).readonly[w] = 1;
       continue;
     }
@@ -546,7 +546,7 @@ void wave_table_init_ctx(skred_engine_t *eng, int flag) {
     }
     SK_ENG_SW(eng).is_heap[w] = 1;
     SK_ENG_SW(eng).size[w] = size;
-    SK_ENG_SW(eng).rate[w] = MAIN_SAMPLE_RATE;
+    SK_ENG_SW(eng).rate[w] = SK_ENG_SR(eng);
     SK_ENG_SW(eng).one_shot[w] = 0;
     SK_ENG_SW(eng).loop_start[w] = 0;
     SK_ENG_SW(eng).loop_end[w] = size-1;

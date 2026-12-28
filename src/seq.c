@@ -14,8 +14,23 @@ static int (*s_ctr_owner_pattern_fn)(int pattern) = NULL;
 static float (*s_ctr_rate_scale_fn)(int ctr_id) = NULL;
 static double *(*s_ctr_var_bank_fn)(int ctr_id) = NULL;
 static double (*s_stream_pull_fn)(int ctr_id, int stream_id) = NULL;
+static uint64_t (*s_clock_sample_now_fn)(void) = NULL;
+static double s_clock_sample_rate = 0.0;
 static double s_seq_fallback_vars[64];
 static double *s_seq_global_vars = s_seq_fallback_vars;
+
+void seq_clock_hooks_set(uint64_t (*sample_now_fn)(void), double sample_rate) {
+  s_clock_sample_now_fn = sample_now_fn;
+  s_clock_sample_rate = sample_rate;
+}
+
+static inline uint64_t seq_sample_now(void) {
+  return s_clock_sample_now_fn ? s_clock_sample_now_fn() : SAMPLE_COUNT_GET();
+}
+
+static inline double seq_sample_rate(void) {
+  return (s_clock_sample_rate > 0.0) ? s_clock_sample_rate : (double)MAIN_SAMPLE_RATE;
+}
 
 void seq_event_sink_set(const skred_event_sink_t *sink) {
   s_seq_event_sink = sink;
@@ -261,8 +276,8 @@ int tempo_set_subdivision_locked(float bpm, float subdivision, int in_audio_thre
       bpm > SEQ_TEMPO_MAX_BPM) return -1;
   if (!isfinite(subdivision) || subdivision <= 0.0f) subdivision = 16.0f;
   
-  uint64_t now = SAMPLE_COUNT_GET();
-  double samples_per_step = tempo_time_per_step * (double)MAIN_SAMPLE_RATE;
+  uint64_t now = seq_sample_now();
+  double samples_per_step = tempo_time_per_step * seq_sample_rate();
   double tick_origin = (double)master_tick;
   
   if (samples_per_step > 0.0 && now > seq_sample_origin) {
@@ -317,7 +332,7 @@ float tempo_step_seconds_get(void) {
 
 void seq_rewind(void) {
   seq_edit_lock();
-  seq_sample_origin = SAMPLE_COUNT_GET();
+  seq_sample_origin = seq_sample_now();
   seq_tick_origin = 0.0;
   master_tick = 0;
   for (int p = 0; p < seq_pattern_limit; p++) {
@@ -459,7 +474,7 @@ static void do_pattern_ctx(sk_seq_state_t *sq, uint64_t now,
   atomic_fetch_add_uint64(&seq_audio_epoch, 1);
   // Advance the master clock from the absolute sample timeline rather than
   // callback cadence so larger buffers do not smear beat timing.
-  double samples_per_step = tempo_time_per_step * (double)MAIN_SAMPLE_RATE;
+  double samples_per_step = tempo_time_per_step * seq_sample_rate();
   if (samples_per_step > 0.0 && now >= seq_sample_origin) {
     uint64_t target_tick = (uint64_t)(seq_tick_origin +
       ((double)(now - seq_sample_origin) / samples_per_step));
@@ -714,14 +729,14 @@ static void do_pattern_ctx(sk_seq_state_t *sq, uint64_t now,
 
       double sps = 0.0;
       if (sq->pattern_hz[p] > 0.0f) {
-        sps = ((double)MAIN_SAMPLE_RATE / (double)sq->pattern_hz[p]) / (double)rs;
+        sps = (seq_sample_rate() / (double)sq->pattern_hz[p]) / (double)rs;
       } else if (sq->pattern_rate[p] > 0.0f) {
         double bpm = (double)tempo_bpm_get();
         if (bpm <= 0.0) bpm = 120.0;
         double seconds_per_bar = 240.0 / bpm;
-        sps = ((seconds_per_bar / (double)sq->pattern_rate[p]) * (double)MAIN_SAMPLE_RATE) / (double)rs;
+        sps = ((seconds_per_bar / (double)sq->pattern_rate[p]) * seq_sample_rate()) / (double)rs;
       } else {
-        double samples_per_step = tempo_time_per_step * (double)MAIN_SAMPLE_RATE;
+        double samples_per_step = tempo_time_per_step * seq_sample_rate();
         double mod = (double)(sq->modulo[p] > 0 ? sq->modulo[p] : 1);
         sps = (samples_per_step * mod) / (double)rs;
       }
@@ -761,7 +776,7 @@ int seq_next_boundary_ctx(sk_seq_state_t *sq, uint64_t now, uint64_t limit, uint
 
   atomic_fetch_add_uint64(&seq_audio_epoch, 1);
   {
-    double samples_per_step = tempo_time_per_step * (double)MAIN_SAMPLE_RATE;
+    double samples_per_step = tempo_time_per_step * seq_sample_rate();
     uint64_t pattern_tick = UINT64_MAX;
     for (int p = 0; p < seq_pattern_limit; p++) {
       if (sq->state[p] != SEQ_RUNNING || sq->pattern_length[p] == 0) continue;
@@ -770,12 +785,12 @@ int seq_next_boundary_ctx(sk_seq_state_t *sq, uint64_t now, uint64_t limit, uint
       if (sq->pattern_rate[p] > 0.0f || sq->pattern_hz[p] > 0.0f || rs != 1.0f) {
         double sps = 0.0;
         if (sq->pattern_hz[p] > 0.0f) {
-          sps = ((double)MAIN_SAMPLE_RATE / (double)sq->pattern_hz[p]) / (double)rs;
+          sps = (seq_sample_rate() / (double)sq->pattern_hz[p]) / (double)rs;
         } else if (sq->pattern_rate[p] > 0.0f) {
           double bpm = (double)tempo_bpm_get();
           if (bpm <= 0.0) bpm = 120.0;
           double seconds_per_bar = 240.0 / bpm;
-          sps = ((seconds_per_bar / (double)sq->pattern_rate[p]) * (double)MAIN_SAMPLE_RATE) / (double)rs;
+          sps = ((seconds_per_bar / (double)sq->pattern_rate[p]) * seq_sample_rate()) / (double)rs;
         } else {
           double mod = (double)(sq->modulo[p] > 0 ? sq->modulo[p] : 1);
           sps = (samples_per_step * mod) / (double)rs;
@@ -928,7 +943,7 @@ void seq_init_ctx(sk_seq_state_t *sq) {
   tempo_subdivision_val = 16.0f;
   tempo_time_per_step = 0.125f;
   seq_edit_lock();
-  seq_sample_origin = SAMPLE_COUNT_GET();
+  seq_sample_origin = seq_sample_now();
   seq_tick_origin = 0.0;
   master_tick = 0;
   for (int s = 0; s < SCENE_MAX; s++) {
@@ -1253,7 +1268,7 @@ void seq_state_set_locked_ctx(sk_seq_state_t *sq, int p, int state) {
       break;
     case 1: // start
       sq->state[p] = SEQ_RUNNING;
-      seq_pattern_start_sample[p] = SAMPLE_COUNT_GET();
+      seq_pattern_start_sample[p] = seq_sample_now();
       seq_pattern_step_count[p] = 0;
       if (sq->pattern_rate[p] > 0.0f || sq->pattern_hz[p] > 0.0f) {
         sq->pointer[p] = 0;
@@ -1384,7 +1399,7 @@ void seq_pattern_rate_set(int pattern, float rate) {
   seq_touch_pattern_locked(pattern);
   skred_global_seq.pattern_rate[pattern] = rate > 0.0f ? rate : 0.0f;
   skred_global_seq.pattern_hz[pattern] = 0.0f;
-  seq_pattern_start_sample[pattern] = SAMPLE_COUNT_GET();
+  seq_pattern_start_sample[pattern] = seq_sample_now();
   seq_pattern_step_count[pattern] = 0;
   seq_edit_unlock();
 }
@@ -1400,7 +1415,7 @@ void seq_pattern_hz_set(int pattern, float hz) {
   seq_touch_pattern_locked(pattern);
   skred_global_seq.pattern_hz[pattern] = hz > 0.0f ? hz : 0.0f;
   skred_global_seq.pattern_rate[pattern] = 0.0f;
-  seq_pattern_start_sample[pattern] = SAMPLE_COUNT_GET();
+  seq_pattern_start_sample[pattern] = seq_sample_now();
   seq_pattern_step_count[pattern] = 0;
   seq_edit_unlock();
 }
@@ -1436,7 +1451,7 @@ void seq_scene_cue_ctx(sk_seq_state_t *sq, int scene_id) {
     seq_scene_stop_pending = 0;
   }
   seq_edit_unlock();
-  seq_emit_pattern_event(SKRED_CONTROL_EVENT_SCENE_CUE, SAMPLE_COUNT_GET(), scene_id, 0);
+  seq_emit_pattern_event(SKRED_CONTROL_EVENT_SCENE_CUE, seq_sample_now(), scene_id, 0);
 }
 
 void seq_scene_cue(int scene_id) {
@@ -1448,7 +1463,7 @@ void seq_scene_now_ctx(sk_seq_state_t *sq, int scene_id) {
   if (scene_id < 0 || scene_id >= SCENE_MAX) return;
   seq_edit_lock();
   seq_scene_stop_pending = 0;
-  seq_scene_apply_locked(sq, scene_id, SAMPLE_COUNT_GET());
+  seq_scene_apply_locked(sq, scene_id, seq_sample_now());
   seq_edit_unlock();
 }
 
@@ -1468,7 +1483,7 @@ void seq_scene_stop_ctx(sk_seq_state_t *sq) {
     sq->lane_pattern[l] = -1;
   }
   seq_edit_unlock();
-  seq_emit_pattern_event(SKRED_CONTROL_EVENT_SCENE_CHANGE, SAMPLE_COUNT_GET(), -1, 0);
+  seq_emit_pattern_event(SKRED_CONTROL_EVENT_SCENE_CHANGE, seq_sample_now(), -1, 0);
 }
 
 void seq_scene_stop(void) {
@@ -1480,7 +1495,7 @@ void seq_scene_stop_cue(void) {
   seq_scene_stop_pending = 1;
   skred_global_seq.pending_scene = -1;
   seq_edit_unlock();
-  seq_emit_pattern_event(SKRED_CONTROL_EVENT_SCENE_CUE, SAMPLE_COUNT_GET(), -1, 0);
+  seq_emit_pattern_event(SKRED_CONTROL_EVENT_SCENE_CUE, seq_sample_now(), -1, 0);
 }
 
 void seq_scene_pause_ctx(sk_seq_state_t *sq) {

@@ -22,6 +22,7 @@ void seq_container_hooks_set(int (*owner_pattern_fn)(int pattern),
                              float (*rate_scale_fn)(int ctr_id),
                              double *(*var_bank_fn)(int ctr_id));
 void seq_stream_pull_hook_set(double (*pull_fn)(int ctr_id, int stream_id));
+void seq_clock_hooks_set(uint64_t (*sample_now_fn)(void), double sample_rate);
 void seq_global_var_ptr_set(double *vars);
 void seq_event_sink_set(const skred_event_sink_t *sink);
 void seq_arranger_init(void);

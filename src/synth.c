@@ -171,13 +171,18 @@ static void synth_track_ensure_defaults(void) {
   if (!track_defaults_loaded) synth_track_defaults();
 }
 
-int synth_record_track_set(int voice, int track) {
-  if (voice < 0 || voice >= skred_global_engine.config.voice_max ||
+int synth_record_track_set_ctx(skred_engine_t *eng, int voice, int track) {
+  if (!eng) eng = &skred_global_engine;
+  if (voice < 0 || voice >= eng->config.voice_max ||
       track < 0 || track > RECORD_TRACK_MAX) {
     return -1;
   }
-  atomic_store_int(&SK_ENG_SV(&skred_global_engine).record_pending[voice], track);
+  atomic_store_int(&SK_ENG_SV(eng).record_pending[voice], track);
   return 0;
+}
+
+int synth_record_track_set(int voice, int track) {
+  return synth_record_track_set_ctx(&skred_global_engine, voice, track);
 }
 
 int synth_record_track_get(int voice) {
@@ -298,7 +303,8 @@ static inline void master_safety_limit(skred_engine_t *engine, float *l, float *
       env = pk;
     } else {
       /* ~80ms release at 44.1/48kHz */
-      float rel = 1.0f / (0.080f * (float)(MAIN_SAMPLE_RATE > 0 ? MAIN_SAMPLE_RATE : 44100));
+      int sr = SK_ENG_SR(engine);
+      float rel = 1.0f / (0.080f * (float)(sr > 0 ? sr : 44100));
       env += rel * (pk - env);
     }
     s_master_limiter_env = env;
@@ -357,7 +363,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   if (record_bus && record_bus->channels == RECORD_CHANNELS) {
     record_frames = record_bus->frames;
   }
-  const int nvoices = synth_voice_count();
+  const int nvoices = SK_ENG_CFG_C(engine).voice_max;
   float track_gain[RECORD_TRACK_COUNT];
   for (int track = 1; track <= RECORD_TRACK_MAX; track++)
     track_gain[track] = synth_track_volume_linear_get(track);
@@ -438,7 +444,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
     }
   }
   /* @end voice_active_prepass */
-  atomic_store_int(&skred_global_engine.active_voices_count, current_active_voices);
+  atomic_store_int(&engine->active_voices_count, current_active_voices);
 
   uint64_t auto_voice_mask = auto_runtime_active_voice_mask();
   uint8_t env_block_mask[VOICE_MAX] = {0};

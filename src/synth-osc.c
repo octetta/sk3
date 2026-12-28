@@ -48,14 +48,15 @@ float osc_get_phase_inc(skred_engine_t *engine, int v, float f) {
     }
   }
   if (SK_ENG_SV(engine).one_shot[v]) {
+    float sr = (float)SK_ENG_SR(engine);
     if (SK_ENG_SV(engine).offset_hz[v] > 0.0f) {
       g /= SK_ENG_SV(engine).offset_hz[v];
-      return (g * (float)SK_ENG_SV(engine).table_size[v]) / (float)MAIN_SAMPLE_RATE;
+      return (g * (float)SK_ENG_SV(engine).table_size[v]) / sr;
     }
-    float rate = SK_ENG_SV(engine).table_rate[v] > 0.0f ? SK_ENG_SV(engine).table_rate[v] : (float)MAIN_SAMPLE_RATE;
-    return (g / 440.0f) * (rate / (float)MAIN_SAMPLE_RATE);
+    float rate = SK_ENG_SV(engine).table_rate[v] > 0.0f ? SK_ENG_SV(engine).table_rate[v] : sr;
+    return (g / 440.0f) * (rate / sr);
   }
-  return (g * (float)SK_ENG_SV(engine).table_size[v]) / (float)MAIN_SAMPLE_RATE;
+  return (g * (float)SK_ENG_SV(engine).table_size[v]) / (float)SK_ENG_SR(engine);
 }
 
 static const float s_mip_freq_thresholds[WAVETABLE_MIP_LEVELS - 1] = {
@@ -71,7 +72,7 @@ static const float s_mip_freq_thresholds[WAVETABLE_MIP_LEVELS - 1] = {
 
 void osc_update_wavetable_mip_ctx(skred_engine_t *engine, int voice) {
   if (!engine) engine = &skred_global_engine;
-  if (voice_invalid(voice)) return;
+  if (sk_voice_invalid(engine, voice)) return;
   int w = SK_ENG_SV(engine).wave_table_index[voice];
   if (w < 0 || w >= SK_ENG_CFG_C(engine).wave_table_max) return;
 
@@ -83,7 +84,7 @@ void osc_update_wavetable_mip_ctx(skred_engine_t *engine, int voice) {
 
   float freq = SK_ENG_SV(engine).freq[voice];
   if (SK_ENG_SV(engine).table_size[voice] > 0 && fabsf(SK_ENG_SV(engine).phase_inc[voice]) > 0.0f) {
-    freq = (fabsf(SK_ENG_SV(engine).phase_inc[voice]) * (float)MAIN_SAMPLE_RATE) / (float)SK_ENG_SV(engine).table_size[voice];
+    freq = (fabsf(SK_ENG_SV(engine).phase_inc[voice]) * (float)SK_ENG_SR(engine)) / (float)SK_ENG_SV(engine).table_size[voice];
   }
   if (freq < 0.0f) freq = 0.0f;
 
@@ -138,7 +139,7 @@ int osc_loop_crossings(double distance, double loop_length) {
 }
 
 void osc_reclassify(skred_engine_t *engine, int voice) {
-    if (voice_invalid(voice)) return;
+    if (sk_voice_invalid(engine, voice)) return;
     SK_ENG_SV(engine).playback_class[voice] =
         SK_ENG_SV(engine).table[voice] != NULL &&
         SK_ENG_SV(engine).table_size[voice] > 0 &&
@@ -209,7 +210,7 @@ void osc_hard_sync_fire_ctx(skred_engine_t *engine, int master, double d) {
     for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
         if (SK_ENG_SV(engine).link_sync[i][master] < 0.0f) continue;
         int v = (int)SK_ENG_SV(engine).link_sync[i][master];
-        if (v == master || voice_invalid(v) || SK_ENG_SV(engine).finished[v] || !SK_ENG_SV(engine).table[v]) continue;
+        if (v == master || sk_voice_invalid(engine, v) || SK_ENG_SV(engine).finished[v] || !SK_ENG_SV(engine).table[v]) continue;
 
         double start = osc_sync_start_phase(engine, v);
         double sinc = (double)SK_ENG_SV(engine).phase_inc[v];
@@ -237,7 +238,7 @@ void osc_hard_sync_fire(int master, double d) {
 /* drop self-links so a voice can never sync itself */
 void osc_hard_sync_sanitize_ctx(skred_engine_t *engine, int voice) {
     if (!engine) engine = &skred_global_engine;
-    if (voice_invalid(voice)) return;
+    if (sk_voice_invalid(engine, voice)) return;
     for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
         if ((int)SK_ENG_SV(engine).link_sync[i][voice] == voice) SK_ENG_SV(engine).link_sync[i][voice] = -1.0f;
     }
@@ -747,9 +748,9 @@ void osc_set_wave_table_index(skred_engine_t *engine, int voice, int wave) {
     SK_ENG_SV(engine).finished[voice] = 0;
     SK_ENG_SV(engine).table[voice] = NULL;
     if (SK_ENG_SV(engine).table_right) SK_ENG_SV(engine).table_right[voice] = NULL;
-    SK_ENG_SV(engine).table_rate[voice] = (float)MAIN_SAMPLE_RATE;
+    SK_ENG_SV(engine).table_rate[voice] = (float)SK_ENG_SR(engine);
     SK_ENG_SV(engine).table_size[voice] = SIZE_SINE;
-    SK_ENG_SV(engine).table_size_rate[voice] = (float)SIZE_SINE / (float)MAIN_SAMPLE_RATE;
+    SK_ENG_SV(engine).table_size_rate[voice] = (float)SIZE_SINE / (float)SK_ENG_SR(engine);
     SK_ENG_SV(engine).one_shot[voice] = 0;
     SK_ENG_SV(engine).loop_override[voice] = 0;
     SK_ENG_SV(engine).wave_range_override[voice] = 0;
@@ -793,7 +794,7 @@ void osc_set_wave_table_index(skred_engine_t *engine, int voice, int wave) {
       ) update_freq = 1;
     SK_ENG_SV(engine).table_rate[voice] = SK_ENG_SW(engine).rate[wave];
     SK_ENG_SV(engine).table_size[voice] = SK_ENG_SW(engine).size[wave];
-    SK_ENG_SV(engine).table_size_rate[voice] = (float)SK_ENG_SV(engine).table_size[voice] / MAIN_SAMPLE_RATE;
+    SK_ENG_SV(engine).table_size_rate[voice] = (float)SK_ENG_SV(engine).table_size[voice] / (float)SK_ENG_SR(engine);
     int pair = SK_ENG_SV(engine).channel_pair ? SK_ENG_SV(engine).channel_pair[voice] : 0;
     int ch_left = pair * 2;
     int ch_right = pair * 2 + 1;

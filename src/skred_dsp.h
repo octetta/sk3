@@ -43,6 +43,12 @@ void skred_dsp_render(skred_dsp_t *dsp, float *output, const float *input,
 void skred_dsp_begin_config(skred_dsp_t *dsp);
 void skred_dsp_end_config(skred_dsp_t *dsp);
 
+/* Direct engine/clock accessors for Layer 2 kernels (skred_clock, skred_bundle) */
+struct skred_engine_s;
+struct skred_engine_s *skred_dsp_engine(skred_dsp_t *dsp);
+uint64_t skred_dsp_sample_count(const skred_dsp_t *dsp);
+double skred_dsp_sample_rate(const skred_dsp_t *dsp);
+
 #ifdef __cplusplus
 }
 #endif

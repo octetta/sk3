@@ -64,7 +64,7 @@ int cz_set_ctx(skred_engine_t *eng, int v, int n, float f) {
 
 int cmod_set_ctx(skred_engine_t *eng, int voice, int o, float f) {
   if (!eng) eng = eng;
-  if (sk_voice_invalid(eng, voice) || mod_voice_invalid(o)) return SYNTH_INVALID_VOICE;
+  if (sk_voice_invalid(eng, voice) || mod_voice_invalid_ctx(eng, o)) return SYNTH_INVALID_VOICE;
   SK_ENG_SV(eng).cz_mod_osc[voice] = o;
   SK_ENG_SV(eng).cz_mod_depth[voice] = f;
   return 0;
@@ -82,7 +82,7 @@ int pulse_width_set_ctx(skred_engine_t *eng, int voice, float pw) {
 
 int pwm_mod_set_ctx(skred_engine_t *eng, int voice, int o, float depth) {
   if (!eng) eng = eng;
-  if (sk_voice_invalid(eng, voice) || mod_voice_invalid(o)) return SYNTH_INVALID_VOICE;
+  if (sk_voice_invalid(eng, voice) || mod_voice_invalid_ctx(eng, o)) return SYNTH_INVALID_VOICE;
   SK_ENG_SV(eng).pwm_mod_osc[voice] = o;
   SK_ENG_SV(eng).pwm_mod_depth[voice] = depth;
   return 0;
@@ -738,7 +738,7 @@ int amp_set_ctx(skred_engine_t *eng, int voice, float f) {
   }
   float target = DB_TO_LINEAR(total_db);
   if (SK_ENG_SV(eng).smoother_enable[voice] && SK_ENG_SV(eng).smoother_mode[voice] == 1) {
-      float samples = SK_ENG_SV(eng).smoother_smoothing[voice] * MAIN_SAMPLE_RATE;
+      float samples = SK_ENG_SV(eng).smoother_smoothing[voice] * (float)SK_ENG_SR(eng);
       if (samples > 0) SK_ENG_SV(eng).smoother_delta[voice] = (target - SK_ENG_SV(eng).smoother_gain[voice]) / samples;
       else SK_ENG_SV(eng).smoother_delta[voice] = 0.0f;
   }
@@ -809,7 +809,7 @@ int wave_quant_ctx(skred_engine_t *eng, int voice, int n) {
 int freq_set_ctx(skred_engine_t *eng, int voice, float f) {
   if (!eng) eng = eng;
   if (sk_voice_invalid(eng, voice) || !isfinite(f)) return SYNTH_INVALID_VOICE;
-  if (f < 0 || f >= (double)MAIN_SAMPLE_RATE) return SK_ERR_OUT_OF_RANGE;
+  if (f < 0 || f >= (double)SK_ENG_SR(eng)) return SK_ERR_OUT_OF_RANGE;
   SK_ENG_SV(eng).pitch_mode[voice] = PITCH_MODE_FREQ;
 
   float target_inc = osc_get_phase_inc(eng, voice, f);
@@ -820,7 +820,7 @@ int freq_set_ctx(skred_engine_t *eng, int voice, float f) {
   // This prevents the 'ratio explosion' when starting from zero.
   if (glide_time > 0.0f && SK_ENG_SV(eng).phase_inc[voice] > 0.001f) {
     SK_ENG_SV(eng).glissando_target[voice] = target_inc;
-    float frames = glide_time * MAIN_SAMPLE_RATE;
+    float frames = glide_time * (float)SK_ENG_SR(eng);
     sk_glissando_calc(SK_ENG_SV(eng).glissando_mode[voice], SK_ENG_SV(eng).phase_inc[voice], target_inc, frames,
                       &SK_ENG_SV(eng).glissando_delta[voice], &SK_ENG_SV(eng).glissando_speed[voice]);
     SK_ENG_SV(eng).glissando_enable[voice] = 1;
@@ -871,7 +871,7 @@ int wave_set_ctx(skred_engine_t *eng, int voice, int wave) {
 
 int amp_mod_set_ctx(skred_engine_t *eng, int voice, int o, float f, float a) {
   if (!eng) eng = eng;
-  if (sk_voice_invalid(eng, voice) || mod_voice_invalid(o)) return SYNTH_INVALID_VOICE;
+  if (sk_voice_invalid(eng, voice) || mod_voice_invalid_ctx(eng, o)) return SYNTH_INVALID_VOICE;
   SK_ENG_SV(eng).amp_mod_osc[voice] = o;
   SK_ENG_SV(eng).amp_mod_depth[voice] = f;
   SK_ENG_SV(eng).amp_mod_adder[voice] = a;
@@ -880,7 +880,7 @@ int amp_mod_set_ctx(skred_engine_t *eng, int voice, int o, float f, float a) {
 
 int freq_mod_set_ctx(skred_engine_t *eng, int voice, int o, float f, float a) {
   if (!eng) eng = eng;
-  if (sk_voice_invalid(eng, voice) || mod_voice_invalid(o)) return SYNTH_INVALID_VOICE;
+  if (sk_voice_invalid(eng, voice) || mod_voice_invalid_ctx(eng, o)) return SYNTH_INVALID_VOICE;
   SK_ENG_SV(eng).freq_mod_osc[voice] = o;
   SK_ENG_SV(eng).freq_mod_depth[voice] = f;
   SK_ENG_SV(eng).freq_mod_adder[voice] = a;
@@ -964,7 +964,7 @@ int envelope_set(int voice, float a, float d, float s, float r) {
 
 // Set parameters - only recalculates coefficients if values changed
 void mmf_set_params(skred_engine_t *engine, int n, float f, float resonance) {
-    float max_f = (float)MAIN_SAMPLE_RATE * 0.45f;
+    float max_f = (float)SK_ENG_SR(engine) * 0.45f;
     if (f > max_f) f = max_f;
     if (f < 10.0f) f = 10.0f;
     if (resonance < 0.1f) resonance = 0.1f;
@@ -986,7 +986,7 @@ void mmf_set_params(skred_engine_t *engine, int n, float f, float resonance) {
     int character = SK_ENG_SV(engine).filter_mode[n] / 10;   // 0=clean,1=driven,2=screamer
     if (base_mode == 0) return;
 
-    float g = tanf((float)M_PI * f / (float)MAIN_SAMPLE_RATE);
+    float g = tanf((float)M_PI * f / (float)SK_ENG_SR(engine));
     float k = 1.0f / resonance;
     if (character == 2) {
         k /= 1.6f;   // "screamer": pushes the resonant peak harder
@@ -1478,16 +1478,17 @@ int voice_jump_to_cue_label_ctx(skred_engine_t *eng, int voice, const char *labe
 int envelope_velocity_ctx(skred_engine_t *eng, int voice, float f) {
   if (!eng) eng = eng;
     if (sk_voice_invalid(eng, voice)) return SYNTH_INVALID_VOICE;
+    uint64_t sc = atomic_load_uint64(&eng->sample_count);
+    sk_auto_rt_t *prev_auto = eng->auto_rt ? sk_auto_rt_bind(eng->auto_rt) : NULL;
     if (skode_float_is_tie(f)) {
         if (SK_ENG_SV(eng).paused && SK_ENG_SV(eng).paused[voice]) {
             SK_ENG_SV(eng).paused[voice] = 0;
-            synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER,
-              SAMPLE_COUNT_GET(), voice);
+            synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER, sc, voice);
         } else {
             if (SK_ENG_SV(eng).paused) SK_ENG_SV(eng).paused[voice] = 1;
-            synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE,
-              SAMPLE_COUNT_GET(), voice);
+            synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE, sc, voice);
         }
+        if (eng->auto_rt) sk_auto_rt_bind(prev_auto);
         return 0;
     }
     if (SK_ENG_SV(eng).paused) SK_ENG_SV(eng).paused[voice] = 0;
@@ -1502,8 +1503,8 @@ int envelope_velocity_ctx(skred_engine_t *eng, int voice, float f) {
         SK_ENG_SV(eng).finished[voice] = 1;
         SK_ENG_SV(eng).sample[voice] = 0.0f;
         if (SK_ENG_SV(eng).sample_r) SK_ENG_SV(eng).sample_r[voice] = 0.0f;
-        synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE,
-          SAMPLE_COUNT_GET(), voice);
+        synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE, sc, voice);
+        if (eng->auto_rt) sk_auto_rt_bind(prev_auto);
         return 0;
     }
     if (f == 0) {
@@ -1512,8 +1513,7 @@ int envelope_velocity_ctx(skred_engine_t *eng, int voice, float f) {
             SK_ENG_SV(eng).loop_stop_requested[voice] = 1;
             SK_ENG_SV(eng).loop_release_tail[voice] = 1;
         }
-        synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE,
-          SAMPLE_COUNT_GET(), voice);
+        synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE, sc, voice);
         if (!one_shot_loop_release) {
             auto_voice_release(voice);
             if (envelope_is_flat(voice) && SK_ENG_SV(eng).env_velocity) {
@@ -1531,10 +1531,10 @@ int envelope_velocity_ctx(skred_engine_t *eng, int voice, float f) {
           osc_trigger(eng, voice);
           if (SK_ENG_SV(eng).grain_enable && SK_ENG_SV(eng).grain_enable[voice]) synth_grain_voice_reset(voice);
       }
-      synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER,
-        SAMPLE_COUNT_GET(), voice);
+      synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER, sc, voice);
       auto_voice_trigger(voice);
     }
+    if (eng->auto_rt) sk_auto_rt_bind(prev_auto);
     return 0;
 }
 
@@ -1588,8 +1588,13 @@ void normalize_preserve_zero(float *data, int length) {
 #define SIZE_SINE (4096)
 
 
+int mod_voice_invalid_ctx(const skred_engine_t *eng, int voice) {
+  if (!eng) eng = &skred_global_engine;
+  return voice < -1 || voice >= eng->config.voice_max;
+}
+
 int mod_voice_invalid(int voice) {
-  return voice < -1 || voice >= skred_global_engine.config.voice_max;
+  return mod_voice_invalid_ctx(&skred_global_engine, voice);
 }
 
 int cz_set(int v, int n, float f) { return cz_set_ctx(&skred_global_engine, v, n, f); }

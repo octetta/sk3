@@ -325,7 +325,7 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
                 case WAVE_TABLE_METRO: {
                     float bpm = synth_host_tempo_bpm();
                     if (bpm <= 0.0f) bpm = 120.0f;
-                    uint64_t samples_per_beat = (uint64_t)((60.0f / bpm) * (float)MAIN_SAMPLE_RATE);
+                    uint64_t samples_per_beat = (uint64_t)((60.0f / bpm) * (float)SK_ENG_SR(fc->engine));
                     if (samples_per_beat < 1) samples_per_beat = 1;
                     uint64_t beat_phase = current_sample % samples_per_beat;
                     vc->f = (beat_phase < 48) ? (1.0f - ((float)beat_phase / 48.0f)) : 0.0f;
@@ -461,7 +461,7 @@ static inline void stage_voice_sample_hold(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
     const int n = vc->n;
     if (SK_ENG_SV(fc->engine).sample_hold_ratio[n] > 0.0f) {
         float f_hz = SK_ENG_SV(fc->engine).freq[n] > 0.0f ? SK_ENG_SV(fc->engine).freq[n] : 440.0f;
-        int sah_period = (int)(((float)MAIN_SAMPLE_RATE / f_hz) * SK_ENG_SV(fc->engine).sample_hold_ratio[n]);
+        int sah_period = (int)(((float)SK_ENG_SR(fc->engine) / f_hz) * SK_ENG_SV(fc->engine).sample_hold_ratio[n]);
         if (sah_period < 1) sah_period = 1;
         int sah_mode = SK_ENG_SV(fc->engine).sample_hold_mode[n];
         int sah_limit = sah_period;

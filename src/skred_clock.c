@@ -32,6 +32,10 @@ static double clock_stream_trampoline(int container_id, int stream_id) {
     return 0.0;
 }
 
+static uint64_t clock_sample_now_trampoline(void) {
+    return s_active_clock ? s_active_clock->sample_cursor : SAMPLE_COUNT_GET();
+}
+
 skred_clock_t *skred_clock_create(double sample_rate,
                                   const skred_clock_callbacks_t *callbacks) {
     skred_clock_t *clock = (skred_clock_t *)calloc(1, sizeof(skred_clock_t));
@@ -48,6 +52,7 @@ skred_clock_t *skred_clock_create(double sample_rate,
     if (clock->has_cb && clock->cb.pull_stream) {
         seq_stream_pull_hook_set(clock_stream_trampoline);
     }
+    seq_clock_hooks_set(clock_sample_now_trampoline, clock->sample_rate);
     seq_init();
     tempo_set(120.0);
     return clock;
@@ -57,6 +62,7 @@ void skred_clock_destroy(skred_clock_t *clock) {
     if (!clock) return;
     if (s_active_clock == clock) {
         s_active_clock = NULL;
+        seq_clock_hooks_set(NULL, 0.0);
     }
     free(clock);
 }
@@ -65,12 +71,12 @@ void skred_clock_reset(skred_clock_t *clock) {
     if (!clock) return;
     s_active_clock = clock;
     clock->sample_cursor = 0;
+    seq_clock_hooks_set(clock_sample_now_trampoline, clock->sample_rate);
     seq_init();
 }
 
 uint64_t skred_clock_sample_now(const skred_clock_t *clock) {
-    (void)clock;
-    return SAMPLE_COUNT_GET();
+    return clock ? clock->sample_cursor : SAMPLE_COUNT_GET();
 }
 
 void skred_clock_process_block(skred_clock_t *clock, skred_dsp_t *dsp,
@@ -79,6 +85,8 @@ void skred_clock_process_block(skred_clock_t *clock, skred_dsp_t *dsp,
     if (!dsp || !output || frames <= 0) return;
     if (clock) {
         s_active_clock = clock;
+        clock->sample_cursor = skred_dsp_sample_count(dsp);
+        seq_clock_hooks_set(clock_sample_now_trampoline, clock->sample_rate);
         if (clock->has_cb && clock->cb.event_sink) {
             seq_event_sink_set(clock->cb.event_sink);
         }
@@ -87,10 +95,11 @@ void skred_clock_process_block(skred_clock_t *clock, skred_dsp_t *dsp,
         }
     }
 
-    uint64_t block_end = SAMPLE_COUNT_GET() + (uint64_t)frames;
+    uint64_t block_end = skred_dsp_sample_count(dsp) + (uint64_t)frames;
     int offset = 0;
     while (offset < frames) {
-        uint64_t now = SAMPLE_COUNT_GET();
+        uint64_t now = skred_dsp_sample_count(dsp);
+        if (clock) clock->sample_cursor = now;
         uint64_t boundary = 0;
         int immediate_passes = 0;
         do {
@@ -114,7 +123,7 @@ void skred_clock_process_block(skred_clock_t *clock, skred_dsp_t *dsp,
         offset += segment_frames;
     }
     if (clock) {
-        clock->sample_cursor = SAMPLE_COUNT_GET();
+        clock->sample_cursor = skred_dsp_sample_count(dsp);
     }
 }
 
@@ -130,10 +139,11 @@ void skred_clock_process_block_host(const event_t *(*unused_evt_sig),
     (void)unused_evt_sig;
     (void)capture_frames;
     (void)capture_channels;
-    uint64_t block_end = SAMPLE_COUNT_GET() + (uint64_t)frames;
+    skred_engine_t *eng = (skred_engine_t *)engine_ptr;
+    uint64_t block_end = (eng ? atomic_load_uint64(&eng->sample_count) : SAMPLE_COUNT_GET()) + (uint64_t)frames;
     int offset = 0;
     while (offset < frames) {
-        uint64_t now = SAMPLE_COUNT_GET();
+        uint64_t now = eng ? atomic_load_uint64(&eng->sample_count) : SAMPLE_COUNT_GET();
         uint64_t boundary = 0;
         int immediate_passes = 0;
         do {

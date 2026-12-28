@@ -46,29 +46,29 @@ static float delay_lfo_hz(const delay_bus_t *bus) {
   return ((float)bus->mod_freq / 31.0f) * 10.0f;
 }
 
-static float delay_mod_depth_frames(const delay_bus_t *bus) {
+static float delay_mod_depth_frames(const skred_engine_t *engine, const delay_bus_t *bus) {
   float depth = (float)bus->mod_depth / 31.0f;
-  float base_frames = delay_base_ms(bus) * (float)MAIN_SAMPLE_RATE * 0.001f;
+  float base_frames = delay_base_ms(bus) * (float)SK_ENG_SR(engine) * 0.001f;
   return base_frames * depth * 0.25f;
 }
 
-static float delay_stereo_offset_frames(const delay_bus_t *bus) {
+static float delay_stereo_offset_frames(const skred_engine_t *engine, const delay_bus_t *bus) {
   float depth = (float)bus->mod_depth / 31.0f;
-  return (2.0f + depth * 8.0f) * (float)MAIN_SAMPLE_RATE * 0.001f;
+  return (2.0f + depth * 8.0f) * (float)SK_ENG_SR(engine) * 0.001f;
 }
 
-static float delay_hp_coeff(const delay_bus_t *bus);
-static float delay_damping_coeff(const delay_bus_t *bus);
+static float delay_hp_coeff(const skred_engine_t *engine, const delay_bus_t *bus);
+static float delay_damping_coeff(const skred_engine_t *engine, const delay_bus_t *bus);
 void delay_cache_params(skred_engine_t *engine, delay_bus_t *bus) {
-  bus->base_frames_target = delay_base_ms(bus) * (float)MAIN_SAMPLE_RATE * 0.001f;
+  float sr = (float)SK_ENG_SR(engine);
+  bus->base_frames_target = delay_base_ms(bus) * sr * 0.001f;
   bus->feedback_gain = delay_feedback_gain(bus);
-  bus->lfo_phase_inc = 2.0f * (float)M_PI * delay_lfo_hz(bus) /
-                       (float)MAIN_SAMPLE_RATE;
-  bus->mod_depth_frames = delay_mod_depth_frames(bus);
-  bus->stereo_offset_frames = delay_stereo_offset_frames(bus);
+  bus->lfo_phase_inc = 2.0f * (float)M_PI * delay_lfo_hz(bus) / sr;
+  bus->mod_depth_frames = delay_mod_depth_frames(engine, bus);
+  bus->stereo_offset_frames = delay_stereo_offset_frames(engine, bus);
   bus->wet = (float)bus->level / 15.0f;
-  bus->damping_coeff = delay_damping_coeff(bus);
-  bus->hp_coeff = delay_hp_coeff(bus);
+  bus->damping_coeff = delay_damping_coeff(engine, bus);
+  bus->hp_coeff = delay_hp_coeff(engine, bus);
   {
     int effective_bits = bus->bits > 0 ? bus->bits : 12;
     if (effective_bits > 16) effective_bits = 16;
@@ -81,12 +81,12 @@ static float delay_read_buf(const float *buf, int write, float delay_frames) {
   return sk_delay_read_linear(buf, DELAY_MAX_FRAMES, write, delay_frames);
 }
 
-static float delay_damping_coeff(const delay_bus_t *bus) {
-  return sk_delay_damping_coeff((float)bus->damping / 15.0f, (float)MAIN_SAMPLE_RATE);
+static float delay_damping_coeff(const skred_engine_t *engine, const delay_bus_t *bus) {
+  return sk_delay_damping_coeff((float)bus->damping / 15.0f, (float)SK_ENG_SR(engine));
 }
 
-static float delay_hp_coeff(const delay_bus_t *bus) {
-  return sk_delay_hp_coeff((float)bus->hp / 15.0f, (float)MAIN_SAMPLE_RATE);
+static float delay_hp_coeff(const skred_engine_t *engine, const delay_bus_t *bus) {
+  return sk_delay_hp_coeff((float)bus->hp / 15.0f, (float)SK_ENG_SR(engine));
 }
 
 // One-pole lowpass followed by one-pole highpass on the feedback path.
@@ -161,7 +161,7 @@ void delay_process(skred_engine_t *engine, delay_bus_t *bus, float in_left, floa
 }
 
 int delay_voice_can_send(skred_engine_t *engine, int voice) {
-  if (voice_invalid(voice)) return 0;
+  if (sk_voice_invalid(engine ? engine : &skred_global_engine, voice)) return 0;
   return 1;
 }
 

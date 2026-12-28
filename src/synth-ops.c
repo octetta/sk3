@@ -211,7 +211,9 @@ static int synth_op_trigger_ctx(skred_engine_t *eng, int voice, float velocity) 
 
 static int synth_op_release_ctx(skred_engine_t *eng, int voice) {
     if (!voice_valid_ctx(eng, voice)) return -1;
+    sk_auto_rt_t *prev_auto = eng->auto_rt ? sk_auto_rt_bind(eng->auto_rt) : NULL;
     auto_voice_release(voice);
+    if (eng->auto_rt) sk_auto_rt_bind(prev_auto);
     return 0;
 }
 

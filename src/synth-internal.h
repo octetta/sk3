@@ -79,5 +79,6 @@ int clampi(int value, int min_value, int max_value);
 #define SMOOTH_DEFAULT (0.02f)
 #define FILTER_UC (16)
 int mod_voice_invalid(int voice);
+int mod_voice_invalid_ctx(const skred_engine_t *eng, int voice);
 
 #endif /* SKRED_SYNTH_INTERNAL_H */

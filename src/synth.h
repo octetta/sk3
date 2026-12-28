@@ -107,6 +107,7 @@ float synth_master_limiter_ceiling_db(void);
 float synth_master_limiter_gr_db(void);
 
 int synth_record_track_set(int voice, int track);
+int synth_record_track_set_ctx(skred_engine_t *eng, int voice, int track);
 int synth_record_track_get(int voice);
 int synth_track_volume_set(int track, float db);
 float synth_track_volume_db_get(int track);
