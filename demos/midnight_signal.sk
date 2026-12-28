@@ -89,7 +89,7 @@ voice 2  w103 freq 440 amp -8.2 pan  0.22                                [Closed
 voice 3  w104 freq 440 amp -7.2 pan -0.22 reverb/send 0.10               [Open Hat] vt
 voice 20 w105 freq 440 amp -3.5 pan  0.28 r1 delay/send 0.22             [Playful Rim] vt
 voice 21 w106 freq 440 amp -5.5 r3 pan  0.20 delay/send 0.26 reverb/send 0.24 [Crash] vt
-voice 22 w301 freq 180 amp -4.0 pan 0 env 0 0.01 1.6 0 0.25 r3 delay/send 0.25 [Air Riser] vt
+voice 22 w301 freq 180 amp 2.5 pan 0 env 0 0.01 1.9 0 0.25 r3 delay/send 0.25 reverb/send 0.22 [Air Riser] vt
 
 # --- Rubbery Bouncy Analog Bass (voice 6, snappy s=0, clean pockets) ---
 voice 6 wave PULSE pw 0.35 amp -0.5 pan 0 env 0 0.002 0.22 0 0.05 filt 1,1 cut 520 res 2.8 drive 1.2 ft .001,.11,0,.03 fd 2200 r1 delay/send 0.10 [Bouncy Bass] vt
@@ -133,7 +133,7 @@ y1 yl 32 z1
 # y2: Air Riser + Crash Transition
 y2 yl 32 z1
 [v21 l0.9] x0
-[v22 l0.9] x16
+[v22 l1.0] x16
 [v22 l0] x31
 
 # y3: Bouncy Octave Disco-Electro Bass Riff (Em, infectious offbeat jump)
