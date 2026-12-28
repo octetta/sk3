@@ -149,13 +149,55 @@ def md_to_html(md: str, pikchr_bin: str | None = None) -> str:
     return "\n".join(out)
 
 
+def extract_stage_index_md(src_dir: Path) -> str:
+    """Extract @stage docblocks from src/*.c and src/*.h into a Markdown index table."""
+    if not src_dir.is_dir():
+        return ""
+    rows = []
+    stage_re = re.compile(r"/\*\s*@stage\s+(\S+)(.*?)\*/", re.DOTALL)
+    tag_re = re.compile(r"@(\w+)\s+(.+)")
+    for path in sorted(list(src_dir.glob("*.c")) + list(src_dir.glob("*.h"))):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for m in stage_re.finditer(text):
+            stage_id = m.group(1).strip()
+            line_no = text[:m.start()].count("\n") + 1
+            meta: dict[str, str] = {}
+            for tm in tag_re.finditer(m.group(2)):
+                meta[tm.group(1).strip()] = tm.group(2).strip()
+            rows.append((
+                stage_id,
+                f"{path.name}:{line_no}",
+                meta.get("title", ""),
+                meta.get("scope", ""),
+                meta.get("rate", ""),
+                meta.get("phase", ""),
+            ))
+    if not rows:
+        return ""
+    lines = [
+        "# Code Stage Index",
+        "",
+        "Automatically extracted from `@stage` docblocks in `src/*.c` and `src/*.h`.",
+        "",
+        "| Stage | Location | Title | Scope | Rate | Phase |",
+        "| :--- | :--- | :--- | :--- | :--- | :--- |",
+    ]
+    for sid, loc, title, scope, rate, phase in rows:
+        lines.append(f"| `{sid}` | `{loc}` | {title} | `{scope}` | `{rate}` | `{phase}` |")
+    return "\n".join(lines)
+
+
 def main() -> int:
     pikchr_bin = sys.argv[1] if len(sys.argv) > 1 else "./tools/pikchr"
     arch_md = Path("docs/ARCHITECTURE.md").read_text()
+    internals_md = Path("docs/INTERNALS.md").read_text() if Path("docs/INTERNALS.md").exists() else ""
+    stages_md = extract_stage_index_md(Path("src"))
     ref_md = Path("reference/REFERENCE.md").read_text() if Path("reference/REFERENCE.md").exists() else ""
     pipe_svg = Path("reference/pipeline-pikchr.svg").read_text() if Path("reference/pipeline-pikchr.svg").exists() else ""
 
     arch_html = md_to_html(arch_md, pikchr_bin=pikchr_bin)
+    internals_html = md_to_html(internals_md, pikchr_bin=pikchr_bin) if internals_md else ""
+    stages_html = md_to_html(stages_md, pikchr_bin=None) if stages_md else ""
     ref_html = md_to_html(ref_md, pikchr_bin=None) if ref_md else ""
 
     page = f"""<!doctype html>
@@ -198,11 +240,21 @@ def main() -> int:
 <body>
 <nav>
   <a href="#architecture">Architecture</a>
+  <a href="#internals">Program Narrative &amp; Invariants</a>
+  <a href="#stages">Code Stage Index</a>
   <a href="#pipeline">DSP Render Pipeline</a>
   <a href="#reference">Skode Reference</a>
 </nav>
 <section id="architecture">
 {arch_html}
+</section>
+<hr>
+<section id="internals">
+{internals_html}
+</section>
+<hr>
+<section id="stages">
+{stages_html}
 </section>
 <hr>
 <section id="pipeline">
