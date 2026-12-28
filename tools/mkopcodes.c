@@ -1563,7 +1563,7 @@ static void emit_c_source(const char *out_path) {
     fprintf(f, "    if (grp == SKODE_GRP_COUNT || grp == SKODE_GRP_SEQ) {\n");
     fprintf(f, "        fprintf(out, \"[SEQ]\\n\");\n");
     fprintf(f, "        fprintf(out, \"  master_tick: %%llu, current_pattern: %%d\\n\",\n");
-    fprintf(f, "                (unsigned long long)seq_master_tick(), seq_current_pattern);\n");
+    fprintf(f, "                (unsigned long long)seq_master_tick(), skred_global_seq.current_pattern);\n");
     fprintf(f, "    }\n");
     fprintf(f, "}\n");
 

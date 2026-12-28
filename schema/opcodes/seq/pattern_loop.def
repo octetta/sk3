@@ -16,7 +16,7 @@ Usage: /zl var_id limit dest_step
     if (var_id >= 0 && var_id < ANDS_VAR_MAX) {
         if (global_var[var_id] < limit - 1) {
             global_var[var_id] += 1.0;
-            seq_step_goto(seq_current_pattern >= 0 ? seq_current_pattern : 0, dest_step);
+            seq_step_goto(skred_global_seq.current_pattern >= 0 ? skred_global_seq.current_pattern : 0, dest_step);
         } else {
             global_var[var_id] = 0.0;
         }

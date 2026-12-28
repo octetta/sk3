@@ -14,7 +14,7 @@ Usage: Z (or pattern_all)
     (void)s; (void)args; (void)argc;
     ctx->printf(ctx, "M%g %g\n", tempo_bpm_get(), tempo_subdivision_get());
     for (int p = 0; p < PATTERNS_MAX; p++) {
-        if (seq_pattern_length[p] > 0 || seq_text[p][0] != '\0')
+        if (skode_seq(ctx)->pattern_length[p] > 0 || skode_seq(ctx)->text[p][0] != '\0')
             pattern_show(ctx, p, 0);
     }
     return 0;
