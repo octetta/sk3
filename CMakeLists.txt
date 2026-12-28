@@ -151,7 +151,7 @@ foreach(tgt api api_shared)
 endforeach()
 
 # sk3 CLI
-add_executable(sk3 src/main.c src/vendor/qrcodegen/qrcodegen.c)
+add_executable(sk3 src/main.c src/host_commands.c src/vendor/qrcodegen/qrcodegen.c)
 target_link_libraries(sk3 PRIVATE api)
 target_include_directories(sk3 PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}"
@@ -178,7 +178,7 @@ endif()
 
 # GUI frontends for Linux, Windows, and macOS
 if(WIN32)
-    set(SK3_GUI_SRCS src/gui/sk3-gui-win32.c)
+    set(SK3_GUI_SRCS src/gui/sk3-gui-win32.c src/host_commands.c)
     find_program(WINDRES_BIN NAMES x86_64-w64-mingw32-windres windres)
     if(WINDRES_BIN)
         add_custom_command(
@@ -204,7 +204,7 @@ if(WIN32)
     endif()
     install(TARGETS sk3-gui RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 elseif(APPLE)
-    add_executable(sk3-gui src/gui/sk3-gui-macos.m)
+    add_executable(sk3-gui src/gui/sk3-gui-macos.m src/host_commands.c)
     target_link_libraries(sk3-gui PRIVATE api "-framework Cocoa")
     target_include_directories(sk3-gui PRIVATE
         "${CMAKE_CURRENT_BINARY_DIR}"
@@ -221,7 +221,7 @@ elseif(UNIX)
         pkg_check_modules(X11_XFT QUIET x11 xft)
     endif()
     if(X11_XFT_FOUND)
-        add_executable(sk3-gui src/gui/sk3-gui-linux.c)
+        add_executable(sk3-gui src/gui/sk3-gui-linux.c src/host_commands.c)
         target_link_libraries(sk3-gui PRIVATE api ${X11_XFT_LIBRARIES} m pthread)
         target_include_directories(sk3-gui PRIVATE
             "${CMAKE_CURRENT_BINARY_DIR}"
@@ -397,7 +397,7 @@ target_link_libraries(benchmark_automation PRIVATE api)
 target_include_directories(benchmark_automation PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
 add_test(NAME automation.polyphony-benchmark COMMAND benchmark_automation)
 
-add_executable(host_command_tests tests/host_command_tests.c)
+add_executable(host_command_tests tests/host_command_tests.c src/host_commands.c)
 target_link_libraries(host_command_tests PRIVATE api)
 target_include_directories(host_command_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
 add_test(NAME host.command-processor COMMAND host_command_tests)

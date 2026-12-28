@@ -1,11 +1,14 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdarg.h>
 #include <string.h>
 #include <assert.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #include "../src/api.h"
 #include "../src/host_commands.h"
 #include "../src/exp-vfs/skred_vfs.h"
+#include "../src/exp-vfs/miniz_zip.h"
 
 static char g_last_output[4096];
 static int g_restart_called = 0;
