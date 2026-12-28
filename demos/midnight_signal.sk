@@ -96,11 +96,11 @@ voice 6 G7 H7
 voice 8 w15 amp -7.2 pan 0.16 env 0 .002,.10,0,.03 filt LP cut 2800 res 3.0 drive 1.8 bc 9,1 c3,.32 ct .001,.09,0,.03 cd 0.44 r1 ds 0.34 rsend 0.16 [Gritty Arp] vt
 
 # --- Saturated 3-Voice Supersaw Lead Trio (voice 13 > 14, 15) ----------
-voice 13 w15 amp -5.0 pan 0 env 0 .004,.20,.55,.15 filt 1,1 cut 3600 res 2.1 drive 2.4 bc 9 gliss 0.035 c4,.30 ct .001,.16,0,.08 cd 0.40 lfo PITCH 5.2 0.12 SIN 0.16 r2 ds 0.34 rsend 0.22 [Lead Main] vt
+voice 13 w15 amp -9.5 pan 0 env 0 .006,.22,.55,.16 filt 1,1 cut 1650 res 1.8 drive 1.5 gliss 0.035 lfo PITCH 5.0 0.12 SIN 0.16 r2 ds 0.30 rsend 0.22 [Lead Main] vt
 voice 13 >14
 voice 13 >15
-voice 14 w15 amp -7.0 pan -0.55 detune 0  9 r0 [Lead L] vt
-voice 15 w16 amp -7.0 pan  0.55 detune 0 -9 r0 [Lead R] vt
+voice 14 w15 amp -12.0 pan -0.55 detune 0  8 r0 [Lead L] vt
+voice 15 w16 amp -12.0 pan  0.55 detune 0 -8 r0 [Lead R] vt
 voice 13 G14,15 H14,15
 
 # --- Brooding Dark PWM Stereo Pad (voice 10 + 11) ----------------------
@@ -168,18 +168,18 @@ y6 yl 32 z1
 [v10 n53 l1; v11 n60 l1] x16
 [v10 n48 l1; v11 n55 l1] x24
 
-# y7: Dark Phrygian Lead Hook A (32 steps)
+# y7: Dark Phrygian Lead Hook A (32 steps, warm mid register)
 y7 yl 32 z1
-[v13 n69 l0.95] x0
-[v13 n70 l1.00] x3
-[v13 n74 l0.95] x6
-[v13 n70 l0.85] x10
-[v13 n69 l0.85] x12
+[v13 n57 l0.95] x0
+[v13 n58 l1.00] x3
+[v13 n62 l0.95] x6
+[v13 n58 l0.85] x10
+[v13 n57 l0.85] x12
 [v13 l0]        x15
-[v13 n63 l0.95] x16
-[v13 n67 l0.95] x20
-[v13 n69 l1.00] x22
-[v13 n75 l1.00] x26
+[v13 n51 l0.95] x16
+[v13 n55 l0.95] x20
+[v13 n57 l1.00] x22
+[v13 n63 l1.00] x26
 [v13 l0]        x31
 
 # y8: Breakdown Sparse Pulse (Quiet Rim + Hat so Vocal sits in open air)
@@ -193,19 +193,19 @@ y9 yl 32 z1
 [v1 l0.85; v4 l0.80] x4,12,20,24,26,28,29,30,31
 [v2 l0.85] x0,2,4,6,8,10,12,14,16,18,20,22
 
-# y10: Final Climax Lead B (Octave Phrygian Peak)
+# y10: Final Climax Lead B (Phrygian Peak, warm register)
 y10 yl 32 z1
-[v13 n74 l1.00] x0
-[v13 n75 l1.00] x3
-[v13 n79 l0.95] x6
-[v13 n75 l0.90] x10
-[v13 n74 l0.85] x12
+[v13 n62 l1.00] x0
+[v13 n63 l1.00] x3
+[v13 n67 l0.95] x6
+[v13 n63 l0.90] x10
+[v13 n62 l0.85] x12
 [v13 l0]        x15
-[v13 n69 l0.95] x16
-[v13 n70 l0.95] x19
-[v13 n74 l1.00] x22
-[v13 n81 l1.00] x26
-[v13 n79 l0.90] x29
+[v13 n57 l0.95] x16
+[v13 n58 l0.95] x19
+[v13 n62 l1.00] x22
+[v13 n69 l1.00] x26
+[v13 n67 l0.90] x29
 [v13 l0]        x31
 
 # y11: Automation-Driven Granular TTS Vocal Hook (clean spotlight)
