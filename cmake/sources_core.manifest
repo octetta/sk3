@@ -36,6 +36,7 @@ src/skode-display-wave.c
 src/skode-diagnostics.c
 src/skode-audio-export.c
 src/skode-words-dsp.c
+src/skode-words-wavegen.c
 src/skode-words-seq.c
 src/skode-words-data.c
 src/skode-words-system.c
