@@ -30,6 +30,10 @@ sk_seq_state_t *seq_bind(sk_seq_state_t *sq) {
   return prev;
 }
 
+sk_seq_state_t *seq_active_get(void) {
+  return seq_active();
+}
+
 void seq_clock_hooks_set(uint64_t (*sample_now_fn)(void), double sample_rate) {
   s_clock_sample_now_fn = sample_now_fn;
   s_clock_sample_rate = sample_rate;

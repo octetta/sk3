@@ -178,6 +178,7 @@ typedef struct sk_seq_state_s {
 
 extern sk_seq_state_t skred_global_seq;
 sk_seq_state_t *seq_bind(sk_seq_state_t *sq);
+sk_seq_state_t *seq_active_get(void);
 int tempo_set_ctx(sk_seq_state_t *sq, float bpm);
 int tempo_set_subdivision_ctx(sk_seq_state_t *sq, float bpm, float subdivision);
 float tempo_bpm_get_ctx(const sk_seq_state_t *sq);

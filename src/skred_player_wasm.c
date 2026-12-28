@@ -143,9 +143,10 @@ void skred_player_render(void *ptr, float *out_interleaved, int frames) {
     if (h->playing) {
         skred_clock_process_block(h->clk, h->dsp, out_interleaved, NULL, frames, 2, 0);
     } else {
-        uint64_t saved_sc = SAMPLE_COUNT_GET();
+        skred_engine_t *eng = skred_dsp_engine(h->dsp);
+        uint64_t saved_sc = skred_dsp_sample_count(h->dsp);
         skred_dsp_render(h->dsp, out_interleaved, NULL, frames, 2, 0);
-        atomic_store_uint64(&skred_global_engine.sample_count, saved_sc);
+        if (eng) atomic_store_uint64(&eng->sample_count, saved_sc);
     }
 }
 
@@ -155,20 +156,23 @@ void skred_player_set_playing(void *ptr, int playing) {
 }
 
 static void player_silence_all(skred_player_handle_t *h) {
-    for (int v = 0; v < skred_global_engine.config.voice_max; v++) {
+    skred_engine_t *eng = (h && h->dsp) ? skred_dsp_engine(h->dsp) : &skred_global_engine;
+    sk_auto_rt_t *prev_auto = eng->auto_rt ? sk_auto_rt_bind(eng->auto_rt) : NULL;
+    for (int v = 0; v < eng->config.voice_max; v++) {
         for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
             auto_lane_stop(v, l);
         }
-        if (SK_ENG_SV(&skred_global_engine).amp_env_val && (!SK_ENG_SV(&skred_global_engine).one_shot || !SK_ENG_SV(&skred_global_engine).one_shot[v])) {
-            SK_ENG_SV(&skred_global_engine).amp_env_val[v] = 0.0f;
+        if (SK_ENG_SV(eng).amp_env_val && (!SK_ENG_SV(eng).one_shot || !SK_ENG_SV(eng).one_shot[v])) {
+            SK_ENG_SV(eng).amp_env_val[v] = 0.0f;
         }
-        if (SK_ENG_SV(&skred_global_engine).finished && SK_ENG_SV(&skred_global_engine).one_shot && SK_ENG_SV(&skred_global_engine).one_shot[v]) {
-            SK_ENG_SV(&skred_global_engine).finished[v] = 1;
+        if (SK_ENG_SV(eng).finished && SK_ENG_SV(eng).one_shot && SK_ENG_SV(eng).one_shot[v]) {
+            SK_ENG_SV(eng).finished[v] = 1;
         }
     }
-    delay_clear(&skred_global_engine);
-    chorus_bus_clear();
-    reverb_bus_clear();
+    if (eng->auto_rt) sk_auto_rt_bind(prev_auto);
+    delay_clear(eng);
+    chorus_bus_clear_ctx(eng);
+    reverb_bus_clear_ctx(eng);
 }
 
 void skred_player_stop(void *ptr) {
@@ -176,9 +180,11 @@ void skred_player_stop(void *ptr) {
     if (!h) return;
     h->playing = 0;
     player_silence_all(h);
+    skred_clock_t *prev_clk = skred_clock_bind(h->clk);
     int sc = seq_scene_active_get();
     if (sc < 0) sc = h->initial_scene;
     if (sc >= 0) seq_scene_now(sc);
+    skred_clock_bind(prev_clk);
 }
 
 void skred_player_panic(void *ptr) {
@@ -186,28 +192,36 @@ void skred_player_panic(void *ptr) {
     if (!h || !h->dsp) return;
     h->playing = 0;
     player_silence_all(h);
+    skred_clock_t *prev_clk = skred_clock_bind(h->clk);
     if (h->initial_scene >= 0) {
         seq_scene_now(h->initial_scene);
     } else {
         int sc = seq_scene_active_get();
         if (sc >= 0) seq_scene_now(sc);
     }
+    skred_clock_bind(prev_clk);
 }
 
 int skred_player_scene_now(void *ptr, int scene) {
     skred_player_handle_t *h = (skred_player_handle_t *)ptr;
     if (!h || !h->loaded) return -1;
-    for (int v = 0; v < skred_global_engine.config.voice_max; v++) {
+    skred_engine_t *eng = skred_dsp_engine(h->dsp);
+    int nvoices = eng ? eng->config.voice_max : 0;
+    for (int v = 0; v < nvoices; v++) {
         skred_dsp_exec_op(h->dsp, v, SYNTH_OP_RELEASE, 0.0f);
     }
+    skred_clock_t *prev_clk = skred_clock_bind(h->clk);
     seq_scene_now(scene);
+    skred_clock_bind(prev_clk);
     return 0;
 }
 
 int skred_player_scene_cue(void *ptr, int scene) {
     skred_player_handle_t *h = (skred_player_handle_t *)ptr;
     if (!h || !h->loaded) return -1;
+    skred_clock_t *prev_clk = skred_clock_bind(h->clk);
     seq_scene_cue(scene);
+    skred_clock_bind(prev_clk);
     return 0;
 }
 
@@ -280,7 +294,8 @@ const char *skred_player_voice_title(void *ptr, int voice) {
 }
 
 int skred_player_voice_one_shot(void *ptr, int voice) {
-    (void)ptr;
-    if (voice < 0 || voice >= skred_global_engine.config.voice_max || !SK_ENG_SV(&skred_global_engine).one_shot) return 0;
-    return SK_ENG_SV(&skred_global_engine).one_shot[voice] ? 1 : 0;
+    skred_player_handle_t *h = (skred_player_handle_t *)ptr;
+    skred_engine_t *eng = (h && h->dsp) ? skred_dsp_engine(h->dsp) : &skred_global_engine;
+    if (voice < 0 || voice >= eng->config.voice_max || !SK_ENG_SV(eng).one_shot) return 0;
+    return SK_ENG_SV(eng).one_shot[voice] ? 1 : 0;
 }

@@ -158,7 +158,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "FAIL: skred_bundle_load\n");
         return 1;
     }
-    if (seq_scene_active_get() != 0 || strcmp(skred_global_seq.text[0], "Drum + Acid") != 0) {
+    if (seq_scene_active_get() != 0 || strcmp(skred_clock_seq(clk)->text[0], "Drum + Acid") != 0) {
         fprintf(stderr, "FAIL: scene/pattern metadata mismatch\n");
         return 1;
     }
