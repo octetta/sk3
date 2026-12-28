@@ -18,11 +18,11 @@
 - **For Musicians & Livecoders:** Playable browser studio (`AudioWorklet` WASM), isolated modular racks, live RAM sampling, WebMIDI, and precompiled `.skb` cartridges.
 - **For Developers:** Zero-allocation real-time C99 kernels (`libsk3_dsp.a`, `libsk3_clock.a`, `skred_api.wasm`, TCP/UDP BOP) embeddable in C, JS, or BEAM apps.
 
-👉 **Try in your browser (no install):** **[sk3 Web Studio](https://octetta.github.io/skred-web/)** · **[1-Click Demo (`i_feel_love`)](https://octetta.github.io/skred-web/player-card.html?skb=demos/i_feel_love.skb)** · **[Interactive Tutorial](https://octetta.github.io/skred-web/learn.html)** · **[Cartridge Player (`.skb`)](https://octetta.github.io/skred-web/player-card.html)**
+👉 **Try in your browser (no install):** **[sk3 Web Studio](https://octetta.github.io/skred-web/)** · **[1-Click Demo (`Midnight Signal`)](https://octetta.github.io/skred-web/player-card.html?skb=demos/midnight_signal.skb)** · **[Interactive Tutorial](https://octetta.github.io/skred-web/learn.html)** · **[Cartridge Player (`.skb`)](https://octetta.github.io/skred-web/player-card.html)**
 
 ```bash
 # 10 seconds to first sound (native)
-make native && ./build/sk3 demos/i_feel_love.sk
+make native && ./build/sk3 demos/midnight_signal.sk
 ```
 
 <p align="center">
@@ -79,8 +79,8 @@ make native
 
 # 3. Launch interactive REPL (or compile/play precompiled .skb bundles)
 ./build/sk3
-./build/sk3 --export-skb demos/i_feel_love.sk i_feel_love.skb
-./build/sk3 i_feel_love.skb
+./build/sk3 --export-skb demos/midnight_signal.sk midnight_signal.skb
+./build/sk3 midnight_signal.skb
 ```
 
 ### First Sounds in the REPL

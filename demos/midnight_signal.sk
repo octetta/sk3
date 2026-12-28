@@ -1,0 +1,144 @@
+# ======================================================================
+#  MIDNIGHT SIGNAL — Original sk3 v7.3 Flagship Showcase
+#  118 BPM · D Dorian · Clean, spacious arrangement (4 scenes, looping)
+#
+#  Showcases without clutter:
+#    - Procedural physical-modeled drums & plucked glass (gen!)
+#    - PolyBLEP rolling octave bass with resonant SVF + LFO sweep
+#    - Tempo-synced stereo ping-pong delay + algorithmic reverb
+#    - Wide stereo detuned pad & expressive vibrato lead
+#    - 4-Scene Song Conductor arrangement (scene/def + song/chain)
+# ======================================================================
+
+[MIDNIGHT SIGNAL - sk3 v7.3 Showcase] puts
+V -3.5
+tempo 118
+
+# --- Shared Space FX (118 BPM) -----------------------------------------
+DS 1 118 .375
+DL 1 3 4 5 0 0 6
+DD 1 4 2
+DP 1 1
+reverb 1 0.28 0.42 0.70
+
+# --- Procedural Analog Drums & Glass Pluck (gen!) ----------------------
+gen! 100 [drum:kick p:148 end:42 d:0.34 pdecay:0.03 c:0.32 drive:1.2]
+[909 Kick] wt 100
+
+gen! 101 [drum:snare f1:185 f2:245 snap:0.70 d:0.065 tail:0.16 f:3200]
+[Electro Snare] wt 101
+
+gen! 102 [drum:hat open:0 d:0.042 tone:0.72]
+[Closed Hat] wt 102
+
+gen! 103 [drum:hat open:1 d:0.22 tone:0.68]
+[Open Hat] wt 103
+
+gen! 104 [pluck:220 d:1.6 damp:0.22 bright:0.75]
+[Glass Pluck] wt 104
+
+# --- Voices (v0..v8, clean headroom) ----------------------------------
+# Drums
+v0 w100 f440 a-1.5 p0    e .001 .34 0 .04
+[Kick] vt
+
+v1 w101 f440 a-4.0 p-.06 e .001 .22 0 .05 ds .10 rsend .16
+[Snare] vt
+
+v2 w102 f440 a-7.0 p.20  e .001 .04 0 .02
+[CHat] vt
+
+v3 w103 f440 a-6.0 p-.20 e .001 .22 0 .04 rsend .12
+[OHat] vt
+
+# Rolling Octave Bass (PolyBLEP SAW + SVF LP + slow LFO filter motion)
+v4 wave SAW a-4.0 p0 filt LP cut 520 res 2.6 e .003 .14 .18 .05 rsend .05
+v4 lfo FILT 0.14 260 SIN
+[Octave Bass] vt
+
+# Sparse Glass Arp (physical pluck + dotted-8th ping-pong delay)
+v5 w104 a-4.5 p.16 e .003 .55 0 .12 ds .36 rsend .26
+[Glass Arp] vt
+
+# Warm Stereo Pad (2 detuned voices, soft attack, subtle width)
+v6 wave SAW a-11.0 p-.35 dt -6 filt LP cut 1100 res 1.2 e .25 .6 .65 .45 rsend .24
+[Pad L] vt
+
+v7 wave SAW a-11.0 p.35  dt 6  filt LP cut 1100 res 1.2 e .25 .6 .65 .45 rsend .24
+[Pad R] vt
+
+# Singing Vibrato Lead (PolyBLEP SAW + gentle pitch LFO + space echo)
+v8 wave SAW a-6.5 p-.08 filt LP cut 1850 res 1.8 e .012 .22 .55 .22 ds .34 rsend .26
+v8 lfo PITCH 5.2 5.0 SIN
+[Signal Lead] vt
+
+# --- Patterns ----------------------------------------------------------
+# y0: Four-on-the-floor Kick + Off-beat Hat pulse (Scene 0+)
+y0 yl 16 z1
+[v0 on] x0,4,8,12
+[v2 on] x2,6,10,14
+
+# y1: Full Drum Groove (Snare + crisp 16th/offbeat Hats, Scene 1+)
+y1 yl 16 z1
+[v0 on] x0,4,8,12
+[v1 on] x4,12
+[v2 on] x0,2,4,6,8,10,12,14
+[v3 on] x2,10
+
+# y2: D Minor Rolling Octave Bass (Scene 0 & 1)
+y2 yl 16 z1
+[v4 n38 on] x0,2,4,6,8,10,12,14
+[v4 n50 on] x1,3,5,7,9,11,13,15
+
+# y3: Lift Bass Progression (F -> G -> D, 32 steps = 2 bars, Scene 2 & 3)
+y3 yl 32 z1
+[v4 n41 on] x0,2,4,6,8,10,12,14
+[v4 n53 on] x1,3,5,7,9,11,13,15
+[v4 n43 on] x16,18,20,22
+[v4 n55 on] x17,19,21,23
+[v4 n38 on] x24,26,28,30
+[v4 n50 on] x25,27,29,31
+
+# y4: Sparse Glass Arp (lots of air for the dotted-8th delay, Scene 1+)
+y4 yl 16 z1
+[v5 n62 on] x0
+[v5 n69 on] x3
+[v5 n65 on] x6
+[v5 n72 on] x10
+[v5 n69 on] x14
+
+# y5: Warm Stereo Pad Chords (Dm9 -> Fmaj7 -> G6, 32 steps, Scene 2+)
+y5 yl 32 z1
+[v6 n50 on; v7 n57 on] x0
+[v6 n53 on; v7 n60 on] x16
+[v6 n55 on; v7 n62 on] x24
+
+# y6: Expressive Lead Hook (2 bars, call & response, Scene 3)
+y6 yl 32 z1
+[v8 n69 on] x0
+[v8 n72 on] x3
+[v8 n74 on] x6
+[v8 n72 on] x10
+[v8 n69 on] x12
+[v8 off]    x14
+[v8 n65 on] x16
+[v8 n67 on] x20
+[v8 n69 on] x24
+[v8 off]    x30
+
+# --- 4-Scene Arrangement & Song Conductor ------------------------------
+# Scene 0: Ignition (Kick + Rolling Bass)
+(0 2 -1 -1 -1 -1 -1 -1) scene/def 0
+# Scene 1: Groove + Glass Arp
+(1 2 4 -1 -1 -1 -1 -1) scene/def 1
+# Scene 2: Horizon (Lift Bass + Arp + Warm Stereo Pad)
+(1 3 4 5 -1 -1 -1 -1) scene/def 2
+# Scene 3: Signal (Lift Bass + Arp + Pad + Singing Lead)
+(1 3 4 5 6 -1 -1 -1) scene/def 3
+
+# 8-bar journey: 2 bars each scene, looping cleanly back to Scene 0
+song/chain 0 2 1
+song/chain 1 2 2
+song/chain 2 2 3
+song/chain 3 2 0
+song/now 0
