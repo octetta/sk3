@@ -97,9 +97,9 @@ voice 6 wave PULSE pw 0.35 amp -0.5 pan 0 env 0 0.002 0.22 0 0.05 filt 1,1 cut 5
 # --- Bubbly Square / CZ Bell Pluck (voice 8) ---------------------------
 voice 8 w15 amp -1.5 pan 0.18 env 0 0.002 0.14 0 0.04 filt LP cut 3400 res 2.0 c3,.24 ct .001,.09,0,.03 cd 0.36 r1 delay/send 0.34 reverb/send 0.18 [Bubbly Pluck] vt
 
-# --- Shimmering PWM Stereo Pad (voice 10 + 11) -------------------------
-voice 10 w16 pw 0.50 amp -4.2 pan -0.42 detune 0 -6 filt 1,1 cut 1600 res 1.8 env 0 0.18 0.95 0 0.35 lfo FILT 0.14 600 SIN lfo PWM 0.55 0.24 SIN chorus/send 0.50 reverb/send 0.30 [Shimmer Pad L] vt
-voice 11 w16 pw 0.50 amp -4.2 pan  0.42 detune 0  6 filt 1,1 cut 1600 res 1.8 env 0 0.18 0.95 0 0.35 lfo FILT 0.14 600 SIN lfo PWM 0.62 0.24 SIN chorus/send 0.50 reverb/send 0.30 [Shimmer Pad R] vt
+# --- Warm Velvety Stereo Pad (voice 10 + 11, soft TRI, no harshness) ---
+voice 10 wave TRI amp -6.5 pan -0.35 detune 0 -5 filt LP cut 950 res 0.9 env 0 0.20 0.95 0 0.35 chorus/send 0.45 reverb/send 0.28 [Warm Pad L] vt
+voice 11 wave TRI amp -6.5 pan  0.35 detune 0  5 filt LP cut 950 res 0.9 env 0 0.20 0.95 0 0.35 chorus/send 0.45 reverb/send 0.28 [Warm Pad R] vt
 
 # --- Playful Singing Portamento Lead (voice 13, warm & clear) ----------
 voice 13 wave TRI amp -1.8 pan -0.06 env 0 0.008 0.48 0 0.16 filt LP cut 2400 res 1.6 glissando 0.040 lfo PITCH 5.2 0.12 SIN 0.16 r2 delay/send 0.26 reverb/send 0.22 [Pop Lead] vt
@@ -203,8 +203,8 @@ y10 yl 32 z1
 [v13 n74 l1.00] x26
 [v13 n71 l0.90] x29
 
-# y11: Stream-Driven Vocal Duet (once every 4 bars so it breathes)
-y11 yl 64 z1
+# y11: Stream-Driven Vocal Duet (once every 2 bars — balanced spacing)
+y11 yl 32 z1
 [v16 grain 1 gsemi &0 gt &1 pan &2 gjms 0 on] x0
 [v17 grain 1 gsemi &0 gt &1 pan &2 gjms 0 on] x12
 
@@ -215,27 +215,30 @@ y12 yl 32 z1
 [v6 n43 l1.0] x16
 [v6 n38 l0.9] x24
 
-# --- 7-Scene Arrangement (56-Bar Electro-Pop Journey, ~110s) ----------
-# Scene 0 (8 bars): Electro Kick + Rubbery Bouncy Bass
-(0 3 -1 -1 -1 -1 -1 -1) scene/def 0
-# Scene 1 (8 bars): Bubbly Square Pluck Spotlight (sparse bass anchor)
-(0 12 5 -1 -1 -1 -1 -1) scene/def 1
-# Scene 2 (8 bars): Shimmering PWM Pad Spotlight
-(1 12 6 -1 -1 -1 -1 -1) scene/def 2
-# Scene 3 (8 bars): Playful Portamento Lead A Spotlight
-(1 4 7 -1 -1 -1 -1 -1) scene/def 3
-# Scene 4 (8 bars): "MIDNIGHT" / "SIGNAL" Vocal Duet Breakdown
-(8 11 -1 -1 -1 -1 -1 -1) scene/def 4
-# Scene 5 (4 bars): Airy Build + Riser + Vocals
-(9 2 11 -1 -1 -1 -1 -1) scene/def 5
-# Scene 6 (12 bars): Full Electro-Pop Finale
-(1 4 5 10 11 -1 -1 -1) scene/def 6
+# --- 8-Scene Arrangement (Intro + 56-Bar Electro-Pop Journey) ----------
+# Scene 0 (4 bars): Atmospheric Intro (Rim/Hat + Sparse Sub + First Vocal)
+(8 12 11 -1 -1 -1 -1 -1) scene/def 0
+# Scene 1 (8 bars): Electro Kick + Rubbery Bouncy Bass
+(0 3 -1 -1 -1 -1 -1 -1) scene/def 1
+# Scene 2 (8 bars): Bubbly Square Pluck Spotlight (sparse bass anchor)
+(0 12 5 -1 -1 -1 -1 -1) scene/def 2
+# Scene 3 (6 bars): Warm Velvety Pad Spotlight
+(1 12 6 -1 -1 -1 -1 -1) scene/def 3
+# Scene 4 (8 bars): Playful Portamento Lead A Spotlight
+(1 4 7 -1 -1 -1 -1 -1) scene/def 4
+# Scene 5 (6 bars): "MIDNIGHT" / "SIGNAL" Vocal Duet Breakdown
+(8 11 -1 -1 -1 -1 -1 -1) scene/def 5
+# Scene 6 (4 bars): Airy Build + Riser + Vocals
+(9 2 11 -1 -1 -1 -1 -1) scene/def 6
+# Scene 7 (12 bars): Full Electro-Pop Finale
+(1 4 5 10 11 -1 -1 -1) scene/def 7
 
-scene/chain 0 8 1
+scene/chain 0 4 1
 scene/chain 1 8 2
 scene/chain 2 8 3
-scene/chain 3 8 4
+scene/chain 3 6 4
 scene/chain 4 8 5
-scene/chain 5 4 6
-scene/chain 6 12 0
+scene/chain 5 6 6
+scene/chain 6 4 7
+scene/chain 7 12 0
 scene/now 0
