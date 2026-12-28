@@ -16,7 +16,7 @@ static double *(*s_ctr_var_bank_fn)(int ctr_id) = NULL;
 static double (*s_stream_pull_fn)(int ctr_id, int stream_id) = NULL;
 static uint64_t (*s_clock_sample_now_fn)(void) = NULL;
 static double s_clock_sample_rate = 0.0;
-static sk_seq_state_t *s_active_seq = NULL;
+static _Thread_local sk_seq_state_t *s_active_seq = NULL;
 static double s_seq_fallback_vars[64];
 static double *s_seq_global_vars = s_seq_fallback_vars;
 

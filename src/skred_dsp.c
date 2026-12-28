@@ -16,7 +16,7 @@ struct skred_dsp {
 };
 
 static const skred_event_sink_t *s_dsp_event_sink = NULL;
-static skred_dsp_t *s_active_dsp = NULL;
+static _Thread_local skred_dsp_t *s_active_dsp = NULL;
 static float (*s_tempo_bpm_fn)(void) = NULL;
 static float (*s_container_voice_gain_fn)(int voice) = NULL;
 static int (*s_container_owner_delay_fn)(int bus) = NULL;

@@ -14,7 +14,7 @@ struct skred_clock {
     sk_seq_state_t seq;
 };
 
-static skred_clock_t *s_active_clock = NULL;
+static _Thread_local skred_clock_t *s_active_clock = NULL;
 
 static void clock_event_trampoline(const event_t *event) {
     (void)event;
