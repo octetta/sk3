@@ -475,14 +475,14 @@ void skred_control_rack_event(uint32_t type, uint64_t sample, int id,
 }
 
 int skred_trigger_voice(int voice, float velocity) {
-  if (voice < 0 || voice >= synth_config.voice_max) return -1;
+  if (voice < 0 || voice >= skred_global_engine.config.voice_max) return -1;
   if (velocity <= 0.0f) velocity = 1.0f;
   if (velocity > 1.0f) velocity = 1.0f;
   return envelope_velocity(voice, velocity);
 }
 
 int skred_set_voice_pitch(int voice, float pitch_hz_or_note) {
-  if (voice < 0 || voice >= synth_config.voice_max) return -1;
+  if (voice < 0 || voice >= skred_global_engine.config.voice_max) return -1;
   if (pitch_hz_or_note >= 0.0f && pitch_hz_or_note <= 127.0f) {
     freq_midi(voice, pitch_hz_or_note, 0.0f);
   } else if (pitch_hz_or_note > 127.0f) {
@@ -492,7 +492,7 @@ int skred_set_voice_pitch(int voice, float pitch_hz_or_note) {
 }
 
 int skred_trigger_voice_pitch_velocity(int voice, float pitch_hz_or_note, float velocity) {
-  if (voice < 0 || voice >= synth_config.voice_max) return -1;
+  if (voice < 0 || voice >= skred_global_engine.config.voice_max) return -1;
   skred_set_voice_pitch(voice, pitch_hz_or_note);
   if (velocity <= 0.0f) velocity = 1.0f;
   if (velocity > 1.0f) velocity = 1.0f;
@@ -500,7 +500,7 @@ int skred_trigger_voice_pitch_velocity(int voice, float pitch_hz_or_note, float 
 }
 
 int skred_release_voice(int voice) {
-  if (voice < 0 || voice >= synth_config.voice_max) return -1;
+  if (voice < 0 || voice >= skred_global_engine.config.voice_max) return -1;
   return envelope_velocity(voice, 0.0f);
 }
 

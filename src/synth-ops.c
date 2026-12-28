@@ -140,7 +140,7 @@ static const synth_op_desc_t s_op_descriptors[SYNTH_OP_COUNT] = {
 };
 
 static inline bool voice_valid(int voice) {
-    int max = synth_config.voice_max > 0 ? synth_config.voice_max : VOICE_MAX_HARD_LIMIT;
+    int max = skred_global_engine.config.voice_max > 0 ? skred_global_engine.config.voice_max : VOICE_MAX_HARD_LIMIT;
     return voice >= 0 && voice < max;
 }
 

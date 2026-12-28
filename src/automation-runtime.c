@@ -230,8 +230,8 @@ _Static_assert(AUTO_MAX_VOICES == VOICE_MAX, "AUTO_MAX_VOICES must match VOICE_M
 _Static_assert(AUTO_LANES_PER_VOICE >= 5, "AUTO_LANES_PER_VOICE must cover 5 built-in envelopes");
 
 static inline bool sk3_env_voice_valid(int voice) {
-    int max = (synth_config.voice_max > 0 && synth_config.voice_max < AUTO_MAX_VOICES)
-                  ? synth_config.voice_max : AUTO_MAX_VOICES;
+    int max = (skred_global_engine.config.voice_max > 0 && skred_global_engine.config.voice_max < AUTO_MAX_VOICES)
+                  ? skred_global_engine.config.voice_max : AUTO_MAX_VOICES;
     return voice >= 0 && voice < max;
 }
 

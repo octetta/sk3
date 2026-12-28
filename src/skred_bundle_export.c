@@ -421,10 +421,10 @@ int skred_bundle_export_file_ctx(skred_engine_t *eng, sk_seq_state_t *sq, const 
         }
 
         int mod = sq->modulo[p] > 0 ? sq->modulo[p] : 1;
-        int ce = seq_control_events[p] ? 1 : 0;
+        int ce = skred_global_seq.control_events[p] ? 1 : 0;
         int rc = skred_bundle_write_pattern(&w, (uint16_t)p, (uint16_t)mod,
                                             (uint16_t)plen, (uint8_t)ce,
-                                            seq_text[p], steps);
+                                            skred_global_seq.text[p], steps);
         free(steps);
         free(op_pool);
         if (rc != 0) {

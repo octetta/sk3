@@ -607,7 +607,7 @@ static void test_container_rate_scale_and_transactional_load(void) {
   for (int st = 0; st <= 2; st++) {
     do_pattern(base + (uint64_t)st * sps, NULL);
   }
-  if (seq_pointer[c0->p_map[0]] <= seq_pointer[c1->p_map[0]]) {
+  if (skred_global_seq.pointer[c0->p_map[0]] <= skred_global_seq.pointer[c1->p_map[0]]) {
     fail(test, "ctr 0 (rate_scale 2.0) should advance faster than ctr 1 (rate_scale 0.5)");
   }
 

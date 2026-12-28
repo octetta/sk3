@@ -33,7 +33,7 @@
 
 /* Defaults match the compile-time constants in synth-types.h.
  * WAVE_TABLE_MAX is the hard cap; the live table size is
- * synth_config.wave_table_max. VOICE_MAX_DEFAULT matches the original
+ * skred_global_engine.config.wave_table_max. VOICE_MAX_DEFAULT matches the original
  * VOICE_MAX compile-time constant. */
 #define VOICE_MAX_DEFAULT        VOICE_MAX
 #define WAVE_TABLE_MAX_DEFAULT   WAVE_TABLE_MAX

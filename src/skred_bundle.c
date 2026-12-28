@@ -659,8 +659,8 @@ int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, siz
             seq_pattern_length_set(mpid, (int)plen);
             seq_control_events_set(mpid, ce ? 1 : 0);
             if (title[0]) {
-                strncpy(seq_text[mpid], title, sizeof(seq_text[mpid]) - 1);
-                seq_text[mpid][sizeof(seq_text[mpid]) - 1] = '\0';
+                strncpy(skred_global_seq.text[mpid], title, sizeof(skred_global_seq.text[mpid]) - 1);
+                skred_global_seq.text[mpid][sizeof(skred_global_seq.text[mpid]) - 1] = '\0';
             }
         } else if (rec_type == SKB_REC_SCENE) {
             uint16_t sid = 0, loops = 0;

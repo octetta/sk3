@@ -117,7 +117,7 @@ skred_dsp_t *skred_dsp_create(const skred_dsp_config_t *cfg) {
 
     synth_config_defaults();
     if (cfg && cfg->max_waves > 0) {
-        synth_config.wave_table_max = cfg->max_waves;
+        skred_global_engine.config.wave_table_max = cfg->max_waves;
     }
     synth_sample_rate_set((int)sr);
     synth_init(voices);

@@ -371,7 +371,7 @@ const char *delay_status(void) {
     if (delay_bus[i].active) active++;
   }
 
-  for (int voice = 0; voice < synth_config.voice_max; voice++) {
+  for (int voice = 0; voice < skred_global_engine.config.voice_max; voice++) {
     if (SK_ENG_SV(&skred_global_engine).delay_send[voice] <= 0.0f) continue;
     sends++;
     int track = atomic_load_int(&SK_ENG_SV(&skred_global_engine).record_pending[voice]);
@@ -387,13 +387,13 @@ const char *delay_status(void) {
 }
 
 int volume_set(float v) {
-  volume_user = v;
-  volume_final = DB_TO_LINEAR(v);
+  skred_global_engine.volume_user = v;
+  skred_global_engine.volume_final = DB_TO_LINEAR(v);
   return 0;
 }
 
 float volume_get(void) {
-  return volume_user;
+  return skred_global_engine.volume_user;
 }
 
 void audio_rng_init(uint64_t *rng, uint64_t seed);

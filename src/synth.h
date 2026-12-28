@@ -6,9 +6,9 @@
 #include "portable_atomic.h"
 #include "sk_error.h"
 
-#define SAMPLE_COUNT_PUT(n) atomic_store_uint64(&synth_sample_count, n)
-#define SAMPLE_COUNT_GET() atomic_load_uint64(&synth_sample_count)
-#define SAMPLE_COUNT_ADD(n) atomic_fetch_add_uint64(&synth_sample_count, n)
+#define SAMPLE_COUNT_PUT(n) atomic_store_uint64(&skred_global_engine.sample_count, n)
+#define SAMPLE_COUNT_GET() atomic_load_uint64(&skred_global_engine.sample_count)
+#define SAMPLE_COUNT_ADD(n) atomic_fetch_add_uint64(&skred_global_engine.sample_count, n)
 
 void synth(skred_engine_t *engine, float *buffer, float *input, int num_frames, int num_channels, void *user);
 void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_frames,

@@ -366,18 +366,7 @@ static inline void sk_eng_reset_runtime(skred_engine_t *eng, float volume_defaul
 
 // Legacy global sv/sw macros have been retired; use SK_ENG_SV(&skred_global_engine) / SK_ENG_SW(&skred_global_engine).
 
-#define synth_config (skred_global_engine.config)
-#define synth_sample_rate (skred_global_engine.sample_rate)
-#define synth_sample_count (skred_global_engine.sample_count)
-#define requested_synth_frames_per_callback (skred_global_engine.requested_frames_per_callback)
-#define synth_frames_per_callback (skred_global_engine.frames_per_callback)
 
-#define volume_user (skred_global_engine.volume_user)
-#define volume_final (skred_global_engine.volume_final)
-#define volume_smoother_gain (skred_global_engine.volume_smoother_gain)
-#define volume_smoother_smoothing (skred_global_engine.volume_smoother_smoothing)
-#define volume_threshold (skred_global_engine.volume_threshold)
-#define volume_smoother_higher_smoothing (skred_global_engine.volume_smoother_higher_smoothing)
 
 /*
  * Use this everywhere you need the voice count inside the audio callback.
@@ -385,7 +374,7 @@ static inline void sk_eng_reset_runtime(skred_engine_t *eng, float volume_defaul
  * unconditional vector code without a scalar remainder loop.
  */
 static inline int synth_voice_count(void) {
-    int n = synth_config.voice_max;
+    int n = skred_global_engine.config.voice_max;
     /* Alignment hint — cost: zero at runtime on already-aligned data. */
 #if defined(__clang__)
     __builtin_assume(n % VOICE_ALIGN == 0);

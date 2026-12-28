@@ -713,7 +713,7 @@ int skred_start(unsigned int req_audio_frames, unsigned int voices, int port) {
   skred_startup_trace("begin");
   int req = req_audio_frames;
   int vc = voices;
-  requested_synth_frames_per_callback = req;
+  skred_global_engine.requested_frames_per_callback = req;
   skred_performance_reset();
   skred_control_dispatch_metrics_reset();
   skred_control_event_reset();
@@ -904,7 +904,7 @@ int skred_dispatch_opcode(int voice, uint16_t opcode, const float *args, int arg
 
   if (voice < 0) {
     int ret = 0;
-    for (int v = 0; v < synth_config.voice_max; v++) {
+    for (int v = 0; v < skred_global_engine.config.voice_max; v++) {
       int r = skode_execute_voice_opcode(&event, v);
       if (r < 0) ret = r;
     }
@@ -937,7 +937,7 @@ int skred_dispatch_word(int voice, const char *word, const float *args, int argc
   if (c->rt_handler) {
     if (voice < 0) {
       int ret = 0;
-      for (int v = 0; v < synth_config.voice_max; v++) {
+      for (int v = 0; v < skred_global_engine.config.voice_max; v++) {
         int r = c->rt_handler(&skred_global_engine, v, args, argc);
         if (r < 0) ret = r;
       }
@@ -1050,7 +1050,7 @@ int skred_command_ctx(char* line, skode_t* ctx) {
           }
       } else if (strncmp(arg, "COMMIT ", 7) == 0) {
           int slot = atoi(arg + 7);
-          if (slot < 0 || slot >= synth_config.wave_table_max) {
+          if (slot < 0 || slot >= skred_global_engine.config.wave_table_max) {
               skode_err(ctx, "# invalid slot\n");
           } else if (SK_ENG_SW(&skred_global_engine).refcount[slot] > 0) {
               skode_err(ctx, "# slot %d is busy\n", slot);

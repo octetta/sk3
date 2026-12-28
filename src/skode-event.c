@@ -59,7 +59,7 @@ typedef struct {
 } skode_compile_t;
 
 static int event_voice_valid(int voice) {
-  return voice >= 0 && voice < synth_config.voice_max;
+  return voice >= 0 && voice < skred_global_engine.config.voice_max;
 }
 
 int skode_program_push_ex(event_program_t *program, skode_opcode_t code,
@@ -533,13 +533,13 @@ static int execute_opcode(const event_t *event, int voice) {
   resolved.var_mask = 0;
   resolved.stream_mask = 0;
   
-  int p = event->source_valid ? event->pattern : seq_current_pattern;
+  int p = event->source_valid ? event->pattern : skred_global_seq.current_pattern;
   
   switch (resolved.code) {
     case SKODE_OP_PATTERN_SET:
       if (resolved.argc >= 1 && resolved.arg[0] >= 0 && resolved.arg[0] < PATTERNS_MAX) {
-        seq_current_pattern = (int)resolved.arg[0];
-        skred_control_pattern_event(SKRED_CONTROL_EVENT_PATTERN_CHANGE, SAMPLE_COUNT_GET(), seq_current_pattern, 0);
+        skred_global_seq.current_pattern = (int)resolved.arg[0];
+        skred_control_pattern_event(SKRED_CONTROL_EVENT_PATTERN_CHANGE, SAMPLE_COUNT_GET(), skred_global_seq.current_pattern, 0);
       }
       return 0;
     case SKODE_OP_PATTERN_STATE:
@@ -549,14 +549,14 @@ static int execute_opcode(const event_t *event, int voice) {
       return 0;
     case SKODE_OP_PATTERN_MUTE:
       if (resolved.argc >= 1 && p >= 0 && p < PATTERNS_MAX) {
-        seq_mute[p] = (int)resolved.arg[0];
+        skred_global_seq.mute[p] = (int)resolved.arg[0];
         skred_control_pattern_event(SKRED_CONTROL_EVENT_MUTE_CHANGE, SAMPLE_COUNT_GET(), p, (int)resolved.arg[0]);
       }
       return 0;
     case SKODE_OP_PATTERN_QUEUE:
       if (resolved.argc >= 1 && p >= 0 && p < PATTERNS_MAX) {
         int state = (int)resolved.arg[0];
-        seq_pending_state[p] = state == 1 ? 1 : (state == 0 ? 2 : 0);
+        skred_global_seq.pending_state[p] = state == 1 ? 1 : (state == 0 ? 2 : 0);
         skred_control_pattern_event(SKRED_CONTROL_EVENT_PATTERN_QUEUE, SAMPLE_COUNT_GET(), p, state);
       }
       return 0;
@@ -683,7 +683,7 @@ int skode_execute_event(const event_t *event, skode_t *ctx) {
       if (!sk_container_valid(event->container_id, event->container_gen)) return -1;
       raw_v = sk_container_xlat_voice(event->container_id, raw_v);
     }
-    if (raw_v < 0 || raw_v >= synth_config.voice_max) return -1;
+    if (raw_v < 0 || raw_v >= skred_global_engine.config.voice_max) return -1;
     voice = raw_v;
   }
   if (event->source_valid)
@@ -791,7 +791,7 @@ static int run_program(const event_program_t *program, int voice,
           continue;
         }
         if (op->opcode.arg[0] < 0.0 ||
-            op->opcode.arg[0] >= synth_config.voice_max ||
+            op->opcode.arg[0] >= skred_global_engine.config.voice_max ||
             floor(op->opcode.arg[0]) != op->opcode.arg[0]) {
           return -1;
         }
@@ -846,7 +846,7 @@ static int run_program(const event_program_t *program, int voice,
         if (program->container_id >= 0) {
           raw_v = sk_container_xlat_voice(program->container_id, raw_v);
         }
-        if (raw_v < 0 || raw_v >= synth_config.voice_max) return -1;
+        if (raw_v < 0 || raw_v >= skred_global_engine.config.voice_max) return -1;
         *final_voice = raw_v;
       } else {
         *final_voice = current_voice;

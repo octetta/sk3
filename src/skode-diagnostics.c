@@ -460,7 +460,7 @@ int show_stats_cb(int n, uint64_t timestamp, uint64_t id, int tag, const event_t
 
 void show_stats(skode_t *ctx) {
   ctx->printf(ctx, "# synth frames per callback %d : %gms\n",
-    synth_frames_per_callback, SAMPLES_TO_MSEC(synth_frames_per_callback));
+    skred_global_engine.frames_per_callback, SAMPLES_TO_MSEC(skred_global_engine.frames_per_callback));
   ctx->printf(ctx, "# seq frames per callback %d : %gms\n",
     skode_seq(ctx)->frames_per_callback, SAMPLES_TO_MSEC(skode_seq(ctx)->frames_per_callback));
   ctx->printf(ctx, "# queue_size %d\n", seq_queued());

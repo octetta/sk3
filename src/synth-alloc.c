@@ -148,14 +148,14 @@ static void *synth_alloc(int n, size_t sz, const char *name) {
 #define WFREE(field) do { free(SK_ENG_SW(eng).field); SK_ENG_SW(eng).field = NULL; } while (0)
 
 /* ------------------------------------------------------------------ */
-/* synth_config                                                        */
+/* skred_global_engine.config                                                        */
 /* ------------------------------------------------------------------ */
 
 void synth_config_defaults(void) {
-    synth_config.voice_max      = VOICE_ALIGN_UP(VOICE_MAX_DEFAULT);
-    synth_config.wave_table_max = WAVE_TABLE_MAX_DEFAULT;
+    skred_global_engine.config.voice_max      = VOICE_ALIGN_UP(VOICE_MAX_DEFAULT);
+    skred_global_engine.config.wave_table_max = WAVE_TABLE_MAX_DEFAULT;
     const char *trace = getenv("SKRED_TRACE_LATENCY");
-    synth_config.trace_latency = (trace && trace[0] && strcmp(trace, "0") != 0) ? 1 : 0;
+    skred_global_engine.config.trace_latency = (trace && trace[0] && strcmp(trace, "0") != 0) ? 1 : 0;
 }
 
 void synth_config_set_voices(int n) {
@@ -165,13 +165,13 @@ void synth_config_set_voices(int n) {
     if (rounded != n)
         fprintf(stderr, "# voices rounded %d -> %d (VOICE_ALIGN=%d)\n",
                 n, rounded, VOICE_ALIGN);
-    synth_config.voice_max = rounded;
+    skred_global_engine.config.voice_max = rounded;
 }
 
 void synth_config_set_waves(int n) {
     if (n < 1)                         n = 1;
     if (n > WAVE_TABLE_MAX_HARD_LIMIT) n = WAVE_TABLE_MAX_HARD_LIMIT;
-    synth_config.wave_table_max = n;
+    skred_global_engine.config.wave_table_max = n;
 }
 
 /* ------------------------------------------------------------------ */
@@ -575,7 +575,7 @@ void synth_free_waves_ctx(skred_engine_t *eng) {
     WFREE(readonly);     WFREE(name);
     WFREE(eval_ms);      WFREE(source);       WFREE(source_is_heap);
     if (SK_ENG_SW(&skred_global_engine).cues) {
-        for (int i = 0; i < synth_config.wave_table_max; i++) {
+        for (int i = 0; i < skred_global_engine.config.wave_table_max; i++) {
             if (SK_ENG_SW(&skred_global_engine).cues[i]) free(SK_ENG_SW(&skred_global_engine).cues[i]);
         }
     }

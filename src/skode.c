@@ -335,11 +335,11 @@ int skode_extra_copy(int index, char *dst, size_t dst_size) {
 }
 
 int skode_voice_valid(int voice) {
-  return voice >= 0 && voice < synth_config.voice_max;
+  return voice >= 0 && voice < skred_global_engine.config.voice_max;
 }
 
 int skode_wave_valid(int wave) {
-  return wave >= 0 && wave < synth_config.wave_table_max;
+  return wave >= 0 && wave < skred_global_engine.config.wave_table_max;
 }
 
 int skode_double_to_int(double value, int *out) {
@@ -1154,9 +1154,9 @@ int audio_show(skode_t *ctx) {
     skode_init(ctx);
   }
   ctx->printf(ctx, "# synth backend is running\n");
-  ctx->printf(ctx, "# synth total voice count %d\n", synth_config.voice_max);
+  ctx->printf(ctx, "# synth total voice count %d\n", skred_global_engine.config.voice_max);
   int active = 0;
-  for (int i = 0; i < synth_config.voice_max; i++) if (SK_ENG_SV(skode_eng(ctx)).amp[i] != 0) active++;
+  for (int i = 0; i < skred_global_engine.config.voice_max; i++) if (SK_ENG_SV(skode_eng(ctx)).amp[i] != 0) active++;
   ctx->printf(ctx, "# synth active voice count %d\n", active);
 #ifdef _WIN32
   ctx->printf(ctx, "# synth sample count %lld\n", SAMPLE_COUNT_GET());

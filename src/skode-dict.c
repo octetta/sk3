@@ -486,75 +486,64 @@ int skode_compile_word(ands_t *parser, uint32_t atom, double *arg, int argc,
   const skode_def_word_t *gw = skode_dict_find(name);
   const char *canon = gw ? gw->name : name;
 
-  if (strcmp(canon, "voice") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
+  static const struct {
+    const char *word;
+    int         match_raw_name;
+    int         min_argc;
+    int         max_argc;
+    skode_opcode_t op;
+    uint8_t     default_mask;
+  } k_legacy_ops[] = {
+    { "voice",               0, 1, 1, SKODE_OP_VOICE,             0 },
+    { "amp",                 0, 1, 1, SKODE_OP_AMP,               0 },
+    { "freq",                0, 1, 1, SKODE_OP_FREQ,              0 },
+    { "mute",                0, 1, 1, SKODE_OP_MUTE,              0 },
+    { "midi_note",           0, 1, 2, SKODE_OP_MIDI_NOTE,         1 },
+    { "inst_note",           0, 1, 3, SKODE_OP_INST_NOTE,         1 },
+    { "pan",                 0, 1, 1, SKODE_OP_PAN,               0 },
+    { "velocity_legato",     0, 1, 1, SKODE_OP_ENVELOPE_VELOCITY, 0 },
+    { "var_set",             0, 2, 2, SKODE_OP_VARIABLE_SET,      0 },
+    { "control_event",       0, 1, 4, SKODE_OP_CONTROL_EVENT,     0 },
+    { "wave_range",          0, 0, 2, SKODE_OP_WAVE_RANGE_SET,    0 },
+    { "wave_loop_range",     0, 0, 2, SKODE_OP_WAVE_LOOP_SET,     0 },
+    { "voice_cue",           0, 0, 1, SKODE_OP_VOICE_CUE_SET,     0 },
+    { "jump_to_cue",         0, 1, 2, SKODE_OP_JUMP_TO_CUE,       0 },
+    { "poly_note",           0, 4, 5, SKODE_OP_POLY_NOTE,         0 },
+    { "poly_release",        0, 2, 3, SKODE_OP_POLY_RELEASE,      0 },
+    { "poly_bend",           0, 3, 4, SKODE_OP_POLY_BEND,         0 },
+    { "pattern_select",      0, 1, 1, SKODE_OP_PATTERN_SET,       0 },
+    { "pattern_state",       0, 1, 1, SKODE_OP_PATTERN_STATE,     0 },
+    { "pattern_mute",        0, 1, 1, SKODE_OP_PATTERN_MUTE,      0 },
+    { "zm",                  1, 1, 1, SKODE_OP_PATTERN_MUTE,      0 },
+    { "pattern_queue",       0, 1, 1, SKODE_OP_PATTERN_QUEUE,     0 },
+    { "pattern_goto",        0, 1, 1, SKODE_OP_PATTERN_GOTO,      0 },
+    { "pattern_goto_alt",    0, 1, 1, SKODE_OP_PATTERN_GOTO,      0 },
+    { "pattern_all",         0, 1, 1, SKODE_OP_PATTERN_STATE_ALL, 0 },
+    { "pattern_state_all",   1, 1, 1, SKODE_OP_PATTERN_STATE_ALL, 0 },
+    { "pattern_rewind",      0, 0, 0, SKODE_OP_PATTERN_REWIND,    0 },
+    { "pattern_modulo",      0, 1, 1, SKODE_OP_PATTERN_MODULO,    0 },
+    { "pattern_modulo_alt",  0, 1, 1, SKODE_OP_PATTERN_MODULO,    0 },
+    { "pattern_ratchet",     0, 1, 1, SKODE_OP_RATCHET,           0 },
+    { "stream_pos",          0, 2, 2, SKODE_OP_STREAM_POS,        0 },
+    { "SP",                  1, 2, 2, SKODE_OP_STREAM_POS,        0 },
+    { "stream_copy",         0, 2, 2, SKODE_OP_STREAM_COPY,       0 },
+    { "SC",                  1, 2, 2, SKODE_OP_STREAM_COPY,       0 },
+    { "stream_mode",         0, 2, 2, SKODE_OP_STREAM_MODE,       0 },
+    { "SM",                  1, 2, 2, SKODE_OP_STREAM_MODE,       0 },
+  };
+  for (size_t i = 0; i < sizeof(k_legacy_ops) / sizeof(k_legacy_ops[0]); i++) {
+    const char *lhs = k_legacy_ops[i].match_raw_name ? name : canon;
+    if (strcmp(lhs, k_legacy_ops[i].word) == 0) {
+      if (argc < k_legacy_ops[i].min_argc || argc > k_legacy_ops[i].max_argc) {
+        if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
+        return 1;
+      }
+      int rc = skode_program_push(program, k_legacy_ops[i].op, parser,
+        (argc > 0) ? arg : NULL, argc, 0, k_legacy_ops[i].default_mask);
+      if (out_compile_result)
+        *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
       return 1;
     }
-    int rc = skode_program_push(program, SKODE_OP_VOICE, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "amp") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_AMP, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "freq") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_FREQ, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "mute") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_MUTE, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "midi_note") == 0) {
-    if (argc < 1 || argc > 2) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_MIDI_NOTE, parser, arg, argc, 0, 1);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "inst_note") == 0) {
-    if (argc < 1 || argc > 3) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_INST_NOTE, parser, arg, argc, 0, 1);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "pan") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_PAN, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
   }
   if (strcmp(canon, "velocity") == 0) {
     if (argc != 1) {
@@ -585,226 +574,6 @@ int skode_compile_word(ands_t *parser, uint32_t atom, double *arg, int argc,
     }
     double val = 0.0;
     int rc = skode_program_push(program, SKODE_OP_VELOCITY, parser, &val, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "velocity_legato") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_ENVELOPE_VELOCITY, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "var_set") == 0) {
-    if (argc != 2) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_VARIABLE_SET, parser, arg, 2, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "control_event") == 0) {
-    if (argc < 1 || argc > 4) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_CONTROL_EVENT, parser, arg, argc, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "wave_range") == 0) {
-    if (argc < 0 || argc > 2) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_WAVE_RANGE_SET, parser, arg, argc, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "wave_loop_range") == 0) {
-    if (argc < 0 || argc > 2) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_WAVE_LOOP_SET, parser, arg, argc, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "voice_cue") == 0) {
-    if (argc < 0 || argc > 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_VOICE_CUE_SET, parser, arg, argc, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "jump_to_cue") == 0) {
-    if (argc < 1 || argc > 2) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_JUMP_TO_CUE, parser, arg, argc, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "poly_note") == 0) {
-    if (argc < 4 || argc > 5) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_POLY_NOTE, parser, arg, argc, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "poly_release") == 0) {
-    if (argc < 2 || argc > 3) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_POLY_RELEASE, parser, arg, argc, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "poly_bend") == 0) {
-    if (argc < 3 || argc > 4) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_POLY_BEND, parser, arg, argc, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "pattern_select") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_PATTERN_SET, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "pattern_state") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_PATTERN_STATE, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "pattern_mute") == 0 || strcmp(name, "zm") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_PATTERN_MUTE, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "pattern_queue") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_PATTERN_QUEUE, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "pattern_goto") == 0 || strcmp(canon, "pattern_goto_alt") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_PATTERN_GOTO, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "pattern_all") == 0 || strcmp(name, "pattern_state_all") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_PATTERN_STATE_ALL, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "pattern_rewind") == 0) {
-    if (argc != 0) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_PATTERN_REWIND, parser, NULL, 0, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "pattern_modulo") == 0 || strcmp(canon, "pattern_modulo_alt") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_PATTERN_MODULO, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "pattern_ratchet") == 0) {
-    if (argc != 1) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_RATCHET, parser, arg, 1, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "stream_pos") == 0 || strcmp(name, "SP") == 0) {
-    if (argc != 2) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_STREAM_POS, parser, arg, 2, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "stream_copy") == 0 || strcmp(name, "SC") == 0) {
-    if (argc != 2) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_STREAM_COPY, parser, arg, 2, 0, 0);
-    if (out_compile_result)
-      *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
-    return 1;
-  }
-  if (strcmp(canon, "stream_mode") == 0 || strcmp(name, "SM") == 0) {
-    if (argc != 2) {
-      if (out_compile_result) *out_compile_result = SKODE_COMPILE_INVALID;
-      return 1;
-    }
-    int rc = skode_program_push(program, SKODE_OP_STREAM_MODE, parser, arg, 2, 0, 0);
     if (out_compile_result)
       *out_compile_result = (rc == 0) ? SKODE_COMPILE_OK : SKODE_COMPILE_TOO_LARGE;
     return 1;

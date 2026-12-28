@@ -56,7 +56,7 @@ static int word_exec_y(const skode_word_t *self, skode_t *ctx, ands_t *s, double
         int old_p = ctx->pattern;
         ctx->pattern = px;
         scope_pattern_pointer = px;
-        if (old_p != px && old_p >= 0 && seq_control_events[px]) {
+        if (old_p != px && old_p >= 0 && skred_global_seq.control_events[px]) {
           skred_control_pattern_event(SKRED_CONTROL_EVENT_PATTERN_CHANGE, SAMPLE_COUNT_GET(), px, 0);
         }
       }
@@ -88,7 +88,7 @@ static int word_exec_yt(const skode_word_t *self, skode_t *ctx, ands_t *s, doubl
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       if (ctx->pattern >= 0 && ctx->pattern < PATTERNS_MAX) {
         seq_edit_lock();
-        skode_copy_string(seq_text[ctx->pattern], TEXT_MAX, ands_string(ctx->parse));
+        skode_copy_string(skred_global_seq.text[ctx->pattern], TEXT_MAX, ands_string(ctx->parse));
         seq_edit_unlock();
       }
       return 0;
@@ -233,7 +233,7 @@ static int word_exec_Z(const skode_word_t *self, skode_t *ctx, ands_t *s, double
       } else {
         ctx->printf(ctx, "M%g %g\n", tempo_bpm_get(), tempo_subdivision_get());
         for (int p = 0; p < PATTERNS_MAX; p++) {
-          if (seq_pattern_length[p] > 0 || seq_text[p][0] != '\0')
+          if (skred_global_seq.pattern_length[p] > 0 || skred_global_seq.text[p][0] != '\0')
             pattern_show(ctx, p, 0);
         }
       }
@@ -257,19 +257,19 @@ static int word_exec_z_q_bs_q(const skode_word_t *self, skode_t *ctx, ands_t *s,
   int count = 0;
   for (int p = 0; p < PATTERNS_MAX; p++) {
     int st = skode_seq(ctx)->state[p];
-    int pend = seq_pending_state[p];
+    int pend = skred_global_seq.pending_state[p];
     if (st != 0 || pend != 0) {
       count++;
-      const char *lbl = seq_text[p];
+      const char *lbl = skred_global_seq.text[p];
       if (pend != 0) {
         ctx->printf(ctx, "# y%d %%%d z%d (zq %d) ym%d yl%d%s%s%s\n",
-          p, seq_modulo[p] > 0 ? seq_modulo[p] : 1, st, pend == 1 ? 1 : 0,
-          seq_mute[p], seq_pattern_length[p],
+          p, skred_global_seq.modulo[p] > 0 ? skred_global_seq.modulo[p] : 1, st, pend == 1 ? 1 : 0,
+          skred_global_seq.mute[p], skred_global_seq.pattern_length[p],
           lbl[0] ? " [" : "", lbl[0] ? lbl : "", lbl[0] ? "]" : "");
       } else {
         ctx->printf(ctx, "# y%d %%%d z%d ym%d yl%d%s%s%s\n",
-          p, seq_modulo[p] > 0 ? seq_modulo[p] : 1, st,
-          seq_mute[p], seq_pattern_length[p],
+          p, skred_global_seq.modulo[p] > 0 ? skred_global_seq.modulo[p] : 1, st,
+          skred_global_seq.mute[p], skred_global_seq.pattern_length[p],
           lbl[0] ? " [" : "", lbl[0] ? lbl : "", lbl[0] ? "]" : "");
       }
     }
@@ -290,7 +290,7 @@ static int word_exec_Z_q(const skode_word_t *self, skode_t *ctx, ands_t *s, doub
   (void)self; (void)atom; (void)voice; (void)x; (void)x_valid;
       ctx->printf(ctx, "M%g %g\n", tempo_bpm_get(), tempo_subdivision_get());
       for (int p = 0; p < PATTERNS_MAX; p++) {
-        if (seq_pattern_length[p] > 0 || seq_text[p][0] != '\0')
+        if (skred_global_seq.pattern_length[p] > 0 || skred_global_seq.text[p][0] != '\0')
           pattern_show(ctx, p, 1);
       }
       return 0;

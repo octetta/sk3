@@ -158,25 +158,7 @@ typedef struct sk_seq_state_s {
 
 extern sk_seq_state_t skred_global_seq;
 
-#define seq_current_pattern (skred_global_seq.current_pattern)
-#define requested_seq_frames_per_callback (skred_global_seq.requested_frames_per_callback)
-#define seq_frames_per_callback (skred_global_seq.frames_per_callback)
-#define seq_pointer (skred_global_seq.pointer)
-#define seq_modulo (skred_global_seq.modulo)
 /* Legacy seq_state macro retired; use sq->state or skred_global_seq.state. */
-#define seq_pending_state (skred_global_seq.pending_state)
-#define seq_mute (skred_global_seq.mute)
-#define seq_control_events (skred_global_seq.control_events)
-#define seq_pattern_length (skred_global_seq.pattern_length)
-#define seq_explicit_length (skred_global_seq.explicit_length)
-#define seq_pattern_rate (skred_global_seq.pattern_rate)
-#define seq_pattern_hz (skred_global_seq.pattern_hz)
-#define seq_text (skred_global_seq.text)
-#define seq_scenes (skred_global_seq.scenes)
-#define seq_active_scene (skred_global_seq.active_scene)
-#define seq_pending_scene (skred_global_seq.pending_scene)
-#define seq_lane_pattern (skred_global_seq.lane_pattern)
-#define seq_scene_loop_counter (skred_global_seq.scene_loop_counter)
 
 int seq_pattern_copy(int src, int dst);
 void seq_scene_copy(int src, int dst);

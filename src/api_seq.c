@@ -71,12 +71,12 @@ int skred_pattern_state(int pattern) {
 
 int skred_pattern_queued(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return -1;
-  return atomic_load_int((atomic_int_t *)&seq_pending_state[pattern]);
+  return atomic_load_int((atomic_int_t *)&skred_global_seq.pending_state[pattern]);
 }
 
 int skred_pattern_step_count(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return -1;
-  return atomic_load_int((atomic_int_t *)&seq_pattern_length[pattern]);
+  return atomic_load_int((atomic_int_t *)&skred_global_seq.pattern_length[pattern]);
 }
 
 int skred_pattern_get_step(int pattern, int step, char *buf, int buf_size) {
@@ -97,13 +97,13 @@ int skred_pattern_get_step(int pattern, int step, char *buf, int buf_size) {
 
 int skred_pattern_modulo(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return -1;
-  int mod = atomic_load_int((atomic_int_t *)&seq_modulo[pattern]);
+  int mod = atomic_load_int((atomic_int_t *)&skred_global_seq.modulo[pattern]);
   return mod > 0 ? mod : 1;
 }
 
 int skred_pattern_muted(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return -1;
-  return atomic_load_int((atomic_int_t *)&seq_mute[pattern]);
+  return atomic_load_int((atomic_int_t *)&skred_global_seq.mute[pattern]);
 }
 
 int skred_pattern_master(void) {
@@ -120,7 +120,7 @@ int skred_scene_queued(void) {
 
 const char *skred_pattern_title(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return "";
-  return seq_text[pattern];
+  return skred_global_seq.text[pattern];
 }
 
 const char *skred_scene_title(int scene_id) {
@@ -225,7 +225,7 @@ int skred_container_pattern_snapshot(int ctr_id, int virt_p, sk_pattern_info_t *
   out->queued = skred_pattern_queued(phys_p);
   out->muted = skred_pattern_muted(phys_p);
   out->step_count = skred_pattern_step_count(phys_p);
-  out->pointer = seq_pointer[phys_p];
+  out->pointer = skred_global_seq.pointer[phys_p];
   out->modulo = skred_pattern_modulo(phys_p);
   out->rate = seq_pattern_rate_get(phys_p);
   out->hz = seq_pattern_hz_get(phys_p);

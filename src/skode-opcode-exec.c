@@ -290,7 +290,7 @@ static int skode_execute_voice_opcode_inner(skred_engine_t *eng, const opcode_ev
         : -1;
     case SKODE_OP_PATTERN_STATE:
       if (opcode->argc >= 2) {
-        if (seq_current_pattern >= 0) seq_state_set_locked((int)opcode->arg[0], (int)opcode->arg[1]);
+        if (skred_global_seq.current_pattern >= 0) seq_state_set_locked((int)opcode->arg[0], (int)opcode->arg[1]);
         else seq_state_set((int)opcode->arg[0], (int)opcode->arg[1]);
       }
       return 0;
@@ -302,8 +302,8 @@ static int skode_execute_voice_opcode_inner(skred_engine_t *eng, const opcode_ev
         if (var_id >= 0 && var_id < ANDS_VAR_MAX) {
           if (global_var[var_id] < limit - 1) {
             global_var[var_id] += 1;
-            if (seq_current_pattern >= 0) seq_step_goto_locked(seq_current_pattern, dest_step);
-            else seq_step_goto(seq_current_pattern, dest_step); // Not used currently, but fallback
+            if (skred_global_seq.current_pattern >= 0) seq_step_goto_locked(skred_global_seq.current_pattern, dest_step);
+            else seq_step_goto(skred_global_seq.current_pattern, dest_step); // Not used currently, but fallback
           } else {
             global_var[var_id] = 0;
           }

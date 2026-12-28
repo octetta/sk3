@@ -106,8 +106,8 @@ static inline void stage_master_delay(sk_frame_ctx_t *fc) {
 
 static inline void stage_master_volume_clip(sk_frame_ctx_t *fc) {
     skred_engine_t *engine = fc->engine;
-    volume_smoother_gain += volume_smoother_smoothing * (volume_final - volume_smoother_gain);
-    float volume_adjusted = volume_smoother_gain;
+    fc->engine->volume_smoother_gain += fc->engine->volume_smoother_smoothing * (fc->engine->volume_final - fc->engine->volume_smoother_gain);
+    float volume_adjusted = fc->engine->volume_smoother_gain;
     float out_l = fc->sample_left * volume_adjusted;
     float out_r = fc->sample_right * volume_adjusted;
     master_safety_limit(engine, &out_l, &out_r);

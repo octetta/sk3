@@ -155,7 +155,7 @@ int skode_session_save(skode_t *ctx, const char *filename) {
   output.printf = skode_session_printf;
   output.output_user = &state;
 
-  for (int wave = 0; ok && wave < synth_config.wave_table_max; wave++) {
+  for (int wave = 0; ok && wave < skred_global_engine.config.wave_table_max; wave++) {
     if (!SK_ENG_SW(skode_eng(ctx)).data[wave] || SK_ENG_SW(skode_eng(ctx)).size[wave] <= 0 || SK_ENG_SW(skode_eng(ctx)).readonly[wave]) continue;
     
     char entry_name[128];
@@ -207,7 +207,7 @@ int skode_session_save(skode_t *ctx, const char *filename) {
     }
   }
 
-  for (int wave = 0; ok && wave < synth_config.wave_table_max; wave++) {
+  for (int wave = 0; ok && wave < skred_global_engine.config.wave_table_max; wave++) {
     if (!SK_ENG_SW(skode_eng(ctx)).data[wave] || SK_ENG_SW(skode_eng(ctx)).size[wave] <= 0 || !SK_ENG_SW(skode_eng(ctx)).cues || !SK_ENG_SW(skode_eng(ctx)).num_cues ||
         !SK_ENG_SW(skode_eng(ctx)).cues[wave] || SK_ENG_SW(skode_eng(ctx)).num_cues[wave] <= 0) {
       continue;

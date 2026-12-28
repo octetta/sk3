@@ -92,7 +92,11 @@ static void on_raw_cb(wssk_conn_t *c, const char *line, int len, void *ud) {
         wssk_raw_send(c, "OK reset\n", 9);
         return;
     }
-    skred_command_ctx(line, ctx);
+    char *mut_line = strdup(line);
+    if (mut_line) {
+        skred_command_ctx(mut_line, ctx);
+        free(mut_line);
+    }
     if (ctx->log_len > 0) {
         wssk_raw_send(c, ctx->log, ctx->log_len);
     }
@@ -125,7 +129,11 @@ static void on_ws_cb(wssk_conn_t *c, uint8_t opcode, const uint8_t *data, size_t
                     skode_init(ctx);
                     ctx->log_enable = 1;
                 } else {
-                    skred_command_ctx(line, ctx);
+                    char *mut_line = strdup(line);
+    if (mut_line) {
+        skred_command_ctx(mut_line, ctx);
+        free(mut_line);
+    }
                 }
             }
             line = next;
@@ -207,7 +215,11 @@ static void on_http_cb(wssk_conn_t *c, const char *method, const char *path,
                     while (*line == ' ' || *line == '\t') line++;
                     if (*line) {
                         atomic_fetch_add_uint64(&g_metric_commands, 1);
-                        skred_command_ctx(line, ctx);
+                        char *mut_line = strdup(line);
+    if (mut_line) {
+        skred_command_ctx(mut_line, ctx);
+        free(mut_line);
+    }
                     }
                     line = next;
                 }

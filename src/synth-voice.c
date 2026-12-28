@@ -94,12 +94,12 @@ int pwm_mod_set_ctx(skred_engine_t *eng, int voice, int o, float depth) {
 // maybe these should be in wire.[ch]?
 
 int voice_invalid(int voice) {
-  if (voice < 0 || voice >= synth_config.voice_max) return 1;
+  if (voice < 0 || voice >= skred_global_engine.config.voice_max) return 1;
   return 0;
 }
 
 int wave_invalid(int wave) {
-  if (wave < 0 || wave >= synth_config.wave_table_max) return 1;
+  if (wave < 0 || wave >= skred_global_engine.config.wave_table_max) return 1;
   return 0;
 }
 
@@ -1589,7 +1589,7 @@ void normalize_preserve_zero(float *data, int length) {
 
 
 int mod_voice_invalid(int voice) {
-  return voice < -1 || voice >= synth_config.voice_max;
+  return voice < -1 || voice >= skred_global_engine.config.voice_max;
 }
 
 int cz_set(int v, int n, float f) { return cz_set_ctx(&skred_global_engine, v, n, f); }

@@ -4,8 +4,7 @@
 #include "portable_atomic.h"
 
 #define SKRED_DEFAULT_SAMPLE_RATE (44100)
-extern int synth_sample_rate;
-#define MAIN_SAMPLE_RATE (synth_sample_rate)
+#define MAIN_SAMPLE_RATE (skred_global_engine.sample_rate)
 #define VOICE_MAX (256)
 #define AUDIO_CHANNELS (2)
 #define RECORD_TRACK_MAX (4)

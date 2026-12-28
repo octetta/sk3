@@ -107,7 +107,7 @@ int sk_container_alloc(int id, int voices, int patterns, const char *name) {
   ensure_init();
   if (id < 0 || id >= SK_CONTAINER_MAX) return -1;
   if (voices < 0 || patterns < 0) return -1;
-  int vmax = synth_config.voice_max > 0 ? synth_config.voice_max : VOICE_MAX_DEFAULT;
+  int vmax = skred_global_engine.config.voice_max > 0 ? skred_global_engine.config.voice_max : VOICE_MAX_DEFAULT;
   if (vmax > VOICE_MAX_HARD_LIMIT) vmax = VOICE_MAX_HARD_LIMIT;
   if (voices > vmax || patterns > PATTERNS_MAX) return -1;
 
@@ -303,10 +303,10 @@ int sk_container_free(int id) {
   for (int vs = 0; vs < SK_CTR_SCENE_MAX; vs++) {
     int ps = c->scene_map[vs];
     if (ps >= 0 && ps < SCENE_MAX) {
-      for (int l = 0; l < SCENE_LANES; l++) seq_scenes[ps].pattern[l] = -1;
-      seq_scenes[ps].next_scene = -1;
-      seq_scenes[ps].loop_count = 0;
-      seq_scenes[ps].text[0] = '\0';
+      for (int l = 0; l < SCENE_LANES; l++) skred_global_seq.scenes[ps].pattern[l] = -1;
+      skred_global_seq.scenes[ps].next_scene = -1;
+      skred_global_seq.scenes[ps].loop_count = 0;
+      skred_global_seq.scenes[ps].text[0] = '\0';
       s_scene_owner[ps] = -1;
     }
     c->scene_map[vs] = -1;
@@ -532,7 +532,7 @@ int sk_container_xlat_wave(int ctr_id, int virt_w) {
   if (c->w_map[virt_w] >= SK_CTR_USER_WAVE_BASE) {
     return (int)c->w_map[virt_w];
   }
-  int wmax = synth_config.wave_table_max > 0 ? synth_config.wave_table_max : WAVE_TABLE_MAX;
+  int wmax = skred_global_engine.config.wave_table_max > 0 ? skred_global_engine.config.wave_table_max : WAVE_TABLE_MAX;
   if (wmax > WAVE_TABLE_MAX) wmax = WAVE_TABLE_MAX;
   for (int pw = SK_CTR_USER_WAVE_BASE; pw < wmax; pw++) {
     if (s_wave_owner[pw] < 0) {

@@ -160,12 +160,12 @@ int skode_exec_wave_to_phonemes(skode_t *ctx, ands_t *s, const double *arg, int 
     slot = (int)arg[0];
   } else {
     int v = ctx->voice;
-    if (v >= 0 && v < synth_config.voice_max) {
+    if (v >= 0 && v < skred_global_engine.config.voice_max) {
       slot = SK_ENG_SV(skode_eng(ctx)).wave_table_index[v];
     }
   }
 
-  if (slot < 0 || slot >= synth_config.wave_table_max || !SK_ENG_SW(skode_eng(ctx)).data || !SK_ENG_SW(skode_eng(ctx)).data[slot] || SK_ENG_SW(skode_eng(ctx)).size[slot] <= 0) {
+  if (slot < 0 || slot >= skred_global_engine.config.wave_table_max || !SK_ENG_SW(skode_eng(ctx)).data || !SK_ENG_SW(skode_eng(ctx)).data[slot] || SK_ENG_SW(skode_eng(ctx)).size[slot] <= 0) {
     skode_set_string(ctx, "");
     return 0;
   }
@@ -587,7 +587,7 @@ int skode_exec_wave_findloop(skode_t *ctx, ands_t *s, const double *arg, int arg
 
   if (argc > 0 && skode_double_to_int(arg[0], &wave_slot)) {
     /* Slot explicitly passed */
-  } else if (ctx->voice >= 0 && ctx->voice < synth_config.voice_max) {
+  } else if (ctx->voice >= 0 && ctx->voice < skred_global_engine.config.voice_max) {
     wave_slot = SK_ENG_SV(skode_eng(ctx)).wave_table_index[ctx->voice];
   } else {
     wave_slot = 0;

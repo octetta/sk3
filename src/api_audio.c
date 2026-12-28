@@ -258,7 +258,7 @@ static int audio_init_selected_device(unsigned int sample_rate) {
   config.sampleRate = sample_rate;
   config.dataCallback = synth_callback;
   config.notificationCallback = audio_device_notification;
-  config.periodSizeInFrames = requested_synth_frames_per_callback;
+  config.periodSizeInFrames = skred_global_engine.requested_frames_per_callback;
   
   /* Disable miniaudio's internal ringbuffer. Skred can handle arbitrary frame counts, 
      so we can eliminate the intermediate buffer and drop latency significantly on all platforms. */
@@ -423,7 +423,7 @@ char *skred_audio_status(void) {
            , active_input, selected_input.name,
            input_channels, usable_input_channels,
            (unsigned int)WAVE_TABLE_CAPTURE_CHANNELS,
-           sample_rate, requested_synth_frames_per_callback,
+           sample_rate, skred_global_engine.requested_frames_per_callback,
            period_frames, periods, buffer_frames, buffer_ms,
            delay_status(),
            skred_performance_status());

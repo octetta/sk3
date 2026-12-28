@@ -35,7 +35,7 @@ static int run_skb_file(const char *path) {
     }
     float rms = (float)sqrt(sum_sq / (double)(10 * 4800 * 2));
     printf("SKB1 [%s] (%ld bytes): scene=%d p0_len=%d p4_len=%d p4_state=%d rms=%.4f\n",
-           path, sz, seq_scene_active_get(), seq_pattern_length[0], seq_pattern_length[4], skred_global_seq.state[4], rms);
+           path, sz, seq_scene_active_get(), skred_global_seq.pattern_length[0], skred_global_seq.pattern_length[4], skred_global_seq.state[4], rms);
     skred_clock_destroy(clk);
     skred_bundle_player_destroy(player);
     skred_dsp_destroy(dsp);
@@ -158,7 +158,7 @@ int main(int argc, char **argv) {
         fprintf(stderr, "FAIL: skred_bundle_load\n");
         return 1;
     }
-    if (seq_scene_active_get() != 0 || strcmp(seq_text[0], "Drum + Acid") != 0) {
+    if (seq_scene_active_get() != 0 || strcmp(skred_global_seq.text[0], "Drum + Acid") != 0) {
         fprintf(stderr, "FAIL: scene/pattern metadata mismatch\n");
         return 1;
     }

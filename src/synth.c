@@ -23,9 +23,9 @@
 #include "sk_dsp_grain.h"
 #include "automation-runtime.h"
 
-#define SAMPLE_COUNT_PUT(n) atomic_store_uint64(&synth_sample_count, n)
-#define SAMPLE_COUNT_GET() atomic_load_uint64(&synth_sample_count)
-#define SAMPLE_COUNT_ADD(n) atomic_fetch_add_uint64(&synth_sample_count, n)
+#define SAMPLE_COUNT_PUT(n) atomic_store_uint64(&skred_global_engine.sample_count, n)
+#define SAMPLE_COUNT_GET() atomic_load_uint64(&skred_global_engine.sample_count)
+#define SAMPLE_COUNT_ADD(n) atomic_fetch_add_uint64(&skred_global_engine.sample_count, n)
 
 #define VOLUME_DEFAULT (-6.0f)
 #define DB_TO_LINEAR(v) sk_db_to_linear(v)
@@ -40,15 +40,15 @@ static void synth_track_defaults(void);
 
 int synth_sample_rate_set(int sample_rate) {
   if (sample_rate < 1) sample_rate = SKRED_DEFAULT_SAMPLE_RATE;
-  int old_rate = synth_sample_rate;
-  synth_sample_rate = sample_rate;
+  int old_rate = skred_global_engine.sample_rate;
+  skred_global_engine.sample_rate = sample_rate;
   if (old_rate != sample_rate && SK_ENG_SW(&skred_global_engine).data) {
-    for (int w = 0; w < synth_config.wave_table_max; w++) {
+    for (int w = 0; w < skred_global_engine.config.wave_table_max; w++) {
       if (SK_ENG_SW(&skred_global_engine).data[w] && (SK_ENG_SW(&skred_global_engine).rate[w] == (float)old_rate || SK_ENG_SW(&skred_global_engine).rate[w] <= 0.0f)) {
         SK_ENG_SW(&skred_global_engine).rate[w] = (float)sample_rate;
       }
     }
-    for (int v = 0; v < synth_config.voice_max; v++) {
+    for (int v = 0; v < skred_global_engine.config.voice_max; v++) {
       if (SK_ENG_SV(&skred_global_engine).table_rate) {
         if (SK_ENG_SV(&skred_global_engine).table_rate[v] == (float)old_rate) SK_ENG_SV(&skred_global_engine).table_rate[v] = (float)sample_rate;
         SK_ENG_SV(&skred_global_engine).table_size_rate[v] = (float)SK_ENG_SV(&skred_global_engine).table_size[v] / (float)sample_rate;
@@ -57,11 +57,11 @@ int synth_sample_rate_set(int sample_rate) {
       }
     }
   }
-  return synth_sample_rate;
+  return skred_global_engine.sample_rate;
 }
 
 int synth_sample_rate_get(void) {
-  return synth_sample_rate;
+  return skred_global_engine.sample_rate;
 }
 
 
@@ -86,8 +86,8 @@ void synth_init_ctx(skred_engine_t *eng, int vc) {
   }
   if (verbose) printf("# vc = %d\n", vc);
 
-  if (verbose) printf("# synth_config.voice_max = %d\n", SK_ENG_CFG_C(eng).voice_max);
-  if (verbose) printf("# synth_config.wave_table_max = %d\n", SK_ENG_CFG_C(eng).wave_table_max);
+  if (verbose) printf("# skred_global_engine.config.voice_max = %d\n", SK_ENG_CFG_C(eng).voice_max);
+  if (verbose) printf("# skred_global_engine.config.wave_table_max = %d\n", SK_ENG_CFG_C(eng).wave_table_max);
 
   synth_alloc_voices_ctx(eng, SK_ENG_CFG_C(eng).voice_max);
   synth_alloc_waves_ctx(eng, SK_ENG_CFG_C(eng).wave_table_max);
@@ -102,8 +102,8 @@ void synth_init_ctx(skred_engine_t *eng, int vc) {
     sk_auto_rt_bind(prev_auto);
   }
 
-  if (verbose) printf("# synth_config.voice_max = %d\n", SK_ENG_CFG_C(eng).voice_max);
-  if (verbose) printf("# synth_config.wave_table_max = %d\n", SK_ENG_CFG_C(eng).wave_table_max);
+  if (verbose) printf("# skred_global_engine.config.voice_max = %d\n", SK_ENG_CFG_C(eng).voice_max);
+  if (verbose) printf("# skred_global_engine.config.wave_table_max = %d\n", SK_ENG_CFG_C(eng).wave_table_max);
 
   volume_set(VOLUME_DEFAULT);
   synth_master_limiter_set(0, -1.0f);
@@ -162,7 +162,7 @@ static void synth_track_ensure_defaults(void) {
 }
 
 int synth_record_track_set(int voice, int track) {
-  if (voice < 0 || voice >= synth_config.voice_max ||
+  if (voice < 0 || voice >= skred_global_engine.config.voice_max ||
       track < 0 || track > RECORD_TRACK_MAX) {
     return -1;
   }
@@ -171,7 +171,7 @@ int synth_record_track_set(int voice, int track) {
 }
 
 int synth_record_track_get(int voice) {
-  if (voice < 0 || voice >= synth_config.voice_max) return -1;
+  if (voice < 0 || voice >= skred_global_engine.config.voice_max) return -1;
   return atomic_load_int(&SK_ENG_SV(&skred_global_engine).record_pending[voice]);
 }
 
@@ -186,14 +186,14 @@ int synth_track_volume_set(int track, float db) {
 float synth_track_volume_db_get(int track) {
   if (synth_track_invalid(track)) return 0.0f;
   synth_track_ensure_defaults();
-  if (track == 0) return volume_user;
+  if (track == 0) return skred_global_engine.volume_user;
   return track_volume_db[track];
 }
 
 float synth_track_volume_linear_get(int track) {
   if (synth_track_invalid(track)) return 0.0f;
   synth_track_ensure_defaults();
-  if (track == 0) return volume_final;
+  if (track == 0) return skred_global_engine.volume_final;
   return track_volume_linear[track];
 }
 
@@ -245,28 +245,6 @@ synth_sample_t sampling = {
   .channels = 1
 };
 
-#undef synth_config
-#define synth_config (engine->config)
-#undef synth_sample_rate
-#define synth_sample_rate (engine->sample_rate)
-#undef synth_sample_count
-#define synth_sample_count (engine->sample_count)
-#undef requested_synth_frames_per_callback
-#define requested_synth_frames_per_callback (engine->requested_frames_per_callback)
-#undef synth_frames_per_callback
-#define synth_frames_per_callback (engine->frames_per_callback)
-#undef volume_user
-#define volume_user (engine->volume_user)
-#undef volume_final
-#define volume_final (engine->volume_final)
-#undef volume_smoother_gain
-#define volume_smoother_gain (engine->volume_smoother_gain)
-#undef volume_smoother_smoothing
-#define volume_smoother_smoothing (engine->volume_smoother_smoothing)
-#undef volume_threshold
-#define volume_threshold (engine->volume_threshold)
-#undef volume_smoother_higher_smoothing
-#define volume_smoother_higher_smoothing (engine->volume_smoother_higher_smoothing)
 static int   s_master_limiter_enabled    = 0;
 static float s_master_limiter_ceiling_db = -1.0f;
 static float s_master_limiter_ceiling    = 0.8912509f;
@@ -379,7 +357,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   static uint64_t synth_random;
   static int first = 1;
   if (first) {
-    synth_frames_per_callback = num_frames;
+    engine->frames_per_callback = num_frames;
     audio_rng_init(&synth_random, 1);
     first = 0;
   }
@@ -395,7 +373,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   //BEN_MARK_A(bench, benchp, num_frames, bencho);
 
 
-  uint64_t callback_sample = SAMPLE_COUNT_ADD(num_frames);
+  uint64_t callback_sample = atomic_fetch_add_uint64(&engine->sample_count, num_frames);
   auto_runtime_process_updates(callback_sample);
 
   /* @stage voice_active_prepass
@@ -638,26 +616,4 @@ float synth_grain_process_live(int voice, int ch) {
   return out;
 }
 
-#undef synth_config
-#define synth_config (skred_global_engine.config)
-#undef synth_sample_rate
-#define synth_sample_rate (skred_global_engine.sample_rate)
-#undef synth_sample_count
-#define synth_sample_count (skred_global_engine.sample_count)
-#undef requested_synth_frames_per_callback
-#define requested_synth_frames_per_callback (skred_global_engine.requested_frames_per_callback)
-#undef synth_frames_per_callback
-#define synth_frames_per_callback (skred_global_engine.frames_per_callback)
-#undef volume_user
-#define volume_user (skred_global_engine.volume_user)
-#undef volume_final
-#define volume_final (skred_global_engine.volume_final)
-#undef volume_smoother_gain
-#define volume_smoother_gain (skred_global_engine.volume_smoother_gain)
-#undef volume_smoother_smoothing
-#define volume_smoother_smoothing (skred_global_engine.volume_smoother_smoothing)
-#undef volume_threshold
-#define volume_threshold (skred_global_engine.volume_threshold)
-#undef volume_smoother_higher_smoothing
-#define volume_smoother_higher_smoothing (skred_global_engine.volume_smoother_higher_smoothing)
 

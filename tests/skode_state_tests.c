@@ -1362,8 +1362,8 @@ static void test_utility_procedural_waveforms(void) {
 
   /* Test 2: w10 (unity) outputs steady DC level */
   voice_init();
-  volume_final = 1.0f;
-  volume_smoother_gain = 1.0f;
+  skred_global_engine.volume_final = 1.0f;
+  skred_global_engine.volume_smoother_gain = 1.0f;
   consume(test, &ctx, "v0 w10 a0.5 s0 p0");
   expect_int(test, SK_ENG_SV(&skred_global_engine).source_type[0], OSC_SOURCE_UTILITY, "unity source_type is UTILITY");
   SK_ENG_SV(&skred_global_engine).use_amp_envelope[0] = 0;
@@ -1387,7 +1387,7 @@ static void test_multichannel_capture_waves(void) {
   float input[WAVE_TABLE_CAPTURE_CHANNELS];
   float output[AUDIO_CHANNELS];
 
-  for (int voice = 0; voice < synth_config.voice_max; voice++) {
+  for (int voice = 0; voice < skred_global_engine.config.voice_max; voice++) {
     wave_reset(voice);
     SK_ENG_SV(&skred_global_engine).finished[voice] = 1;
   }
@@ -1398,8 +1398,8 @@ static void test_multichannel_capture_waves(void) {
   SK_ENG_SV(&skred_global_engine).finished[0] = 0;
   SK_ENG_SV(&skred_global_engine).use_amp_envelope[0] = 0;
   SK_ENG_SV(&skred_global_engine).smoother_gain[0] = 1.0f;
-  volume_final = 1.0f;
-  volume_smoother_gain = 1.0f;
+  skred_global_engine.volume_final = 1.0f;
+  skred_global_engine.volume_smoother_gain = 1.0f;
 
   for (int channel = 0; channel < WAVE_TABLE_CAPTURE_CHANNELS; channel++) {
     for (int i = 0; i < WAVE_TABLE_CAPTURE_CHANNELS; i++) input[i] = 0.0f;
@@ -1634,7 +1634,7 @@ static void test_opcode_events(void) {
     pattern_reset(10);
     ctx.pattern = 10;
     consume(test, &ctx, "[e!118] xa");
-    expect_int(test, seq_pattern_length[10], 1,
+    expect_int(test, skred_global_seq.pattern_length[10], 1,
                "append external macro pattern step");
     expect_int(test, (*seq_step_program(10, 0)).count, 2,
                "compiled external macro pattern step");
@@ -1714,7 +1714,7 @@ static void test_opcode_events(void) {
   expect_int(test, program.count, 0, "sequence no-op operation count");
   expect_int(test, seq_step_set(0, 3, "#", &program), 0,
              "store sequence no-op");
-  expect_int(test, seq_step_set(0, seq_pattern_length[0] - 1, "#", &program), 0,
+  expect_int(test, seq_step_set(0, skred_global_seq.pattern_length[0] - 1, "#", &program), 0,
              "store final pattern step");
   if (strcmp(seq_step_source(0, 3), "#") != 0) {
     fail(test, "sequence no-op source was not stored");
@@ -1723,7 +1723,7 @@ static void test_opcode_events(void) {
   pattern_reset(7);
   expect_int(test, seq_step_append(7, "#", &program), 0,
              "append sequence no-op");
-  expect_int(test, seq_pattern_length[7], 1,
+  expect_int(test, skred_global_seq.pattern_length[7], 1,
              "sequence no-op advances pattern length");
 
   seq_kill_all();
@@ -2873,7 +2873,7 @@ static void test_session_full_roundtrip_invariance(void) {
   expect_float(test, SK_ENG_SV(&skred_global_engine).grain_tempo ? SK_ENG_SV(&skred_global_engine).grain_tempo[0] : 0.0f, 0.75f, 0.01f, "voice 0 grain tempo restored");
   expect_float(test, SK_ENG_SV(&skred_global_engine).grain_jitter_ms ? SK_ENG_SV(&skred_global_engine).grain_jitter_ms[0] : 0.0f, 10.0f, 0.1f, "voice 0 grain jitter restored");
   expect_int(test, seq_pattern_length_get(0), 8, "pattern 0 explicit pat/len 8 restored");
-  expect_int(test, seq_modulo[0], 4, "pattern 0 modulo 4 restored");
+  expect_int(test, skred_global_seq.modulo[0], 4, "pattern 0 modulo 4 restored");
   expect_int(test, skred_global_seq.state[0], 1, "pattern 0 running state restored");
   expect_int(test, auto_lane_is_attached(0, 5), 1, "voice 0 custom auto lane 5 restored");
 
@@ -3136,7 +3136,7 @@ static void test_tempo_and_pattern_reset_limits(void) {
   expect_int(test, seq_pattern_generation(12), generation + 1,
              "pattern clear generation");
   expect_int(test, skred_global_seq.state[12], SEQ_STOPPED, "cleared pattern state");
-  expect_int(test, seq_pattern_length[12], 0, "cleared pattern length");
+  expect_int(test, skred_global_seq.pattern_length[12], 0, "cleared pattern length");
   expect_int(test, tempo_set(120.0f), 0, "restore default tempo");
 }
 
@@ -3478,7 +3478,7 @@ static void test_control_plane_voice_events(void) {
   pattern_reset(14);
   ctx.pattern = 14;
   consume(test, &ctx, "yc1");
-  expect_int(test, seq_control_events[14], 1, "pattern events enabled");
+  expect_int(test, skred_global_seq.control_events[14], 1, "pattern events enabled");
   expect_int(test, skode_compile_program("ce 12,8", &program),
              SKODE_COMPILE_OK, "compile pattern event step");
   expect_int(test, seq_step_set(14, 0, "ce 12,8", &program), 0,
@@ -3657,18 +3657,18 @@ static void test_pattern_sync_and_wait_steps(void) {
   consume(test, &ctx, "Z1");
   expect_int(test, skred_global_seq.state[0], SEQ_RUNNING, "pattern 0 running after Z1");
   expect_int(test, skred_global_seq.state[1], SEQ_RUNNING, "pattern 1 running after Z1");
-  expect_int(test, seq_pointer[0], 0, "pattern 0 reset to step 0 after Z1");
-  expect_int(test, seq_pointer[1], 0, "pattern 1 reset to step 0 after Z1");
+  expect_int(test, skred_global_seq.pointer[0], 0, "pattern 0 reset to step 0 after Z1");
+  expect_int(test, skred_global_seq.pointer[1], 0, "pattern 1 reset to step 0 after Z1");
 
   consume(test, &ctx, "Z0");
   expect_int(test, skred_global_seq.state[0], SEQ_STOPPED, "pattern 0 stopped after Z0");
   expect_int(test, skred_global_seq.state[1], SEQ_STOPPED, "pattern 1 stopped after Z0");
-  expect_int(test, seq_pointer[0], 0, "pattern 0 reset to step 0 after Z0");
-  expect_int(test, seq_pointer[1], 0, "pattern 1 reset to step 0 after Z0");
+  expect_int(test, skred_global_seq.pointer[0], 0, "pattern 0 reset to step 0 after Z0");
+  expect_int(test, skred_global_seq.pointer[1], 0, "pattern 1 reset to step 0 after Z0");
 
   consume(test, &ctx, "y0 z1");
   expect_int(test, skred_global_seq.state[0], SEQ_RUNNING, "pattern 0 running after y0 z1");
-  expect_int(test, seq_pointer[0], 0, "pattern 0 reset to step 0 after y0 z1");
+  expect_int(test, skred_global_seq.pointer[0], 0, "pattern 0 reset to step 0 after y0 z1");
 
   consume(test, &ctx, "y0 z0");
   expect_int(test, skred_global_seq.state[0], SEQ_STOPPED, "pattern 0 stopped after y0 z0");
@@ -4742,7 +4742,7 @@ static void test_pattern_length_rate_hz_and_scenes(void) {
 
   /* Test scene_cue */
   consume(test, &ctx, "scene_cue 0");
-  expect_int(test, seq_pending_scene, 0, "scene 0 queued for next downbeat");
+  expect_int(test, skred_global_seq.pending_scene, 0, "scene 0 queued for next downbeat");
 
   /* Test scene_pause and scene_resume */
   extern int seq_scene_stop_pending;
@@ -4762,11 +4762,11 @@ static void test_pattern_length_rate_hz_and_scenes(void) {
   /* Test scene_stop and -1 scene_cue */
   consume(test, &ctx, "scene_stop");
   expect_int(test, seq_scene_stop_pending, 1, "scene_stop queues stop at downbeat");
-  expect_int(test, seq_pending_scene, -1, "pending scene reset to -1 on scene_stop");
+  expect_int(test, skred_global_seq.pending_scene, -1, "pending scene reset to -1 on scene_stop");
 
   consume(test, &ctx, "scene_cue 0");
   expect_int(test, seq_scene_stop_pending, 0, "queueing scene 0 clears stop pending");
-  expect_int(test, seq_pending_scene, 0, "scene 0 queued");
+  expect_int(test, skred_global_seq.pending_scene, 0, "scene 0 queued");
 
   consume(test, &ctx, "-1 scene_cue");
   expect_int(test, seq_scene_stop_pending, 1, "-1 scene_cue queues stop at downbeat");
@@ -4774,7 +4774,7 @@ static void test_pattern_length_rate_hz_and_scenes(void) {
   /* 5. Test pattern_copy (ycp) */
   consume(test, &ctx, "0 7 ycp");
   expect_int(test, seq_pattern_length_get(7), seq_pattern_length_get(0), "pattern 7 length matches source");
-  expect_int(test, seq_modulo[7], seq_modulo[0], "pattern 7 modulo matches source");
+  expect_int(test, skred_global_seq.modulo[7], skred_global_seq.modulo[0], "pattern 7 modulo matches source");
 
   /* 6. Test scene_chain and scene_copy */
   consume(test, &ctx, "0 4 1 scene_chain");
@@ -4844,17 +4844,17 @@ static void test_scene_chain_timing_and_high_ids(void) {
   do_pattern(96ULL * sps, NULL);
   expect_int(test, seq_scene_active_get(), 202, "scene 202 active at step 96");
 
-  /* Verify scene_pause / scene_resume advances seq_pointer */
+  /* Verify scene_pause / scene_resume advances skred_global_seq.pointer */
   consume(test, &ctx, "scene_pause");
   expect_int(test, skred_global_seq.state[302], SEQ_PAUSED, "pattern 302 paused");
-  int paused_ptr = seq_pointer[302];
+  int paused_ptr = skred_global_seq.pointer[302];
   do_pattern(97ULL * sps, NULL);
-  expect_int(test, seq_pointer[302], paused_ptr, "pattern 302 pointer frozen while paused");
+  expect_int(test, skred_global_seq.pointer[302], paused_ptr, "pattern 302 pointer frozen while paused");
 
   consume(test, &ctx, "scene_resume");
   expect_int(test, skred_global_seq.state[302], SEQ_RUNNING, "pattern 302 running after scene_resume");
   do_pattern(98ULL * sps, NULL);
-  expect_int(test, seq_pointer[302] != paused_ptr ? 1 : 0, 1, "pattern 302 advances after scene_resume");
+  expect_int(test, skred_global_seq.pointer[302] != paused_ptr ? 1 : 0, 1, "pattern 302 advances after scene_resume");
 
   seq_state_all(0);
   pattern_reset(-1);
