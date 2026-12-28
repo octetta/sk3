@@ -6,7 +6,8 @@
   <em>Meet <strong>Osko</strong>, the official mascot of <code>sk3</code></em>
 </p>
 
-[![CI](https://github.com/octetta/sk3/actions/workflows/ci.yml/badge.svg)](https://github.com/octetta/sk3/actions/workflows/ci.yml)
+[![CI](https://github.com/octetta/sk3/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/octetta/sk3/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/octetta/sk3/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/octetta/sk3/actions/workflows/codeql.yml)
 [![Release](https://img.shields.io/github/v/release/octetta/sk3?color=blue)](https://github.com/octetta/sk3/releases)
 [![C99](https://img.shields.io/badge/C-99-00599C?logo=c&logoColor=white)](CMakeLists.txt)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

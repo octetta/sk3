@@ -372,6 +372,21 @@ target_link_libraries(clock_kernel_tests PRIVATE sk3_clock)
 target_include_directories(clock_kernel_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
 add_test(NAME clock.standalone-kernel COMMAND clock_kernel_tests)
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux"
+   AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang"
+   AND NOT CMAKE_C_FLAGS MATCHES "fsanitize=address")
+    add_executable(rt_alloc_tests tests/rt_alloc_tests.c)
+    target_link_libraries(rt_alloc_tests PRIVATE sk3_clock)
+    target_include_directories(rt_alloc_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+    target_link_options(rt_alloc_tests PRIVATE
+        "-Wl,--wrap=malloc"
+        "-Wl,--wrap=calloc"
+        "-Wl,--wrap=realloc"
+        "-Wl,--wrap=free"
+    )
+    add_test(NAME rt.zero-alloc-audio-thread COMMAND rt_alloc_tests)
+endif()
+
 add_executable(bundle_player_tests tests/bundle_player_tests.c)
 target_link_libraries(bundle_player_tests PRIVATE sk3_clock)
 target_include_directories(bundle_player_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
