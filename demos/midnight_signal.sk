@@ -43,7 +43,7 @@ delay/ping 3 1
 delay/freeze 3 0
 
 # --- Procedural Electro Drum Kit (gen! -> w100..w106) ------------------
-[drum:kick f:48 punch:0.88 decay:0.38 drive:0.28] 100 gen!
+[drum:kick f:46 punch:0.96 decay:0.42 drive:0.55] 100 gen!
 [drum:snare f:205 snap:0.86 tone:0.65 decay:0.20] 101 gen!
 [drum:clap spread:0.78 decay:0.20 tone:0.78]     102 gen!
 [drum:hat decay:0.045 bright:0.88]               103 gen!
@@ -81,12 +81,12 @@ W: w E*((S*.35)+(H*.65))
 k>w301,44100,1
 
 # --- Electro Drums (voices 0..5, 20..22) -------------------------------
-voice 0  w100 freq 440 amp -2.8 pan 0                                    [Electro Kick] vt
-voice 5  wave SINE amp -3.2 pan 0 env 0 0.002 0.30 0 0.05 filt LP cut 165 res 0.7 [Sub Kick] vt
-voice 1  w101 freq 440 amp -3.8 r2 pan -0.05 delay/send 0.16 reverb/send 0.14  [Electro Snare] vt
-voice 4  w102 freq 440 amp -4.6 r2 pan  0.06 delay/send 0.20 reverb/send 0.18  [Pop Clap] vt
-voice 2  w103 freq 440 amp -8.2 pan  0.22                                [Closed Hat] vt
-voice 3  w104 freq 440 amp -7.2 pan -0.22 reverb/send 0.10               [Open Hat] vt
+voice 0  w100 freq 440 amp -0.5 pan 0                                    [Electro Kick] vt
+voice 5  wave SINE amp -3.0 pan 0 env 0 0.002 0.30 0 0.05 filt LP cut 165 res 0.7 [Sub Kick] vt
+voice 1  w101 freq 440 amp -1.2 r2 pan -0.05 delay/send 0.16 reverb/send 0.14  [Electro Snare] vt
+voice 4  w102 freq 440 amp -1.8 r2 pan  0.06 delay/send 0.20 reverb/send 0.18  [Pop Clap] vt
+voice 2  w103 freq 440 amp -6.0 pan  0.22                                [Closed Hat] vt
+voice 3  w104 freq 440 amp -4.5 pan -0.22 reverb/send 0.10               [Open Hat] vt
 voice 20 w105 freq 440 amp -3.5 pan  0.28 r1 delay/send 0.22             [Playful Rim] vt
 voice 21 w106 freq 440 amp -5.5 r3 pan  0.20 delay/send 0.26 reverb/send 0.24 [Crash] vt
 voice 22 w301 freq 180 amp 2.5 pan 0 env 0 0.01 1.9 0 0.25 r3 delay/send 0.25 reverb/send 0.22 [Air Riser] vt
@@ -114,21 +114,27 @@ aa 5 1
 as 5
 
 # --- Patterns (E Minor / G Major, lots of air & bounce) ----------------
-# y0: Immediate Dance Pocket (Punchy Kick + Clap on 2&4 + Offbeat Open Hat)
+# y0: Immediate Dance Pocket (Punchy Kick + Ghost + Snare/Clap + Open Hat)
 y0 yl 16 z1
 [v0 l1; v5 n40 l1] x0,4,8,12
-[v4 l0.9] x4,12
-[v2 l0.85] x0,4,8,12
-[v3 l0.85] x2,6,10,14
-[v20 l0.75] x7,11
+[v0 l0.75] x14
+[v1 l0.95; v4 l0.90] x4,12
+[v1 l0.55] x7,15
+[v2 l0.9] x0,4,8,12
+[v2 l0.5] x1,3,5,9,11,13
+[v3 l0.9] x2,6,10,14
+[v20 l0.75] x11
 
-# y1: Full Bouncy Electro Groove
+# y1: Full Driving Electro Groove (32 steps, syncopated ghosts & fill)
 y1 yl 32 z1
 [v0 l1; v5 n40 l1] x0,4,8,12,16,20,24,28
-[v1 l1; v4 l0.85] x4,12,20,28
-[v2 l0.85] x0,2,4,6,8,10,12,14,16,18,20,22,24,26
-[v3 l0.8] x14,30
-[v20 l0.75] x7,23
+[v0 l0.75] x14,30
+[v1 l1.0; v4 l0.90] x4,12,20,28
+[v1 l0.55] x7,15,23,30
+[v2 l0.9] x0,4,8,12,16,20,24,28
+[v2 l0.5] x1,3,5,9,11,13,17,19,21,25,27,29
+[v3 l0.9] x2,6,10,14,18,22,26,30
+[v20 l0.75] x11,27
 
 # y2: Air Riser + Crash Transition
 y2 yl 32 z1
