@@ -1,6 +1,6 @@
 #!rack voices=6 patterns=4 name=909kit
 # Plug-and-play synthesized 909 drum kit rack (isolated user waves w100..w105)
-# Load anywhere with: [demos/racks/909_kit.sk] ctr/load 0
+# Load anywhere with: [demos/racks/909_kit.sk] rack/load 0
 
 [drum:kick f:52 d:0.32 punch:0.85] 100 gen!
 [drum:snare d:0.20 snap:0.75 tone:0.55] 101 gen!

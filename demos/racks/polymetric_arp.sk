@@ -1,6 +1,6 @@
 #!rack voices=2 patterns=4 name=polyarp
 # Plug-and-play polymetric pluck arpeggio rack (3-step & 5-step cycles)
-# Load anywhere with: [demos/racks/polymetric_arp.sk] ctr/load 3
+# Load anywhere with: [demos/racks/polymetric_arp.sk] rack/load 3
 
 voice 0 wave 3 amp -9 env 0.003,0.11,0,0.05 j1 k3200 q0.35
 

@@ -1,6 +1,6 @@
 #!rack voices=4 patterns=4 name=polypad
 # Plug-and-play 3-voice polyphonic warm pad rack (2 Scenes)
-# Load anywhere with: [demos/racks/poly_pad.sk] ctr/load 2
+# Load anywhere with: [demos/racks/poly_pad.sk] rack/load 2
 
 voice 0 wave 2 amp -9 env 0.06,0.35,0.65,0.45 j1 k1800 q0.25
 /pg 0 0 1

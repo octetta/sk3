@@ -1,6 +1,6 @@
 #!rack voices=2 patterns=4 name=acid
 # Plug-and-play resonant acid bass rack (2 Scenes)
-# Load anywhere with: [demos/racks/acid_bass.sk] ctr/load 1
+# Load anywhere with: [demos/racks/acid_bass.sk] rack/load 1
 
 voice 0 wave 1 amp -8 env 0.004,0.16,0.15,0.06 j1 k900 q0.72
 voice 1 wave 2 amp -13 env 0.004,0.14,0.10,0.05 j1 k500 q0.4
