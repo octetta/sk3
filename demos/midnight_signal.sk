@@ -203,12 +203,10 @@ y10 yl 32 z1
 [v13 n74 l1.00] x26
 [v13 n71 l0.90] x29
 
-# y11: Stream-Driven Vocal Duet ("MIDNIGHT" Betty ... "SIGNAL" Paul)
-y11 yl 32 z1
+# y11: Stream-Driven Vocal Duet (once every 4 bars so it breathes)
+y11 yl 64 z1
 [v16 grain 1 gsemi &0 gt &1 pan &2 gjms 0 on] x0
-[v17 grain 1 gsemi &0 gt &1 pan &2 gjms 0 on] x10
-[v16 grain 1 gsemi &0 gt &1 pan &2 gjms 0 on] x16
-[v17 grain 1 gsemi &0 gt &1 pan &2 gjms 0 on] x24
+[v17 grain 1 gsemi &0 gt &1 pan &2 gjms 0 on] x12
 
 # y12: Sparse Root Bass Anchor (for Pluck & Pad spotlights)
 y12 yl 32 z1
