@@ -954,10 +954,11 @@ void mmf_init(skred_engine_t *engine, int n, float f, float resonance) {
 
 int voice_control_events_set(int voice, int enabled);
 
-int voice_copy(int v, int n) {
+int voice_copy_ctx(skred_engine_t *eng, int v, int n) {
+  if (!eng) eng = &skred_global_engine;
   if (voice_invalid(v) || voice_invalid(n)) return SYNTH_INVALID_VOICE;
 #if defined(PULP_USE_MKSYNTH_GEN)
-  voice_copy_gen(n, v);
+  voice_copy_gen_ctx(eng, n, v);
 #endif
   wave_set(n, sv.wave_table_index[v]);
   sv.source_type[n] = sv.source_type[v];
@@ -983,7 +984,7 @@ int voice_copy(int v, int n) {
   sv.pingpong_reverse[n] = sv.pingpong_reverse[v];
   if (sv.loop_override[v])
     voice_loop_points_set(n, sv.loop_start[v], sv.loop_end[v]);
-  osc_reclassify(&skred_global_engine, n);
+  osc_reclassify(eng, n);
   for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
     sv.link_midi[i][n] = sv.link_midi[i][v];
   }
@@ -1005,7 +1006,7 @@ int voice_copy(int v, int n) {
   sv.link_trig_samp[n] = sv.link_trig_samp[v];
   //
   pan_set(n, sv.pan[v]);
-  delay_send_set(&skred_global_engine, n, sv.delay_send[v]);
+  delay_send_set(eng, n, sv.delay_send[v]);
   if (sv.chorus_send) sv.chorus_send[n] = sv.chorus_send[v];
   if (sv.reverb_send) sv.reverb_send[n] = sv.reverb_send[v];
   amp_mod_set(n, sv.amp_mod_osc[v], sv.amp_mod_depth[v], sv.amp_mod_adder[v]);
@@ -1035,7 +1036,7 @@ int voice_copy(int v, int n) {
   sv.pwm_env_depth[n] = sv.pwm_env_depth[v];
   sk3_env_copy_lane(n, v, 4);
   sv.filter_mode[n] = sv.filter_mode[v];
-  mmf_init(&skred_global_engine, n, sv.filter_freq[v], sv.filter_res[v]);
+  mmf_init(eng, n, sv.filter_freq[v], sv.filter_res[v]);
   sv.phase_inc[n] = sv.phase_inc[v];
   sv.glissando_enable[n] = sv.glissando_enable[v];
   sv.glissando_mode[n] = sv.glissando_mode[v];
@@ -1060,6 +1061,10 @@ int voice_copy(int v, int n) {
   // TODO stuff is missing from here...
   //
   return 0;
+}
+
+int voice_copy(int v, int n) {
+  return voice_copy_ctx(&skred_global_engine, v, n);
 }
 
 double midi2hz(float midi_note, double cents) {
@@ -1140,10 +1145,11 @@ int freq_midi(int voice, float note, float cents) {
 
 int envelope_velocity(int voice, float f);
 
-void voice_reset(int i) {
+void voice_reset_ctx(skred_engine_t *eng, int i) {
+  if (!eng) eng = &skred_global_engine;
   auto_voice_reset(i);
 #if defined(PULP_USE_MKSYNTH_GEN)
-  wave_reset_gen(i);
+  wave_reset_gen_ctx(eng, i);
 #endif
   sv.table_rate[i] = 0;
   sv.table_size[i] = 0;
@@ -1217,7 +1223,7 @@ void voice_reset(int i) {
   sv.amp_bend[i] = 0.0f;
   sv.amp_bend_range[i] = 12.0f;
   sv.amp_bend_offset[i] = 0.0f;
-  osc_set_wave_table_index(&skred_global_engine, i, WAVE_TABLE_SINE);
+  osc_set_wave_table_index(eng, i, WAVE_TABLE_SINE);
   sv.mip_level[i] = -1;
   if (sw.data) sv.table[i] = sw.data[WAVE_TABLE_SINE];
   //
@@ -1242,7 +1248,7 @@ void voice_reset(int i) {
   sv.quantize[i] = 0;
   sv.filter_mode[i] = 0;
   sv.filter_update_counter[i] = FILTER_UC;
-  mmf_init(&skred_global_engine, i, 8000.0f, 0.707f);
+  mmf_init(eng, i, 8000.0f, 0.707f);
   sv.use_filter_envelope[i]   = 0;
   sv.filter_env_depth[i]      = 0.0f;
   if (sv.filter_keytrack) sv.filter_keytrack[i] = 0.0f;
@@ -1285,18 +1291,31 @@ void voice_reset(int i) {
   synth_grain_voice_reset(i);
 }
 
-void voice_init(void) {
-  for (int i = 0; i < synth_config.voice_max; i++) {
-    voice_reset(i);
+void voice_reset(int i) {
+  voice_reset_ctx(&skred_global_engine, i);
+}
+
+void voice_init_ctx(skred_engine_t *eng) {
+  if (!eng) eng = &skred_global_engine;
+  for (int i = 0; i < SK_ENG_CFG_C(eng).voice_max; i++) {
+    voice_reset_ctx(eng, i);
   }
 }
 
+void voice_init(void) {
+  voice_init_ctx(&skred_global_engine);
+}
 
-int wave_reset(int voice) {
-  if (voice < 0) voice_init();
-  else if (voice < synth_config.voice_max) voice_reset(voice);
+int wave_reset_ctx(skred_engine_t *eng, int voice) {
+  if (!eng) eng = &skred_global_engine;
+  if (voice < 0) voice_init_ctx(eng);
+  else if (voice < SK_ENG_CFG_C(eng).voice_max) voice_reset_ctx(eng, voice);
   else return SYNTH_INVALID_VOICE;
   return 0;
+}
+
+int wave_reset(int voice) {
+  return wave_reset_ctx(&skred_global_engine, voice);
 }
 
 int voice_channel_pair_set(int voice, int pair) {

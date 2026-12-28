@@ -73,7 +73,7 @@ void voice_show_connected(skode_t *ctx, int root_voice, int verbose) {
 int voice_show_all(skode_t *ctx, int voice, int verbose) {
   for (int i=0; i<synth_config.voice_max; i++) {
     int active = (auto_voice_has_active_lanes(i) || sv.mark_go[i] || (!sv.finished[i] && sv.one_shot[i]));
-    int configured = voice_is_configured_gen(i) || sv.text[i][0] != '\0' || auto_voice_has_attached_lanes(i);
+    int configured = voice_is_configured_gen_ctx(&skred_global_engine, i) || sv.text[i][0] != '\0' || auto_voice_has_attached_lanes(i);
         
     if (!active && !configured && i != voice) continue;
     
@@ -91,7 +91,7 @@ int voice_show_names(skode_t *ctx, int voice) {
     int in_group = (skred_poly_voice_group(i, &group_idx) >= 0);
 
     int active = (auto_voice_has_active_lanes(i) || sv.mark_go[i] || (!sv.finished[i] && sv.one_shot[i]));
-    int configured = voice_is_configured_gen(i) || sv.text[i][0] != '\0' || in_pool || in_group;
+    int configured = voice_is_configured_gen_ctx(&skred_global_engine, i) || sv.text[i][0] != '\0' || in_pool || in_group;
         
     if (!active && !configured && i != voice) continue;
     

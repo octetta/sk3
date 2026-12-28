@@ -126,6 +126,7 @@ int freq_set(int v, float f);
 int voice_set(int n, int *old_voice);
 int voice_control_events_set(int voice, int enabled);
 int voice_copy(int v, int n);
+int voice_copy_ctx(skred_engine_t *eng, int v, int n);
 int wave_set(int voice, int wave);
 void osc_reclassify(skred_engine_t *engine, int voice);
 int wave_mute(int voice, int state);
@@ -138,6 +139,9 @@ int amp_bend_param_set(int voice, float range, float offset);
 
 int amp_mod_set(int voice, int o, float f, float a);
 int wave_reset(int voice);
+int wave_reset_ctx(skred_engine_t *eng, int voice);
+void voice_reset_ctx(skred_engine_t *eng, int i);
+void voice_init_ctx(skred_engine_t *eng);
 void wave_free_one(int i);
 int freq_mod_set(int voice, int o, float f, float a);
 int freq_mod_mode_set(int voice, int mode);

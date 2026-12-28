@@ -93,7 +93,7 @@ int skred_bundle_export_file(const char *out_path, int initial_scene) {
 
     /* 2. Export configured voices */
     for (int v = 0; v < synth_config.voice_max; v++) {
-        int configured = voice_is_configured_gen(v);
+        int configured = voice_is_configured_gen_ctx(&skred_global_engine, v);
         if (!configured && sv.wave_table_index && sv.wave_table_index[v] != 0) configured = 1;
         if (!configured && sv.record_pending && atomic_load_int(&sv.record_pending[v]) > 0) configured = 1;
         if (!configured && sv.delay_send && sv.delay_send[v] > 0.0f) configured = 1;

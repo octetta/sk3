@@ -136,15 +136,15 @@ static void *synth_alloc(int n, size_t sz, const char *name) {
     return p;
 }
 
-/* Allocate one parallel array into a struct field */
+/* Allocate one parallel array into a struct field on `eng` */
 #define VALLOC(field, type) \
-    sv.field = synth_alloc(v, sizeof(type), #field)
+    SK_ENG_SV(eng).field = synth_alloc(v, sizeof(type), #field)
 
 #define WALLOC(field, type) \
     sw.field = synth_alloc(w, sizeof(type), #field)
 
 /* Free and NULL one field — free(NULL) is safe so partial frees are fine */
-#define VFREE(field) do { free(sv.field); sv.field = NULL; } while (0)
+#define VFREE(field) do { free(SK_ENG_SV(eng).field); SK_ENG_SV(eng).field = NULL; } while (0)
 #define WFREE(field) do { free(sw.field); sw.field = NULL; } while (0)
 
 /* ------------------------------------------------------------------ */
@@ -178,7 +178,8 @@ void synth_config_set_waves(int n) {
 /* Voice allocation                                                    */
 /* ------------------------------------------------------------------ */
 
-void synth_alloc_voices(int voice_max) {
+void synth_alloc_voices_ctx(skred_engine_t *eng, int voice_max) {
+    if (!eng) eng = &skred_global_engine;
     int v = voice_max;   /* already VOICE_ALIGN-rounded by synth_config_set_voices */
 
     /* oscillator / playback core */
@@ -373,7 +374,12 @@ void synth_alloc_voices(int voice_max) {
     VALLOC(text,            text_t);
 }
 
-void synth_free_voices(void) {
+void synth_alloc_voices(int voice_max) {
+    synth_alloc_voices_ctx(&skred_global_engine, voice_max);
+}
+
+void synth_free_voices_ctx(skred_engine_t *eng) {
+    if (!eng) eng = &skred_global_engine;
     synth_mem_clear_static();
     VFREE(phase);            VFREE(phase_inc);       VFREE(table);
     VFREE(table_right);      VFREE(source_type);     VFREE(sample_r);
@@ -457,6 +463,10 @@ void synth_free_voices(void) {
     VFREE(use_pwm_envelope); VFREE(pwm_env_depth);
 
     VFREE(text);
+}
+
+void synth_free_voices(void) {
+    synth_free_voices_ctx(&skred_global_engine);
 }
 
 /* ------------------------------------------------------------------ */
