@@ -9,6 +9,7 @@
  *   ./tools/mkpipeline [pipeline_dir] [out_inc_path]
  *   ./tools/mkpipeline --mermaid [pipeline_dir]
  *   ./tools/mkpipeline --dot [pipeline_dir]
+ *   ./tools/mkpipeline --pikchr [pipeline_dir]
  */
 
 #include <ctype.h>
@@ -346,13 +347,59 @@ static void emit_dot(const int order[MAX_STAGES]) {
     printf("}\n");
 }
 
+static void emit_pikchr_ident(const char *s) {
+    for (const char *p = s; *p; p++) {
+        putchar(isalnum((unsigned char)*p) ? *p : '_');
+    }
+}
+
+static void emit_pikchr(const int order[MAX_STAGES]) {
+    printf("scale = 0.85\n");
+    printf("boxht = 0.34; boxwid = 2.15\n");
+    printf("down\n");
+    int prev_phase_id = -1;
+    for (int p = 0; p < PHASE_COUNT; p++) {
+        const char *phase = PHASE_ORDER[p];
+        int count = 0;
+        for (int i = 0; i < g_stage_count; i++) {
+            if (strcmp(g_stages[order[i]].phase, phase) == 0) count++;
+        }
+        if (count == 0) continue;
+
+        printf("P_%s: box wid 4.8 ht %.2f fill 0xf8fafc rad 0.08\n",
+               phase, 0.36 + count * 0.42);
+        printf("text \"%s (%d)\" bold small at P_%s.n + (0, -0.16)\n",
+               phase, count, phase);
+
+        int row = 0;
+        for (int i = 0; i < g_stage_count; i++) {
+            const stage_t *st = &g_stages[order[i]];
+            if (strcmp(st->phase, phase) != 0) continue;
+            printf("S_");
+            emit_pikchr_ident(st->id);
+            printf(": box \"%s\" mono small wid 4.3 ht 0.30 fill 0xffffff at P_%s.n + (0, %.2f)\n",
+                   st->id, phase, -0.44 - row * 0.40);
+            row++;
+        }
+        if (prev_phase_id >= 0) {
+            printf("arrow from P_%s.s to P_%s.n\n", PHASE_ORDER[prev_phase_id], phase);
+        }
+        if (p + 1 < PHASE_COUNT) {
+            printf("move 0.25\n");
+        }
+        prev_phase_id = p;
+    }
+}
+
 int main(int argc, char **argv) {
-    int mode = 0; /* 0: gen inc, 1: mermaid, 2: dot */
+    int mode = 0; /* 0: gen inc, 1: mermaid, 2: dot, 3: pikchr */
     int argi = 1;
     if (argc > 1 && strcmp(argv[1], "--mermaid") == 0) {
         mode = 1; argi = 2;
     } else if (argc > 1 && strcmp(argv[1], "--dot") == 0) {
         mode = 2; argi = 2;
+    } else if (argc > 1 && strcmp(argv[1], "--pikchr") == 0) {
+        mode = 3; argi = 2;
     }
 
     const char *pipeline_dir = (argc > argi) ? argv[argi] : "schema/pipeline";
@@ -368,6 +415,10 @@ int main(int argc, char **argv) {
     }
     if (mode == 2) {
         emit_dot(order);
+        return 0;
+    }
+    if (mode == 3) {
+        emit_pikchr(order);
         return 0;
     }
 

@@ -109,6 +109,11 @@ topology: tools/mkpipeline $(PIPELINE_DEF_FILES)
 	@{ echo "# SK3 Render Pipeline Topology"; echo ""; echo "\`\`\`mermaid"; ./tools/mkpipeline --mermaid schema/pipeline; echo "\`\`\`"; } > reference/PIPELINE.md
 	@echo "Generated reference/PIPELINE.md"
 
+topology-pikchr: tools/mkpipeline tools/pikchr $(PIPELINE_DEF_FILES)
+	mkdir -p reference
+	./tools/mkpipeline --pikchr schema/pipeline | ./tools/pikchr --svg-only - > reference/pipeline-pikchr.svg
+	@echo "Generated reference/pipeline-pikchr.svg"
+
 topology-dot: tools/mkpipeline $(PIPELINE_DEF_FILES)
 	mkdir -p reference
 	./tools/mkpipeline --dot schema/pipeline > reference/pipeline.dot
