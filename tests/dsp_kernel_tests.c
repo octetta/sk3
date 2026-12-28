@@ -1,4 +1,6 @@
 #include "skred_dsp.h"
+#include "synth.h"
+#include "synth-state.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -109,6 +111,50 @@ int main(void) {
     }
     skred_dsp_render(dsp_c, out_c, NULL, 512, 2, 0);
 
+    /* Multi-instance FX & limiter isolation check */
+    skred_dsp_t *dsp_fx_a = skred_dsp_create(&cfg);
+    skred_dsp_t *dsp_fx_b = skred_dsp_create(&cfg);
+    if (!dsp_fx_a || !dsp_fx_b) {
+        fprintf(stderr, "FAIL: skred_dsp_create for FX isolation returned NULL\n");
+        return 1;
+    }
+    skred_engine_t *eng_fx_a = skred_dsp_engine(dsp_fx_a);
+    chorus_bus_set_ctx(eng_fx_a, 1.5f, 6.0f, 0.8f, 0.3f);
+    reverb_bus_set_ctx(eng_fx_a, 2, 0.9f, 0.2f, 0.85f);
+    synth_master_limiter_set_ctx(eng_fx_a, 1, -20.0f);
+    SK_ENG_SV(eng_fx_a).chorus_send[0] = 0.8f;
+    SK_ENG_SV(eng_fx_a).reverb_send[0] = 0.8f;
+
+    skred_dsp_exec_op(dsp_fx_a, 0, SYNTH_OP_PITCH, 220.0f);
+    skred_dsp_exec_op(dsp_fx_a, 0, SYNTH_OP_AMP, -6.0f);
+    skred_dsp_exec_op(dsp_fx_a, 0, SYNTH_OP_TRIGGER, 1.0f);
+
+    skred_dsp_exec_op(dsp_fx_b, 0, SYNTH_OP_PITCH, 220.0f);
+    skred_dsp_exec_op(dsp_fx_b, 0, SYNTH_OP_AMP, -6.0f);
+    skred_dsp_exec_op(dsp_fx_b, 0, SYNTH_OP_TRIGGER, 1.0f);
+
+    float fx_out_a[2048 * 2];
+    float fx_out_b[2048 * 2];
+    memset(fx_out_a, 0, sizeof(fx_out_a));
+    memset(fx_out_b, 0, sizeof(fx_out_b));
+    skred_dsp_render(dsp_fx_a, fx_out_a, NULL, 2048, 2, 0);
+    skred_dsp_render(dsp_fx_b, fx_out_b, NULL, 2048, 2, 0);
+
+    if (memcmp(fx_out_b, out_a, sizeof(out_a)) != 0) {
+        fprintf(stderr, "FAIL: FX/limiter state on dsp_fx_a leaked into dsp_fx_b\n");
+        return 1;
+    }
+    double fx_diff = 0.0;
+    for (int i = 0; i < 2048 * 2; i++) {
+        fx_diff += fabs((double)fx_out_a[i] - (double)fx_out_b[i]);
+    }
+    if (fx_diff < 1.0) {
+        fprintf(stderr, "FAIL: FX/limiter instance rendered identical to dry instance (diff=%f)\n", fx_diff);
+        return 1;
+    }
+
+    skred_dsp_destroy(dsp_fx_b);
+    skred_dsp_destroy(dsp_fx_a);
     skred_dsp_destroy(dsp_c);
     skred_dsp_destroy(dsp_b);
     skred_dsp_destroy(dsp_a);

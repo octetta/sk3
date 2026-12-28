@@ -3,6 +3,7 @@
 import argparse
 import os
 import re
+import subprocess
 import sys
 
 INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+)"')
@@ -46,6 +47,27 @@ FORBIDDEN_IN_L3_FRONTEND = {
     "miniaudio.h", "udp.h", "udp-events.h", "recorder.h", "scope-ipc.h",
 }
 
+FORBIDDEN_SYM_PREFIXES_L1 = (
+    "seq_", "skred_global_seq", "skode_", "skred_control_",
+    "miniaudio", "ma_", "recorder_", "scope_ipc_", "udp_", "http_", "midi_",
+)
+
+FORBIDDEN_SYM_PREFIXES_L2 = (
+    "skode_", "miniaudio", "ma_", "recorder_", "scope_ipc_", "udp_", "http_", "midi_",
+)
+
+
+def scan_archive_undefs(archive_path):
+    if not os.path.isfile(archive_path):
+        return []
+    out = subprocess.check_output(["nm", "-u", archive_path], text=True, stderr=subprocess.DEVNULL)
+    syms = set()
+    for line in out.splitlines():
+        parts = line.strip().split()
+        if len(parts) >= 2 and parts[-2] == "U":
+            syms.add(parts[-1])
+    return sorted(syms)
+
 
 def scan_includes(path):
     incs = []
@@ -62,6 +84,8 @@ def main():
     ap.add_argument("--src", default=os.path.join(os.path.dirname(__file__), "..", "src"))
     ap.add_argument("--phase", type=int, default=0,
                     help="Enforce boundaries for completed phase N (0=report only, 1=control-events, 2=+L1, 3=+L2)")
+    ap.add_argument("--build", default=None,
+                    help="Optional build directory containing libsk3_dsp.a and libsk3_clock.a for symbol audit")
     args = ap.parse_args()
 
     src_dir = os.path.abspath(args.src)
@@ -89,7 +113,20 @@ def main():
         tag = "FAIL" if min_phase <= args.phase else f"TODO(P{min_phase})"
         print(f"  [{tag}] {fname}:{line_no}: #include \"{inc}\" -- {msg}")
 
-    return 1 if active else 0
+    sym_failures = 0
+    if args.build:
+        for lib_name, forbidden in (
+            ("libsk3_dsp.a", FORBIDDEN_SYM_PREFIXES_L1),
+            ("libsk3_clock.a", FORBIDDEN_SYM_PREFIXES_L2),
+        ):
+            lib_path = os.path.join(os.path.abspath(args.build), lib_name)
+            for sym in scan_archive_undefs(lib_path):
+                if sym.startswith(forbidden):
+                    print(f"  [FAIL] {lib_name}: forbidden undefined symbol '{sym}'")
+                    sym_failures += 1
+        print(f"Symbol audit ({args.build}): {sym_failures} failing")
+
+    return 1 if (active or sym_failures) else 0
 
 
 if __name__ == "__main__":
