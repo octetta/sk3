@@ -1,6 +1,6 @@
 # ======================================================================
 #  MIDNIGHT SIGNAL — sk3 v7.3 Showcase
-#  122 BPM · E Minor / G Major · Spacious, Bouncy Electro-Pop (56 Bars)
+#  124 BPM · E Minor / G Major · Bouncy Electro-Pop (54 Bars)
 #
 #  Written in readable long-form Skode (v7.3) to showcase:
 #    - Dry, punchy procedural electro drums (gen!)
@@ -14,29 +14,29 @@
 [MIDNIGHT SIGNAL - sk3 v7.3 Showcase] puts
 Z0 O DQ
 V -2.5
-tempo 122
+tempo 124
 limiter 1
 
-# --- Global FX & Tempo-Synced Delay Buses (122 BPM) --------------------
+# --- Global FX & Tempo-Synced Delay Buses (124 BPM) --------------------
 chorus 0.42 1.1 0.32 0.04
 reverb 2 0.24 0.34 0.52
 
 # Bus 1: Dotted-eighth bouncy stereo ping-pong (Pluck & Rim)
-delay/sync 1 122 .375
+delay/sync 1 124 .375
 delay 1 - - 6 0 0 8
 delay/damp 1 6 4
 delay/ping 1 1
 delay/freeze 1 0
 
 # Bus 2: Eighth-note airy space echo (Vocals, Lead & Snare)
-delay/sync 2 122 .50
+delay/sync 2 124 .50
 delay 2 - - 7 2 2 10
 delay/damp 2 7 3
 delay/ping 2 1
 delay/freeze 2 0
 
 # Bus 3: Quarter-note shimmer wash (Riser & Crash)
-delay/sync 3 122 1.0
+delay/sync 3 124 1.0
 delay 3 - - 10 4 6 10
 delay/damp 3 8 2
 delay/ping 3 1
@@ -114,11 +114,13 @@ aa 5 1
 as 5
 
 # --- Patterns (E Minor / G Major, lots of air & bounce) ----------------
-# y0: Crisp Pocket Beat (Kick + Hat + Playful Rim)
+# y0: Immediate Dance Pocket (Punchy Kick + Clap on 2&4 + Offbeat Open Hat)
 y0 yl 16 z1
 [v0 l1; v5 n40 l1] x0,4,8,12
-[v2 l0.85] x2,6,10,14
-[v20 l0.8] x7,11
+[v4 l0.9] x4,12
+[v2 l0.85] x0,4,8,12
+[v3 l0.85] x2,6,10,14
+[v20 l0.75] x7,11
 
 # y1: Full Bouncy Electro Groove
 y1 yl 32 z1
@@ -134,23 +136,22 @@ y2 yl 32 z1
 [v22 l0.9] x16
 [v22 l0] x31
 
-# y3: Syncopated Rubbery Bass Riff (Em, bouncy rests, Scene 0)
+# y3: Bouncy Octave Disco-Electro Bass Riff (Em, infectious offbeat jump)
 y3 yl 16 z1
-[v6 n40 l1.0] x0,6,10
-[v6 n52 l0.9] x3,14
-[v6 n47 l0.85] x8
-[v6 n43 l0.85] x12
+[v6 n40 l1.0] x0,4,8,12
+[v6 n52 l0.95] x2,6,10,14
+[v6 n47 l0.85] x15
 
-# y4: Em -> C -> G -> D Pop Bass Progression (32 steps)
+# y4: Em -> C -> G -> D Bouncy Octave Progression (32 steps)
 y4 yl 32 z1
-[v6 n40 l1.0] x0,6
-[v6 n52 l0.9] x3
-[v6 n36 l1.0] x8,14
-[v6 n48 l0.9] x11
-[v6 n43 l1.0] x16,22
-[v6 n55 l0.9] x19
+[v6 n40 l1.0] x0,4
+[v6 n52 l0.95] x2,6
+[v6 n36 l1.0] x8,12
+[v6 n48 l0.95] x10,14
+[v6 n43 l1.0] x16,20
+[v6 n55 l0.95] x18,22
 [v6 n38 l1.0] x24,28
-[v6 n50 l0.9] x27,31
+[v6 n50 l0.95] x26,30
 
 # y5: Bubbly Ping-Pong Pluck Motif (lots of air, Scene 1 & Finale)
 y5 yl 16 z1
@@ -233,7 +234,7 @@ y12 yl 32 z1
 # Scene 7 (12 bars): Full Electro-Pop Finale
 (1 4 5 10 11 -1 -1 -1) scene/def 7
 
-scene/chain 0 4 1
+scene/chain 0 2 1
 scene/chain 1 8 2
 scene/chain 2 8 3
 scene/chain 3 6 4
