@@ -6,11 +6,6 @@
 #include "control-events.h"
 
 /* Internal shared contract between seq.c (Layer 2 seq-core) and seq-arranger.c (Layer 4). */
-extern seq_scene_t seq_scenes[SCENE_MAX];
-extern float seq_pattern_rate[PATTERNS_MAX];
-extern float seq_pattern_hz[PATTERNS_MAX];
-extern int seq_state[PATTERNS_MAX];
-
 void seq_edit_lock(void);
 void seq_edit_unlock(void);
 void seq_state_set_locked(int p, int state);

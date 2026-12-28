@@ -105,29 +105,19 @@ void seq_state_set_locked(int p, int state);
 void seq_state_queue(int p, int state);
 void seq_state_all(int state);
 void seq_state_multi(int state, const int *patterns, int count);
-extern int seq_current_pattern;
 int seq_pattern_generation(int pattern);
 void seq_edit_lock(void);
 void seq_edit_unlock(void);
 
-extern int requested_seq_frames_per_callback;
-extern int seq_frames_per_callback;
-
-extern int seq_pointer[PATTERNS_MAX];
-extern int seq_modulo[PATTERNS_MAX];
-extern int seq_counter[PATTERNS_MAX];
-extern int seq_state[PATTERNS_MAX];
-extern int seq_pending_state[PATTERNS_MAX];
-extern int seq_mute[PATTERNS_MAX];
-extern int seq_control_events[PATTERNS_MAX];
-extern int seq_pattern_length[PATTERNS_MAX];
-extern int seq_explicit_length[PATTERNS_MAX];
-extern float seq_pattern_rate[PATTERNS_MAX];
-extern float seq_pattern_hz[PATTERNS_MAX];
-
 #define SCENE_MAX (2048)
 #define SCENE_LANES (8)
 #define SCENE_TEXT_MAX (48)
+
+#ifndef SKRED_TEXT_T_DEFINED
+#define SKRED_TEXT_T_DEFINED
+#define TEXT_MAX (32+1)
+typedef char text_t[TEXT_MAX];
+#endif
 
 typedef struct {
   int pattern[SCENE_LANES];
@@ -136,11 +126,49 @@ typedef struct {
   char text[SCENE_TEXT_MAX];
 } seq_scene_t;
 
-extern seq_scene_t seq_scenes[SCENE_MAX];
-extern int seq_active_scene;
-extern int seq_pending_scene;
-extern int seq_lane_pattern[SCENE_LANES];
-extern int seq_scene_loop_counter;
+typedef struct sk_seq_state_s {
+  int current_pattern;
+  int requested_frames_per_callback;
+  int frames_per_callback;
+  int pointer[PATTERNS_MAX];
+  int modulo[PATTERNS_MAX];
+  int state[PATTERNS_MAX];
+  int pending_state[PATTERNS_MAX];
+  int mute[PATTERNS_MAX];
+  int control_events[PATTERNS_MAX];
+  int pattern_length[PATTERNS_MAX];
+  int explicit_length[PATTERNS_MAX];
+  float pattern_rate[PATTERNS_MAX];
+  float pattern_hz[PATTERNS_MAX];
+  text_t text[PATTERNS_MAX];
+  seq_scene_t scenes[SCENE_MAX];
+  int active_scene;
+  int pending_scene;
+  int lane_pattern[SCENE_LANES];
+  int scene_loop_counter;
+} sk_seq_state_t;
+
+extern sk_seq_state_t skred_global_seq;
+
+#define seq_current_pattern (skred_global_seq.current_pattern)
+#define requested_seq_frames_per_callback (skred_global_seq.requested_frames_per_callback)
+#define seq_frames_per_callback (skred_global_seq.frames_per_callback)
+#define seq_pointer (skred_global_seq.pointer)
+#define seq_modulo (skred_global_seq.modulo)
+#define seq_state (skred_global_seq.state)
+#define seq_pending_state (skred_global_seq.pending_state)
+#define seq_mute (skred_global_seq.mute)
+#define seq_control_events (skred_global_seq.control_events)
+#define seq_pattern_length (skred_global_seq.pattern_length)
+#define seq_explicit_length (skred_global_seq.explicit_length)
+#define seq_pattern_rate (skred_global_seq.pattern_rate)
+#define seq_pattern_hz (skred_global_seq.pattern_hz)
+#define seq_text (skred_global_seq.text)
+#define seq_scenes (skred_global_seq.scenes)
+#define seq_active_scene (skred_global_seq.active_scene)
+#define seq_pending_scene (skred_global_seq.pending_scene)
+#define seq_lane_pattern (skred_global_seq.lane_pattern)
+#define seq_scene_loop_counter (skred_global_seq.scene_loop_counter)
 
 int seq_pattern_copy(int src, int dst);
 void seq_scene_copy(int src, int dst);
@@ -203,14 +231,6 @@ int seq_song_step_next_get(int step);
 
 const char *seq_step_source(int pattern, int step);
 const event_program_t *seq_step_program(int pattern, int step);
-
-#ifndef SKRED_TEXT_T_DEFINED
-#define SKRED_TEXT_T_DEFINED
-#define TEXT_MAX (32+1)
-typedef char text_t[TEXT_MAX];
-#endif
-
-extern text_t seq_text[PATTERNS_MAX];
 
 int seq_queued(void);
 int seq_capacity(void);

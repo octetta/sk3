@@ -83,8 +83,12 @@ static inline double seq_pull_stream(int ctr_id, int stream_id) {
 #include "portable_win.h"
 #endif
 
-int requested_seq_frames_per_callback = SEQ_FRAMES_PER_CALLBACK;
-int seq_frames_per_callback = 0;
+sk_seq_state_t skred_global_seq = {
+  .current_pattern = -1,
+  .requested_frames_per_callback = SEQ_FRAMES_PER_CALLBACK,
+  .active_scene = -1,
+  .pending_scene = -1,
+};
 
 #include <stdlib.h>
 #include <string.h>
@@ -199,28 +203,12 @@ char *seq_step_get(int pattern, int step) {
     return (char *)seq_step_source(pattern, step);
 }
 
-int seq_pattern_length[PATTERNS_MAX] = {0};
-int seq_explicit_length[PATTERNS_MAX] = {0};
-float seq_pattern_rate[PATTERNS_MAX] = {0.0f};
-float seq_pattern_hz[PATTERNS_MAX] = {0.0f};
 static uint64_t seq_pattern_start_sample[PATTERNS_MAX] = {0};
 static uint64_t seq_pattern_step_count[PATTERNS_MAX] = {0};
 
-seq_scene_t seq_scenes[SCENE_MAX];
-int seq_active_scene = -1;
-int seq_pending_scene = -1;
 int seq_scene_stop_pending = 0;
-int seq_lane_pattern[SCENE_LANES];
-int seq_scene_loop_counter = 0;
 
 int scope_pattern_pointer = 0;
-int seq_pointer[PATTERNS_MAX] = {0};  // read-only derived value, kept for external inspection
-int seq_current_pattern = -1;
-int seq_state[PATTERNS_MAX] = {0};
-int seq_pending_state[PATTERNS_MAX] = {0};
-int seq_modulo[PATTERNS_MAX] = {0};
-int seq_mute[PATTERNS_MAX] = {0};
-int seq_control_events[PATTERNS_MAX] = {0};
 static atomic_int_t seq_generation[PATTERNS_MAX];
 static simple_mutex_t seq_edit_mutex;
 static int seq_edit_mutex_ready = 0;
@@ -231,8 +219,6 @@ static inline void seq_touch_pattern_locked(int p) {
     seq_pattern_limit = p + 1;
   }
 }
-
-text_t seq_text[PATTERNS_MAX] = {{0}};
 
 // Per-pattern offset applied to the master clock when deriving step position:
 //   step = ((master_tick / modulo) - seq_offset[p]) % length
