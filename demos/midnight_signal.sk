@@ -1,5 +1,5 @@
 # ======================================================================
-#  MIDNIGHT SIGNAL — Dark Warehouse / Algorave Showcase (sk3 v7.3)
+#  MIDNIGHT SIGNAL — sk3 v7.3 Showcase
 #  128 BPM · D Phrygian (D - Eb - F - G - Ab - Bb - C) · 56-Bar Arc (~105s)
 #
 #  Written in readable long-form Skode (v7.3) to showcase:
@@ -11,7 +11,7 @@
 #    - 7-Scene Song Conductor arrangement with true vocal breakdown
 # ======================================================================
 
-[MIDNIGHT SIGNAL - sk3 v7.3 Dark Algorave Showcase] puts
+[MIDNIGHT SIGNAL - sk3 v7.3 Showcase] puts
 V -2.5
 tempo 128
 limiter 1
