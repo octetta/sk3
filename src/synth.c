@@ -65,51 +65,60 @@ int synth_sample_rate_get(void) {
 }
 
 
-void synth_init(int vc) {
-  if (synth_sample_rate == 0) synth_sample_rate = SKRED_DEFAULT_SAMPLE_RATE;
-  requested_synth_frames_per_callback = SYNTH_FRAMES_PER_CALLBACK;
-  synth_frames_per_callback = 0;
-  volume_user = VOLUME_DEFAULT;
-  volume_final = 1.0f;
-  volume_smoother_gain = 0.0f;
-  volume_smoother_smoothing = 0.002f;
-  volume_threshold = 0.05f;
-  volume_smoother_higher_smoothing = 0.3f;
+void synth_init_ctx(skred_engine_t *eng, int vc) {
+  if (!eng) eng = &skred_global_engine;
+  sk_eng_reset_runtime(eng, VOLUME_DEFAULT, SYNTH_FRAMES_PER_CALLBACK, SKRED_DEFAULT_SAMPLE_RATE);
 
-  SAMPLE_COUNT_PUT(0);
-
-  if (synth_config.wave_table_max == 0)
-    synth_config_defaults();
+  if (SK_ENG_CFG_C(eng).wave_table_max == 0) {
+    if (eng == &skred_global_engine) synth_config_defaults();
+    else {
+      SK_ENG_CFG(eng).voice_max = VOICE_ALIGN_UP(VOICE_MAX_DEFAULT);
+      SK_ENG_CFG(eng).wave_table_max = WAVE_TABLE_MAX_DEFAULT;
+    }
+  }
 
   sk_grain_init_lut();
-  synth_config_set_voices(vc);
+  if (eng == &skred_global_engine) {
+    synth_config_set_voices(vc);
+  } else {
+    int n = vc < 1 ? 1 : (vc > VOICE_MAX_HARD_LIMIT ? VOICE_MAX_HARD_LIMIT : vc);
+    SK_ENG_CFG(eng).voice_max = VOICE_ALIGN_UP(n);
+  }
   if (verbose) printf("# vc = %d\n", vc);
 
-  if (verbose) printf("# synth_config.voice_max = %d\n", synth_config.voice_max);
-  if (verbose) printf("# synth_config.wave_table_max = %d\n", synth_config.wave_table_max);
+  if (verbose) printf("# synth_config.voice_max = %d\n", SK_ENG_CFG_C(eng).voice_max);
+  if (verbose) printf("# synth_config.wave_table_max = %d\n", SK_ENG_CFG_C(eng).wave_table_max);
 
-  synth_alloc_voices(synth_config.voice_max);
-  synth_alloc_waves(synth_config.wave_table_max);
-  auto_runtime_init(synth_config.voice_max);
+  synth_alloc_voices_ctx(eng, SK_ENG_CFG_C(eng).voice_max);
+  synth_alloc_waves_ctx(eng, SK_ENG_CFG_C(eng).wave_table_max);
+  auto_runtime_init(SK_ENG_CFG_C(eng).voice_max);
 
-  if (verbose) printf("# synth_config.voice_max = %d\n", synth_config.voice_max);
-  if (verbose) printf("# synth_config.wave_table_max = %d\n", synth_config.wave_table_max);
+  if (verbose) printf("# synth_config.voice_max = %d\n", SK_ENG_CFG_C(eng).voice_max);
+  if (verbose) printf("# synth_config.wave_table_max = %d\n", SK_ENG_CFG_C(eng).wave_table_max);
 
   volume_set(VOLUME_DEFAULT);
   synth_master_limiter_set(0, -1.0f);
   memset(delay_bus, 0, sizeof(delay_bus));
   for (int bus = 0; bus < DELAY_BUS_COUNT; bus++) {
-    delay_cache_params(&skred_global_engine, &delay_bus[bus]);
+    delay_cache_params(eng, &delay_bus[bus]);
     delay_bus[bus].base_frames = delay_bus[bus].base_frames_target;
   }
   synth_track_defaults();
 }
 
+void synth_init(int vc) {
+  synth_init_ctx(&skred_global_engine, vc);
+}
+
+void synth_free_ctx(skred_engine_t *eng) {
+  if (!eng) eng = &skred_global_engine;
+  auto_runtime_free();
+  synth_free_voices_ctx(eng);
+  synth_free_waves_ctx(eng);
+}
 
 void synth_free(void) {
-  auto_runtime_free();
-  synth_free_voices();
-  synth_free_waves();
+  synth_free_ctx(&skred_global_engine);
 }
 
 static float track_volume_db[RECORD_TRACK_COUNT];

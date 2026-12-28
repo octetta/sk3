@@ -74,58 +74,58 @@ static int sk3_auto_parse_dest(const char *tok, uint8_t *out_dest) {
 }
 
 static float sk3_auto_get_dest(int voice, uint8_t dest, void *user) {
-    (void)user;
+    const skred_engine_t *eng = user ? (const skred_engine_t *)user : &skred_global_engine;
     switch (dest) {
-        case SYNTH_OP_PITCH:         return sv.freq ? sv.freq[voice] : 440.0f;
-        case SYNTH_OP_AMP:           return sv.user_amp ? sv.user_amp[voice] : 0.0f;
-        case SYNTH_OP_FILTER_FREQ:   return sv.filter_freq ? sv.filter_freq[voice] : 8000.0f;
-        case SYNTH_OP_FILTER_RES:    return sv.filter_res ? sv.filter_res[voice] : 0.707f;
-        case SYNTH_OP_PAN:           return sv.pan ? sv.pan[voice] : 0.0f;
-        case SYNTH_OP_PWM:           return sv.pulse_width ? sv.pulse_width[voice] : 0.5f;
-        case SYNTH_OP_CZ_DISTORTION: return sv.cz_distortion ? sv.cz_distortion[voice] : 0.0f;
-        case SYNTH_OP_PITCH_BEND:    return sv.freq_bend ? sv.freq_bend[voice] : 0.0f;
-        case SYNTH_OP_AMP_BEND:      return sv.amp_bend ? sv.amp_bend[voice] : 0.0f;
-        case SYNTH_OP_DELAY_SEND:    return sv.delay_send ? sv.delay_send[voice] : 0.0f;
-        case SYNTH_OP_GRAIN_SIZE:    return sv.grain_size_ms ? sv.grain_size_ms[voice] : 25.0f;
-        case SYNTH_OP_GRAIN_PITCH:   return sv.grain_pitch ? sv.grain_pitch[voice] : 1.0f;
-        case SYNTH_OP_GRAIN_TEMPO:   return sv.grain_tempo ? sv.grain_tempo[voice] : 1.0f;
-        case SYNTH_OP_GRAIN_JITTER:  return sv.grain_jitter_ms ? sv.grain_jitter_ms[voice] : 0.0f;
-        case SYNTH_OP_AMP_ENV:       return sv.amp_env_val ? sv.amp_env_val[voice] : 0.0f;
-        case SYNTH_OP_FILTER_ENV:    return sv.filter_env_val ? sv.filter_env_val[voice] : 0.0f;
-        case SYNTH_OP_FREQ_ENV:      return sv.freq_env_val ? sv.freq_env_val[voice] : 0.0f;
-        case SYNTH_OP_CZ_ENV:        return sv.cz_env_val ? sv.cz_env_val[voice] : 0.0f;
-        case SYNTH_OP_PWM_ENV:       return sv.pwm_env_val ? sv.pwm_env_val[voice] : 0.0f;
-        case SYNTH_OP_AMP_LFO:       return sv.amp_lfo_val ? sv.amp_lfo_val[voice] : 0.0f;
-        case SYNTH_OP_FILTER_LFO:    return sv.filter_lfo_val ? sv.filter_lfo_val[voice] : 0.0f;
-        case SYNTH_OP_FREQ_LFO:      return sv.freq_lfo_val ? sv.freq_lfo_val[voice] : 0.0f;
-        case SYNTH_OP_CZ_LFO:        return sv.cz_lfo_val ? sv.cz_lfo_val[voice] : 0.0f;
-        case SYNTH_OP_PWM_LFO:       return sv.pwm_lfo_val ? sv.pwm_lfo_val[voice] : 0.0f;
+        case SYNTH_OP_PITCH:         return SK_ENG_SV_C(eng).freq ? SK_ENG_SV_C(eng).freq[voice] : 440.0f;
+        case SYNTH_OP_AMP:           return SK_ENG_SV_C(eng).user_amp ? SK_ENG_SV_C(eng).user_amp[voice] : 0.0f;
+        case SYNTH_OP_FILTER_FREQ:   return SK_ENG_SV_C(eng).filter_freq ? SK_ENG_SV_C(eng).filter_freq[voice] : 8000.0f;
+        case SYNTH_OP_FILTER_RES:    return SK_ENG_SV_C(eng).filter_res ? SK_ENG_SV_C(eng).filter_res[voice] : 0.707f;
+        case SYNTH_OP_PAN:           return SK_ENG_SV_C(eng).pan ? SK_ENG_SV_C(eng).pan[voice] : 0.0f;
+        case SYNTH_OP_PWM:           return SK_ENG_SV_C(eng).pulse_width ? SK_ENG_SV_C(eng).pulse_width[voice] : 0.5f;
+        case SYNTH_OP_CZ_DISTORTION: return SK_ENG_SV_C(eng).cz_distortion ? SK_ENG_SV_C(eng).cz_distortion[voice] : 0.0f;
+        case SYNTH_OP_PITCH_BEND:    return SK_ENG_SV_C(eng).freq_bend ? SK_ENG_SV_C(eng).freq_bend[voice] : 0.0f;
+        case SYNTH_OP_AMP_BEND:      return SK_ENG_SV_C(eng).amp_bend ? SK_ENG_SV_C(eng).amp_bend[voice] : 0.0f;
+        case SYNTH_OP_DELAY_SEND:    return SK_ENG_SV_C(eng).delay_send ? SK_ENG_SV_C(eng).delay_send[voice] : 0.0f;
+        case SYNTH_OP_GRAIN_SIZE:    return SK_ENG_SV_C(eng).grain_size_ms ? SK_ENG_SV_C(eng).grain_size_ms[voice] : 25.0f;
+        case SYNTH_OP_GRAIN_PITCH:   return SK_ENG_SV_C(eng).grain_pitch ? SK_ENG_SV_C(eng).grain_pitch[voice] : 1.0f;
+        case SYNTH_OP_GRAIN_TEMPO:   return SK_ENG_SV_C(eng).grain_tempo ? SK_ENG_SV_C(eng).grain_tempo[voice] : 1.0f;
+        case SYNTH_OP_GRAIN_JITTER:  return SK_ENG_SV_C(eng).grain_jitter_ms ? SK_ENG_SV_C(eng).grain_jitter_ms[voice] : 0.0f;
+        case SYNTH_OP_AMP_ENV:       return SK_ENG_SV_C(eng).amp_env_val ? SK_ENG_SV_C(eng).amp_env_val[voice] : 0.0f;
+        case SYNTH_OP_FILTER_ENV:    return SK_ENG_SV_C(eng).filter_env_val ? SK_ENG_SV_C(eng).filter_env_val[voice] : 0.0f;
+        case SYNTH_OP_FREQ_ENV:      return SK_ENG_SV_C(eng).freq_env_val ? SK_ENG_SV_C(eng).freq_env_val[voice] : 0.0f;
+        case SYNTH_OP_CZ_ENV:        return SK_ENG_SV_C(eng).cz_env_val ? SK_ENG_SV_C(eng).cz_env_val[voice] : 0.0f;
+        case SYNTH_OP_PWM_ENV:       return SK_ENG_SV_C(eng).pwm_env_val ? SK_ENG_SV_C(eng).pwm_env_val[voice] : 0.0f;
+        case SYNTH_OP_AMP_LFO:       return SK_ENG_SV_C(eng).amp_lfo_val ? SK_ENG_SV_C(eng).amp_lfo_val[voice] : 0.0f;
+        case SYNTH_OP_FILTER_LFO:    return SK_ENG_SV_C(eng).filter_lfo_val ? SK_ENG_SV_C(eng).filter_lfo_val[voice] : 0.0f;
+        case SYNTH_OP_FREQ_LFO:      return SK_ENG_SV_C(eng).freq_lfo_val ? SK_ENG_SV_C(eng).freq_lfo_val[voice] : 0.0f;
+        case SYNTH_OP_CZ_LFO:        return SK_ENG_SV_C(eng).cz_lfo_val ? SK_ENG_SV_C(eng).cz_lfo_val[voice] : 0.0f;
+        case SYNTH_OP_PWM_LFO:       return SK_ENG_SV_C(eng).pwm_lfo_val ? SK_ENG_SV_C(eng).pwm_lfo_val[voice] : 0.0f;
         default:                     return 0.0f;
     }
 }
 
 static void sk3_auto_apply_dest(int voice, uint8_t dest, float val, void *user) {
-    (void)user;
+    skred_engine_t *eng = user ? (skred_engine_t *)user : &skred_global_engine;
     if (dest >= SYNTH_OP_AMP_ENV && dest <= SYNTH_OP_PWM_ENV) {
-        if (voice < 0 || voice >= synth_config.voice_max || !isfinite(val)) return;
+        if (voice < 0 || voice >= SK_ENG_CFG_C(eng).voice_max || !isfinite(val)) return;
         float clamped = val < 0.0f ? 0.0f : (val > 1.0f ? 1.0f : val);
         switch (dest) {
-            case SYNTH_OP_AMP_ENV:    if (sv.amp_env_val) sv.amp_env_val[voice] = clamped; return;
-            case SYNTH_OP_FILTER_ENV: if (sv.filter_env_val) sv.filter_env_val[voice] = clamped; return;
-            case SYNTH_OP_FREQ_ENV:   if (sv.freq_env_val) sv.freq_env_val[voice] = clamped; return;
-            case SYNTH_OP_CZ_ENV:     if (sv.cz_env_val) sv.cz_env_val[voice] = clamped; return;
-            case SYNTH_OP_PWM_ENV:    if (sv.pwm_env_val) sv.pwm_env_val[voice] = clamped; return;
+            case SYNTH_OP_AMP_ENV:    if (SK_ENG_SV(eng).amp_env_val) SK_ENG_SV(eng).amp_env_val[voice] = clamped; return;
+            case SYNTH_OP_FILTER_ENV: if (SK_ENG_SV(eng).filter_env_val) SK_ENG_SV(eng).filter_env_val[voice] = clamped; return;
+            case SYNTH_OP_FREQ_ENV:   if (SK_ENG_SV(eng).freq_env_val) SK_ENG_SV(eng).freq_env_val[voice] = clamped; return;
+            case SYNTH_OP_CZ_ENV:     if (SK_ENG_SV(eng).cz_env_val) SK_ENG_SV(eng).cz_env_val[voice] = clamped; return;
+            case SYNTH_OP_PWM_ENV:    if (SK_ENG_SV(eng).pwm_env_val) SK_ENG_SV(eng).pwm_env_val[voice] = clamped; return;
             default: break;
         }
     }
     if (dest >= SYNTH_OP_AMP_LFO && dest <= SYNTH_OP_PWM_LFO) {
-        if (voice < 0 || voice >= synth_config.voice_max || !isfinite(val)) return;
+        if (voice < 0 || voice >= SK_ENG_CFG_C(eng).voice_max || !isfinite(val)) return;
         switch (dest) {
-            case SYNTH_OP_AMP_LFO:    if (sv.amp_lfo_val) sv.amp_lfo_val[voice] = fmaxf(-1.0f, fminf(1.0f, val)); return;
-            case SYNTH_OP_FILTER_LFO: if (sv.filter_lfo_val) sv.filter_lfo_val[voice] = fmaxf(-22050.0f, fminf(22050.0f, val)); return;
-            case SYNTH_OP_FREQ_LFO:   if (sv.freq_lfo_val) sv.freq_lfo_val[voice] = fmaxf(-24.0f, fminf(24.0f, val)); return;
-            case SYNTH_OP_CZ_LFO:     if (sv.cz_lfo_val) sv.cz_lfo_val[voice] = fmaxf(-1.0f, fminf(1.0f, val)); return;
-            case SYNTH_OP_PWM_LFO:    if (sv.pwm_lfo_val) sv.pwm_lfo_val[voice] = fmaxf(-1.0f, fminf(1.0f, val)); return;
+            case SYNTH_OP_AMP_LFO:    if (SK_ENG_SV(eng).amp_lfo_val) SK_ENG_SV(eng).amp_lfo_val[voice] = fmaxf(-1.0f, fminf(1.0f, val)); return;
+            case SYNTH_OP_FILTER_LFO: if (SK_ENG_SV(eng).filter_lfo_val) SK_ENG_SV(eng).filter_lfo_val[voice] = fmaxf(-22050.0f, fminf(22050.0f, val)); return;
+            case SYNTH_OP_FREQ_LFO:   if (SK_ENG_SV(eng).freq_lfo_val) SK_ENG_SV(eng).freq_lfo_val[voice] = fmaxf(-24.0f, fminf(24.0f, val)); return;
+            case SYNTH_OP_CZ_LFO:     if (SK_ENG_SV(eng).cz_lfo_val) SK_ENG_SV(eng).cz_lfo_val[voice] = fmaxf(-1.0f, fminf(1.0f, val)); return;
+            case SYNTH_OP_PWM_LFO:    if (SK_ENG_SV(eng).pwm_lfo_val) SK_ENG_SV(eng).pwm_lfo_val[voice] = fmaxf(-1.0f, fminf(1.0f, val)); return;
             default: break;
         }
     }
@@ -190,13 +190,13 @@ static float sk3_auto_lfo_center(uint8_t dest) {
 }
 
 static float sk3_auto_sample_rate(void *user) {
-    (void)user;
-    return (float)MAIN_SAMPLE_RATE;
+    const skred_engine_t *eng = user ? (const skred_engine_t *)user : &skred_global_engine;
+    return eng->sample_rate > 0 ? (float)eng->sample_rate : (float)MAIN_SAMPLE_RATE;
 }
 
 static uint64_t sk3_auto_sample_count(void *user) {
-    (void)user;
-    return SAMPLE_COUNT_GET();
+    const skred_engine_t *eng = user ? (const skred_engine_t *)user : &skred_global_engine;
+    return eng->sample_count;
 }
 
 #if defined(__GNUC__) || defined(__clang__)

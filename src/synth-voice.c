@@ -10,36 +10,73 @@
 #include "control-events.h"
 #include "automation-runtime.h"
 
+int cz_set_ctx(skred_engine_t *eng, int v, int n, float f);
+int cmod_set_ctx(skred_engine_t *eng, int voice, int o, float f);
+int pulse_width_set_ctx(skred_engine_t *eng, int voice, float pw);
+int pwm_mod_set_ctx(skred_engine_t *eng, int voice, int o, float depth);
+int amp_set_ctx(skred_engine_t *eng, int voice, float f);
+int freq_bend_set_ctx(skred_engine_t *eng, int voice, float val);
+int freq_bend_param_set_ctx(skred_engine_t *eng, int voice, float range, float offset);
+int amp_bend_set_ctx(skred_engine_t *eng, int voice, float val);
+int amp_bend_param_set_ctx(skred_engine_t *eng, int voice, float range, float offset);
+int pan_set_ctx(skred_engine_t *eng, int voice, float f);
+int wave_quant_ctx(skred_engine_t *eng, int voice, int n);
+int freq_set_ctx(skred_engine_t *eng, int voice, float f);
+int wave_mute_ctx(skred_engine_t *eng, int voice, int state);
+int wave_dir_ctx(skred_engine_t *eng, int voice, int state);
+int wave_set_ctx(skred_engine_t *eng, int voice, int wave);
+int amp_mod_set_ctx(skred_engine_t *eng, int voice, int o, float f, float a);
+int freq_mod_set_ctx(skred_engine_t *eng, int voice, int o, float f, float a);
+int freq_mod_mode_set_ctx(skred_engine_t *eng, int voice, int mode);
+int freq_feedback_set_ctx(skred_engine_t *eng, int voice, float amount);
+int wave_loop_ctx(skred_engine_t *eng, int voice, int state);
+int wave_loop_count_ctx(skred_engine_t *eng, int voice, int count);
+int voice_set_ctx(skred_engine_t *eng, int n, int *old_voice);
+int voice_control_events_set_ctx(skred_engine_t *eng, int voice, int enabled);
+int voice_trigger_ctx(skred_engine_t *eng, int voice);
+int wave_default_ctx(skred_engine_t *eng, int voice);
+int freq_ratio_set_ctx(skred_engine_t *eng, int voice, float ratio, float offset_hz);
+int freq_midi_ctx(skred_engine_t *eng, int voice, float note, float cents);
+int voice_channel_pair_set_ctx(skred_engine_t *eng, int voice, int pair);
+int voice_channel_pair_get_ctx(const skred_engine_t *eng, int voice);
+int voice_jump_to_cue_ctx(skred_engine_t *eng, int voice, int cue_idx);
+int voice_jump_to_cue_label_ctx(skred_engine_t *eng, int voice, const char *label);
+int envelope_velocity_ctx(skred_engine_t *eng, int voice, float f);
+
 int envelope_is_flat(int v) {
   return !auto_lane_is_attached(v, 0);
 }
 
-int cz_set(int v, int n, float f) {
-  sv.cz_mode[v] = n;
-  sv.cz_distortion[v] = fmaxf(-1.0f, fminf(1.0f, f));
+int cz_set_ctx(skred_engine_t *eng, int v, int n, float f) {
+  if (!eng) eng = eng;
+  SK_ENG_SV(eng).cz_mode[v] = n;
+  SK_ENG_SV(eng).cz_distortion[v] = fmaxf(-1.0f, fminf(1.0f, f));
   return 0;
 }
 
-int cmod_set(int voice, int o, float f) {
-  if (voice_invalid(voice) || mod_voice_invalid(o)) return SYNTH_INVALID_VOICE;
-  sv.cz_mod_osc[voice] = o;
-  sv.cz_mod_depth[voice] = f;
+int cmod_set_ctx(skred_engine_t *eng, int voice, int o, float f) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || mod_voice_invalid(o)) return SYNTH_INVALID_VOICE;
+  SK_ENG_SV(eng).cz_mod_osc[voice] = o;
+  SK_ENG_SV(eng).cz_mod_depth[voice] = f;
   return 0;
 }
 
-int pulse_width_set(int voice, float pw) {
-  if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
+int pulse_width_set_ctx(skred_engine_t *eng, int voice, float pw) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice)) return SYNTH_INVALID_VOICE;
   if (pw > 1.0f) pw = pw / 100.0f;
   if (pw < 0.01f) pw = 0.01f;
   if (pw > 0.99f) pw = 0.99f;
-  sv.pulse_width[voice] = pw;
+  SK_ENG_SV(eng).pulse_width[voice] = pw;
   return 0;
 }
 
-int pwm_mod_set(int voice, int o, float depth) {
-  if (voice_invalid(voice) || mod_voice_invalid(o)) return SYNTH_INVALID_VOICE;
-  sv.pwm_mod_osc[voice] = o;
-  sv.pwm_mod_depth[voice] = depth;
+int pwm_mod_set_ctx(skred_engine_t *eng, int voice, int o, float depth) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || mod_voice_invalid(o)) return SYNTH_INVALID_VOICE;
+  SK_ENG_SV(eng).pwm_mod_osc[voice] = o;
+  SK_ENG_SV(eng).pwm_mod_depth[voice] = depth;
   return 0;
 }
 
@@ -238,7 +275,7 @@ static int format_builtin_env_lane(const auto_def_t *def, char *buf, size_t sz, 
 }
 
 char *voice_format_ctx(const skred_engine_t *eng, int v, char *out, size_t out_size, int verbose) {
-    if (!eng) eng = &skred_global_engine;
+    if (!eng) eng = eng;
     if (out == NULL) return "(NULL)";
     if (out_size == 0) return out;
     if (sk_voice_invalid(eng, v)) {
@@ -571,7 +608,7 @@ char *voice_format_ctx(const skred_engine_t *eng, int v, char *out, size_t out_s
 }
 
 char *voice_format_long_ctx(const skred_engine_t *eng, int v, char *out, size_t out_size) {
-    if (!eng) eng = &skred_global_engine;
+    if (!eng) eng = eng;
     if (out == NULL) return "(NULL)";
     if (out_size == 0) return out;
     if (sk_voice_invalid(eng, v)) {
@@ -683,213 +720,235 @@ char *voice_format_long(int v, char *out, size_t out_size) {
     return voice_format_long_ctx(&skred_global_engine, v, out, out_size);
 }
 
-int amp_set(int voice, float f) {
-  if (voice_invalid(voice) || !isfinite(f)) return SYNTH_INVALID_VOICE;
-  sv.user_amp[voice] = f;
+int amp_set_ctx(skred_engine_t *eng, int voice, float f) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || !isfinite(f)) return SYNTH_INVALID_VOICE;
+  SK_ENG_SV(eng).user_amp[voice] = f;
   float total_db = f;
-  if (sv.amp_bend) {
-    total_db += sv.amp_bend[voice] * sv.amp_bend_range[voice] + sv.amp_bend_offset[voice];
+  if (SK_ENG_SV(eng).amp_bend) {
+    total_db += SK_ENG_SV(eng).amp_bend[voice] * SK_ENG_SV(eng).amp_bend_range[voice] + SK_ENG_SV(eng).amp_bend_offset[voice];
   }
   float target = DB_TO_LINEAR(total_db);
-  if (sv.smoother_enable[voice] && sv.smoother_mode[voice] == 1) {
-      float samples = sv.smoother_smoothing[voice] * MAIN_SAMPLE_RATE;
-      if (samples > 0) sv.smoother_delta[voice] = (target - sv.smoother_gain[voice]) / samples;
-      else sv.smoother_delta[voice] = 0.0f;
+  if (SK_ENG_SV(eng).smoother_enable[voice] && SK_ENG_SV(eng).smoother_mode[voice] == 1) {
+      float samples = SK_ENG_SV(eng).smoother_smoothing[voice] * MAIN_SAMPLE_RATE;
+      if (samples > 0) SK_ENG_SV(eng).smoother_delta[voice] = (target - SK_ENG_SV(eng).smoother_gain[voice]) / samples;
+      else SK_ENG_SV(eng).smoother_delta[voice] = 0.0f;
   }
-  sv.amp[voice] = target;
+  SK_ENG_SV(eng).amp[voice] = target;
   return 0;
 }
 
-int freq_bend_set(int voice, float val) {
-  if (voice_invalid(voice) || !isfinite(val)) return SYNTH_INVALID_VOICE;
+int freq_bend_set_ctx(skred_engine_t *eng, int voice, float val) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || !isfinite(val)) return SYNTH_INVALID_VOICE;
   if (val < -1.0f) val = -1.0f;
   if (val > 1.0f) val = 1.0f;
-  sv.freq_bend[voice] = val;
-  osc_set_freq(&skred_global_engine, voice, sv.freq[voice]);
+  SK_ENG_SV(eng).freq_bend[voice] = val;
+  osc_set_freq(eng, voice, SK_ENG_SV(eng).freq[voice]);
   return 0;
 }
 
-int freq_bend_param_set(int voice, float range, float offset) {
-  if (voice_invalid(voice) || !isfinite(range) || !isfinite(offset)) return SYNTH_INVALID_VOICE;
-  sv.freq_bend_range[voice] = range;
-  sv.freq_bend_offset[voice] = offset;
-  osc_set_freq(&skred_global_engine, voice, sv.freq[voice]);
+int freq_bend_param_set_ctx(skred_engine_t *eng, int voice, float range, float offset) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || !isfinite(range) || !isfinite(offset)) return SYNTH_INVALID_VOICE;
+  SK_ENG_SV(eng).freq_bend_range[voice] = range;
+  SK_ENG_SV(eng).freq_bend_offset[voice] = offset;
+  osc_set_freq(eng, voice, SK_ENG_SV(eng).freq[voice]);
   return 0;
 }
 
-int amp_bend_set(int voice, float val) {
-  if (voice_invalid(voice) || !isfinite(val)) return SYNTH_INVALID_VOICE;
+int amp_bend_set_ctx(skred_engine_t *eng, int voice, float val) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || !isfinite(val)) return SYNTH_INVALID_VOICE;
   if (val < -1.0f) val = -1.0f;
   if (val > 1.0f) val = 1.0f;
-  sv.amp_bend[voice] = val;
-  amp_set(voice, sv.user_amp[voice]);
+  SK_ENG_SV(eng).amp_bend[voice] = val;
+  amp_set_ctx(eng, voice, SK_ENG_SV(eng).user_amp[voice]);
   return 0;
 }
 
-int amp_bend_param_set(int voice, float range, float offset) {
-  if (voice_invalid(voice) || !isfinite(range) || !isfinite(offset)) return SYNTH_INVALID_VOICE;
-  sv.amp_bend_range[voice] = range;
-  sv.amp_bend_offset[voice] = offset;
-  amp_set(voice, sv.user_amp[voice]);
+int amp_bend_param_set_ctx(skred_engine_t *eng, int voice, float range, float offset) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || !isfinite(range) || !isfinite(offset)) return SYNTH_INVALID_VOICE;
+  SK_ENG_SV(eng).amp_bend_range[voice] = range;
+  SK_ENG_SV(eng).amp_bend_offset[voice] = offset;
+  amp_set_ctx(eng, voice, SK_ENG_SV(eng).user_amp[voice]);
   return 0;
 }
 
-int pan_set(int voice, float f) {
-  if (voice_invalid(voice) || !isfinite(f)) return SYNTH_INVALID_VOICE;
+int pan_set_ctx(skred_engine_t *eng, int voice, float f) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || !isfinite(f)) return SYNTH_INVALID_VOICE;
   if (f >= -1.0f && f <= 1.0f) {
-    sv.pan[voice] = f;
-    sk_pan_linear(f, &sv.pan_left[voice], &sv.pan_right[voice]);
+    SK_ENG_SV(eng).pan[voice] = f;
+    sk_pan_linear(f, &SK_ENG_SV(eng).pan_left[voice], &SK_ENG_SV(eng).pan_right[voice]);
   } else {
     return SK_ERR_OUT_OF_RANGE;
   }
   return 0;
 }
 
-int wave_quant(int voice, int n) {
+int wave_quant_ctx(skred_engine_t *eng, int voice, int n) {
+  if (!eng) eng = eng;
   int curve = n / 100;
   int bits = n % 100;
   bits = clampi(bits, 0, 24);
   curve = clampi(curve, 0, 2);
-  sv.quantize[voice] = curve * 100 + bits;
+  SK_ENG_SV(eng).quantize[voice] = curve * 100 + bits;
   return 0;
 }
 
-int freq_set(int voice, float f) {
-  if (voice_invalid(voice) || !isfinite(f)) return SYNTH_INVALID_VOICE;
+int freq_set_ctx(skred_engine_t *eng, int voice, float f) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || !isfinite(f)) return SYNTH_INVALID_VOICE;
   if (f < 0 || f >= (double)MAIN_SAMPLE_RATE) return SK_ERR_OUT_OF_RANGE;
-  sv.pitch_mode[voice] = PITCH_MODE_FREQ;
+  SK_ENG_SV(eng).pitch_mode[voice] = PITCH_MODE_FREQ;
 
-  float target_inc = osc_get_phase_inc(&skred_global_engine, voice, f);
+  float target_inc = osc_get_phase_inc(eng, voice, f);
 
-  float glide_time = sv.glissando_time[voice];
+  float glide_time = SK_ENG_SV(eng).glissando_time[voice];
 
   // Safety: Only glide if time is set and current pitch is above a 'floor' (e.g., 20Hz)
   // This prevents the 'ratio explosion' when starting from zero.
-  if (glide_time > 0.0f && sv.phase_inc[voice] > 0.001f) {
-    sv.glissando_target[voice] = target_inc;
+  if (glide_time > 0.0f && SK_ENG_SV(eng).phase_inc[voice] > 0.001f) {
+    SK_ENG_SV(eng).glissando_target[voice] = target_inc;
     float frames = glide_time * MAIN_SAMPLE_RATE;
-    sk_glissando_calc(sv.glissando_mode[voice], sv.phase_inc[voice], target_inc, frames,
-                      &sv.glissando_delta[voice], &sv.glissando_speed[voice]);
-    sv.glissando_enable[voice] = 1;
+    sk_glissando_calc(SK_ENG_SV(eng).glissando_mode[voice], SK_ENG_SV(eng).phase_inc[voice], target_inc, frames,
+                      &SK_ENG_SV(eng).glissando_delta[voice], &SK_ENG_SV(eng).glissando_speed[voice]);
+    SK_ENG_SV(eng).glissando_enable[voice] = 1;
   } else {
     // Snap immediately if no glide time or starting from silence
-    sv.phase_inc[voice] = target_inc;
-    sv.glissando_enable[voice] = 0;
+    SK_ENG_SV(eng).phase_inc[voice] = target_inc;
+    SK_ENG_SV(eng).glissando_enable[voice] = 0;
   }
 
-  sv.freq[voice] = f;
-  osc_update_wavetable_mip(voice);
+  SK_ENG_SV(eng).freq[voice] = f;
+  osc_update_wavetable_mip_ctx(eng, voice);
   return 0;
 }
 
-int wave_mute(int voice, int state) {
-  if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
+int wave_mute_ctx(skred_engine_t *eng, int voice, int state) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice)) return SYNTH_INVALID_VOICE;
   if (state < 0) {
-    if (sv.disconnect[voice] == 0) state = 1;
+    if (SK_ENG_SV(eng).disconnect[voice] == 0) state = 1;
     else state = 0;
   }
-  sv.disconnect[voice] = state;
+  SK_ENG_SV(eng).disconnect[voice] = state;
   return 0;
 }
 
-int wave_dir(int voice, int state) {
-  if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
+int wave_dir_ctx(skred_engine_t *eng, int voice, int state) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice)) return SYNTH_INVALID_VOICE;
   if (state < 0) {
-    if (sv.direction[voice] == 0) state = 1;
+    if (SK_ENG_SV(eng).direction[voice] == 0) state = 1;
     else state = 0;
   }
   if (state > 2) state = 2;
-  sv.direction[voice] = state;
-  sv.pingpong_reverse[voice] = state == 1;
-  osc_reclassify(&skred_global_engine, voice);
+  SK_ENG_SV(eng).direction[voice] = state;
+  SK_ENG_SV(eng).pingpong_reverse[voice] = state == 1;
+  osc_reclassify(eng, voice);
   return 0;
 }
 
-int wave_set(int voice, int wave) {
-  if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
-  if (!wave_invalid(wave)) {
-    osc_set_wave_table_index(&skred_global_engine, voice, wave);
+int wave_set_ctx(skred_engine_t *eng, int voice, int wave) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice)) return SYNTH_INVALID_VOICE;
+  if (!sk_wave_invalid(eng, wave)) {
+    osc_set_wave_table_index(eng, voice, wave);
   } else return SK_ERR_INVALID_WAVE;
   return 0;
 }
 
-int amp_mod_set(int voice, int o, float f, float a) {
-  if (voice_invalid(voice) || mod_voice_invalid(o)) return SYNTH_INVALID_VOICE;
-  sv.amp_mod_osc[voice] = o;
-  sv.amp_mod_depth[voice] = f;
-  sv.amp_mod_adder[voice] = a;
+int amp_mod_set_ctx(skred_engine_t *eng, int voice, int o, float f, float a) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || mod_voice_invalid(o)) return SYNTH_INVALID_VOICE;
+  SK_ENG_SV(eng).amp_mod_osc[voice] = o;
+  SK_ENG_SV(eng).amp_mod_depth[voice] = f;
+  SK_ENG_SV(eng).amp_mod_adder[voice] = a;
   return 0;
 }
 
-int freq_mod_set(int voice, int o, float f, float a) {
-  if (voice_invalid(voice) || mod_voice_invalid(o)) return SYNTH_INVALID_VOICE;
-  sv.freq_mod_osc[voice] = o;
-  sv.freq_mod_depth[voice] = f;
-  sv.freq_mod_adder[voice] = a;
-  if (o >= 0 && sv.table_size[o] > 0)
-    sv.freq_scale[voice] = (float)sv.table_size[voice] / (float)sv.table_size[o];
+int freq_mod_set_ctx(skred_engine_t *eng, int voice, int o, float f, float a) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || mod_voice_invalid(o)) return SYNTH_INVALID_VOICE;
+  SK_ENG_SV(eng).freq_mod_osc[voice] = o;
+  SK_ENG_SV(eng).freq_mod_depth[voice] = f;
+  SK_ENG_SV(eng).freq_mod_adder[voice] = a;
+  if (o >= 0 && SK_ENG_SV(eng).table_size[o] > 0)
+    SK_ENG_SV(eng).freq_scale[voice] = (float)SK_ENG_SV(eng).table_size[voice] / (float)SK_ENG_SV(eng).table_size[o];
   else
-    sv.freq_scale[voice] = 1.0f;
+    SK_ENG_SV(eng).freq_scale[voice] = 1.0f;
   return 0;
 }
 
-int freq_mod_mode_set(int voice, int mode) {
-  if (voice_invalid(voice) || mode < 0 || mode > 2)
+int freq_mod_mode_set_ctx(skred_engine_t *eng, int voice, int mode) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || mode < 0 || mode > 2)
     return SYNTH_INVALID_VOICE;
-  sv.freq_mod_mode[voice] = mode;
+  SK_ENG_SV(eng).freq_mod_mode[voice] = mode;
   if (mode != 2) {
-    sv.freq_mod_feedback_z1[voice] = 0.0f;
-    sv.freq_mod_feedback_z2[voice] = 0.0f;
+    SK_ENG_SV(eng).freq_mod_feedback_z1[voice] = 0.0f;
+    SK_ENG_SV(eng).freq_mod_feedback_z2[voice] = 0.0f;
   }
   return 0;
 }
 
-int freq_feedback_set(int voice, float amount) {
-  if (voice_invalid(voice) || !isfinite(amount) ||
+int freq_feedback_set_ctx(skred_engine_t *eng, int voice, float amount) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || !isfinite(amount) ||
       amount < 0.0f || amount > 7.0f)
     return SYNTH_INVALID_VOICE;
-  sv.freq_mod_feedback[voice] = amount;
+  SK_ENG_SV(eng).freq_mod_feedback[voice] = amount;
   if (amount == 0.0f) {
-    sv.freq_mod_feedback_z1[voice] = 0.0f;
-    sv.freq_mod_feedback_z2[voice] = 0.0f;
+    SK_ENG_SV(eng).freq_mod_feedback_z1[voice] = 0.0f;
+    SK_ENG_SV(eng).freq_mod_feedback_z2[voice] = 0.0f;
   }
   return 0;
 }
 
-int wave_loop(int voice, int state) {
-  if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
+int wave_loop_ctx(skred_engine_t *eng, int voice, int state) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice)) return SYNTH_INVALID_VOICE;
   if (state < 0) {
-    if (sv.loop_enabled[voice] == 0) state = 1;
+    if (SK_ENG_SV(eng).loop_enabled[voice] == 0) state = 1;
     else state = 0;
   }
-  sv.loop_enabled[voice] = state;
-  sv.loop_active[voice] = state;
-  sv.loop_stop_requested[voice] = 0;
-  sv.loop_release_tail[voice] = 0;
-  sv.loop_ended[voice] = 0;
+  SK_ENG_SV(eng).loop_enabled[voice] = state;
+  SK_ENG_SV(eng).loop_active[voice] = state;
+  SK_ENG_SV(eng).loop_stop_requested[voice] = 0;
+  SK_ENG_SV(eng).loop_release_tail[voice] = 0;
+  SK_ENG_SV(eng).loop_ended[voice] = 0;
   if (state) {
-    sv.loop_bounded[voice] = sv.loop_count[voice] > 0;
-    sv.loop_remaining[voice] = sv.loop_count[voice];
+    SK_ENG_SV(eng).loop_bounded[voice] = SK_ENG_SV(eng).loop_count[voice] > 0;
+    SK_ENG_SV(eng).loop_remaining[voice] = SK_ENG_SV(eng).loop_count[voice];
   } else {
-    sv.loop_bounded[voice] = 0;
-    sv.loop_remaining[voice] = 0;
+    SK_ENG_SV(eng).loop_bounded[voice] = 0;
+    SK_ENG_SV(eng).loop_remaining[voice] = 0;
   }
-  osc_reclassify(&skred_global_engine, voice);
+  osc_reclassify(eng, voice);
   return 0;
 }
 
-int wave_loop_count(int voice, int count) {
-  if (voice_invalid(voice) || count < 0) return SYNTH_INVALID_VOICE;
-  sv.loop_count[voice] = count;
-  sv.loop_enabled[voice] = 1;
-  osc_reclassify(&skred_global_engine, voice);
+int wave_loop_count_ctx(skred_engine_t *eng, int voice, int count) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || count < 0) return SYNTH_INVALID_VOICE;
+  SK_ENG_SV(eng).loop_count[voice] = count;
+  SK_ENG_SV(eng).loop_enabled[voice] = 1;
+  osc_reclassify(eng, voice);
   return 0;
 }
 
+
+int envelope_set_ctx(skred_engine_t *eng, int voice, float a, float d, float s, float r) {
+  if (!eng) eng = &skred_global_engine;
+  int one_shot = (SK_ENG_SV(eng).amp_envelope_mode && SK_ENG_SV(eng).amp_envelope_mode[voice] == 1);
+  return sk3_env_adsr_set(voice, 0, SYNTH_OP_AMP_ENV, a, d, s, r, one_shot);
+}
 
 int envelope_set(int voice, float a, float d, float s, float r) {
-  int one_shot = (sv.amp_envelope_mode && sv.amp_envelope_mode[voice] == 1);
-  return sk3_env_adsr_set(voice, 0, SYNTH_OP_AMP_ENV, a, d, s, r, one_shot);
+  return envelope_set_ctx(&skred_global_engine, voice, a, d, s, r);
 }
 
 // Set parameters - only recalculates coefficients if values changed
@@ -965,12 +1024,12 @@ void mmf_init(skred_engine_t *engine, int n, float f, float resonance) {
 int voice_control_events_set(int voice, int enabled);
 
 int voice_copy_ctx(skred_engine_t *eng, int v, int n) {
-  if (!eng) eng = &skred_global_engine;
+  if (!eng) eng = eng;
   if (sk_voice_invalid(eng, v) || sk_voice_invalid(eng, n)) return SYNTH_INVALID_VOICE;
 #if defined(PULP_USE_MKSYNTH_GEN)
   voice_copy_gen_ctx(eng, n, v);
 #endif
-  wave_set(n, SK_ENG_SV(eng).wave_table_index[v]);
+  wave_set_ctx(eng, n, SK_ENG_SV(eng).wave_table_index[v]);
   SK_ENG_SV(eng).source_type[n] = SK_ENG_SV(eng).source_type[v];
   SK_ENG_SV(eng).table_right[n] = SK_ENG_SV(eng).table_right[v];
   SK_ENG_SV(eng).sample_r[n] = SK_ENG_SV(eng).sample_r[v];
@@ -979,21 +1038,21 @@ int voice_copy_ctx(skred_engine_t *eng, int v, int n) {
   SK_ENG_SV(eng).noise_tap[n] = SK_ENG_SV(eng).noise_tap[v];
   SK_ENG_SV(eng).noise_dac[n] = SK_ENG_SV(eng).noise_dac[v];
   SK_ENG_SV(eng).one_shot[n] = SK_ENG_SV(eng).one_shot[v];
-  amp_set(n, SK_ENG_SV(eng).user_amp[v]);
-  freq_set(n, SK_ENG_SV(eng).freq[v]);
+  amp_set_ctx(eng, n, SK_ENG_SV(eng).user_amp[v]);
+  freq_set_ctx(eng, n, SK_ENG_SV(eng).freq[v]);
   SK_ENG_SV(eng).mip_level[n] = SK_ENG_SV(eng).mip_level[v];
   SK_ENG_SV(eng).pitch_mode[n] = SK_ENG_SV(eng).pitch_mode[v];
   SK_ENG_SV(eng).last_midi_note[n] = SK_ENG_SV(eng).last_midi_note[v];
   SK_ENG_SV(eng).last_midi_cents[n] = SK_ENG_SV(eng).last_midi_cents[v];
-  voice_control_events_set(n, SK_ENG_SV(eng).control_events[v]);
+  voice_control_events_set_ctx(eng, n, SK_ENG_SV(eng).control_events[v]);
   if (SK_ENG_SV(eng).wave_range_override[v])
-    voice_wave_range_set(n, SK_ENG_SV(eng).wave_range_start[v], SK_ENG_SV(eng).wave_range_end[v]);
+    voice_wave_range_set_ctx(eng, n, SK_ENG_SV(eng).wave_range_start[v], SK_ENG_SV(eng).wave_range_end[v]);
   SK_ENG_SV(eng).loop_count[n] = SK_ENG_SV(eng).loop_count[v];
-  wave_loop(n, SK_ENG_SV(eng).loop_enabled[v]);
-  wave_dir(n, SK_ENG_SV(eng).direction[v]);
+  wave_loop_ctx(eng, n, SK_ENG_SV(eng).loop_enabled[v]);
+  wave_dir_ctx(eng, n, SK_ENG_SV(eng).direction[v]);
   SK_ENG_SV(eng).pingpong_reverse[n] = SK_ENG_SV(eng).pingpong_reverse[v];
   if (SK_ENG_SV(eng).loop_override[v])
-    voice_loop_points_set(n, SK_ENG_SV(eng).loop_start[v], SK_ENG_SV(eng).loop_end[v]);
+    voice_loop_points_set_ctx(eng, n, SK_ENG_SV(eng).loop_start[v], SK_ENG_SV(eng).loop_end[v]);
   osc_reclassify(eng, n);
   for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
     SK_ENG_SV(eng).link_midi[i][n] = SK_ENG_SV(eng).link_midi[i][v];
@@ -1015,33 +1074,33 @@ int voice_copy_ctx(skred_engine_t *eng, int v, int n) {
   SK_ENG_SV(eng).link_trig[n] = SK_ENG_SV(eng).link_trig[v];
   SK_ENG_SV(eng).link_trig_samp[n] = SK_ENG_SV(eng).link_trig_samp[v];
   //
-  pan_set(n, SK_ENG_SV(eng).pan[v]);
+  pan_set_ctx(eng, n, SK_ENG_SV(eng).pan[v]);
   delay_send_set(eng, n, SK_ENG_SV(eng).delay_send[v]);
   if (SK_ENG_SV(eng).chorus_send) SK_ENG_SV(eng).chorus_send[n] = SK_ENG_SV(eng).chorus_send[v];
   if (SK_ENG_SV(eng).reverb_send) SK_ENG_SV(eng).reverb_send[n] = SK_ENG_SV(eng).reverb_send[v];
-  amp_mod_set(n, SK_ENG_SV(eng).amp_mod_osc[v], SK_ENG_SV(eng).amp_mod_depth[v], SK_ENG_SV(eng).amp_mod_adder[v]);
-  freq_mod_set(n, SK_ENG_SV(eng).freq_mod_osc[v], SK_ENG_SV(eng).freq_mod_depth[v], SK_ENG_SV(eng).freq_mod_adder[v]);
-  freq_mod_mode_set(n, SK_ENG_SV(eng).freq_mod_mode[v]);
-  freq_feedback_set(n, SK_ENG_SV(eng).freq_mod_feedback[v]);
+  amp_mod_set_ctx(eng, n, SK_ENG_SV(eng).amp_mod_osc[v], SK_ENG_SV(eng).amp_mod_depth[v], SK_ENG_SV(eng).amp_mod_adder[v]);
+  freq_mod_set_ctx(eng, n, SK_ENG_SV(eng).freq_mod_osc[v], SK_ENG_SV(eng).freq_mod_depth[v], SK_ENG_SV(eng).freq_mod_adder[v]);
+  freq_mod_mode_set_ctx(eng, n, SK_ENG_SV(eng).freq_mod_mode[v]);
+  freq_feedback_set_ctx(eng, n, SK_ENG_SV(eng).freq_mod_feedback[v]);
   SK_ENG_SV(eng).freq_mod_feedback_z1[n] = 0.0f;
   SK_ENG_SV(eng).freq_mod_feedback_z2[n] = 0.0f;
-  wave_quant(n, SK_ENG_SV(eng).quantize[v]);
+  wave_quant_ctx(eng, n, SK_ENG_SV(eng).quantize[v]);
   SK_ENG_SV(eng).sample_hold_ratio[n] = SK_ENG_SV(eng).sample_hold_ratio[v];
   SK_ENG_SV(eng).sample_hold_mode[n] = SK_ENG_SV(eng).sample_hold_mode[v];
   SK_ENG_SV(eng).sample_hold_count[n] = SK_ENG_SV(eng).sample_hold_count[v];
   SK_ENG_SV(eng).sample_hold[n] = SK_ENG_SV(eng).sample_hold[v];
   SK_ENG_SV(eng).sample_hold_smooth[n] = SK_ENG_SV(eng).sample_hold_smooth[v];
   SK_ENG_SV(eng).sample_hold_jitter_target[n] = SK_ENG_SV(eng).sample_hold_jitter_target[v];
-  cz_set(n, SK_ENG_SV(eng).cz_mode[v], SK_ENG_SV(eng).cz_distortion[v]);
-  cmod_set(n, SK_ENG_SV(eng).cz_mod_osc[v], SK_ENG_SV(eng).cz_mod_depth[v]);
+  cz_set_ctx(eng, n, SK_ENG_SV(eng).cz_mode[v], SK_ENG_SV(eng).cz_distortion[v]);
+  cmod_set_ctx(eng, n, SK_ENG_SV(eng).cz_mod_osc[v], SK_ENG_SV(eng).cz_mod_depth[v]);
   SK_ENG_SV(eng).use_cz_envelope[n] = SK_ENG_SV(eng).use_cz_envelope[v];
   SK_ENG_SV(eng).cz_env_depth[n] = SK_ENG_SV(eng).cz_env_depth[v];
   sk3_env_copy_lane(n, v, 3);
   SK_ENG_SV(eng).use_freq_envelope[n] = SK_ENG_SV(eng).use_freq_envelope[v];
   SK_ENG_SV(eng).freq_env_depth[n] = SK_ENG_SV(eng).freq_env_depth[v];
   sk3_env_copy_lane(n, v, 2);
-  pulse_width_set(n, SK_ENG_SV(eng).pulse_width[v]);
-  pwm_mod_set(n, SK_ENG_SV(eng).pwm_mod_osc[v], SK_ENG_SV(eng).pwm_mod_depth[v]);
+  pulse_width_set_ctx(eng, n, SK_ENG_SV(eng).pulse_width[v]);
+  pwm_mod_set_ctx(eng, n, SK_ENG_SV(eng).pwm_mod_osc[v], SK_ENG_SV(eng).pwm_mod_depth[v]);
   SK_ENG_SV(eng).use_pwm_envelope[n] = SK_ENG_SV(eng).use_pwm_envelope[v];
   SK_ENG_SV(eng).pwm_env_depth[n] = SK_ENG_SV(eng).pwm_env_depth[v];
   sk3_env_copy_lane(n, v, 4);
@@ -1063,10 +1122,10 @@ int voice_copy_ctx(skred_engine_t *eng, int v, int n) {
   }
   SK_ENG_SV(eng).ring_osc[n] = SK_ENG_SV(eng).ring_osc[v];
   SK_ENG_SV(eng).ring_amount[n] = SK_ENG_SV(eng).ring_amount[v];
-  freq_bend_param_set(n, SK_ENG_SV(eng).freq_bend_range[v], SK_ENG_SV(eng).freq_bend_offset[v]);
-  freq_bend_set(n, SK_ENG_SV(eng).freq_bend[v]);
-  amp_bend_param_set(n, SK_ENG_SV(eng).amp_bend_range[v], SK_ENG_SV(eng).amp_bend_offset[v]);
-  amp_bend_set(n, SK_ENG_SV(eng).amp_bend[v]);
+  freq_bend_param_set_ctx(eng, n, SK_ENG_SV(eng).freq_bend_range[v], SK_ENG_SV(eng).freq_bend_offset[v]);
+  freq_bend_set_ctx(eng, n, SK_ENG_SV(eng).freq_bend[v]);
+  amp_bend_param_set_ctx(eng, n, SK_ENG_SV(eng).amp_bend_range[v], SK_ENG_SV(eng).amp_bend_offset[v]);
+  amp_bend_set_ctx(eng, n, SK_ENG_SV(eng).amp_bend[v]);
   //
   // TODO stuff is missing from here...
   //
@@ -1090,64 +1149,70 @@ double midi2hz(float midi_note, double cents) {
     return reference_pitch * pow(2.0, (fractional_note - reference_note) / 12.0);
 }
 
-int voice_set(int n, int *old_voice) {
-  if (voice_invalid(n)) return SYNTH_INVALID_VOICE;
+int voice_set_ctx(skred_engine_t *eng, int n, int *old_voice) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, n)) return SYNTH_INVALID_VOICE;
   if (old_voice) *old_voice = n;
   return 0;
 }
 
-int voice_control_events_set(int voice, int enabled) {
-  if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
-  sv.control_events[voice] = enabled ? 1 : 0;
-  if (!sv.control_events[voice]) synth_emit_voice_reset(voice);
+int voice_control_events_set_ctx(skred_engine_t *eng, int voice, int enabled) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice)) return SYNTH_INVALID_VOICE;
+  SK_ENG_SV(eng).control_events[voice] = enabled ? 1 : 0;
+  if (!SK_ENG_SV(eng).control_events[voice]) synth_emit_voice_reset(voice);
   return 0;
 }
 
-int voice_trigger(int voice) {
-  if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
-  osc_trigger(&skred_global_engine, voice);
+int voice_trigger_ctx(skred_engine_t *eng, int voice) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice)) return SYNTH_INVALID_VOICE;
+  osc_trigger(eng, voice);
   synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER,
     SAMPLE_COUNT_GET(), voice);
   return 0;
 }
 
-int wave_default(int voice) {
-  if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
-  float g = midi2hz((float)sv.midi_note[voice], 0);
-  sv.freq[voice] = g;
-  sv.note[voice] = (float)sv.midi_note[voice];
-  osc_set_freq(&skred_global_engine, voice, g);
+int wave_default_ctx(skred_engine_t *eng, int voice) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice)) return SYNTH_INVALID_VOICE;
+  float g = midi2hz((float)SK_ENG_SV(eng).midi_note[voice], 0);
+  SK_ENG_SV(eng).freq[voice] = g;
+  SK_ENG_SV(eng).note[voice] = (float)SK_ENG_SV(eng).midi_note[voice];
+  osc_set_freq(eng, voice, g);
   return 0;
 }
 
-int freq_ratio_set(int voice, float ratio, float offset_hz) {
-  if (voice_invalid(voice) || !isfinite(ratio) || !isfinite(offset_hz)) {
+int freq_ratio_set_ctx(skred_engine_t *eng, int voice, float ratio, float offset_hz) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || !isfinite(ratio) || !isfinite(offset_hz)) {
     return SYNTH_INVALID_VOICE;
   }
   if (ratio < 0.001f) ratio = 0.001f;
   if (ratio > 64.0f) ratio = 64.0f;
   if (offset_hz < -20000.0f) offset_hz = -20000.0f;
   if (offset_hz > 20000.0f) offset_hz = 20000.0f;
-  if (sv.freq_ratio) sv.freq_ratio[voice] = ratio;
-  if (sv.freq_offset_hz) sv.freq_offset_hz[voice] = offset_hz;
-  osc_set_freq(&skred_global_engine, voice, sv.freq[voice]);
+  if (SK_ENG_SV(eng).freq_ratio) SK_ENG_SV(eng).freq_ratio[voice] = ratio;
+  if (SK_ENG_SV(eng).freq_offset_hz) SK_ENG_SV(eng).freq_offset_hz[voice] = offset_hz;
+  osc_set_freq(eng, voice, SK_ENG_SV(eng).freq[voice]);
   return 0;
 }
 
-int freq_midi(int voice, float note, float cents) {
-  if (voice_invalid(voice) || !isfinite(note) || !isfinite(cents))
+int freq_midi_ctx(skred_engine_t *eng, int voice, float note, float cents) {
+  if (!eng) eng = eng;
+  if (sk_voice_invalid(eng, voice) || !isfinite(note) || !isfinite(cents))
     return SYNTH_INVALID_VOICE;
-  sv.last_midi_note[voice] = note;
-  sv.last_midi_cents[voice] = cents;
+  SK_ENG_SV(eng).last_midi_note[voice] = note;
+  SK_ENG_SV(eng).last_midi_cents[voice] = cents;
   if (note >= 0.0 && note <= 127.0) {
-    if (sv.midi_transpose[voice]) note += sv.midi_transpose[voice];
-    float g = midi2hz(note, sv.midi_cents[voice] + cents);
-    int rc = freq_set(voice, g);
-    sv.pitch_mode[voice] = PITCH_MODE_NOTE;
+    if (SK_ENG_SV(eng).midi_transpose[voice]) note += SK_ENG_SV(eng).midi_transpose[voice];
+    float g = midi2hz(note, SK_ENG_SV(eng).midi_cents[voice] + cents);
+    int rc = freq_set_ctx(eng, voice, g);
+    SK_ENG_SV(eng).pitch_mode[voice] = PITCH_MODE_NOTE;
     return rc;
   } else if (note < 0.0) {
-    int rc = freq_set(voice, 0.0f);
-    sv.pitch_mode[voice] = PITCH_MODE_NOTE;
+    int rc = freq_set_ctx(eng, voice, 0.0f);
+    SK_ENG_SV(eng).pitch_mode[voice] = PITCH_MODE_NOTE;
     return rc;
   }
   return SK_ERR_OUT_OF_RANGE;
@@ -1156,7 +1221,7 @@ int freq_midi(int voice, float note, float cents) {
 int envelope_velocity(int voice, float f);
 
 void voice_reset_ctx(skred_engine_t *eng, int i) {
-  if (!eng) eng = &skred_global_engine;
+  if (!eng) eng = eng;
   auto_voice_reset(i);
 #if defined(PULP_USE_MKSYNTH_GEN)
   wave_reset_gen_ctx(eng, i);
@@ -1175,7 +1240,7 @@ void voice_reset_ctx(skred_engine_t *eng, int i) {
   SK_ENG_SV(eng).amp[i] = 1.0f;
   SK_ENG_SV(eng).user_amp[i] = 0.0f;
   SK_ENG_SV(eng).use_amp_envelope[i] = 1;
-  voice_control_events_set(i, 0);
+  voice_control_events_set_ctx(eng, i, 0);
   SK_ENG_SV(eng).disconnect[i] = 0;
   SK_ENG_SV(eng).direction[i] = 0;
   SK_ENG_SV(eng).pingpong_reverse[i] = 0;
@@ -1306,7 +1371,7 @@ void voice_reset(int i) {
 }
 
 void voice_init_ctx(skred_engine_t *eng) {
-  if (!eng) eng = &skred_global_engine;
+  if (!eng) eng = eng;
   for (int i = 0; i < SK_ENG_CFG_C(eng).voice_max; i++) {
     voice_reset_ctx(eng, i);
   }
@@ -1317,7 +1382,7 @@ void voice_init(void) {
 }
 
 int wave_reset_ctx(skred_engine_t *eng, int voice) {
-  if (!eng) eng = &skred_global_engine;
+  if (!eng) eng = eng;
   if (voice < 0) voice_init_ctx(eng);
   else if (voice < SK_ENG_CFG_C(eng).voice_max) voice_reset_ctx(eng, voice);
   else return SYNTH_INVALID_VOICE;
@@ -1328,49 +1393,52 @@ int wave_reset(int voice) {
   return wave_reset_ctx(&skred_global_engine, voice);
 }
 
-int voice_channel_pair_set(int voice, int pair) {
-    if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
+int voice_channel_pair_set_ctx(skred_engine_t *eng, int voice, int pair) {
+  if (!eng) eng = eng;
+    if (sk_voice_invalid(eng, voice)) return SYNTH_INVALID_VOICE;
     if (pair < 0) pair = 0;
-    if (sv.channel_pair) sv.channel_pair[voice] = pair;
-    int wave = sv.wave_table_index[voice];
-    if (!wave_invalid(wave)) {
+    if (SK_ENG_SV(eng).channel_pair) SK_ENG_SV(eng).channel_pair[voice] = pair;
+    int wave = SK_ENG_SV(eng).wave_table_index[voice];
+    if (!sk_wave_invalid(eng, wave)) {
         int ch_left = pair * 2;
         int ch_right = pair * 2 + 1;
-        if (sw.channels_data && sw.channels_data[wave] && ch_right < sw.channels[wave]) {
-            sv.table[voice] = sw.channels_data[wave][ch_left];
-            if (sv.table_right) sv.table_right[voice] = sw.channels_data[wave][ch_right];
-        } else if (sw.data_right && sw.channels && sw.channels[wave] == 2 && pair == 0) {
-            sv.table[voice] = sw.data[wave];
-            if (sv.table_right) sv.table_right[voice] = sw.data_right[wave];
+        if (SK_ENG_SW(eng).channels_data && SK_ENG_SW(eng).channels_data[wave] && ch_right < SK_ENG_SW(eng).channels[wave]) {
+            SK_ENG_SV(eng).table[voice] = SK_ENG_SW(eng).channels_data[wave][ch_left];
+            if (SK_ENG_SV(eng).table_right) SK_ENG_SV(eng).table_right[voice] = SK_ENG_SW(eng).channels_data[wave][ch_right];
+        } else if (SK_ENG_SW(eng).data_right && SK_ENG_SW(eng).channels && SK_ENG_SW(eng).channels[wave] == 2 && pair == 0) {
+            SK_ENG_SV(eng).table[voice] = SK_ENG_SW(eng).data[wave];
+            if (SK_ENG_SV(eng).table_right) SK_ENG_SV(eng).table_right[voice] = SK_ENG_SW(eng).data_right[wave];
         } else {
-            sv.table[voice] = sw.data[wave];
-            if (sv.table_right) sv.table_right[voice] = NULL;
+            SK_ENG_SV(eng).table[voice] = SK_ENG_SW(eng).data[wave];
+            if (SK_ENG_SV(eng).table_right) SK_ENG_SV(eng).table_right[voice] = NULL;
         }
     }
     return 0;
 }
 
-int voice_channel_pair_get(int voice) {
-    if (voice_invalid(voice) || !sv.channel_pair) return 0;
-    return sv.channel_pair[voice];
+int voice_channel_pair_get_ctx(const skred_engine_t *eng, int voice) {
+  if (!eng) eng = eng;
+    if (sk_voice_invalid(eng, voice) || !SK_ENG_SV_C(eng).channel_pair) return 0;
+    return SK_ENG_SV_C(eng).channel_pair[voice];
 }
 
-int voice_jump_to_cue(int voice, int cue_idx) {
-    if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
-    int wave = sv.wave_table_index[voice];
-    if (wave_invalid(wave) || !sw.cues || !sw.num_cues || !sw.cues[wave]) {
+int voice_jump_to_cue_ctx(skred_engine_t *eng, int voice, int cue_idx) {
+  if (!eng) eng = eng;
+    if (sk_voice_invalid(eng, voice)) return SYNTH_INVALID_VOICE;
+    int wave = SK_ENG_SV(eng).wave_table_index[voice];
+    if (sk_wave_invalid(eng, wave) || !SK_ENG_SW(eng).cues || !SK_ENG_SW(eng).num_cues || !SK_ENG_SW(eng).cues[wave]) {
         return -1;
     }
-    if (cue_idx < 0 || cue_idx >= sw.num_cues[wave]) {
+    if (cue_idx < 0 || cue_idx >= SK_ENG_SW(eng).num_cues[wave]) {
         return -1;
     }
-    sk_cue_t *c = &sw.cues[wave][cue_idx];
-    sv.phase[voice] = (double)c->start;
-    if (sv.cue_cursor) sv.cue_cursor[voice] = cue_idx;
+    sk_cue_t *c = &SK_ENG_SW(eng).cues[wave][cue_idx];
+    SK_ENG_SV(eng).phase[voice] = (double)c->start;
+    if (SK_ENG_SV(eng).cue_cursor) SK_ENG_SV(eng).cue_cursor[voice] = cue_idx;
     double gpos = (double)c->start;
-    if (sv.wave_range_override && sv.wave_range_override[voice]) {
-        int ws = sv.wave_range_start[voice];
-        int we = sv.wave_range_end[voice];
+    if (SK_ENG_SV(eng).wave_range_override && SK_ENG_SV(eng).wave_range_override[voice]) {
+        int ws = SK_ENG_SV(eng).wave_range_start[voice];
+        int we = SK_ENG_SV(eng).wave_range_end[voice];
         if (ws >= 0 && we > ws) {
             gpos -= (double)ws;
             if (gpos < 0.0) gpos = 0.0;
@@ -1381,74 +1449,76 @@ int voice_jump_to_cue(int voice, int cue_idx) {
     return 0;
 }
 
-int voice_jump_to_cue_label(int voice, const char *label) {
-    if (voice_invalid(voice) || !label) return SYNTH_INVALID_VOICE;
-    int wave = sv.wave_table_index[voice];
-    if (wave_invalid(wave) || !sw.cues || !sw.num_cues || !sw.cues[wave]) {
+int voice_jump_to_cue_label_ctx(skred_engine_t *eng, int voice, const char *label) {
+  if (!eng) eng = eng;
+    if (sk_voice_invalid(eng, voice) || !label) return SYNTH_INVALID_VOICE;
+    int wave = SK_ENG_SV(eng).wave_table_index[voice];
+    if (sk_wave_invalid(eng, wave) || !SK_ENG_SW(eng).cues || !SK_ENG_SW(eng).num_cues || !SK_ENG_SW(eng).cues[wave]) {
         return -1;
     }
-    for (int i = 0; i < sw.num_cues[wave]; i++) {
-        if (strcmp(sw.cues[wave][i].label, label) == 0) {
-            return voice_jump_to_cue(voice, i);
+    for (int i = 0; i < SK_ENG_SW(eng).num_cues[wave]; i++) {
+        if (strcmp(SK_ENG_SW(eng).cues[wave][i].label, label) == 0) {
+            return voice_jump_to_cue_ctx(eng, voice, i);
         }
     }
     return -1;
 }
 
-int envelope_velocity(int voice, float f) {
-    if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
+int envelope_velocity_ctx(skred_engine_t *eng, int voice, float f) {
+  if (!eng) eng = eng;
+    if (sk_voice_invalid(eng, voice)) return SYNTH_INVALID_VOICE;
     if (skode_float_is_tie(f)) {
-        if (sv.paused && sv.paused[voice]) {
-            sv.paused[voice] = 0;
+        if (SK_ENG_SV(eng).paused && SK_ENG_SV(eng).paused[voice]) {
+            SK_ENG_SV(eng).paused[voice] = 0;
             synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER,
               SAMPLE_COUNT_GET(), voice);
         } else {
-            if (sv.paused) sv.paused[voice] = 1;
+            if (SK_ENG_SV(eng).paused) SK_ENG_SV(eng).paused[voice] = 1;
             synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE,
               SAMPLE_COUNT_GET(), voice);
         }
         return 0;
     }
-    if (sv.paused) sv.paused[voice] = 0;
+    if (SK_ENG_SV(eng).paused) SK_ENG_SV(eng).paused[voice] = 0;
     if (isnan(f)) f = 0.0f;
-    if (f < 0 && sv.one_shot[voice]) {
-        sv.loop_stop_requested[voice] = 0;
-        sv.loop_release_tail[voice] = 0;
+    if (f < 0 && SK_ENG_SV(eng).one_shot[voice]) {
+        SK_ENG_SV(eng).loop_stop_requested[voice] = 0;
+        SK_ENG_SV(eng).loop_release_tail[voice] = 0;
         auto_lane_stop(voice, 0);
         auto_lane_stop(voice, 1);
         auto_lane_stop(voice, 3);
-        if (sv.amp_env_was_active) sv.amp_env_was_active[voice] = 0;
-        sv.finished[voice] = 1;
-        sv.sample[voice] = 0.0f;
-        if (sv.sample_r) sv.sample_r[voice] = 0.0f;
+        if (SK_ENG_SV(eng).amp_env_was_active) SK_ENG_SV(eng).amp_env_was_active[voice] = 0;
+        SK_ENG_SV(eng).finished[voice] = 1;
+        SK_ENG_SV(eng).sample[voice] = 0.0f;
+        if (SK_ENG_SV(eng).sample_r) SK_ENG_SV(eng).sample_r[voice] = 0.0f;
         synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE,
           SAMPLE_COUNT_GET(), voice);
         return 0;
     }
     if (f == 0) {
-        int one_shot_loop_release = sv.one_shot[voice] && sv.loop_active[voice];
+        int one_shot_loop_release = SK_ENG_SV(eng).one_shot[voice] && SK_ENG_SV(eng).loop_active[voice];
         if (one_shot_loop_release) {
-            sv.loop_stop_requested[voice] = 1;
-            sv.loop_release_tail[voice] = 1;
+            SK_ENG_SV(eng).loop_stop_requested[voice] = 1;
+            SK_ENG_SV(eng).loop_release_tail[voice] = 1;
         }
         synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_RELEASE,
           SAMPLE_COUNT_GET(), voice);
         if (!one_shot_loop_release) {
             auto_voice_release(voice);
-            if (envelope_is_flat(voice) && sv.env_velocity) {
-                sv.env_velocity[voice] = 0.0f;
+            if (envelope_is_flat(voice) && SK_ENG_SV(eng).env_velocity) {
+                SK_ENG_SV(eng).env_velocity[voice] = 0.0f;
             }
         }
     } else {
-      sv.use_amp_envelope[voice] = !envelope_is_flat(voice);
-      sv.finished[voice] = 0;
-      sv.freq_mod_feedback_z1[voice] = 0.0f;
-      sv.freq_mod_feedback_z2[voice] = 0.0f;
-      if (sv.env_velocity) sv.env_velocity[voice] = f;
-      if (sv.amp_env_was_active) sv.amp_env_was_active[voice] = auto_lane_is_attached(voice, 0) ? 1 : 0;
-      if (sv.one_shot[voice]) {
-          osc_trigger(&skred_global_engine, voice);
-          if (sv.grain_enable && sv.grain_enable[voice]) synth_grain_voice_reset(voice);
+      SK_ENG_SV(eng).use_amp_envelope[voice] = !envelope_is_flat(voice);
+      SK_ENG_SV(eng).finished[voice] = 0;
+      SK_ENG_SV(eng).freq_mod_feedback_z1[voice] = 0.0f;
+      SK_ENG_SV(eng).freq_mod_feedback_z2[voice] = 0.0f;
+      if (SK_ENG_SV(eng).env_velocity) SK_ENG_SV(eng).env_velocity[voice] = f;
+      if (SK_ENG_SV(eng).amp_env_was_active) SK_ENG_SV(eng).amp_env_was_active[voice] = auto_lane_is_attached(voice, 0) ? 1 : 0;
+      if (SK_ENG_SV(eng).one_shot[voice]) {
+          osc_trigger(eng, voice);
+          if (SK_ENG_SV(eng).grain_enable && SK_ENG_SV(eng).grain_enable[voice]) synth_grain_voice_reset(voice);
       }
       synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER,
         SAMPLE_COUNT_GET(), voice);
@@ -1510,5 +1580,38 @@ void normalize_preserve_zero(float *data, int length) {
 int mod_voice_invalid(int voice) {
   return voice < -1 || voice >= synth_config.voice_max;
 }
+
+int cz_set(int v, int n, float f) { return cz_set_ctx(&skred_global_engine, v, n, f); }
+int cmod_set(int voice, int o, float f) { return cmod_set_ctx(&skred_global_engine, voice, o, f); }
+int pulse_width_set(int voice, float pw) { return pulse_width_set_ctx(&skred_global_engine, voice, pw); }
+int pwm_mod_set(int voice, int o, float depth) { return pwm_mod_set_ctx(&skred_global_engine, voice, o, depth); }
+int amp_set(int voice, float f) { return amp_set_ctx(&skred_global_engine, voice, f); }
+int freq_bend_set(int voice, float val) { return freq_bend_set_ctx(&skred_global_engine, voice, val); }
+int freq_bend_param_set(int voice, float range, float offset) { return freq_bend_param_set_ctx(&skred_global_engine, voice, range, offset); }
+int amp_bend_set(int voice, float val) { return amp_bend_set_ctx(&skred_global_engine, voice, val); }
+int amp_bend_param_set(int voice, float range, float offset) { return amp_bend_param_set_ctx(&skred_global_engine, voice, range, offset); }
+int pan_set(int voice, float f) { return pan_set_ctx(&skred_global_engine, voice, f); }
+int wave_quant(int voice, int n) { return wave_quant_ctx(&skred_global_engine, voice, n); }
+int freq_set(int voice, float f) { return freq_set_ctx(&skred_global_engine, voice, f); }
+int wave_mute(int voice, int state) { return wave_mute_ctx(&skred_global_engine, voice, state); }
+int wave_dir(int voice, int state) { return wave_dir_ctx(&skred_global_engine, voice, state); }
+int wave_set(int voice, int wave) { return wave_set_ctx(&skred_global_engine, voice, wave); }
+int amp_mod_set(int voice, int o, float f, float a) { return amp_mod_set_ctx(&skred_global_engine, voice, o, f, a); }
+int freq_mod_set(int voice, int o, float f, float a) { return freq_mod_set_ctx(&skred_global_engine, voice, o, f, a); }
+int freq_mod_mode_set(int voice, int mode) { return freq_mod_mode_set_ctx(&skred_global_engine, voice, mode); }
+int freq_feedback_set(int voice, float amount) { return freq_feedback_set_ctx(&skred_global_engine, voice, amount); }
+int wave_loop(int voice, int state) { return wave_loop_ctx(&skred_global_engine, voice, state); }
+int wave_loop_count(int voice, int count) { return wave_loop_count_ctx(&skred_global_engine, voice, count); }
+int voice_set(int n, int *old_voice) { return voice_set_ctx(&skred_global_engine, n, old_voice); }
+int voice_control_events_set(int voice, int enabled) { return voice_control_events_set_ctx(&skred_global_engine, voice, enabled); }
+int voice_trigger(int voice) { return voice_trigger_ctx(&skred_global_engine, voice); }
+int wave_default(int voice) { return wave_default_ctx(&skred_global_engine, voice); }
+int freq_ratio_set(int voice, float ratio, float offset_hz) { return freq_ratio_set_ctx(&skred_global_engine, voice, ratio, offset_hz); }
+int freq_midi(int voice, float note, float cents) { return freq_midi_ctx(&skred_global_engine, voice, note, cents); }
+int voice_channel_pair_set(int voice, int pair) { return voice_channel_pair_set_ctx(&skred_global_engine, voice, pair); }
+int voice_channel_pair_get(int voice) { return voice_channel_pair_get_ctx(&skred_global_engine, voice); }
+int voice_jump_to_cue(int voice, int cue_idx) { return voice_jump_to_cue_ctx(&skred_global_engine, voice, cue_idx); }
+int voice_jump_to_cue_label(int voice, const char *label) { return voice_jump_to_cue_label_ctx(&skred_global_engine, voice, label); }
+int envelope_velocity(int voice, float f) { return envelope_velocity_ctx(&skred_global_engine, voice, f); }
 
 #include "../src/gen/synth_voice_ops_gen.c"

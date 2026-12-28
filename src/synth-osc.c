@@ -838,99 +838,124 @@ void osc_set_wave_table_index(skred_engine_t *engine, int voice, int wave) {
   }
 }
 
-static void voice_loop_points_apply(int voice, int start, int end);
+static void voice_loop_points_apply(skred_engine_t *engine, int voice, int start, int end);
 
-static void voice_wave_range_apply(int voice, int start, int end) {
-  sv.wave_range_start[voice] = start;
-  sv.wave_range_end[voice]   = end;
-  sv.wave_range_start_f[voice] = (float)start;
-  sv.wave_range_end_f[voice]   = (float)end;
+static void voice_wave_range_apply(skred_engine_t *engine, int voice, int start, int end) {
+  SK_ENG_SV(engine).wave_range_start[voice] = start;
+  SK_ENG_SV(engine).wave_range_end[voice]   = end;
+  SK_ENG_SV(engine).wave_range_start_f[voice] = (float)start;
+  SK_ENG_SV(engine).wave_range_end_f[voice]   = (float)end;
+}
+
+int voice_wave_range_set_ctx(skred_engine_t *engine, int voice, int start, int end) {
+    if (!engine) engine = &skred_global_engine;
+    if (sk_voice_invalid(engine, voice) || SK_ENG_SV(engine).table_size[voice] < 2 ||
+        start < 0 || end <= start || end > SK_ENG_SV(engine).table_size[voice]) {
+        return SYNTH_INVALID_VOICE;
+    }
+    voice_wave_range_apply(engine, voice, start, end);
+    if (SK_ENG_SV(engine).loop_start[voice] < start || SK_ENG_SV(engine).loop_end[voice] > end ||
+        SK_ENG_SV(engine).loop_end[voice] <= SK_ENG_SV(engine).loop_start[voice]) {
+      voice_loop_points_apply(engine, voice, start, end);
+    }
+    SK_ENG_SV(engine).wave_range_override[voice] = 1;
+    synth_grain_voice_reset(voice);
+    osc_reclassify(engine, voice);
+    return 0;
 }
 
 int voice_wave_range_set(int voice, int start, int end) {
-    if (voice_invalid(voice) || sv.table_size[voice] < 2 ||
-        start < 0 || end <= start || end > sv.table_size[voice]) {
-        return SYNTH_INVALID_VOICE;
-    }
-    voice_wave_range_apply(voice, start, end);
-    if (sv.loop_start[voice] < start || sv.loop_end[voice] > end ||
-        sv.loop_end[voice] <= sv.loop_start[voice]) {
-      voice_loop_points_apply(voice, start, end);
-    }
-    sv.wave_range_override[voice] = 1;
+    return voice_wave_range_set_ctx(&skred_global_engine, voice, start, end);
+}
+
+int voice_wave_range_reset_ctx(skred_engine_t *engine, int voice) {
+    if (!engine) engine = &skred_global_engine;
+    if (sk_voice_invalid(engine, voice)) return SYNTH_INVALID_VOICE;
+    voice_wave_range_apply(engine, voice, 0, SK_ENG_SV(engine).table_size[voice]);
+    SK_ENG_SV(engine).wave_range_override[voice] = 0;
     synth_grain_voice_reset(voice);
-    osc_reclassify(&skred_global_engine, voice);
+    osc_reclassify(engine, voice);
     return 0;
 }
 
 int voice_wave_range_reset(int voice) {
-    if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
-    voice_wave_range_apply(voice, 0, sv.table_size[voice]);
-    sv.wave_range_override[voice] = 0;
-    synth_grain_voice_reset(voice);
-    osc_reclassify(&skred_global_engine, voice);
-    return 0;
+    return voice_wave_range_reset_ctx(&skred_global_engine, voice);
 }
 
-static void voice_loop_points_apply(int voice, int start, int end) {
-  sv.loop_start[voice] = start;
-  sv.loop_end[voice] = end;
-  sv.loop_start_f[voice] = (float)start;
-  sv.loop_end_f[voice] = (float)end;
+static void voice_loop_points_apply(skred_engine_t *engine, int voice, int start, int end) {
+  SK_ENG_SV(engine).loop_start[voice] = start;
+  SK_ENG_SV(engine).loop_end[voice] = end;
+  SK_ENG_SV(engine).loop_start_f[voice] = (float)start;
+  SK_ENG_SV(engine).loop_end_f[voice] = (float)end;
   if (end > start) {
-    sv.loop_valid[voice] = 1;
-    sv.loop_length[voice] = end - start;
+    SK_ENG_SV(engine).loop_valid[voice] = 1;
+    SK_ENG_SV(engine).loop_length[voice] = end - start;
   } else {
-    sv.loop_valid[voice] = 0;
-    sv.loop_length[voice] = sv.wave_range_end[voice] - sv.wave_range_start[voice];
+    SK_ENG_SV(engine).loop_valid[voice] = 0;
+    SK_ENG_SV(engine).loop_length[voice] = SK_ENG_SV(engine).wave_range_end[voice] - SK_ENG_SV(engine).wave_range_start[voice];
   }
 }
 
-static void voice_loop_points_apply_default(int voice, int start, int end) {
-  if (start < sv.wave_range_start[voice] || end <= start ||
-      end > sv.wave_range_end[voice]) {
-    start = sv.wave_range_start[voice];
-    end = sv.wave_range_end[voice];
+static void voice_loop_points_apply_default(skred_engine_t *engine, int voice, int start, int end) {
+  if (start < SK_ENG_SV(engine).wave_range_start[voice] || end <= start ||
+      end > SK_ENG_SV(engine).wave_range_end[voice]) {
+    start = SK_ENG_SV(engine).wave_range_start[voice];
+    end = SK_ENG_SV(engine).wave_range_end[voice];
   }
-  voice_loop_points_apply(voice, start, end);
+  voice_loop_points_apply(engine, voice, start, end);
+}
+
+int voice_loop_points_set_ctx(skred_engine_t *engine, int voice, int start, int end) {
+  if (!engine) engine = &skred_global_engine;
+  if (sk_voice_invalid(engine, voice) || SK_ENG_SV(engine).table_size[voice] < 2 ||
+      start < SK_ENG_SV(engine).wave_range_start[voice] || end <= start ||
+      end > SK_ENG_SV(engine).wave_range_end[voice]) {
+    return SYNTH_INVALID_VOICE;
+  }
+  voice_loop_points_apply(engine, voice, start, end);
+  SK_ENG_SV(engine).loop_override[voice] = 1;
+  osc_reclassify(engine, voice);
+  return 0;
 }
 
 int voice_loop_points_set(int voice, int start, int end) {
-  if (voice_invalid(voice) || sv.table_size[voice] < 2 ||
-      start < sv.wave_range_start[voice] || end <= start ||
-      end > sv.wave_range_end[voice]) {
+  return voice_loop_points_set_ctx(&skred_global_engine, voice, start, end);
+}
+
+int voice_loop_points_reset_ctx(skred_engine_t *engine, int voice) {
+  if (!engine) engine = &skred_global_engine;
+  if (sk_voice_invalid(engine, voice)) return SYNTH_INVALID_VOICE;
+  int wave = SK_ENG_SV(engine).wave_table_index[voice];
+  if (sk_wave_invalid(engine, wave) || !SK_ENG_SW(engine).data[wave])
     return SYNTH_INVALID_VOICE;
-  }
-  voice_loop_points_apply(voice, start, end);
-  sv.loop_override[voice] = 1;
-  osc_reclassify(&skred_global_engine, voice);
+  voice_loop_points_apply_default(engine, voice, SK_ENG_SW(engine).loop_start[wave], SK_ENG_SW(engine).loop_end[wave]);
+  SK_ENG_SV(engine).loop_override[voice] = 0;
+  osc_reclassify(engine, voice);
   return 0;
 }
 
 int voice_loop_points_reset(int voice) {
-  if (voice_invalid(voice)) return SYNTH_INVALID_VOICE;
-  int wave = sv.wave_table_index[voice];
-  if (wave_invalid(wave) || !sw.data[wave])
-    return SYNTH_INVALID_VOICE;
-  voice_loop_points_apply_default(voice, sw.loop_start[wave], sw.loop_end[wave]);
-  sv.loop_override[voice] = 0;
-  osc_reclassify(&skred_global_engine, voice);
+  return voice_loop_points_reset_ctx(&skred_global_engine, voice);
+}
+
+int wave_loop_points_set_ctx(skred_engine_t *engine, int wave, int start, int end) {
+  if (!engine) engine = &skred_global_engine;
+  if (sk_wave_invalid(engine, wave) || !SK_ENG_SW(engine).data[wave] ||
+      SK_ENG_SW(engine).size[wave] < 2 || start < 0 || end <= start ||
+      end > SK_ENG_SW(engine).size[wave]) {
+    return -1;
+  }
+  SK_ENG_SW(engine).loop_start[wave] = start;
+  SK_ENG_SW(engine).loop_end[wave] = end;
+  for (int voice = 0; voice < SK_ENG_CFG_C(engine).voice_max; voice++) {
+    if (SK_ENG_SV(engine).wave_table_index[voice] == wave && !SK_ENG_SV(engine).loop_override[voice])
+      voice_loop_points_apply_default(engine, voice, start, end);
+  }
   return 0;
 }
 
 int wave_loop_points_set(int wave, int start, int end) {
-  if (wave_invalid(wave) || !sw.data[wave] ||
-      sw.size[wave] < 2 || start < 0 || end <= start ||
-      end > sw.size[wave]) {
-    return -1;
-  }
-  sw.loop_start[wave] = start;
-  sw.loop_end[wave] = end;
-  for (int voice = 0; voice < synth_config.voice_max; voice++) {
-    if (sv.wave_table_index[voice] == wave && !sv.loop_override[voice])
-      voice_loop_points_apply_default(voice, start, end);
-  }
-  return 0;
+  return wave_loop_points_set_ctx(&skred_global_engine, wave, start, end);
 }
 
 void osc_trigger(skred_engine_t *engine, int voice) {
@@ -980,33 +1005,43 @@ float quantize_bits_curve(float v, int bits, int curve, uint64_t *rng) {
   return sk_quantize_bits_curve(v, bits, curve, rng);
 }
 
-int osc_noise_set_type(int voice, int type) {
-    if (voice_invalid(voice) || type < 0 || type > 7) return -1;
-    sv.noise_type[voice] = type;
+int osc_noise_set_type_ctx(skred_engine_t *engine, int voice, int type) {
+    if (!engine) engine = &skred_global_engine;
+    if (sk_voice_invalid(engine, voice) || type < 0 || type > 7) return -1;
+    SK_ENG_SV(engine).noise_type[voice] = type;
     sk_lfsr_noise_t n;
     sk_lfsr_noise_init(&n, type);
-    sv.noise_bits[voice] = n.bits;
-    sv.noise_tap[voice] = n.tap;
-    sv.noise_dac[voice] = n.dac;
-    if (sv.noise_lfsr[voice] == 0) {
-        sv.noise_lfsr[voice] = (int)n.lfsr;
+    SK_ENG_SV(engine).noise_bits[voice] = n.bits;
+    SK_ENG_SV(engine).noise_tap[voice] = n.tap;
+    SK_ENG_SV(engine).noise_dac[voice] = n.dac;
+    if (SK_ENG_SV(engine).noise_lfsr[voice] == 0) {
+        SK_ENG_SV(engine).noise_lfsr[voice] = (int)n.lfsr;
+    }
+    return 0;
+}
+
+int osc_noise_set_type(int voice, int type) {
+    return osc_noise_set_type_ctx(&skred_global_engine, voice, type);
+}
+
+int osc_noise_set_custom_ctx(skred_engine_t *engine, int voice, int bits, int tap, int dac) {
+    if (!engine) engine = &skred_global_engine;
+    if (sk_voice_invalid(engine, voice)) return -1;
+    sk_lfsr_noise_t n;
+    n.lfsr = (uint32_t)SK_ENG_SV(engine).noise_lfsr[voice];
+    sk_lfsr_noise_set_custom(&n, bits, tap, dac);
+    SK_ENG_SV(engine).noise_type[voice] = n.type;
+    SK_ENG_SV(engine).noise_bits[voice] = n.bits;
+    SK_ENG_SV(engine).noise_tap[voice] = n.tap;
+    SK_ENG_SV(engine).noise_dac[voice] = n.dac;
+    if (SK_ENG_SV(engine).noise_lfsr[voice] == 0) {
+        SK_ENG_SV(engine).noise_lfsr[voice] = (int)n.lfsr;
     }
     return 0;
 }
 
 int osc_noise_set_custom(int voice, int bits, int tap, int dac) {
-    if (voice_invalid(voice)) return -1;
-    sk_lfsr_noise_t n;
-    n.lfsr = (uint32_t)sv.noise_lfsr[voice];
-    sk_lfsr_noise_set_custom(&n, bits, tap, dac);
-    sv.noise_type[voice] = n.type;
-    sv.noise_bits[voice] = n.bits;
-    sv.noise_tap[voice] = n.tap;
-    sv.noise_dac[voice] = n.dac;
-    if (sv.noise_lfsr[voice] == 0) {
-        sv.noise_lfsr[voice] = (int)n.lfsr;
-    }
-    return 0;
+    return osc_noise_set_custom_ctx(&skred_global_engine, voice, bits, tap, dac);
 }
 
 void osc_noise_step_ctx(skred_engine_t *engine, int voice) {

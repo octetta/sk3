@@ -14,7 +14,9 @@ void synth(skred_engine_t *engine, float *buffer, float *input, int num_frames, 
 void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_frames,
                    int output_channels, int input_channels, void *user);
 void synth_init(int vc);
+void synth_init_ctx(skred_engine_t *eng, int vc);
 void synth_free(void);
+void synth_free_ctx(skred_engine_t *eng);
 
 /* Layer 1 event-sink emitters (implemented in skred_dsp.c) */
 struct skred_event_sink;
@@ -69,7 +71,9 @@ void osc_trigger(skred_engine_t *engine, int voice);
 void osc_hard_sync_sanitize(int voice);
 void osc_hard_sync_sanitize_ctx(skred_engine_t *engine, int voice);
 int osc_noise_set_type(int voice, int type);
+int osc_noise_set_type_ctx(skred_engine_t *engine, int voice, int type);
 int osc_noise_set_custom(int voice, int bits, int tap, int dac);
+int osc_noise_set_custom_ctx(skred_engine_t *engine, int voice, int bits, int tap, int dac);
 void osc_noise_step(int voice);
 void osc_noise_step_ctx(skred_engine_t *engine, int voice);
 int wave_generate_mipmaps(int w);
@@ -131,6 +135,7 @@ const char *delay_status(void);
 int freq_set(int v, float f);
 int voice_set(int n, int *old_voice);
 int voice_control_events_set(int voice, int enabled);
+int voice_control_events_set_ctx(skred_engine_t *eng, int voice, int enabled);
 int voice_copy(int v, int n);
 int voice_copy_ctx(skred_engine_t *eng, int v, int n);
 int wave_set(int voice, int wave);
@@ -174,10 +179,15 @@ int wave_default(int voice);
 int wave_loop(int voice, int state);
 int wave_loop_count(int voice, int count);
 int wave_loop_points_set(int wave, int start, int end);
+int wave_loop_points_set_ctx(skred_engine_t *engine, int wave, int start, int end);
 int voice_wave_range_set(int voice, int start, int end);
+int voice_wave_range_set_ctx(skred_engine_t *engine, int voice, int start, int end);
 int voice_wave_range_reset(int voice);
+int voice_wave_range_reset_ctx(skred_engine_t *engine, int voice);
 int voice_loop_points_set(int voice, int start, int end);
+int voice_loop_points_set_ctx(skred_engine_t *engine, int voice, int start, int end);
 int voice_loop_points_reset(int voice);
+int voice_loop_points_reset_ctx(skred_engine_t *engine, int voice);
 int voice_channel_pair_set(int voice, int pair);
 int voice_channel_pair_get(int voice);
 int voice_jump_to_cue(int voice, int cue_idx);

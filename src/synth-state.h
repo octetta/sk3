@@ -348,6 +348,19 @@ static inline int sk_wave_invalid(const skred_engine_t *eng, int w) {
     return w < 0 || w >= SK_ENG_CFG_C(eng).wave_table_max;
 }
 
+static inline void sk_eng_reset_runtime(skred_engine_t *eng, float volume_default, int frames_per_cb, int default_sr) {
+    if (eng->sample_rate == 0) eng->sample_rate = default_sr;
+    eng->requested_frames_per_callback = frames_per_cb;
+    eng->frames_per_callback = 0;
+    eng->volume_user = volume_default;
+    eng->volume_final = 1.0f;
+    eng->volume_smoother_gain = 0.0f;
+    eng->volume_smoother_smoothing = 0.002f;
+    eng->volume_threshold = 0.05f;
+    eng->volume_smoother_higher_smoothing = 0.3f;
+    eng->sample_count = 0;
+}
+
 // These macros transparently map the old globals into the new engine context.
 #define sv (skred_global_engine.sv)
 #define sw (skred_global_engine.sw)
