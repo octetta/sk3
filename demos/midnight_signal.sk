@@ -245,11 +245,11 @@ y12 yl 32 z1
 # Scene 6 (4 bars): Full Drop (Groove + Acid Bass + Lead B + Vocals)
 (1 4 10 11 -1 -1 -1 -1) scene/def 6
 
-song/chain 0 8 1
-song/chain 1 8 2
-song/chain 2 8 3
-song/chain 3 8 4
-song/chain 4 8 5
-song/chain 5 4 6
-song/chain 6 12 0
-song/now 0
+scene/chain 0 8 1
+scene/chain 1 8 2
+scene/chain 2 8 3
+scene/chain 3 8 4
+scene/chain 4 8 5
+scene/chain 5 4 6
+scene/chain 6 12 0
+scene/now 0
