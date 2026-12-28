@@ -51,11 +51,11 @@ DF 3 0
 [drum:crash decay:1.80 bright:0.86]              106 gen!
 
 # --- Granular TTS Vocal Hook ("MIDNIGHT SIGNAL" -> w107) --------------
-tts! 107 0 [M:70@105 IH1:130@105>115 D:60 N:70 AY1:185@115>130 T:65 _:90 S:80 IH1:135@120>105 G:65 N:70 AH0:110@105 L:125@100>85]
+tts! 107 0 [M:85@110 IH1:130@110>125 D:55 _:30 N:75 AY1:190@125>145 T:85 _:110 S:125 IH1:130@135>120 G:70 _:25 N:75 AH0:115@115 L:130@110>95]
 [Midnight Signal Vox] wt 107
 
-# Automation Lane 1: Resonant SVF formant sweep on the vocal
-auto! 1 [ set filter 1100, ramp filter 4600 in 0.45 quad, ramp filter 1400 in 0.45 linear, loop 0 0 ]
+# Automation Lane 1: Resonant SVF formant sweep keeping sibilants crisp
+auto! 1 [ set filter 2200, ramp filter 6200 in 0.45 quad, ramp filter 2600 in 0.45 linear, loop 0 0 ]
 
 # --- Inline K-Synth Stereo Noise Riser (k! / k> -> w301) ---------------
 [
@@ -108,7 +108,7 @@ voice 10 w16 pw 0.50 amp -10.5 pan -0.40 detune 0 -7 filt 1,1 cut 1100 res 2.6 d
 voice 11 w16 pw 0.50 amp -10.5 pan  0.40 detune 0  7 filt 1,1 cut 1100 res 2.6 drive 1.4 env 0 .18,.50,.70,.40 lfo FILT 0.12 700 SIN lfo PWM 0.62 0.25 SIN csend 0.45 rsend 0.26 [Dark Pad R] vt
 
 # --- Automation-Driven Resonant Granular TTS Vocal (voice 16, Lane 5) --
-voice 16 w107 amp 8.0 pan 0 filt 1,1 cut 2600 res 2.8 drive 1.4 env 0 0.005 2.4 0 0.20 grain 1 gms 30 gsemi -3 gt 0.92 gjms 4 r2 ds 0.28 csend 0.20 rsend 0.22 [Vocal Hook] vt
+voice 16 w107 amp 8.0 pan 0 filt 1,1 cut 5500 res 1.8 drive 1.1 env 0 0.005 2.6 0 0.20 grain 1 gms 28 gsemi -2 gt 0.94 gjms 0 r2 ds 0.24 csend 0.08 rsend 0.20 [Vocal Hook] vt
 aa 5 1
 as 5
 
@@ -210,8 +210,8 @@ y10 yl 32 z1
 
 # y11: Automation-Driven Granular TTS Vocal Hook (clean spotlight)
 y11 yl 32 z1
-[v16 grain 1 gsemi -3 gt 0.92 gjms 4  on] x0
-[v16 grain 1 gsemi 2  gt 1.00 gjms 10 on] x16
+[v16 grain 1 gsemi -2 gt 0.94 gjms 0 on] x0
+[v16 grain 1 gsemi 2  gt 1.00 gjms 0 on] x16
 
 # --- 7-Scene Arrangement (each element gets its own spotlight) --------
 # Scene 0 (4 bars): Drums + Acid Bass
