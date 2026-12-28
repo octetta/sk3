@@ -1,152 +1,185 @@
 # ======================================================================
 #  MIDNIGHT SIGNAL — Original sk3 v7.3 Flagship Showcase
-#  120 BPM · D Minor / Dorian · Spacious, punchy, evolving 4-scene arc
+#  124 BPM · D Minor (Dm -> Bb -> C -> Am) · Spacious, Punchy, Kinetic
 #
 #  Showcases:
-#    - Procedural 909/808 drums + stereo handclap (gen!)
-#    - Snappy filter-envelope + drive octave bass (env FILT / kd / drive)
-#    - Glassy Casio CZ phase-distortion arp into dotted-8th ping-pong delay
-#    - Juno-style PWM chorus stereo pad (lfo PWM + detune + csend)
-#    - Expressive portamento lead with bar-8 turnaround drop
+#    - Layered 909/808 gen! kit + Sine Sub Kick + Crash & Rimshot
+#    - Inline K-synth (k!/k>) stereo noise riser into the drop
+#    - Linked Pro-One/SH-101 stacked octave bass (v6 > v7, G7/H7)
+#    - 16th ping-pong CZ/FM arpeggiator + dotted-8th stereo delay
+#    - 3-voice wide stereo supersaw lead trio (v13 > v14, v15)
+#    - Lush stereo poly pad + 4-scene Song Conductor arrangement
 # ======================================================================
 
 [MIDNIGHT SIGNAL - sk3 v7.3 Showcase] puts
+Z0 O DQ
 V -2.5
-tempo 120
+M 124 16
+limiter 1
 
-# --- Shared Space FX (120 BPM) -----------------------------------------
-# Bus 1: Dotted-8th stereo ping-pong delay (0.375 beats)
-DS 1 120 .375
-DL 1 3 5 6 0 0 7
-DD 1 4 2
+# --- Global FX & Tempo-Synced Delay Buses (124 BPM) --------------------
+chorus 0.45 1.2 0.34 0.05
+reverb 2 0.28 0.34 0.52
+
+# Bus 1: 16th ping-pong gallop (Bass & Arp)
+DS 1 124 .25
+DL 1 - - 6 0 0 9
+DD 1 5 4
 DP 1 1
-reverb 1 0.30 0.45 0.72
+DF 1 0
 
-# --- Procedural Analog Drums (gen!) ------------------------------------
-gen! 100 [drum:kick p:158 end:42 d:0.35 pdecay:0.03 c:0.38 drive:1.3]
-[909 Kick] wt 100
+# Bus 2: Dotted-eighth wide space echo (Lead & Clap)
+DS 2 124 .75
+DL 2 - - 8 3 3 11
+DD 2 7 3
+DP 2 1
+DF 2 0
 
-gen! 101 [drum:snare f1:190 f2:255 snap:0.78 d:0.065 tail:0.17 f:3400]
-[Electro Snare] wt 101
+# Bus 3: Quarter-note hall wash (Riser & Crash)
+DS 3 124 1.0
+DL 3 - - 10 4 7 10
+DD 3 8 2
+DP 3 1
+DF 3 0
 
-gen! 102 [drum:hat open:0 d:0.040 tone:0.76]
-[Closed Hat] wt 102
+# --- Procedural Analog Drum Kit (gen! -> w100..w105) -------------------
+[drum:kick f:46 punch:0.92 decay:0.46 drive:0.42] 100 gen!
+[drum:snare f:196 snap:0.92 tone:0.60 decay:0.26] 101 gen!
+[drum:clap spread:0.80 decay:0.26 tone:0.74]     102 gen!
+[drum:hat decay:0.055 bright:0.90]               103 gen!
+[drum:hat decay:0.28 bright:0.86]                104 gen!
+[drum:rim f:587 decay:0.050]                     105 gen!
+[drum:crash decay:1.85 bright:0.84]              106 gen!
 
-gen! 103 [drum:hat open:1 d:0.24 tone:0.70]
-[Open Hat] wt 103
+# --- Inline K-Synth Stereo Noise Riser (k! / k> -> w301) ---------------
+[
+/ sweeping stereo noise riser
+N: 131072
+T: !N
+E: (e(T*(4.5%N)))%100
+R: r T
+L: 0.35 f R
+H: R-L
+F: 900*(e(T*(2.8%N)))*((p 2)%(p 0))
+P: +\F
+S: s P
+W: w E*((S*.35)+(H*.65))
+] k!
+k>w301,44100,1
 
-gen! 104 [drum:clap bursts:3 spread:11 tail:0.22 f:1250]
-[Stereo Clap] wt 104
+# --- Drums & Percussion (v0..v5, v20..v22) -----------------------------
+v0  w100 f440 a-0.8 p0                               [909 Kick] vt
+v5  w0   a-4.5 p0 t.002,.24,0,.05 j1,2 k145 q.7      [Sub Kick] vt
+v1  w101 f440 a-1.6 r2 p-.05 ds.18 rsend .14         [Electro Snare] vt
+v4  w102 f440 a-1.8 r2 p.06  ds.24 rsend .18         [Stereo Clap] vt
+v2  w103 f440 a-6.8 p.24                             [Closed Hat] vt
+v3  w104 f440 a-5.8 p-.24 rsend .08                  [Open Hat] vt
+v20 w105 f440 a-4.0 p.30  r1 ds.18                   [Rim Tick] vt
+v21 w106 f440 a-5.0 r3 p.20  ds.28 rsend .24         [Crash] vt
+v22 w301 f180 a-3.5 p0 t.005,.01,1,.30 r3 ds.30      [Noise Riser] vt
 
-# --- Voices (v0..v9) ---------------------------------------------------
-v0 w100 f440 a-1.0 p0    e .001 .35 0 .04
-[Kick] vt
+# --- Stacked Pro-One / SH-101 Octave Bass (v6 > v7) --------------------
+v6 w15 a-2.2 p0 t.002,.13,0,.04 j1,1 k520 q3.2 jd1.3 ft.001,.11,0,.03 fd2500 c4,.25 r1 ds.26 [Bass Main] vt
+v6 >7
+v7 w16 a-4.5 N12,8 p0 r1 ds.26 [Bass Oct] vt
+v6 G7 H7
 
-v1 w101 f440 a-3.5 p-.08 e .001 .22 0 .05 ds .08 rsend .16
-[Snare] vt
+# --- Glassy 16th Ping-Pong Arp (v8, CZ phase-distortion + SVF) ---------
+v8 w15 a-6.2 p.16 t.002,.11,0,.03 j1 k3600 q2.0 c3,.30 ct.001,.10,0,.03 cd.42 r1 ds.38 rsend .18 [Glass Arp] vt
 
-v2 w102 f440 a-6.5 p.22  e .001 .04 0 .02
-[CHat] vt
+# --- Wide 3-Voice Supersaw Lead Trio (v13 > v14, v15) ------------------
+v13 w15 a-5.2 p0    t.004,.22,.55,.16 j1,1 k4200 q1.6 jd1.2 g0.04 c4,.28 ct.001,.18,0,.08 cd.38 lfo 2 5.0 0.12 0 0.18 r2 ds.36 rsend .24 [Lead Main] vt
+v13 >14
+v13 >15
+v14 w15 a-7.2 p-.55 N0,9  r0 [Lead L] vt
+v15 w16 a-7.2 p.55  N0,-9 r0 [Lead R] vt
+v13 G14,15 H14,15
 
-v3 w103 f440 a-5.5 p-.22 e .001 .24 0 .04 rsend .14
-[OHat] vt
-
-v4 w104 f440 a-4.0 p.08  e .001 .25 0 .05 ds .14 rsend .22
-[Clap] vt
-
-# Bass: Snappy PolyBLEP SAW + filter-env bite + drive + slow LFO sweep
-v5 wave SAW a-3.0 p0 filt LP cut 280 res 2.8 drive 1.4 e .002 .16 .12 .04 env 1 .001 .14 .05 .04 kd 1650 lfo FILT 0.12 180 SIN rsend .05
-[Analog Bass] vt
-
-# Glassy CZ Phase-Distortion Arp (bright attack + dotted-8th ping-pong)
-v6 w0 r1 c 1 0.35 a-4.0 p.20 filt LP cut 3200 res 1.4 e .002 .22 0 .06 env 3 .002 .20 .10 .05 cd 0.55 ds .40 rsend .24
-[CZ Glass Arp] vt
-
-# Juno-style PWM Stereo Pad (2 detuned voices, LFO PWM + Chorus + Reverb)
-v7 wave PULSE pw 0.50 a-9.5 p-.38 detune 0 -7 filt LP cut 1350 res 1.2 e .22 .55 .72 .48 lfo PWM 0.55 0.24 SIN csend .50 rsend .30
-[Juno Pad L] vt
-
-v8 wave PULSE pw 0.50 a-9.5 p.38  detune 0  7 filt LP cut 1350 res 1.2 e .22 .55 .72 .48 lfo PWM 0.62 0.24 SIN csend .50 rsend .30
-[Juno Pad R] vt
-
-# Soaring Portamento Lead (drive + filter env + subtle vibrato + echo)
-v9 wave SAW a-4.5 p-.05 g 0.045 filt LP cut 1450 res 2.1 drive 1.3 e .010 .22 .68 .24 env 1 .008 .24 .25 .12 kd 1600 lfo PITCH 5.0 0.13 SIN 0.18 ds .36 rsend .28
-[Signal Lead] vt
+# --- Warm Juno PWM Stereo Pad (v10 + v11) ------------------------------
+v10 w16 pw0.50 a-9.5 p-.40 N0,-7 j1,1 k1400 q1.2 t.20,.50,.70,.42 lfo 4 0.55 0.24 0 csend .48 rsend .28 [Pad L] vt
+v11 w16 pw0.50 a-9.5 p.40  N0,7  j1,1 k1400 q1.2 t.20,.50,.70,.42 lfo 4 0.62 0.24 0 csend .48 rsend .28 [Pad R] vt
 
 # --- Patterns ----------------------------------------------------------
-# y0: Ignition Beat (Kick + crisp offbeat Hat, Scene 0)
+# y0: Ignition Beat (Kick + Sub + crisp Hats, Scene 0)
 y0 yl 16 z1
-[v0 on] x0,4,8,12
-[v2 on] x2,6,10,14
+[v0 l1; v5 n38 l1] x0,4,8,12
+[v2 l0.9] x2,6,10,14
+[v20 l0.7] x11
 
-# y1: Full Electro Groove (Kick + Snare/Clap + rolling Hats + Bar-2 turnaround, Scene 1..3)
+# y1: Full Electro Groove (Kick/Sub + Snare/Clap + Hats + Rim, Scene 1..3)
 y1 yl 32 z1
-[v0 on] x0,4,8,12,16,20,24
-[v1 on] x4,12,20,28,30
-[v4 on] x4,12,20,28
-[v2 on] x0,2,4,6,8,10,12,14,16,18,20,22,24,26
-[v3 on] x2,10,18,26
+[v0 l1; v5 n38 l1] x0,4,8,12,16,20,24,28
+[v1 l1; v4 l0.9] x4,12,20,28
+[v1 l0.6] x15,30
+[v2 l0.9] x0,2,4,6,8,10,12,14,16,18,20,22,24,26
+[v3 l0.85] x2,10,18,26
+[v20 l0.75] x7,23
 
-# y2: Driving Syncopated D Minor Octave Bass (Scene 0 & 1)
-y2 yl 16 z1
-[v5 n38 l1.0] x0,6,10
-[v5 n38 l0.7] x2,8,14
-[v5 n50 l0.9] x3,11,15
-[v5 n48 l0.8] x13
+# y2: Riser + Crash Transition (fires cleanly at start of Scene 2 / Drop into Scene 3)
+y2 yl 32 z1
+[v21 l1] x0
+[v22 l0.9] x16
+[v22 l0] x31
 
-# y3: Dramatic Harmonic Lift Bass (Dm -> Bb -> C -> A, 32 steps, Scene 2 & 3)
-y3 yl 32 z1
-[v5 n38 l1.0] x0,6
-[v5 n50 l0.9] x3,7
-[v5 n34 l1.0] x8,14
-[v5 n46 l0.9] x11,15
-[v5 n36 l1.0] x16,22
-[v5 n48 l0.9] x19,23
-[v5 n33 l1.0] x24,28
-[v5 n45 l0.9] x27,31
+# y3: Driving Syncopated D Minor Octave Bass (Scene 0 & 1)
+y3 yl 16 z1
+[v6 n38 l1.0] x0,6,10
+[v6 n38 l0.7] x2,8,14
+[v6 n50 l0.9] x3,11,15
+[v6 n48 l0.8] x13
 
-# y4: Syncopated CZ Glass Arp (spacious, rhythmic, Scene 1..3)
-y4 yl 16 z1
-[v6 n62 l0.9] x0
-[v6 n69 l0.8] x3
-[v6 n65 l0.9] x6
-[v6 n74 l1.0] x10
-[v6 n72 l0.7] x12
-[v6 n69 l0.8] x14
+# y4: Dramatic Chord Progression Bass (Dm -> Bb -> C -> A, 32 steps, Scene 2 & 3)
+y4 yl 32 z1
+[v6 n38 l1.0] x0,6
+[v6 n50 l0.9] x3,7
+[v6 n34 l1.0] x8,14
+[v6 n46 l0.9] x11,15
+[v6 n36 l1.0] x16,22
+[v6 n48 l0.9] x19,23
+[v6 n33 l1.0] x24,28
+[v6 n45 l0.9] x27,31
 
-# y5: Lush Juno PWM Pad Chords (Dm9 -> Bbmaj7 -> C6 -> A7sus4, 32 steps, Scene 2 & 3)
-y5 yl 32 z1
-[v7 n50 on; v8 n57 on] x0
-[v7 n53 on; v8 n58 on] x8
-[v7 n55 on; v8 n60 on] x16
-[v7 n52 on; v8 n57 on] x24
+# y5: Crystalline 16th Ping-Pong Arp (spacious syncopation, Scene 1..3)
+y5 yl 16 z1
+[v8 n62 l0.9] x0,8
+[v8 n69 l0.8] x3,11
+[v8 n65 l0.9] x6
+[v8 n74 l1.0] x10
+[v8 n72 l0.75] x14
 
-# y6: Soaring Portamento Lead Hook (32 steps, Scene 3)
+# y6: Lush Juno PWM Stereo Pad (Dm9 -> Bbmaj7 -> C6 -> A7sus4, 32 steps, Scene 2 & 3)
 y6 yl 32 z1
-[v9 n69 l0.9] x0
-[v9 n74 l1.0] x3
-[v9 n76 l0.9] x6
-[v9 n74 l0.8] x10
-[v9 n72 l0.8] x12
-[v9 off]      x15
-[v9 n65 l0.9] x16
-[v9 n67 l0.9] x20
-[v9 n69 l1.0] x22
-[v9 n76 l1.0] x26
-[v9 off]      x31
+[v10 n50 l1; v11 n57 l1] x0
+[v10 n53 l1; v11 n58 l1] x8
+[v10 n55 l1; v11 n60 l1] x16
+[v10 n52 l1; v11 n57 l1] x24
+
+# y7: Soaring Supersaw Trio Lead Hook (32 steps, Scene 3)
+y7 yl 32 z1
+[v13 n69 l0.95] x0
+[v13 n74 l1.00] x3
+[v13 n76 l0.95] x6
+[v13 n74 l0.85] x10
+[v13 n72 l0.85] x12
+[v13 l0]        x15
+[v13 n65 l0.95] x16
+[v13 n67 l0.95] x20
+[v13 n69 l1.00] x22
+[v13 n76 l1.00] x26
+[v13 l0]        x31
 
 # --- 4-Scene Song Arrangement ------------------------------------------
-# Scene 0: Ignition (Punchy Kick + Hat + Snappy Bass)
-(0 2 -1 -1 -1 -1 -1 -1) scene/def 0
-# Scene 1: Tension (Full Groove + Clap + CZ Glass Arp)
-(1 2 4 -1 -1 -1 -1 -1) scene/def 1
-# Scene 2: Bloom (Harmonic Lift + Juno PWM Stereo Pad)
-(1 3 4 5 -1 -1 -1 -1) scene/def 2
-# Scene 3: Signal (Climax with Portamento Lead + Bar-2 Turnaround)
-(1 3 4 5 6 -1 -1 -1) scene/def 3
+# Scene 0: Ignition (909/Sub Kick + Stacked SH-101 Bass)
+(0 3 -1 -1 -1 -1 -1 -1) scene/def 0
+# Scene 1: Tension (Full Groove + Clap + Ping-Pong Glass Arp)
+(1 3 5 -1 -1 -1 -1 -1) scene/def 1
+# Scene 2: Lift + Riser (Chord Bass + Arp + Juno PWM Pad + Crash/Riser)
+(1 2 4 5 6 -1 -1 -1) scene/def 2
+# Scene 3: Signal Drop (Crash + Full Groove + Supersaw Trio Lead)
+(1 2 4 5 6 7 -1 -1) scene/def 3
 
 song/chain 0 2 1
 song/chain 1 2 2
 song/chain 2 2 3
-song/chain 3 2 0
+song/chain 3 4 0
 song/now 0
