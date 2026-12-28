@@ -268,9 +268,14 @@ int skred_bundle_voice_configured(const skred_bundle_player_t *player, int voice
     return player->voice_configured[voice] ? 1 : 0;
 }
 
+const char *skred_bundle_voice_title_ex(const skred_bundle_player_t *player, int voice) {
+    skred_engine_t *eng = (player && player->dsp) ? skred_dsp_engine(player->dsp) : &skred_global_engine;
+    if (voice < 0 || voice >= SK_ENG_CFG_C(eng).voice_max) return "";
+    return SK_ENG_SV_C(eng).text[voice];
+}
+
 const char *skred_bundle_voice_title(int voice) {
-    if (voice < 0 || voice >= SK_ENG_CFG_C(&skred_global_engine).voice_max) return "";
-    return SK_ENG_SV(&skred_global_engine).text[voice];
+    return skred_bundle_voice_title_ex(NULL, voice);
 }
 
 size_t skred_bundle_writer_size(const skred_bundle_writer_t *w) {

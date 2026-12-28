@@ -135,6 +135,16 @@ typedef struct {
   char text[SCENE_TEXT_MAX];
 } seq_scene_t;
 
+typedef struct {
+  char *source;
+  event_program_t *program;
+} seq_step_t;
+
+typedef struct {
+  seq_step_t *steps;
+  int capacity;
+} seq_pattern_storage_t;
+
 typedef struct sk_seq_state_s {
   int current_pattern;
   int requested_frames_per_callback;
@@ -157,6 +167,9 @@ typedef struct sk_seq_state_s {
   int scene_loop_counter;
 
   /* Per-instance clock/transport state (owned by skred_clock_t or skred_global_seq) */
+  seq_pattern_storage_t storage[PATTERNS_MAX];
+  atomic_uint64_t published[PATTERNS_MAX];
+  atomic_int_t generation[PATTERNS_MAX];
   uint64_t pattern_start_sample[PATTERNS_MAX];
   uint64_t pattern_step_count[PATTERNS_MAX];
   int64_t offset[PATTERNS_MAX];

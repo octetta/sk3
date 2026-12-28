@@ -174,8 +174,8 @@ int skred_bundle_export_file_ctx(skred_engine_t *eng, sk_seq_state_t *sq, const 
     for (int b = 0; b < DELAY_BUS_COUNT; b++) {
         int coarse = 0, fine = 0, fb = 0, mf = 0, md = 0, lvl = 0;
         int damp = 0, hp = 0;
-        delay_params_get(&skred_global_engine, b, &coarse, &fine, &fb, &mf, &md, &lvl);
-        delay_damping_get(&skred_global_engine, b, &damp, &hp);
+        delay_params_get(eng, b, &coarse, &fine, &fb, &mf, &md, &lvl);
+        delay_damping_get(eng, b, &damp, &hp);
         if (lvl > 0 || fb > 0 || coarse > 0 || fine > 0) {
             skb_delay_bus_t *d = &dbuses[dcount++];
             memset(d, 0, sizeof(*d));
@@ -188,19 +188,19 @@ int skred_bundle_export_file_ctx(skred_engine_t *eng, sk_seq_state_t *sq, const 
             d->level = (uint8_t)lvl;
             d->damping = (uint8_t)damp;
             d->hp = (uint8_t)hp;
-            d->pingpong = (uint8_t)delay_pingpong_get(&skred_global_engine, b);
-            d->freeze = (uint8_t)delay_freeze_get(&skred_global_engine, b);
+            d->pingpong = (uint8_t)delay_pingpong_get(eng, b);
+            d->freeze = (uint8_t)delay_freeze_get(eng, b);
         }
     }
     float cr = 0.0f, cd = 0.0f, cl = 0.0f, cf = 0.0f;
     int rtype = 1;
     float rl = 0.0f, rd = 0.0f, rr = 0.0f;
-    chorus_bus_get(&cr, &cd, &cl, &cf);
-    reverb_bus_get(&rtype, &rl, &rd, &rr);
+    chorus_bus_get_ctx(eng, &cr, &cd, &cl, &cf);
+    reverb_bus_get_ctx(eng, &rtype, &rl, &rd, &rr);
     skb_fx_t fx = {
         .chorus_on = (cl > 0.0f) ? 1 : 0,
         .reverb_on = (rl > 0.0f) ? 1 : 0,
-        .limiter_on = synth_master_limiter_enabled() ? 1 : 0,
+        .limiter_on = synth_master_limiter_enabled_ctx(eng) ? 1 : 0,
         .chorus_rate = cr,
         .chorus_depth = cd,
         .chorus_level = cl,
@@ -209,7 +209,7 @@ int skred_bundle_export_file_ctx(skred_engine_t *eng, sk_seq_state_t *sq, const 
         .reverb_level = rl,
         .reverb_damp = rd,
         .reverb_room = rr,
-        .limiter_ceiling_db = synth_master_limiter_ceiling_db(),
+        .limiter_ceiling_db = synth_master_limiter_ceiling_db_ctx(eng),
         .delay_count = dcount,
         .delays = dbuses,
     };

@@ -74,6 +74,7 @@ skred_clock_t *skred_clock_create(double sample_rate,
 
 void skred_clock_destroy(skred_clock_t *clock) {
     if (!clock) return;
+    pattern_reset_ctx(&clock->seq, -1);
     if (s_active_clock == clock) {
         s_active_clock = NULL;
         seq_bind(NULL);

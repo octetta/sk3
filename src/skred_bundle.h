@@ -170,6 +170,7 @@ int skred_bundle_write_fx(skred_bundle_writer_t *w, const skb_fx_t *fx);
 int skred_bundle_write_voice_name(skred_bundle_writer_t *w, uint16_t voice, const char *name);
 int skred_bundle_voice_configured(const skred_bundle_player_t *player, int voice);
 const char *skred_bundle_voice_title(int voice);
+const char *skred_bundle_voice_title_ex(const skred_bundle_player_t *player, int voice);
 size_t skred_bundle_writer_size(const skred_bundle_writer_t *w);
 
 typedef struct {

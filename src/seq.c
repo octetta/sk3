@@ -137,16 +137,6 @@ sk_seq_state_t skred_global_seq = {
 #include <string.h>
 
 typedef struct {
-    char *source;
-    event_program_t *program;
-} seq_step_t;
-
-typedef struct {
-    seq_step_t *steps;
-    int capacity;
-} seq_pattern_storage_t;
-
-typedef struct {
     int capacity;
     seq_step_t steps[];
 } seq_step_snapshot_t;
@@ -158,8 +148,6 @@ typedef struct {
 
 #define SEQ_RETIRE_CAP (4096)
 
-static seq_pattern_storage_t seq_storage[PATTERNS_MAX];
-static atomic_uint64_t seq_published[PATTERNS_MAX];
 static atomic_uint64_t seq_audio_epoch;
 static seq_retire_entry_t seq_retire_buf[SEQ_RETIRE_CAP];
 static int seq_retire_count = 0;
@@ -202,9 +190,10 @@ static void seq_retire_ptr_locked(void *ptr) {
     }
 }
 
-static void seq_publish_pattern_locked(int pattern) {
+static void seq_publish_pattern_locked_ctx(sk_seq_state_t *sq, int pattern) {
+    if (!sq) sq = seq_active();
     if (pattern < 0 || pattern >= PATTERNS_MAX) return;
-    seq_pattern_storage_t *st = &seq_storage[pattern];
+    seq_pattern_storage_t *st = &sq->storage[pattern];
     seq_step_snapshot_t *new_snap = NULL;
     if (st->capacity > 0 && st->steps) {
         size_t sz = sizeof(seq_step_snapshot_t) + (size_t)st->capacity * sizeof(seq_step_t);
@@ -215,31 +204,45 @@ static void seq_publish_pattern_locked(int pattern) {
         }
     }
     seq_step_snapshot_t *old_snap =
-        (seq_step_snapshot_t *)(uintptr_t)atomic_load_uint64(&seq_published[pattern]);
-    atomic_store_uint64(&seq_published[pattern], (uint64_t)(uintptr_t)new_snap);
+        (seq_step_snapshot_t *)(uintptr_t)atomic_load_uint64(&sq->published[pattern]);
+    atomic_store_uint64(&sq->published[pattern], (uint64_t)(uintptr_t)new_snap);
     seq_retire_ptr_locked(old_snap);
 }
 
-const char *seq_step_source(int pattern, int step) {
-    if (pattern < 0 || pattern >= PATTERNS_MAX || step < 0 || step >= seq_active()->pattern_length[pattern]) {
+static void seq_publish_pattern_locked(int pattern) {
+    seq_publish_pattern_locked_ctx(seq_active(), pattern);
+}
+
+static const char *seq_step_source_ctx(const sk_seq_state_t *sq, int pattern, int step) {
+    if (!sq) sq = seq_active();
+    if (pattern < 0 || pattern >= PATTERNS_MAX || step < 0 || step >= sq->pattern_length[pattern]) {
         return "";
     }
     seq_step_snapshot_t *snap =
-        (seq_step_snapshot_t *)(uintptr_t)atomic_load_uint64(&seq_published[pattern]);
+        (seq_step_snapshot_t *)(uintptr_t)atomic_load_uint64(&((sk_seq_state_t *)sq)->published[pattern]);
     if (!snap || step >= snap->capacity) return "";
     const char *s = snap->steps[step].source;
     return s ? s : "";
 }
 
-const event_program_t *seq_step_program(int pattern, int step) {
-    if (pattern < 0 || pattern >= PATTERNS_MAX || step < 0 || step >= seq_active()->pattern_length[pattern]) {
+const char *seq_step_source(int pattern, int step) {
+    return seq_step_source_ctx(seq_active(), pattern, step);
+}
+
+static const event_program_t *seq_step_program_ctx(const sk_seq_state_t *sq, int pattern, int step) {
+    if (!sq) sq = seq_active();
+    if (pattern < 0 || pattern >= PATTERNS_MAX || step < 0 || step >= sq->pattern_length[pattern]) {
         return &empty_program;
     }
     seq_step_snapshot_t *snap =
-        (seq_step_snapshot_t *)(uintptr_t)atomic_load_uint64(&seq_published[pattern]);
+        (seq_step_snapshot_t *)(uintptr_t)atomic_load_uint64(&((sk_seq_state_t *)sq)->published[pattern]);
     if (!snap || step >= snap->capacity) return &empty_program;
     event_program_t *p = snap->steps[step].program;
     return p ? p : &empty_program;
+}
+
+const event_program_t *seq_step_program(int pattern, int step) {
+    return seq_step_program_ctx(seq_active(), pattern, step);
 }
 
 char *seq_step_get(int pattern, int step) {
@@ -247,7 +250,6 @@ char *seq_step_get(int pattern, int step) {
 }
 
 int scope_pattern_pointer = 0;
-static atomic_int_t seq_generation[PATTERNS_MAX];
 static simple_mutex_t seq_edit_mutex;
 static int seq_edit_mutex_ready = 0;
 
@@ -396,8 +398,8 @@ char *seq_stats(void) {
 }
 
 static int pattern_length_compute(int p) {
-  for (int s = seq_storage[p].capacity - 1; s >= 0; s--) {
-    if (seq_storage[p].steps[s].source && seq_storage[p].steps[s].source[0] != '\0') return s + 1;
+  for (int s = seq_active()->storage[p].capacity - 1; s >= 0; s--) {
+    if (seq_active()->storage[p].steps[s].source && seq_active()->storage[p].steps[s].source[0] != '\0') return s + 1;
   }
   return 0;
 }
@@ -684,7 +686,7 @@ static void do_pattern_ctx(sk_seq_state_t *sq, uint64_t now,
           seq_emit_pattern_event(SKRED_CONTROL_EVENT_PATTERN_STEP, now, p, step);
         }
         sq->current_pattern = p;
-        const char *step_str = seq_step_source(p, step);
+        const char *step_str = seq_step_source_ctx(sq, p, step);
         if (step_str[0] == '-') {
           if (step_str[0] == '-' && step_str[1] == 'j') {
             int jump_step = 0;
@@ -735,7 +737,7 @@ static void do_pattern_ctx(sk_seq_state_t *sq, uint64_t now,
               sq->offset[p] = ticks_so_far;
               step = 0;
               sq->pointer[p] = 0;
-              if (program_fn && sq->mute[p] == 0) program_fn(p, step, seq_step_program(p, step));
+              if (program_fn && sq->mute[p] == 0) program_fn(p, step, seq_step_program_ctx(sq, p, step));
             } else {
               sq->offset[p] = ticks_so_far - step;
               if (sq->control_events[p])
@@ -751,9 +753,9 @@ static void do_pattern_ctx(sk_seq_state_t *sq, uint64_t now,
             sq->offset[p] = 0;
           }
         } else {
-          if (program_fn && sq->mute[p] == 0) program_fn(p, step, seq_step_program(p, step));
+          if (program_fn && sq->mute[p] == 0) program_fn(p, step, seq_step_program_ctx(sq, p, step));
           if (sq->control_events[p] &&
-              (step == len - 1 || (seq_step_source(p, step + 1)[0] == '-'))) {
+              (step == len - 1 || (seq_step_source_ctx(sq, p, step + 1)[0] == '-'))) {
             seq_emit_pattern_event(SKRED_CONTROL_EVENT_PATTERN_END, now,
               p, step);
           }
@@ -794,7 +796,7 @@ static void do_pattern_ctx(sk_seq_state_t *sq, uint64_t now,
         sq->pointer[p] = step;
         sq->current_pattern = p;
         if (program_fn && sq->mute[p] == 0) {
-          program_fn(p, step, seq_step_program(p, step));
+          program_fn(p, step, seq_step_program_ctx(sq, p, step));
         }
         sq->current_pattern = -1;
         sq->pattern_step_count[p]++;
@@ -932,18 +934,18 @@ static void pattern_reset_locked_ctx(sk_seq_state_t *sq, int p) {
   sq->pattern_start_sample[p] = 0;
   sq->pattern_step_count[p] = 0;
   sq->offset[p] = 0;
-  seq_step_t *old_steps = seq_storage[p].steps;
-  int old_cap = seq_storage[p].capacity;
-  seq_storage[p].steps = NULL;
-  seq_storage[p].capacity = 0;
-  seq_publish_pattern_locked(p);
+  seq_step_t *old_steps = sq->storage[p].steps;
+  int old_cap = sq->storage[p].capacity;
+  sq->storage[p].steps = NULL;
+  sq->storage[p].capacity = 0;
+  seq_publish_pattern_locked_ctx(sq, p);
   for (int s = 0; s < old_cap; s++) {
     seq_retire_ptr_locked(old_steps[s].source);
     seq_retire_ptr_locked(old_steps[s].program);
   }
   free(old_steps);
   sq->text[p][0] = '\0';
-  atomic_fetch_add_int(&seq_generation[p], 1);
+  atomic_fetch_add_int(&sq->generation[p], 1);
   seq_reclaim_retired_locked();
 }
 
@@ -1004,7 +1006,7 @@ void seq_init_ctx(sk_seq_state_t *sq) {
   sq->scene_loop_counter = 0;
   if (s_arranger_reset_fn) s_arranger_reset_fn();
   for (int p = 0; p < PATTERNS_MAX; p++) {
-    atomic_store_int(&seq_generation[p], 0);
+    atomic_store_int(&sq->generation[p], 0);
     pattern_reset_locked_ctx(sq, p);
   }
   sq->pattern_limit = 0;
@@ -1082,7 +1084,7 @@ int seq_step_set(int pattern, int step, const char *source,
   seq_edit_lock();
   seq_touch_pattern_locked(pattern);
 
-  seq_pattern_storage_t *st = &seq_storage[pattern];
+  seq_pattern_storage_t *st = &seq_active()->storage[pattern];
   if (step >= st->capacity) {
       int new_cap = st->capacity == 0 ? 16 : st->capacity;
       while (new_cap <= step) {
@@ -1160,7 +1162,7 @@ int seq_step_delete(int pattern, int step) {
     seq_edit_unlock();
     return -1;
   }
-  seq_pattern_storage_t *st = &seq_storage[pattern];
+  seq_pattern_storage_t *st = &seq_active()->storage[pattern];
   if (step < st->capacity) {
     seq_retire_ptr_locked(st->steps[step].source);
     seq_retire_ptr_locked(st->steps[step].program);
@@ -1214,7 +1216,7 @@ int seq_step_insert(int pattern, int step, const char *source,
   int cur_len = seq_active()->pattern_length[pattern];
   if (step > cur_len) step = cur_len;
   int need = cur_len + 1;
-  seq_pattern_storage_t *st = &seq_storage[pattern];
+  seq_pattern_storage_t *st = &seq_active()->storage[pattern];
   if (need > st->capacity) {
     int new_cap = st->capacity == 0 ? 16 : st->capacity;
     while (new_cap < need) {
@@ -1259,11 +1261,11 @@ void seq_pattern_length_set(int pattern, int len) {
   seq_touch_pattern_locked(pattern);
   if (len > 0) {
     if (len < seq_active()->pattern_length[pattern]) {
-      for (int i = len; i < seq_storage[pattern].capacity; i++) {
-        seq_retire_ptr_locked(seq_storage[pattern].steps[i].source);
-        seq_storage[pattern].steps[i].source = NULL;
-        seq_retire_ptr_locked(seq_storage[pattern].steps[i].program);
-        seq_storage[pattern].steps[i].program = NULL;
+      for (int i = len; i < seq_active()->storage[pattern].capacity; i++) {
+        seq_retire_ptr_locked(seq_active()->storage[pattern].steps[i].source);
+        seq_active()->storage[pattern].steps[i].source = NULL;
+        seq_retire_ptr_locked(seq_active()->storage[pattern].steps[i].program);
+        seq_active()->storage[pattern].steps[i].program = NULL;
       }
       seq_publish_pattern_locked(pattern);
       seq_reclaim_retired_locked();
@@ -1390,7 +1392,7 @@ void seq_state_multi(int state, const int *patterns, int count) {
 
 int seq_pattern_generation(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return -1;
-  return atomic_load_int(&seq_generation[pattern]);
+  return atomic_load_int(&seq_active()->generation[pattern]);
 }
 
 int seq_queued(void) { return queue_size(&seq_q); }
@@ -1607,8 +1609,8 @@ int seq_pattern_copy(int src, int dst) {
   seq_touch_pattern_locked(dst);
   pattern_reset_locked_ctx(seq_active(), dst);
 
-  seq_pattern_storage_t *s_src = &seq_storage[src];
-  seq_pattern_storage_t *s_dst = &seq_storage[dst];
+  seq_pattern_storage_t *s_src = &seq_active()->storage[src];
+  seq_pattern_storage_t *s_dst = &seq_active()->storage[dst];
 
   if (s_src->capacity > 0 && s_src->steps) {
     s_dst->steps = calloc(s_src->capacity, sizeof(seq_step_t));
@@ -1640,7 +1642,7 @@ int seq_pattern_copy(int src, int dst) {
   seq_active()->text[dst][sizeof(seq_active()->text[dst]) - 1] = '\0';
   seq_publish_pattern_locked(dst);
   seq_reclaim_retired_locked();
-  atomic_fetch_add_int(&seq_generation[dst], 1);
+  atomic_fetch_add_int(&seq_active()->generation[dst], 1);
 
   seq_edit_unlock();
   return 0;

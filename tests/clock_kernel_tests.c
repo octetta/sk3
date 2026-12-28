@@ -120,17 +120,38 @@ int main(void) {
         return 1;
     }
 
+    event_program_t empty_prog = { .count = 0 };
+
     skred_clock_bind(clk_a);
     tempo_set(120.0f);
+    if (seq_step_set(0, 0, "clk_a", &empty_prog) != 0) {
+        fprintf(stderr, "FAIL: clk_a seq_step_set failed\n");
+        return 1;
+    }
     seq_modulo_set(0, 1);
     seq_pattern_length_set(0, 4);
     seq_state_set(0, SEQ_RUNNING);
 
     skred_clock_bind(clk_b);
     tempo_set(240.0f);
+    if (seq_step_set(0, 0, "clk_b", &empty_prog) != 0) {
+        fprintf(stderr, "FAIL: clk_b seq_step_set failed\n");
+        return 1;
+    }
     seq_modulo_set(0, 1);
     seq_pattern_length_set(0, 4);
     seq_state_set(0, SEQ_RUNNING);
+
+    skred_clock_bind(clk_a);
+    if (strcmp(seq_step_source(0, 0), "clk_a") != 0) {
+        fprintf(stderr, "FAIL: clk_a pattern storage overwritten by clk_b\n");
+        return 1;
+    }
+    skred_clock_bind(clk_b);
+    if (strcmp(seq_step_source(0, 0), "clk_b") != 0) {
+        fprintf(stderr, "FAIL: clk_b pattern storage mismatch\n");
+        return 1;
+    }
 
     for (int blk = 0; blk < 5; blk++) {
         memset(out, 0, sizeof(out));

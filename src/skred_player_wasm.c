@@ -289,8 +289,8 @@ int skred_player_voice_configured(void *ptr, int voice) {
 }
 
 const char *skred_player_voice_title(void *ptr, int voice) {
-    (void)ptr;
-    return skred_bundle_voice_title(voice);
+    skred_player_handle_t *h = (skred_player_handle_t *)ptr;
+    return skred_bundle_voice_title_ex(h ? h->player : NULL, voice);
 }
 
 int skred_player_voice_one_shot(void *ptr, int voice) {
