@@ -3,15 +3,15 @@
 #  118 BPM · D Dorian · Clean, spacious arrangement (4 scenes, looping)
 #
 #  Showcases without clutter:
-#    - Procedural physical-modeled drums & plucked glass (gen!)
+#    - Procedural physical-modeled drums (gen!)
 #    - PolyBLEP rolling octave bass with resonant SVF + LFO sweep
 #    - Tempo-synced stereo ping-pong delay + algorithmic reverb
-#    - Wide stereo detuned pad & expressive vibrato lead
+#    - Wide stereo detuned pad (+-6 cents) & expressive vibrato lead
 #    - 4-Scene Song Conductor arrangement (scene/def + song/chain)
 # ======================================================================
 
 [MIDNIGHT SIGNAL - sk3 v7.3 Showcase] puts
-V -3.5
+V -4.0
 tempo 118
 
 # --- Shared Space FX (118 BPM) -----------------------------------------
@@ -19,10 +19,10 @@ DS 1 118 .375
 DL 1 3 4 5 0 0 6
 DD 1 4 2
 DP 1 1
-reverb 1 0.28 0.42 0.70
+reverb 1 0.26 0.40 0.68
 
-# --- Procedural Analog Drums & Glass Pluck (gen!) ----------------------
-gen! 100 [drum:kick p:148 end:42 d:0.34 pdecay:0.03 c:0.32 drive:1.2]
+# --- Procedural Analog Drums (gen!) ------------------------------------
+gen! 100 [drum:kick p:148 end:42 d:0.34 pdecay:0.03 c:0.32 drive:1.1]
 [909 Kick] wt 100
 
 gen! 101 [drum:snare f1:185 f2:245 snap:0.70 d:0.065 tail:0.16 f:3200]
@@ -34,46 +34,43 @@ gen! 102 [drum:hat open:0 d:0.042 tone:0.72]
 gen! 103 [drum:hat open:1 d:0.22 tone:0.68]
 [Open Hat] wt 103
 
-gen! 104 [pluck:220 d:1.6 damp:0.22 bright:0.75]
-[Glass Pluck] wt 104
-
 # --- Voices (v0..v8, clean headroom) ----------------------------------
 # Drums
-v0 w100 f440 a-1.5 p0    e .001 .34 0 .04
+v0 w100 f440 a-2.0 p0    e .001 .34 0 .04
 [Kick] vt
 
-v1 w101 f440 a-4.0 p-.06 e .001 .22 0 .05 ds .10 rsend .16
+v1 w101 f440 a-4.5 p-.06 e .001 .22 0 .05 ds .10 rsend .16
 [Snare] vt
 
-v2 w102 f440 a-7.0 p.20  e .001 .04 0 .02
+v2 w102 f440 a-7.5 p.20  e .001 .04 0 .02
 [CHat] vt
 
-v3 w103 f440 a-6.0 p-.20 e .001 .22 0 .04 rsend .12
+v3 w103 f440 a-6.5 p-.20 e .001 .22 0 .04 rsend .12
 [OHat] vt
 
 # Rolling Octave Bass (PolyBLEP SAW + SVF LP + slow LFO filter motion)
-v4 wave SAW a-4.0 p0 filt LP cut 520 res 2.6 e .003 .14 .18 .05 rsend .05
-v4 lfo FILT 0.14 260 SIN
+v4 wave SAW a-4.5 p0 filt LP cut 540 res 2.4 e .003 .14 .16 .05 rsend .05
+v4 lfo FILT 0.14 240 SIN
 [Octave Bass] vt
 
-# Sparse Glass Arp (physical pluck + dotted-8th ping-pong delay)
-v5 w104 a-4.5 p.16 e .003 .55 0 .12 ds .36 rsend .26
+# Sparse Glass Arp (Pulse 0.25 + SVF LP + dotted-8th ping-pong delay)
+v5 wave PULSE pw 0.25 a-5.5 p.18 filt LP cut 2600 res 1.3 e .002 .26 0 .08 ds .34 rsend .24
 [Glass Arp] vt
 
-# Warm Stereo Pad (2 detuned voices, soft attack, subtle width)
-v6 wave SAW a-11.0 p-.35 dt -6 filt LP cut 1100 res 1.2 e .25 .6 .65 .45 rsend .24
+# Warm Stereo Pad (2 detuned voices +-6 cents, soft attack, chorus + reverb)
+v6 wave SAW a-11.5 p-.35 detune 0 -6 filt LP cut 1050 res 1.1 e .25 .6 .65 .45 csend .35 rsend .24
 [Pad L] vt
 
-v7 wave SAW a-11.0 p.35  dt 6  filt LP cut 1100 res 1.2 e .25 .6 .65 .45 rsend .24
+v7 wave SAW a-11.5 p.35  detune 0  6 filt LP cut 1050 res 1.1 e .25 .6 .65 .45 csend .35 rsend .24
 [Pad R] vt
 
-# Singing Vibrato Lead (PolyBLEP SAW + gentle pitch LFO + space echo)
-v8 wave SAW a-6.5 p-.08 filt LP cut 1850 res 1.8 e .012 .22 .55 .22 ds .34 rsend .26
-v8 lfo PITCH 5.2 5.0 SIN
+# Singing Vibrato Lead (PolyBLEP SAW + subtle 0.14-semitone vibrato + space echo)
+v8 wave SAW a-6.5 p-.06 filt LP cut 1950 res 1.5 e .015 .24 .55 .24 ds .32 rsend .26
+v8 lfo PITCH 5.2 0.14 SIN 0.18
 [Signal Lead] vt
 
 # --- Patterns ----------------------------------------------------------
-# y0: Four-on-the-floor Kick + Off-beat Hat pulse (Scene 0+)
+# y0: Four-on-the-floor Kick + Off-beat Hat pulse (Scene 0)
 y0 yl 16 z1
 [v0 on] x0,4,8,12
 [v2 on] x2,6,10,14
@@ -107,7 +104,7 @@ y4 yl 16 z1
 [v5 n72 on] x10
 [v5 n69 on] x14
 
-# y5: Warm Stereo Pad Chords (Dm9 -> Fmaj7 -> G6, 32 steps, Scene 2+)
+# y5: Warm Stereo Pad Chords (Dm7 -> Fmaj7 -> G6, 32 steps, Scene 2+)
 y5 yl 32 z1
 [v6 n50 on; v7 n57 on] x0
 [v6 n53 on; v7 n60 on] x16
