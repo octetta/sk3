@@ -15,7 +15,15 @@
 
 `sk3` is a lightweight, deterministic C99 polyphonic synthesizer, live sampler, and modular sequencer controlled by an embedded Forth-inspired livecoding language called **Skode**.
 
-👉 **Try it in your browser (no install):** **[sk3 Web Studio](https://octetta.github.io/skred-web/)** · **[Interactive Tutorial Notebook](https://octetta.github.io/skred-web/learn.html)** · **[Cartridge Player (`.skb`)](https://octetta.github.io/skred-web/player-card.html)**
+- **For Musicians & Livecoders:** Playable browser studio (`AudioWorklet` WASM), isolated modular racks, live RAM sampling, WebMIDI, and precompiled `.skb` cartridges.
+- **For Developers:** Zero-allocation real-time C99 kernels (`libsk3_dsp.a`, `libsk3_clock.a`, `skred_api.wasm`, TCP/UDP BOP) embeddable in C, JS, or BEAM apps.
+
+👉 **Try in your browser (no install):** **[sk3 Web Studio](https://octetta.github.io/skred-web/)** · **[1-Click Demo (`i_feel_love`)](https://octetta.github.io/skred-web/player-card.html?skb=demos/i_feel_love.skb)** · **[Interactive Tutorial](https://octetta.github.io/skred-web/learn.html)** · **[Cartridge Player (`.skb`)](https://octetta.github.io/skred-web/player-card.html)**
+
+```bash
+# 10 seconds to first sound (native)
+make native && ./build/sk3 demos/i_feel_love.sk
+```
 
 <p align="center">
   <img src="docs/assets/gui-screenshot.png" alt="sk3 Desktop Engine &amp; Control Server" width="460" />

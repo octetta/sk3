@@ -461,6 +461,16 @@ jobs:
         run: |
           set -euo pipefail
           cat << 'EOF' > /tmp/release_notes_intro.md
+          ### Try in Your Browser (No Install)
+          - **[sk3 Web Studio](https://octetta.github.io/skred-web/)** — Full AudioWorklet WASM studio, REPL, racks, sequencer & live sampler
+          - **[1-Click Demo (`i_feel_love`)](https://octetta.github.io/skred-web/player-card.html?skb=demos/i_feel_love.skb)** · **[Interactive Tutorial](https://octetta.github.io/skred-web/learn.html)** · **[Cartridge Player (`.skb`)](https://octetta.github.io/skred-web/player-card.html)**
+
+          ### Quick Start (Native)
+          ```bash
+          ./sk3 demos/i_feel_love.sk   # play a track
+          ./sk3                        # interactive REPL
+          ```
+
           ### Native Desktop GUIs
 
           | Linux (X11 / Xft) | macOS (Cocoa) | Windows (Win32) |
