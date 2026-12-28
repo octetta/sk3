@@ -91,7 +91,16 @@ void synth_init_ctx(skred_engine_t *eng, int vc) {
 
   synth_alloc_voices_ctx(eng, SK_ENG_CFG_C(eng).voice_max);
   synth_alloc_waves_ctx(eng, SK_ENG_CFG_C(eng).wave_table_max);
-  if (eng == &skred_global_engine) auto_runtime_init(SK_ENG_CFG_C(eng).voice_max);
+  if (eng == &skred_global_engine) {
+    eng->auto_rt = sk_auto_rt_default();
+  } else {
+    if (!eng->auto_rt) eng->auto_rt = sk_auto_rt_create(eng);
+  }
+  {
+    sk_auto_rt_t *prev_auto = sk_auto_rt_bind(eng->auto_rt);
+    auto_runtime_init(SK_ENG_CFG_C(eng).voice_max);
+    sk_auto_rt_bind(prev_auto);
+  }
 
   if (verbose) printf("# synth_config.voice_max = %d\n", SK_ENG_CFG_C(eng).voice_max);
   if (verbose) printf("# synth_config.wave_table_max = %d\n", SK_ENG_CFG_C(eng).wave_table_max);
@@ -112,7 +121,15 @@ void synth_init(int vc) {
 
 void synth_free_ctx(skred_engine_t *eng) {
   if (!eng) eng = &skred_global_engine;
-  if (eng == &skred_global_engine) auto_runtime_free();
+  if (eng->auto_rt || eng == &skred_global_engine) {
+    sk_auto_rt_t *prev_auto = sk_auto_rt_bind(eng->auto_rt ? eng->auto_rt : sk_auto_rt_default());
+    auto_runtime_free();
+    sk_auto_rt_bind(prev_auto);
+    if (eng != &skred_global_engine) {
+      sk_auto_rt_destroy(eng->auto_rt);
+      eng->auto_rt = NULL;
+    }
+  }
   synth_free_voices_ctx(eng);
   synth_free_waves_ctx(eng);
 }
@@ -346,6 +363,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
     return;
   }
   (void)input;
+  sk_auto_rt_t *prev_auto = engine->auto_rt ? sk_auto_rt_bind(engine->auto_rt) : NULL;
   synth_record_bus_t *record_bus = (synth_record_bus_t *)user;
   float *record_frames = NULL;
   if (record_bus && record_bus->channels == RECORD_CHANNELS) {
@@ -518,6 +536,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   }
 
   //BEN_MARK_B(bench, benchp, bencho);
+  if (engine->auto_rt) sk_auto_rt_bind(prev_auto);
 }
 
 void synth(skred_engine_t *engine, float *buffer, float *input, int num_frames, int num_channels,

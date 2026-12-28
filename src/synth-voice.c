@@ -943,8 +943,11 @@ int wave_loop_count_ctx(skred_engine_t *eng, int voice, int count) {
 
 int envelope_set_ctx(skred_engine_t *eng, int voice, float a, float d, float s, float r) {
   if (!eng) eng = &skred_global_engine;
+  sk_auto_rt_t *prev_auto = eng->auto_rt ? sk_auto_rt_bind(eng->auto_rt) : NULL;
   int one_shot = (SK_ENG_SV(eng).amp_envelope_mode && SK_ENG_SV(eng).amp_envelope_mode[voice] == 1);
-  return sk3_env_adsr_set(voice, 0, SYNTH_OP_AMP_ENV, a, d, s, r, one_shot);
+  int rc = sk3_env_adsr_set(voice, 0, SYNTH_OP_AMP_ENV, a, d, s, r, one_shot);
+  if (eng->auto_rt) sk_auto_rt_bind(prev_auto);
+  return rc;
 }
 
 int envelope_set(int voice, float a, float d, float s, float r) {

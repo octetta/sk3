@@ -2,6 +2,7 @@
 #include "skode_dict_gen.h"
 
 #include "synth.h"
+#include "automation-runtime.h"
 
 #include <ctype.h>
 #include <math.h>
@@ -354,7 +355,9 @@ int skode_execute_word(skode_t *ctx, ands_t *s, uint32_t atom, double *arg,
         skode_emit_puts(ctx, SK_OUT_DEBUG, "");
       }
       if (c->imm_handler) {
+        sk_auto_rt_t *prev_auto = (ctx && ctx->eng && ctx->eng->auto_rt) ? sk_auto_rt_bind(ctx->eng->auto_rt) : NULL;
         int r = c->imm_handler(ctx, s, arg, argc);
+        if (ctx && ctx->eng && ctx->eng->auto_rt) sk_auto_rt_bind(prev_auto);
         if (r < 0) {
           skode_set_error(ctx, r, "%s: %s", gw->name, sk_strerror(r));
         }
@@ -365,7 +368,9 @@ int skode_execute_word(skode_t *ctx, ands_t *s, uint32_t atom, double *arg,
         for (int i = 0; i < argc && i < SKODE_CLAUSE_MAX_ARGS; i++) {
           fargs[i] = skode_double_to_float_note(arg[i]);
         }
+        sk_auto_rt_t *prev_auto = (ctx && ctx->eng && ctx->eng->auto_rt) ? sk_auto_rt_bind(ctx->eng->auto_rt) : NULL;
         int r = c->rt_handler(ctx ? ctx->eng : NULL, ctx ? ctx->voice : 0, fargs, argc);
+        if (ctx && ctx->eng && ctx->eng->auto_rt) sk_auto_rt_bind(prev_auto);
         if (r < 0) {
           skode_set_error(ctx, r, "%s: %s", gw->name, sk_strerror(r));
         }

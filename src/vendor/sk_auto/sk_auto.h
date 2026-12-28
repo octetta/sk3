@@ -22,6 +22,12 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+typedef struct sk_auto_rt_s sk_auto_rt_t;
+sk_auto_rt_t *sk_auto_rt_default(void);
+sk_auto_rt_t *sk_auto_rt_create(void *host_user);
+void sk_auto_rt_destroy(sk_auto_rt_t *rt);
+sk_auto_rt_t *sk_auto_rt_bind(sk_auto_rt_t *rt);
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -56,6 +62,12 @@ void auto_set_host(const sk_auto_host_t *host);
 #include <stdbool.h>
 #include <stddef.h>
 
+
+typedef struct sk_auto_rt_s sk_auto_rt_t;
+sk_auto_rt_t *sk_auto_rt_default(void);
+sk_auto_rt_t *sk_auto_rt_create(void *host_user);
+void sk_auto_rt_destroy(sk_auto_rt_t *rt);
+sk_auto_rt_t *sk_auto_rt_bind(sk_auto_rt_t *rt);
 
 #ifdef __cplusplus
 extern "C" {
@@ -225,6 +237,12 @@ void auto_format_instruction(const auto_def_t *d, const auto_instr_t *in, char *
 void auto_decompile_dsl(const auto_def_t *d, char *buf, size_t sz);
 void auto_print_def(const auto_def_t *d, void (*print_fn)(void *user, const char *fmt, ...), void *user);
 
+typedef struct sk_auto_rt_s sk_auto_rt_t;
+sk_auto_rt_t *sk_auto_rt_default(void);
+sk_auto_rt_t *sk_auto_rt_create(void *host_user);
+void sk_auto_rt_destroy(sk_auto_rt_t *rt);
+sk_auto_rt_t *sk_auto_rt_bind(sk_auto_rt_t *rt);
+
 #ifdef __cplusplus
 }
 #endif
@@ -237,6 +255,12 @@ void auto_print_def(const auto_def_t *d, void (*print_fn)(void *user, const char
 
 
 #include <stdatomic.h>
+
+typedef struct sk_auto_rt_s sk_auto_rt_t;
+sk_auto_rt_t *sk_auto_rt_default(void);
+sk_auto_rt_t *sk_auto_rt_create(void *host_user);
+void sk_auto_rt_destroy(sk_auto_rt_t *rt);
+sk_auto_rt_t *sk_auto_rt_bind(sk_auto_rt_t *rt);
 
 #ifdef __cplusplus
 extern "C" {
@@ -377,6 +401,12 @@ void auto_runtime_step_env_block(uint64_t start_sample, int frame_count, int voi
                                  uint8_t base_env_dest, float * const env_bufs[5],
                                  uint8_t *out_env_mask, uint8_t *out_rem_mask);
 
+typedef struct sk_auto_rt_s sk_auto_rt_t;
+sk_auto_rt_t *sk_auto_rt_default(void);
+sk_auto_rt_t *sk_auto_rt_create(void *host_user);
+void sk_auto_rt_destroy(sk_auto_rt_t *rt);
+sk_auto_rt_t *sk_auto_rt_bind(sk_auto_rt_t *rt);
+
 #ifdef __cplusplus
 }
 #endif
@@ -437,24 +467,26 @@ static inline float sk_auto__default_lfo_center(uint8_t d) {
     if (sk_auto__host.default_lfo_center) return sk_auto__host.default_lfo_center(d);
     return (d == sk_auto__host.filter_freq_dest_op) ? 2500.0f : 0.5f;
 }
+static inline void *sk_auto__host_user(void);
 static inline float sk_auto__sample_rate(void) {
+    void *u = sk_auto__host_user();
     if (sk_auto__host.get_sample_rate) {
-        float sr = sk_auto__host.get_sample_rate(sk_auto__host.user);
+        float sr = sk_auto__host.get_sample_rate(u);
         if (sr > 0.0f) return sr;
     }
     return sk_auto__host.sample_rate > 0.0f ? sk_auto__host.sample_rate : 48000.0f;
 }
 static inline float sk_auto__get(int v, uint8_t d) {
-    return sk_auto__host.get_dest ? sk_auto__host.get_dest(v, d, sk_auto__host.user) : 0.0f;
+    return sk_auto__host.get_dest ? sk_auto__host.get_dest(v, d, sk_auto__host_user()) : 0.0f;
 }
 static inline void sk_auto__apply(int v, uint8_t d, float val) {
-    if (sk_auto__host.apply_dest) sk_auto__host.apply_dest(v, d, val, sk_auto__host.user);
+    if (sk_auto__host.apply_dest) sk_auto__host.apply_dest(v, d, val, sk_auto__host_user());
 }
 static inline void sk_auto__trigger(int v, float vel) {
-    if (sk_auto__host.trigger_voice) sk_auto__host.trigger_voice(v, vel, sk_auto__host.user);
+    if (sk_auto__host.trigger_voice) sk_auto__host.trigger_voice(v, vel, sk_auto__host_user());
 }
 static inline void sk_auto__release(int v) {
-    if (sk_auto__host.release_voice) sk_auto__host.release_voice(v, sk_auto__host.user);
+    if (sk_auto__host.release_voice) sk_auto__host.release_voice(v, sk_auto__host_user());
 }
 
 
@@ -1347,19 +1379,6 @@ int auto_compile_dsl(auto_def_t *def, uint16_t def_id, const char *name,
 #include <string.h>
 #include <math.h>
 
-static auto_instance_t    s_instances[AUTO_MAX_INSTANCES];
-static auto_voice_lanes_t s_voice_lanes[AUTO_MAX_VOICES];
-static uint32_t           s_voice_generation[AUTO_MAX_VOICES];
-static int                s_runtime_voice_count = 0;
-
-static auto_def_t         s_legacy_envelope_defs[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
-static auto_instance_t   *s_legacy_envelope_insts[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
-
-/* Lock-free SPSC queue for parameter updates */
-static auto_param_update_t s_update_queue[AUTO_UPDATE_QUEUE_CAPACITY];
-static atomic_int        s_queue_head = 0; // Consumer (audio thread)
-static atomic_int        s_queue_tail = 0; // Producer (control thread)
-
 #define AUTO_MAX_INSTR_PER_SAMPLE    64
 
 typedef enum {
@@ -1386,16 +1405,84 @@ typedef struct {
     auto_instance_t *inst;
 } auto_lcycle_cmd_t;
 
-static auto_lcycle_cmd_t s_lcycle_queue[AUTO_LIFECYCLE_QUEUE_CAPACITY];
-static atomic_int        s_lcycle_head = 0; /* Consumer: audio thread */
-static atomic_int        s_lcycle_tail = 0; /* Producer: control threads */
-static atomic_flag       s_lcycle_prod_lock = ATOMIC_FLAG_INIT;
-static atomic_bool       s_audio_thread_active = false;
-static atomic_uint_least64_t s_budget_exhausted_count = 0;
-static atomic_uint_least64_t s_lcycle_dropped_count = 0;
-static atomic_uint_least32_t s_lane_attached_shadow[AUTO_MAX_VOICES];
-static const auto_def_t     *s_pending_def[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
-static uint8_t               s_pending_one_shot[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
+struct sk_auto_rt_s {
+    void               *host_user;
+    auto_instance_t     instances[AUTO_MAX_INSTANCES];
+    auto_voice_lanes_t  voice_lanes[AUTO_MAX_VOICES];
+    uint32_t            voice_generation[AUTO_MAX_VOICES];
+    int                 runtime_voice_count;
+    auto_def_t          legacy_envelope_defs[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
+    auto_instance_t    *legacy_envelope_insts[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
+    auto_param_update_t update_queue[AUTO_UPDATE_QUEUE_CAPACITY];
+    atomic_int          queue_head;
+    atomic_int          queue_tail;
+    auto_lcycle_cmd_t   lcycle_queue[AUTO_LIFECYCLE_QUEUE_CAPACITY];
+    atomic_int          lcycle_head;
+    atomic_int          lcycle_tail;
+    atomic_flag         lcycle_prod_lock;
+    atomic_bool         audio_thread_active;
+    atomic_uint_least64_t budget_exhausted_count;
+    atomic_uint_least64_t lcycle_dropped_count;
+    atomic_uint_least32_t lane_attached_shadow[AUTO_MAX_VOICES];
+    const auto_def_t   *pending_def[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
+    uint8_t             pending_one_shot[AUTO_MAX_VOICES][AUTO_LANES_PER_VOICE];
+};
+
+static sk_auto_rt_t s_default_auto_rt;
+static _Thread_local sk_auto_rt_t *s_tls_auto_rt = NULL;
+
+static inline sk_auto_rt_t *sk_auto__rt(void) {
+    return s_tls_auto_rt ? s_tls_auto_rt : &s_default_auto_rt;
+}
+
+static inline void *sk_auto__host_user(void) {
+    sk_auto_rt_t *rt = sk_auto__rt();
+    return rt->host_user ? rt->host_user : sk_auto__host.user;
+}
+
+sk_auto_rt_t *sk_auto_rt_default(void) {
+    return &s_default_auto_rt;
+}
+
+sk_auto_rt_t *sk_auto_rt_create(void *host_user) {
+    sk_auto_rt_t *rt = (sk_auto_rt_t *)calloc(1, sizeof(sk_auto_rt_t));
+    if (!rt) return NULL;
+    rt->host_user = host_user;
+    atomic_flag_clear(&rt->lcycle_prod_lock);
+    return rt;
+}
+
+void sk_auto_rt_destroy(sk_auto_rt_t *rt) {
+    if (!rt || rt == &s_default_auto_rt) return;
+    if (s_tls_auto_rt == rt) s_tls_auto_rt = NULL;
+    free(rt);
+}
+
+sk_auto_rt_t *sk_auto_rt_bind(sk_auto_rt_t *rt) {
+    sk_auto_rt_t *prev = s_tls_auto_rt;
+    s_tls_auto_rt = rt;
+    return prev;
+}
+
+#define s_instances             (sk_auto__rt()->instances)
+#define s_voice_lanes           (sk_auto__rt()->voice_lanes)
+#define s_voice_generation      (sk_auto__rt()->voice_generation)
+#define s_runtime_voice_count   (sk_auto__rt()->runtime_voice_count)
+#define s_legacy_envelope_defs  (sk_auto__rt()->legacy_envelope_defs)
+#define s_legacy_envelope_insts (sk_auto__rt()->legacy_envelope_insts)
+#define s_update_queue          (sk_auto__rt()->update_queue)
+#define s_queue_head            (sk_auto__rt()->queue_head)
+#define s_queue_tail            (sk_auto__rt()->queue_tail)
+#define s_lcycle_queue          (sk_auto__rt()->lcycle_queue)
+#define s_lcycle_head           (sk_auto__rt()->lcycle_head)
+#define s_lcycle_tail           (sk_auto__rt()->lcycle_tail)
+#define s_lcycle_prod_lock      (sk_auto__rt()->lcycle_prod_lock)
+#define s_audio_thread_active   (sk_auto__rt()->audio_thread_active)
+#define s_budget_exhausted_count (sk_auto__rt()->budget_exhausted_count)
+#define s_lcycle_dropped_count  (sk_auto__rt()->lcycle_dropped_count)
+#define s_lane_attached_shadow  (sk_auto__rt()->lane_attached_shadow)
+#define s_pending_def           (sk_auto__rt()->pending_def)
+#define s_pending_one_shot      (sk_auto__rt()->pending_one_shot)
 
 static inline bool voice_valid(int voice) {
     int max = (s_runtime_voice_count > 0 && s_runtime_voice_count < AUTO_MAX_VOICES)

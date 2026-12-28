@@ -225,9 +225,8 @@ void skode_stream_copy(void *ctx, int dst, int src);
 void skode_stream_mode(void *ctx, int n, int mode);
 void skode_stream_pos(void *ctx, int n, int pos);
 
-int skode_execute_voice_opcode_ctx(skred_engine_t *eng, const opcode_event_t *opcode, int voice) {
-  if (!eng) eng = eng;
-  if (!opcode || !skode_voice_valid(voice) ||
+static int skode_execute_voice_opcode_inner(skred_engine_t *eng, const opcode_event_t *opcode, int voice) {
+  if (!opcode || sk_voice_invalid(eng, voice) ||
       
       opcode->argc > SEQ_OPCODE_ARG_MAX || opcode->var_mask != 0) return -1;
   uint8_t default_mask =
@@ -763,6 +762,14 @@ int skode_execute_voice_opcode_ctx(skred_engine_t *eng, const opcode_event_t *op
     default:
       return -1;
   }
+}
+
+int skode_execute_voice_opcode_ctx(skred_engine_t *eng, const opcode_event_t *opcode, int voice) {
+  if (!eng) eng = &skred_global_engine;
+  sk_auto_rt_t *prev_auto = eng->auto_rt ? sk_auto_rt_bind(eng->auto_rt) : NULL;
+  int r = skode_execute_voice_opcode_inner(eng, opcode, voice);
+  if (eng->auto_rt) sk_auto_rt_bind(prev_auto);
+  return r;
 }
 
 int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {

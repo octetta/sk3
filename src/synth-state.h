@@ -324,6 +324,9 @@ typedef struct skred_engine_s {
     atomic_uint64_t scope_tap_write_pos;
     float scope_tap_ring_l[4096];
     float scope_tap_ring_r[4096];
+
+    /* Per-engine automation runtime instance */
+    struct sk_auto_rt_s *auto_rt;
 } skred_engine_t;
 
 extern skred_engine_t skred_global_engine;

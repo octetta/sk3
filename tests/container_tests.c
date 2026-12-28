@@ -991,11 +991,18 @@ static void test_multi_instance_engine_isolation(void) {
   ctx2.eng = &eng2;
   ctx2.seq = &seq2;
 
-  consume("multi-instance", &ctx2, "v0 w1 f220 a-6");
+  consume("multi-instance", &ctx2, "v0 w1 f220 a-6 e 0.01 0.1 0.5 0.2 g1");
   expect_float("multi-instance", SK_ENG_SV_C(&eng2).freq[0], 220.0f, 0.01f,
                "eng2 v0 freq should be 220 Hz");
   expect_float("multi-instance", SK_ENG_SV_C(&skred_global_engine).freq[0], global_f0, 0.01f,
                "global engine v0 freq should remain untouched");
+
+  /* Render a short audio block on eng2 to verify isolated automation stepping */
+  float out2[64 * 2];
+  memset(out2, 0, sizeof(out2));
+  synth(&eng2, out2, NULL, 64, 2, NULL);
+  expect_int("multi-instance", (int)(eng2.sample_count), 64,
+             "eng2 sample_count should advance by 64 frames");
 
   /* Independent sequencer state isolation */
   int pats[2] = {3, 5};
