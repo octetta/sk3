@@ -1,6 +1,6 @@
 # ======================================================================
 #  MIDNIGHT SIGNAL — Original sk3 v7.3 Flagship Showcase
-#  124 BPM · D Minor (Dm -> Bb -> C -> Am) · Spacious, Punchy, Kinetic
+#  124 BPM · D Minor (Dm -> Bb -> C -> Am) · 32-Bar (7-Scene) Journey
 #
 #  Showcases:
 #    - Layered 909/808 gen! kit + Sine Sub Kick + Crash & Rimshot
@@ -168,18 +168,54 @@ y7 yl 32 z1
 [v13 n76 l1.00] x26
 [v13 l0]        x31
 
-# --- 4-Scene Song Arrangement ------------------------------------------
-# Scene 0: Ignition (909/Sub Kick + Stacked SH-101 Bass)
-(0 3 -1 -1 -1 -1 -1 -1) scene/def 0
-# Scene 1: Tension (Full Groove + Clap + Ping-Pong Glass Arp)
-(1 3 5 -1 -1 -1 -1 -1) scene/def 1
-# Scene 2: Lift + Riser (Chord Bass + Arp + Juno PWM Pad + Crash/Riser)
-(1 2 4 5 6 -1 -1 -1) scene/def 2
-# Scene 3: Signal Drop (Crash + Full Groove + Supersaw Trio Lead)
-(1 2 4 5 6 7 -1 -1) scene/def 3
+# --- 7-Scene Arrangement (32-Bar Journey, ~62s) -------------------------
+# y8: Breakdown Sparse Pulse (no kick/bass — let pad + arp breathe)
+y8 yl 16 z1
+[v2 l0.7] x2,6,10,14
+[v20 l0.8] x4,12
+[v3 l0.7] x14
 
-song/chain 0 2 1
-song/chain 1 2 2
-song/chain 2 2 3
-song/chain 3 4 0
+# y9: Build-Up Snare & Kick Roll into Final Drop
+y9 yl 32 z1
+[v0 l0.95; v5 n38 l0.95] x0,4,8,12,16,20,24
+[v1 l0.85; v4 l0.75] x4,12,20,24,26,28,29,30,31
+[v2 l0.8] x0,2,4,6,8,10,12,14,16,18,20,22
+
+# y10: Final Climax Lead (32 steps, higher octave lift + turnaround)
+y10 yl 32 z1
+[v13 n74 l1.00] x0
+[v13 n77 l1.00] x3
+[v13 n76 l0.95] x6
+[v13 n74 l0.90] x10
+[v13 n72 l0.85] x12
+[v13 off]       x15
+[v13 n69 l0.95] x16
+[v13 n72 l0.95] x19
+[v13 n74 l1.00] x22
+[v13 n81 l1.00] x26
+[v13 n79 l0.90] x29
+[v13 l0]        x31
+
+# Scene 0: Ignition (4 bars: 909/Sub Kick + Stacked SH-101 Bass)
+(0 3 -1 -1 -1 -1 -1 -1) scene/def 0
+# Scene 1: Tension (4 bars: Full Groove + Clap + Ping-Pong Glass Arp)
+(1 3 5 -1 -1 -1 -1 -1) scene/def 1
+# Scene 2: Lift + Riser (4 bars: Chord Bass + Arp + Juno PWM Pad + Riser)
+(1 2 4 5 6 -1 -1 -1) scene/def 2
+# Scene 3: Signal Drop A (4 bars: Full Groove + Supersaw Trio Lead A)
+(1 4 5 6 7 -1 -1 -1) scene/def 3
+# Scene 4: Breakdown (4 bars: Kick/Bass out — Pad + Arp + Sparse Rim)
+(8 5 6 -1 -1 -1 -1 -1) scene/def 4
+# Scene 5: Build + Riser (4 bars: Snare Roll + Chord Bass + Riser)
+(9 2 4 5 6 -1 -1 -1) scene/def 5
+# Scene 6: Final Climax B (8 bars: Crash + Full Groove + Octave Lift Lead)
+(1 2 4 5 6 10 -1 -1) scene/def 6
+
+song/chain 0 4 1
+song/chain 1 4 2
+song/chain 2 4 3
+song/chain 3 4 4
+song/chain 4 4 5
+song/chain 5 4 6
+song/chain 6 8 0
 song/now 0
