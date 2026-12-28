@@ -96,7 +96,7 @@ voice 6 G7 H7
 voice 8 w15 amp -7.2 pan 0.16 env 0 .002,.10,0,.03 filt LP cut 2800 res 3.0 drive 1.8 bc 9,1 c3,.32 ct .001,.09,0,.03 cd 0.44 r1 ds 0.34 rsend 0.16 [Gritty Arp] vt
 
 # --- Saturated 3-Voice Supersaw Lead Trio (voice 13 > 14, 15) ----------
-voice 13 w15 amp -9.5 pan 0 env 0 .006,.22,.55,.16 filt 1,1 cut 1650 res 1.8 drive 1.5 gliss 0.035 lfo PITCH 5.0 0.12 SIN 0.16 r2 ds 0.30 rsend 0.22 [Lead Main] vt
+voice 13 w15 amp -9.5 pan 0 env 0 .006,.22,.55,.16 filt 1,1 cut 1650 res 1.8 drive 1.5 glissando 0.035 lfo PITCH 5.0 0.12 SIN 0.16 r2 ds 0.30 rsend 0.22 [Lead Main] vt
 voice 13 >14
 voice 13 >15
 voice 14 w15 amp -12.0 pan -0.55 detune 0  8 r0 [Lead L] vt
@@ -210,16 +210,23 @@ y10 yl 32 z1
 
 # y11: Automation-Driven Granular TTS Vocal Hook (clean spotlight)
 y11 yl 32 z1
-[v16 grain 1 gsemi -3 gt 0.92 gjms 4  ON] x0
-[v16 grain 1 gsemi 2  gt 1.00 gjms 10 ON] x16
+[v16 grain 1 gsemi -3 gt 0.92 gjms 4  on] x0
+[v16 grain 1 gsemi 2  gt 1.00 gjms 10 on] x16
 
-# --- 7-Scene Arrangement (32-Bar Journey) ------------------------------
+# --- 7-Scene Arrangement (each element gets its own spotlight) --------
+# Scene 0 (4 bars): Drums + Acid Bass
 (0 3 -1 -1 -1 -1 -1 -1) scene/def 0
+# Scene 1 (4 bars): Gritty Phrygian Arp spotlight
 (1 3 5 -1 -1 -1 -1 -1) scene/def 1
-(1 2 4 5 6 -1 -1 -1) scene/def 2
-(1 4 5 6 7 -1 -1 -1) scene/def 3
+# Scene 2 (4 bars): Dark PWM Pad + Riser spotlight (arp drops out)
+(1 2 4 6 -1 -1 -1 -1) scene/def 2
+# Scene 3 (4 bars): Warm Supersaw Lead A spotlight (pad & arp step back)
+(1 4 7 -1 -1 -1 -1 -1) scene/def 3
+# Scene 4 (4 bars): Granular TTS Vocal Breakdown spotlight
 (8 11 -1 -1 -1 -1 -1 -1) scene/def 4
-(9 2 4 5 6 11 -1 -1) scene/def 5
+# Scene 5 (4 bars): Build + Riser + Vocal
+(9 2 4 11 -1 -1 -1 -1) scene/def 5
+# Scene 6 (8 bars): Full Finale (Groove + Bass + Arp + Pad + Lead B)
 (1 2 4 5 6 10 -1 -1) scene/def 6
 
 song/chain 0 4 1
