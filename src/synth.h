@@ -86,6 +86,7 @@ void osc_update_wavetable_mip(int voice);
 void osc_update_wavetable_mip_ctx(skred_engine_t *engine, int voice);
 
 int volume_set(float v);
+int volume_set_ctx(skred_engine_t *engine, float v);
 extern int chorus_bus_active;
 extern int reverb_bus_active;
 int chorus_bus_set(float rate_hz, float depth_ms, float level, float feedback);
@@ -97,6 +98,7 @@ void reverb_bus_get(int *type, float *level, float *damp, float *room);
 void reverb_bus_process(float in_l, float in_r, float *out_l, float *out_r);
 void reverb_bus_clear(void);
 float volume_get(void);
+float volume_get_ctx(const skred_engine_t *engine);
 void synth_master_limiter_set(int enabled, float ceiling_db);
 int synth_master_limiter_enabled(void);
 float synth_master_limiter_ceiling_db(void);
@@ -133,6 +135,7 @@ void delay_clear(skred_engine_t *engine);
 const char *delay_bus_format(int bus);
 const char *delay_format(void);
 const char *delay_status(void);
+const char *delay_status_ctx(skred_engine_t *engine);
 
 int freq_set(int v, float f);
 int freq_set_ctx(skred_engine_t *eng, int voice, float f);

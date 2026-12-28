@@ -22,6 +22,9 @@ void synth_config_set_voices(int n);
 void synth_config_set_waves(int n);
 
 struct skred_engine_s;
+void synth_config_defaults_ctx(struct skred_engine_s *eng);
+void synth_config_set_voices_ctx(struct skred_engine_s *eng, int n);
+void synth_config_set_waves_ctx(struct skred_engine_s *eng, int n);
 void synth_alloc_voices(int voice_max);
 void synth_alloc_voices_ctx(struct skred_engine_s *eng, int voice_max);
 void synth_free_voices(void);

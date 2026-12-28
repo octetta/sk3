@@ -148,30 +148,45 @@ static void *synth_alloc(int n, size_t sz, const char *name) {
 #define WFREE(field) do { free(SK_ENG_SW(eng).field); SK_ENG_SW(eng).field = NULL; } while (0)
 
 /* ------------------------------------------------------------------ */
-/* skred_global_engine.config                                                        */
+/* Engine config                                                       */
 /* ------------------------------------------------------------------ */
 
-void synth_config_defaults(void) {
-    skred_global_engine.config.voice_max      = VOICE_ALIGN_UP(VOICE_MAX_DEFAULT);
-    skred_global_engine.config.wave_table_max = WAVE_TABLE_MAX_DEFAULT;
+void synth_config_defaults_ctx(skred_engine_t *eng) {
+    if (!eng) eng = &skred_global_engine;
+    eng->config.voice_max      = VOICE_ALIGN_UP(VOICE_MAX_DEFAULT);
+    eng->config.wave_table_max = WAVE_TABLE_MAX_DEFAULT;
     const char *trace = getenv("SKRED_TRACE_LATENCY");
-    skred_global_engine.config.trace_latency = (trace && trace[0] && strcmp(trace, "0") != 0) ? 1 : 0;
+    eng->config.trace_latency = (trace && trace[0] && strcmp(trace, "0") != 0) ? 1 : 0;
 }
 
-void synth_config_set_voices(int n) {
+void synth_config_defaults(void) {
+    synth_config_defaults_ctx(&skred_global_engine);
+}
+
+void synth_config_set_voices_ctx(skred_engine_t *eng, int n) {
+    if (!eng) eng = &skred_global_engine;
     if (n < 1)                    n = 1;
     if (n > VOICE_MAX_HARD_LIMIT) n = VOICE_MAX_HARD_LIMIT;
     int rounded = VOICE_ALIGN_UP(n);
     if (rounded != n)
         fprintf(stderr, "# voices rounded %d -> %d (VOICE_ALIGN=%d)\n",
                 n, rounded, VOICE_ALIGN);
-    skred_global_engine.config.voice_max = rounded;
+    eng->config.voice_max = rounded;
+}
+
+void synth_config_set_voices(int n) {
+    synth_config_set_voices_ctx(&skred_global_engine, n);
+}
+
+void synth_config_set_waves_ctx(skred_engine_t *eng, int n) {
+    if (!eng) eng = &skred_global_engine;
+    if (n < 1)                         n = 1;
+    if (n > WAVE_TABLE_MAX_HARD_LIMIT) n = WAVE_TABLE_MAX_HARD_LIMIT;
+    eng->config.wave_table_max = n;
 }
 
 void synth_config_set_waves(int n) {
-    if (n < 1)                         n = 1;
-    if (n > WAVE_TABLE_MAX_HARD_LIMIT) n = WAVE_TABLE_MAX_HARD_LIMIT;
-    skred_global_engine.config.wave_table_max = n;
+    synth_config_set_waves_ctx(&skred_global_engine, n);
 }
 
 /* ------------------------------------------------------------------ */
@@ -425,8 +440,8 @@ void synth_free_voices_ctx(skred_engine_t *eng) {
     VFREE(amp_bend);         VFREE(amp_bend_range);  VFREE(amp_bend_offset);
     VFREE(wave_table_index); VFREE(disconnect);      VFREE(control_events);
     VFREE(record);
-    free((void *)SK_ENG_SV(&skred_global_engine).record_pending);
-    SK_ENG_SV(&skred_global_engine).record_pending = NULL;
+    free((void *)SK_ENG_SV(eng).record_pending);
+    SK_ENG_SV(eng).record_pending = NULL;
     VFREE(interpolate);      VFREE(phase_reset);     VFREE(channel_pair);
     VFREE(paused);           VFREE(pause_gain);      VFREE(cue_cursor);
     VFREE(mark_go);          VFREE(mark_a);          VFREE(mark_b);
@@ -574,9 +589,9 @@ void synth_free_waves_ctx(skred_engine_t *eng) {
     WFREE(direction);    WFREE(is_heap);      WFREE(refcount);
     WFREE(readonly);     WFREE(name);
     WFREE(eval_ms);      WFREE(source);       WFREE(source_is_heap);
-    if (SK_ENG_SW(&skred_global_engine).cues) {
-        for (int i = 0; i < skred_global_engine.config.wave_table_max; i++) {
-            if (SK_ENG_SW(&skred_global_engine).cues[i]) free(SK_ENG_SW(&skred_global_engine).cues[i]);
+    if (SK_ENG_SW(eng).cues) {
+        for (int i = 0; i < eng->config.wave_table_max; i++) {
+            if (SK_ENG_SW(eng).cues[i]) free(SK_ENG_SW(eng).cues[i]);
         }
     }
     WFREE(cues);

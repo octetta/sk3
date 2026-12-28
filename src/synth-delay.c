@@ -166,10 +166,11 @@ int delay_voice_can_send(skred_engine_t *engine, int voice) {
 }
 
 int delay_send_set(skred_engine_t *engine, int voice, float amount) {
-  if (voice_invalid(voice) || !isfinite(amount))
+  skred_engine_t *eng = engine ? engine : &skred_global_engine;
+  if (voice < 0 || voice >= eng->config.voice_max || !isfinite(amount))
     return SYNTH_INVALID_VOICE;
   if (amount > 1.0f) amount /= 15.0f;
-  SK_ENG_SV(&skred_global_engine).delay_send[voice] = clampf(amount, 0.0f, 1.0f);
+  SK_ENG_SV(eng).delay_send[voice] = clampf(amount, 0.0f, 1.0f);
   return 0;
 }
 
@@ -361,7 +362,8 @@ const char *delay_format(void) {
   return out;
 }
 
-const char *delay_status(void) {
+const char *delay_status_ctx(skred_engine_t *engine) {
+  skred_engine_t *eng = engine ? engine : &skred_global_engine;
   static char out[96];
   int active = 0;
   int sends = 0;
@@ -371,12 +373,12 @@ const char *delay_status(void) {
     if (delay_bus[i].active) active++;
   }
 
-  for (int voice = 0; voice < skred_global_engine.config.voice_max; voice++) {
-    if (SK_ENG_SV(&skred_global_engine).delay_send[voice] <= 0.0f) continue;
+  for (int voice = 0; voice < eng->config.voice_max; voice++) {
+    if (SK_ENG_SV(eng).delay_send[voice] <= 0.0f) continue;
     sends++;
-    int track = atomic_load_int(&SK_ENG_SV(&skred_global_engine).record_pending[voice]);
+    int track = atomic_load_int(&SK_ENG_SV(eng).record_pending[voice]);
     if (track >= 1 && track <= RECORD_TRACK_MAX &&
-        delay_voice_can_send(&skred_global_engine, voice)) {
+        delay_voice_can_send(eng, voice)) {
       eligible++;
     }
   }
@@ -386,14 +388,28 @@ const char *delay_status(void) {
   return out;
 }
 
-int volume_set(float v) {
-  skred_global_engine.volume_user = v;
-  skred_global_engine.volume_final = DB_TO_LINEAR(v);
+const char *delay_status(void) {
+  return delay_status_ctx(&skred_global_engine);
+}
+
+int volume_set_ctx(skred_engine_t *engine, float v) {
+  skred_engine_t *eng = engine ? engine : &skred_global_engine;
+  eng->volume_user = v;
+  eng->volume_final = DB_TO_LINEAR(v);
   return 0;
 }
 
+int volume_set(float v) {
+  return volume_set_ctx(&skred_global_engine, v);
+}
+
+float volume_get_ctx(const skred_engine_t *engine) {
+  const skred_engine_t *eng = engine ? engine : &skred_global_engine;
+  return eng->volume_user;
+}
+
 float volume_get(void) {
-  return skred_global_engine.volume_user;
+  return volume_get_ctx(&skred_global_engine);
 }
 
 void audio_rng_init(uint64_t *rng, uint64_t seed);
