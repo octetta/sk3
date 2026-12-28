@@ -95,6 +95,9 @@ $(SYNTH_GEN_OUTPUTS): tools/mksynth $(SYNTH_DEF_FILES)
 tools/mkpipeline: tools/mkpipeline.c
 	$(HOSTCC) -O2 -Wall -Wextra tools/mkpipeline.c -o tools/mkpipeline
 
+tools/pikchr: src/vendor/pikchr/pikchr.c
+	$(HOSTCC) -O2 -DPIKCHR_SHELL src/vendor/pikchr/pikchr.c -lm -o tools/pikchr
+
 $(PIPELINE_GEN_OUTPUT): tools/mkpipeline $(PIPELINE_DEF_FILES)
 	mkdir -p src/gen
 	./tools/mkpipeline schema/pipeline $(PIPELINE_GEN_OUTPUT)
@@ -231,4 +234,4 @@ sync-skode: $(SYNTH_GEN_OUTPUTS) wasm
 	@echo "==> skred and skode are synchronized!"
 
 clean:
-	rm -rf $(BUILD_DIR) build_wasm build_linux_armhf build_linux_aarch64 build_cross_windows_zig_maxed $(DIST_DIR) src/gen/test_schema_bounds tools/mksynth tools/mkopcodes tools/mkpipeline *-history.txt .skred_history .sk3_history
+	rm -rf $(BUILD_DIR) build_wasm build_linux_armhf build_linux_aarch64 build_cross_windows_zig_maxed $(DIST_DIR) src/gen/test_schema_bounds tools/mksynth tools/mkopcodes tools/mkpipeline tools/pikchr *-history.txt .skred_history .sk3_history
