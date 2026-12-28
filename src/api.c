@@ -733,6 +733,7 @@ int skred_start(unsigned int req_audio_frames, unsigned int voices, int port) {
   synth_dsp_global_event_sink_set(&g_api_dsp_event_sink);
   synth_init(vc);
   sk_containers_init();
+  sk_container_studio_init();
   skred_startup_trace("wave_table_init");
   wave_table_init(0);
   skred_startup_trace("voice_init");
@@ -805,6 +806,7 @@ int skred_start_headless(unsigned int voices, int sample_rate) {
   synth_dsp_global_event_sink_set(&g_api_dsp_event_sink);
   synth_init(voices);
   sk_containers_init();
+  sk_container_studio_init();
   wave_table_init(0);
   voice_init();
   skred_poly_reset();

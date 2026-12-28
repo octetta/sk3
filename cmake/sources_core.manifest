@@ -11,6 +11,7 @@ src/exp-vfs/miniz_zip.c
 src/exp-vfs/skred_vfs.c
 src/skode-event.c
 src/skode-compile.c
+src/container-studio.c
 src/skode-dict.c
 src/skode-dict-macros.c
 src/gen/skred_opcodes_gen.c

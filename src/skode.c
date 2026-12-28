@@ -299,6 +299,7 @@ static void skode_global_init(void) {
       _skode_extra_program_valid[i] = 0;
     }
     atomic_store_int(&skode_global_state, 2);
+    sk_container_studio_init();
     return;
   }
 

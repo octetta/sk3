@@ -144,7 +144,7 @@ gui: gen
 	$(CMAKE) --build $(BUILD_DIR) --target sk3-gui
 
 test: gen test-schema native
-	python3 tools/check_layer_boundaries.py --phase 4 --build $(BUILD_DIR)
+	python3 tools/check_layer_boundaries.py --phase 5 --build $(BUILD_DIR)
 	ctest --test-dir $(BUILD_DIR) --output-on-failure --timeout 120
 
 wasm: gen

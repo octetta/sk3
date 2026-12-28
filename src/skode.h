@@ -138,7 +138,9 @@ typedef enum {
 #define SPECTRO_LOG_LINE_BUDGET SKODE_LOG_LINE_MAX - 32
 
 
-typedef struct {
+#ifndef SKODE_STREAM_T_DEFINED
+#define SKODE_STREAM_T_DEFINED
+typedef struct skode_stream_s {
   double *data;
   int cap;
   int len;       /* >0 for array table, -1 for virtual generator */
@@ -150,6 +152,7 @@ typedef struct {
   double step;   /* for virtual generator */
   double val;    /* current generator value */
 } skode_stream_t;
+#endif
 
 extern skode_stream_t global_stream[128];
 

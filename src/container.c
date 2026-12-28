@@ -3,13 +3,8 @@
 #include "synth.h"
 #include "synth-internal.h"
 #include "sk_dsp.h"
-#include "skode.h"
-#include "skode-dict.h"
-#include "skode-internal.h"
-#include "vendor/sk_auto/sk_auto.h"
-#include "api.h"
+#include "automation-def.h"
 #include "control-events.h"
-#include "midi.h"
 #include "portable_atomic.h"
 
 #include <math.h>
@@ -17,10 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct {
-  char *text;
-  event_program_t *prog;
-} sk_ctr_evt_slot_t;
+extern double global_var[ANDS_VAR_MAX];
+extern skode_stream_t global_stream[ANDS_VAR_MAX];
 
 static sk_container_t s_containers[SK_CONTAINER_MAX];
 static int8_t s_voice_owner[VOICE_MAX_HARD_LIMIT];
@@ -30,12 +23,82 @@ static skode_stream_t s_stream_pool[SK_CTR_STREAM_POOL_MAX];
 static int8_t s_stream_owner[SK_CTR_STREAM_POOL_MAX];
 static int8_t s_scene_owner[SCENE_MAX];
 static int8_t s_auto_owner[SK_CTR_AUTO_MAX];
-static sk_ctr_evt_slot_t s_evt_pool[SK_CTR_EVT_POOL_MAX];
-static int8_t s_evt_owner[SK_CTR_EVT_POOL_MAX];
 static int8_t s_pg_owner[SKRED_POLY_GROUP_MAX];
 static int8_t s_pp_owner[SKRED_POLY_POOL_MAX];
 static int8_t s_delay_owner[DELAY_BUS_COUNT];
 static atomic_int_t s_ctr_init_done = 0;
+static sk_container_studio_hooks_t s_studio_hooks = {0};
+
+void sk_container_studio_hooks_set(const sk_container_studio_hooks_t *hooks) {
+  if (hooks) {
+    s_studio_hooks = *hooks;
+  } else {
+    memset(&s_studio_hooks, 0, sizeof(s_studio_hooks));
+  }
+}
+
+static void container_notify_rack(int id, int evt_type, double val) {
+  if (s_studio_hooks.on_rack_change) {
+    s_studio_hooks.on_rack_change(id, SAMPLE_COUNT_GET(), evt_type, val);
+  }
+}
+
+static void container_release_resources(int id, sk_container_t *c) {
+  /* Release and unregister all container-owned automation defs */
+  for (int va = 0; va < SK_CTR_AUTO_MAX; va++) {
+    int pa = c->auto_map[va];
+    if (pa >= 0 && pa < SK_CTR_AUTO_MAX) {
+      auto_registry_unregister((uint16_t)pa);
+      if (s_studio_hooks.auto_source_clear) {
+        s_studio_hooks.auto_source_clear((uint16_t)pa);
+      }
+      s_auto_owner[pa] = -1;
+    }
+    c->auto_map[va] = -1;
+  }
+
+  /* Release and free all container-owned event macro slots */
+  if (s_studio_hooks.evt_free_ctr) {
+    s_studio_hooks.evt_free_ctr(id);
+  } else {
+    for (int ve = 0; ve < SK_CTR_EVT_MAX; ve++) c->evt_map[ve] = -1;
+  }
+
+  /* Release and free all container-owned poly pools first, then poly groups */
+  for (int vp = 0; vp < SKRED_POLY_POOL_MAX; vp++) {
+    int pp = c->pp_map[vp];
+    if (pp >= 0 && pp < SKRED_POLY_POOL_MAX) {
+      skred_poly_free_pool(pp);
+      s_pp_owner[pp] = -1;
+    }
+    c->pp_map[vp] = -1;
+  }
+  for (int vg = 0; vg < SKRED_POLY_GROUP_MAX; vg++) {
+    int pg = c->pg_map[vg];
+    if (pg >= 0 && pg < SKRED_POLY_GROUP_MAX) {
+      skred_poly_free_group(pg);
+      s_pg_owner[pg] = -1;
+    }
+    c->pg_map[vg] = -1;
+  }
+
+  /* Clear container-owned control responders, MIDI routes/bindings, and delay buses */
+  if (s_studio_hooks.on_container_reset) {
+    s_studio_hooks.on_container_reset(id);
+  }
+  for (int b = 0; b < DELAY_BUS_COUNT; b++) {
+    if (s_delay_owner[b] == id) {
+      memset(delay_bus[b].buffer, 0, sizeof(delay_bus[b].buffer));
+      memset(delay_bus[b].buffer_r, 0, sizeof(delay_bus[b].buffer_r));
+      delay_bus[b].write = 0;
+      delay_bus[b].write_r = 0;
+      delay_bus[b].active = 0;
+      delay_bus[b].idle_frames = 0;
+      delay_bus[b].level = 0;
+      s_delay_owner[b] = -1;
+    }
+  }
+}
 
 void sk_containers_init(void) {
   synth_dsp_container_hooks_set(sk_container_voice_gain,
@@ -75,12 +138,8 @@ void sk_containers_init(void) {
   for (int s = 0; s < SK_CTR_STREAM_POOL_MAX; s++) s_stream_owner[s] = -1;
   for (int sc = 0; sc < SCENE_MAX; sc++) s_scene_owner[sc] = -1;
   for (int a = 0; a < SK_CTR_AUTO_MAX; a++) s_auto_owner[a] = -1;
-  for (int e = 0; e < SK_CTR_EVT_POOL_MAX; e++) {
-    if (s_evt_pool[e].text) free(s_evt_pool[e].text);
-    if (s_evt_pool[e].prog) free(s_evt_pool[e].prog);
-    s_evt_pool[e].text = NULL;
-    s_evt_pool[e].prog = NULL;
-    s_evt_owner[e] = -1;
+  if (s_studio_hooks.evt_free_all) {
+    s_studio_hooks.evt_free_all();
   }
   for (int g = 0; g < SKRED_POLY_GROUP_MAX; g++) s_pg_owner[g] = -1;
   for (int p = 0; p < SKRED_POLY_POOL_MAX; p++) s_pp_owner[p] = -1;
@@ -127,8 +186,10 @@ int sk_container_alloc(int id, int voices, int patterns, const char *name) {
   }
   if (p_found < patterns) return -1;
 
-  struct skode_vocab *vocab = skode_dict_vocab_create();
-  if (!vocab) return -1;
+  struct skode_vocab *vocab = s_studio_hooks.vocab_create
+    ? (struct skode_vocab *)s_studio_hooks.vocab_create()
+    : NULL;
+  if (s_studio_hooks.vocab_create && !vocab) return -1;
 
   for (int v = 0; v < VOICE_MAX_HARD_LIMIT; v++) c->v_map[v] = -1;
   for (int p = 0; p < PATTERNS_MAX; p++) c->p_map[p] = -1;
@@ -143,66 +204,7 @@ int sk_container_alloc(int id, int voices, int patterns, const char *name) {
   c->scene_apply_tick = UINT64_MAX;
   for (int l = 0; l < SCENE_LANES; l++) c->lane_pattern[l] = -1;
 
-  /* Release and unregister all container-owned automation defs */
-  for (int va = 0; va < SK_CTR_AUTO_MAX; va++) {
-    int pa = c->auto_map[va];
-    if (pa >= 0 && pa < SK_CTR_AUTO_MAX) {
-      auto_registry_unregister((uint16_t)pa);
-      skode_auto_source_set((uint16_t)pa, "");
-      s_auto_owner[pa] = -1;
-    }
-    c->auto_map[va] = -1;
-  }
-
-  /* Release and free all container-owned event macro slots */
-  for (int ve = 0; ve < SK_CTR_EVT_MAX; ve++) {
-    int pe = c->evt_map[ve];
-    if (pe >= 0 && pe < SK_CTR_EVT_POOL_MAX) {
-      if (s_evt_pool[pe].text) free(s_evt_pool[pe].text);
-      if (s_evt_pool[pe].prog) free(s_evt_pool[pe].prog);
-      s_evt_pool[pe].text = NULL;
-      s_evt_pool[pe].prog = NULL;
-      s_evt_owner[pe] = -1;
-    }
-    c->evt_map[ve] = -1;
-  }
-
-  /* Release and free all container-owned poly pools first, then poly groups */
-  for (int vp = 0; vp < SKRED_POLY_POOL_MAX; vp++) {
-    int pp = c->pp_map[vp];
-    if (pp >= 0 && pp < SKRED_POLY_POOL_MAX) {
-      skred_poly_free_pool(pp);
-      s_pp_owner[pp] = -1;
-    }
-    c->pp_map[vp] = -1;
-  }
-  for (int vg = 0; vg < SKRED_POLY_GROUP_MAX; vg++) {
-    int pg = c->pg_map[vg];
-    if (pg >= 0 && pg < SKRED_POLY_GROUP_MAX) {
-      skred_poly_free_group(pg);
-      s_pg_owner[pg] = -1;
-    }
-    c->pg_map[vg] = -1;
-  }
-
-  /* Clear container-owned control responders, MIDI routes/bindings, and delay buses */
-  skred_control_response_free_ctr(id);
-#ifdef SKRED_MIDI_ENABLED
-  skred_midi_route_free_ctr(id);
-  skred_midi_binding_free_ctr(id);
-#endif
-  for (int b = 0; b < DELAY_BUS_COUNT; b++) {
-    if (s_delay_owner[b] == id) {
-      memset(delay_bus[b].buffer, 0, sizeof(delay_bus[b].buffer));
-      memset(delay_bus[b].buffer_r, 0, sizeof(delay_bus[b].buffer_r));
-      delay_bus[b].write = 0;
-      delay_bus[b].write_r = 0;
-      delay_bus[b].active = 0;
-      delay_bus[b].idle_frames = 0;
-      delay_bus[b].level = 0;
-      s_delay_owner[b] = -1;
-    }
-  }
+  container_release_resources(id, c);
 
   int vi = 0;
   for (int pv = 0; pv < vmax && vi < voices; pv++) {
@@ -239,8 +241,7 @@ int sk_container_alloc(int id, int voices, int patterns, const char *name) {
     snprintf(c->name, sizeof(c->name), "ctr%d", id);
   }
   c->state = SK_CTR_ACTIVE;
-  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_CHANGE, SAMPLE_COUNT_GET(),
-    id, 0, SKRED_RACK_EVT_LOAD, (double)c->generation);
+  container_notify_rack(id, SKRED_RACK_EVT_LOAD, (double)c->generation);
   return 0;
 }
 
@@ -253,7 +254,9 @@ int sk_container_free(int id) {
   c->state = SK_CTR_UNLOADING;
   c->generation++;
   if (c->generation == 0) c->generation = 1;
-  skode_const_clear_scope(id);
+  if (s_studio_hooks.const_clear_scope) {
+    s_studio_hooks.const_clear_scope(id);
+  }
 
   /* Stop and reset all container-owned patterns */
   for (int vp = 0; vp < (int)c->pattern_limit; vp++) {
@@ -318,69 +321,12 @@ int sk_container_free(int id) {
   c->scene_apply_tick = UINT64_MAX;
   for (int l = 0; l < SCENE_LANES; l++) c->lane_pattern[l] = -1;
 
-  /* Release and unregister all container-owned automation defs */
-  for (int va = 0; va < SK_CTR_AUTO_MAX; va++) {
-    int pa = c->auto_map[va];
-    if (pa >= 0 && pa < SK_CTR_AUTO_MAX) {
-      auto_registry_unregister((uint16_t)pa);
-      skode_auto_source_set((uint16_t)pa, "");
-      s_auto_owner[pa] = -1;
-    }
-    c->auto_map[va] = -1;
-  }
-
-  /* Release and free all container-owned event macro slots */
-  for (int ve = 0; ve < SK_CTR_EVT_MAX; ve++) {
-    int pe = c->evt_map[ve];
-    if (pe >= 0 && pe < SK_CTR_EVT_POOL_MAX) {
-      if (s_evt_pool[pe].text) free(s_evt_pool[pe].text);
-      if (s_evt_pool[pe].prog) free(s_evt_pool[pe].prog);
-      s_evt_pool[pe].text = NULL;
-      s_evt_pool[pe].prog = NULL;
-      s_evt_owner[pe] = -1;
-    }
-    c->evt_map[ve] = -1;
-  }
-
-  /* Release and free all container-owned poly pools first, then poly groups */
-  for (int vp = 0; vp < SKRED_POLY_POOL_MAX; vp++) {
-    int pp = c->pp_map[vp];
-    if (pp >= 0 && pp < SKRED_POLY_POOL_MAX) {
-      skred_poly_free_pool(pp);
-      s_pp_owner[pp] = -1;
-    }
-    c->pp_map[vp] = -1;
-  }
-  for (int vg = 0; vg < SKRED_POLY_GROUP_MAX; vg++) {
-    int pg = c->pg_map[vg];
-    if (pg >= 0 && pg < SKRED_POLY_GROUP_MAX) {
-      skred_poly_free_group(pg);
-      s_pg_owner[pg] = -1;
-    }
-    c->pg_map[vg] = -1;
-  }
-
-  /* Clear container-owned control responders, MIDI routes/bindings, and delay buses */
-  skred_control_response_free_ctr(id);
-#ifdef SKRED_MIDI_ENABLED
-  skred_midi_route_free_ctr(id);
-  skred_midi_binding_free_ctr(id);
-#endif
-  for (int b = 0; b < DELAY_BUS_COUNT; b++) {
-    if (s_delay_owner[b] == id) {
-      memset(delay_bus[b].buffer, 0, sizeof(delay_bus[b].buffer));
-      memset(delay_bus[b].buffer_r, 0, sizeof(delay_bus[b].buffer_r));
-      delay_bus[b].write = 0;
-      delay_bus[b].write_r = 0;
-      delay_bus[b].active = 0;
-      delay_bus[b].idle_frames = 0;
-      delay_bus[b].level = 0;
-      s_delay_owner[b] = -1;
-    }
-  }
+  container_release_resources(id, c);
 
   if (c->vocab) {
-    skode_dict_vocab_destroy(c->vocab);
+    if (s_studio_hooks.vocab_destroy) {
+      s_studio_hooks.vocab_destroy(c->vocab);
+    }
     c->vocab = NULL;
   }
 
@@ -395,8 +341,7 @@ int sk_container_free(int id) {
   c->muted = 0;
   c->track_id = -1;
   c->state = SK_CTR_FREE;
-  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_CHANGE, SAMPLE_COUNT_GET(),
-    id, 0, SKRED_RACK_EVT_UNLOAD, (double)c->generation);
+  container_notify_rack(id, SKRED_RACK_EVT_UNLOAD, (double)c->generation);
   return 0;
 }
 
@@ -454,8 +399,7 @@ int sk_container_set_gain(int id, float gain_db) {
   if (gain_db > 12.0f) gain_db = 12.0f;
   c->gain_db = gain_db;
   c->gain_linear = (gain_db <= -60.0f) ? 0.0f : sk_db_to_linear(gain_db);
-  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_CHANGE, SAMPLE_COUNT_GET(),
-    id, 0, SKRED_RACK_EVT_GAIN, (double)gain_db);
+  container_notify_rack(id, SKRED_RACK_EVT_GAIN, (double)gain_db);
   return 0;
 }
 
@@ -465,8 +409,7 @@ int sk_container_set_mute(int id, int muted) {
   sk_container_t *c = &s_containers[id];
   if (c->state != SK_CTR_ACTIVE) return -1;
   c->muted = muted ? 1 : 0;
-  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_CHANGE, SAMPLE_COUNT_GET(),
-    id, 0, SKRED_RACK_EVT_MUTE, (double)c->muted);
+  container_notify_rack(id, SKRED_RACK_EVT_MUTE, (double)c->muted);
   return 0;
 }
 
@@ -618,94 +561,6 @@ int sk_container_xlat_auto(int ctr_id, int virt_def, int allocate) {
   return -1;
 }
 
-static int evt_slot_ensure(int ctr_id, int virt_idx, int allocate) {
-  if (ctr_id < 0 || ctr_id >= SK_CONTAINER_MAX) return -1;
-  if (virt_idx < 0 || virt_idx >= SK_CTR_EVT_MAX) return -1;
-  ensure_init();
-  sk_container_t *c = &s_containers[ctr_id];
-  if (c->state != SK_CTR_ACTIVE) return -1;
-  int pe = c->evt_map[virt_idx];
-  if (pe >= 0 && pe < SK_CTR_EVT_POOL_MAX) return pe;
-  if (!allocate) return -1;
-  for (int i = 0; i < SK_CTR_EVT_POOL_MAX; i++) {
-    if (s_evt_owner[i] < 0) {
-      s_evt_owner[i] = (int8_t)ctr_id;
-      c->evt_map[virt_idx] = (int16_t)i;
-      s_evt_pool[i].text = NULL;
-      s_evt_pool[i].prog = NULL;
-      return i;
-    }
-  }
-  return -1;
-}
-
-int sk_container_evt_set(int ctr_id, int virt_idx, const char *text) {
-  if (virt_idx < 0 || virt_idx >= SKODE_EXTRA_MAX) return -1;
-  if (ctr_id < 0) {
-    if (!text) return -1;
-    size_t len = strlen(text);
-    if (len >= STEP_MAX) return -1;
-    simple_mutex_lock(&skode_extra_mutex);
-    memcpy(EXTRA_PTR(virt_idx), text, len + 1);
-    skode_extra_program_set(virt_idx, NULL);
-    simple_mutex_unlock(&skode_extra_mutex);
-    return 0;
-  }
-  if (!text) return -1;
-  size_t len = strlen(text);
-  if (len >= STEP_MAX) return -1;
-  int pe = evt_slot_ensure(ctr_id, virt_idx, 1);
-  if (pe < 0) return -1;
-  char *buf = (char *)malloc(len + 1);
-  if (!buf) return -1;
-  memcpy(buf, text, len + 1);
-  if (s_evt_pool[pe].text) free(s_evt_pool[pe].text);
-  s_evt_pool[pe].text = buf;
-  if (s_evt_pool[pe].prog) {
-    free(s_evt_pool[pe].prog);
-    s_evt_pool[pe].prog = NULL;
-  }
-  return 0;
-}
-
-int sk_container_evt_copy(int ctr_id, int virt_idx, char *dst, size_t dst_size) {
-  if (!dst || dst_size == 0) return -1;
-  dst[0] = '\0';
-  if (ctr_id < 0) return skode_extra_copy(virt_idx, dst, dst_size);
-  int pe = evt_slot_ensure(ctr_id, virt_idx, 0);
-  if (pe < 0 || !s_evt_pool[pe].text) return -1;
-  snprintf(dst, dst_size, "%s", s_evt_pool[pe].text);
-  return 0;
-}
-
-const void *sk_container_evt_program_get(int ctr_id, int virt_idx) {
-  if (ctr_id < 0) return skode_extra_program_get(virt_idx);
-  int pe = evt_slot_ensure(ctr_id, virt_idx, 0);
-  if (pe < 0) return NULL;
-  return s_evt_pool[pe].prog;
-}
-
-void sk_container_evt_program_set(int ctr_id, int virt_idx, const void *prog) {
-  if (ctr_id < 0) {
-    skode_extra_program_set(virt_idx, (const event_program_t *)prog);
-    return;
-  }
-  int pe = evt_slot_ensure(ctr_id, virt_idx, prog != NULL);
-  if (pe < 0) return;
-  if (!prog) {
-    if (s_evt_pool[pe].prog) {
-      free(s_evt_pool[pe].prog);
-      s_evt_pool[pe].prog = NULL;
-    }
-    return;
-  }
-  if (!s_evt_pool[pe].prog) {
-    s_evt_pool[pe].prog = (event_program_t *)malloc(sizeof(event_program_t));
-    if (!s_evt_pool[pe].prog) return;
-  }
-  *s_evt_pool[pe].prog = *(const event_program_t *)prog;
-}
-
 int sk_container_owner_poly_group(int phys_g) {
   ensure_init();
   if (phys_g < 0 || phys_g >= SKRED_POLY_GROUP_MAX) return -1;
@@ -768,8 +623,7 @@ int sk_container_set_track(int id, int track_id) {
       }
     }
   }
-  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_CHANGE, SAMPLE_COUNT_GET(),
-    id, 0, SKRED_RACK_EVT_TRACK, (double)c->track_id);
+  container_notify_rack(id, SKRED_RACK_EVT_TRACK, (double)c->track_id);
   return 0;
 }
 
@@ -797,8 +651,7 @@ int sk_container_set_rate_scale(int id, float scale) {
   sk_container_t *c = sk_container_get_mut(id);
   if (!c || !isfinite(scale) || scale <= 0.0f) return -1;
   c->rate_scale = scale;
-  skred_control_rack_event(SKRED_CONTROL_EVENT_RACK_CHANGE, SAMPLE_COUNT_GET(),
-    id, 0, SKRED_RACK_EVT_RATE, (double)scale);
+  container_notify_rack(id, SKRED_RACK_EVT_RATE, (double)scale);
   return 0;
 }
 

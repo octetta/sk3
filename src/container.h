@@ -103,12 +103,40 @@ int sk_container_xlat_poly_pool(int ctr_id, int virt_p, int allocate);
 int sk_container_owner_poly_group(int phys_g);
 int sk_container_owner_poly_pool(int phys_p);
 double *sk_container_var_bank(int ctr_id);
-struct skode_stream_s;
+#ifndef SKODE_STREAM_T_DEFINED
+#define SKODE_STREAM_T_DEFINED
+typedef struct skode_stream_s {
+  double *data;
+  int cap;
+  int len;       /* >0 for array table, -1 for virtual generator */
+  int pos;
+  int dir;
+  int mode;
+  double min;    /* for virtual generator */
+  double max;    /* for virtual generator */
+  double step;   /* for virtual generator */
+  double val;    /* current generator value */
+} skode_stream_t;
+#endif
 void *sk_container_stream_get(int ctr_id, int virt_s, int allocate);
 struct event_program_s;
 int sk_container_evt_set(int ctr_id, int virt_idx, const char *text);
 int sk_container_evt_copy(int ctr_id, int virt_idx, char *dst, size_t dst_size);
 const void *sk_container_evt_program_get(int ctr_id, int virt_idx);
 void sk_container_evt_program_set(int ctr_id, int virt_idx, const void *prog);
+
+typedef struct {
+  void *(*vocab_create)(void);
+  void (*vocab_destroy)(void *vocab);
+  void (*const_clear_scope)(int id);
+  void (*auto_source_clear)(uint16_t phys_id);
+  void (*on_container_reset)(int id);
+  void (*on_rack_change)(int id, uint64_t sample, int evt_type, double gen);
+  void (*evt_free_ctr)(int id);
+  void (*evt_free_all)(void);
+} sk_container_studio_hooks_t;
+
+void sk_container_studio_hooks_set(const sk_container_studio_hooks_t *hooks);
+void sk_container_studio_init(void);
 
 #endif /* SKRED_CONTAINER_H */

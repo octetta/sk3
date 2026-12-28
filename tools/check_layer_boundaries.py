@@ -29,6 +29,10 @@ LAYER_3_FRONTEND = {
     "skode.c", "skode-internal.h",
 }
 
+LAYER_CONTAINER_CORE = {
+    "container.c", "container.h",
+}
+
 FORBIDDEN_IN_L1 = {
     "api.h", "seq.h", "container.h", "skode.h", "skode-internal.h",
     "skode-dict.h", "skode_dict_gen.h", "miniaudio.h", "midi.h",
@@ -45,6 +49,12 @@ FORBIDDEN_IN_CONTROL_EVENTS = {"api.h"}
 
 FORBIDDEN_IN_L3_FRONTEND = {
     "miniaudio.h", "udp.h", "udp-events.h", "recorder.h", "scope-ipc.h",
+}
+
+FORBIDDEN_IN_CONTAINER_CORE = {
+    "api.h", "skode.h", "skode-internal.h", "skode-dict.h", "skode_dict_gen.h",
+    "miniaudio.h", "midi.h", "http.h", "udp.h", "udp-events.h",
+    "recorder.h", "scope-ipc.h",
 }
 
 FORBIDDEN_SYM_PREFIXES_L1 = (
@@ -111,6 +121,8 @@ def main():
                 violations.append((3, fname, line_no, inc, "Layer 2 Clock must not include Skode/host header"))
             if fname in LAYER_3_FRONTEND and inc in FORBIDDEN_IN_L3_FRONTEND:
                 violations.append((4, fname, line_no, inc, "Layer 3 Skode front end must not include host driver/IO header"))
+            if fname in LAYER_CONTAINER_CORE and inc in FORBIDDEN_IN_CONTAINER_CORE:
+                violations.append((5, fname, line_no, inc, "Container core must not include Skode/host/API header"))
 
     active = [v for v in violations if v[0] <= args.phase]
     print(f"Boundary audit: {len(violations)} total pending, {len(active)} failing for --phase {args.phase}")
