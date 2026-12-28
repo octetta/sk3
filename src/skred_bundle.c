@@ -889,9 +889,9 @@ int skred_bundle_load_ex(skred_bundle_player_t *player, const uint8_t *data, siz
             if (rd_f32(&r, &lceil) != 0 || rd_u8(&r, &d_cnt) != 0) { free(decompressed); return -1; }
             int apply_fx = !(remap && remap->skip_global_fx);
             if (apply_fx) {
-                if (c_on) chorus_bus_set(cr, cd, cl, cf);
-                if (r_on) reverb_bus_set((int)r_type, rl, rd, rr);
-                synth_master_limiter_set(l_on ? 1 : 0, lceil);
+                if (c_on) chorus_bus_set_ctx(eng, cr, cd, cl, cf);
+                if (r_on) reverb_bus_set_ctx(eng, (int)r_type, rl, rd, rr);
+                synth_master_limiter_set_ctx(eng, l_on ? 1 : 0, lceil);
             }
             for (uint8_t i = 0; i < d_cnt; i++) {
                 skb_delay_bus_t d;

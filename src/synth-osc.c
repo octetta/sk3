@@ -868,7 +868,7 @@ int voice_wave_range_set_ctx(skred_engine_t *engine, int voice, int start, int e
       voice_loop_points_apply(engine, voice, start, end);
     }
     SK_ENG_SV(engine).wave_range_override[voice] = 1;
-    synth_grain_voice_reset(voice);
+    synth_grain_voice_reset_ctx(engine, voice);
     osc_reclassify(engine, voice);
     return 0;
 }
@@ -882,7 +882,7 @@ int voice_wave_range_reset_ctx(skred_engine_t *engine, int voice) {
     if (sk_voice_invalid(engine, voice)) return SYNTH_INVALID_VOICE;
     voice_wave_range_apply(engine, voice, 0, SK_ENG_SV(engine).table_size[voice]);
     SK_ENG_SV(engine).wave_range_override[voice] = 0;
-    synth_grain_voice_reset(voice);
+    synth_grain_voice_reset_ctx(engine, voice);
     osc_reclassify(engine, voice);
     return 0;
 }

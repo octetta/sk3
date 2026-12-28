@@ -1374,7 +1374,7 @@ void voice_reset_ctx(skred_engine_t *eng, int i) {
   if (SK_ENG_SV(eng).grain_pitch) SK_ENG_SV(eng).grain_pitch[i] = 1.0f;
   if (SK_ENG_SV(eng).grain_tempo) SK_ENG_SV(eng).grain_tempo[i] = 1.0f;
   if (SK_ENG_SV(eng).grain_jitter_ms) SK_ENG_SV(eng).grain_jitter_ms[i] = 0.0f;
-  synth_grain_voice_reset(i);
+  synth_grain_voice_reset_ctx(eng, i);
 }
 
 void voice_reset(int i) {
@@ -1456,7 +1456,7 @@ int voice_jump_to_cue_ctx(skred_engine_t *eng, int voice, int cue_idx) {
             if (gpos >= (double)(we - ws)) gpos = 0.0;
         }
     }
-    synth_grain_voice_seek(voice, gpos);
+    synth_grain_voice_seek_ctx(eng, voice, gpos);
     return 0;
 }
 
@@ -1529,7 +1529,7 @@ int envelope_velocity_ctx(skred_engine_t *eng, int voice, float f) {
       if (SK_ENG_SV(eng).amp_env_was_active) SK_ENG_SV(eng).amp_env_was_active[voice] = auto_lane_is_attached(voice, 0) ? 1 : 0;
       if (SK_ENG_SV(eng).one_shot[voice]) {
           osc_trigger(eng, voice);
-          if (SK_ENG_SV(eng).grain_enable && SK_ENG_SV(eng).grain_enable[voice]) synth_grain_voice_reset(voice);
+          if (SK_ENG_SV(eng).grain_enable && SK_ENG_SV(eng).grain_enable[voice]) synth_grain_voice_reset_ctx(eng, voice);
       }
       synth_emit_voice_event(SKRED_CONTROL_EVENT_VOICE_TRIGGER, sc, voice);
       auto_voice_trigger(voice);

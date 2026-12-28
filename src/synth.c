@@ -116,7 +116,7 @@ void synth_init_ctx(skred_engine_t *eng, int vc) {
   if (verbose) printf("# skred_global_engine.config.wave_table_max = %d\n", SK_ENG_CFG_C(eng).wave_table_max);
 
   volume_set_ctx(eng, VOLUME_DEFAULT);
-  synth_master_limiter_set(0, -1.0f);
+  synth_master_limiter_set_ctx(eng, 0, -1.0f);
   memset(delay_bus, 0, sizeof(delay_bus));
   for (int bus = 0; bus < DELAY_BUS_COUNT; bus++) {
     delay_cache_params(eng, &delay_bus[bus]);
@@ -260,33 +260,47 @@ synth_sample_t sampling = {
   .channels = 1
 };
 
-static int   s_master_limiter_enabled    = 0;
-static float s_master_limiter_ceiling_db = -1.0f;
-static float s_master_limiter_ceiling    = 0.8912509f;
-static float s_master_limiter_env        = 0.0f;
-static float s_master_limiter_gr_db      = 0.0f;
-
-void synth_master_limiter_set(int enabled, float ceiling_db) {
+void synth_master_limiter_set_ctx(skred_engine_t *eng, int enabled, float ceiling_db) {
+  if (!eng) eng = &skred_global_engine;
   if (!isfinite(ceiling_db)) ceiling_db = -1.0f;
   if (ceiling_db > 0.0f) ceiling_db = 0.0f;
   if (ceiling_db < -24.0f) ceiling_db = -24.0f;
-  s_master_limiter_enabled = enabled ? 1 : 0;
-  s_master_limiter_ceiling_db = ceiling_db;
-  s_master_limiter_ceiling = powf(10.0f, ceiling_db / 20.0f);
-  s_master_limiter_env = 0.0f;
-  s_master_limiter_gr_db = 0.0f;
+  eng->limiter.enabled = enabled ? 1 : 0;
+  eng->limiter.ceiling_db = ceiling_db;
+  eng->limiter.ceiling = powf(10.0f, ceiling_db / 20.0f);
+  eng->limiter.env = 0.0f;
+  eng->limiter.gr_db = 0.0f;
+}
+
+void synth_master_limiter_set(int enabled, float ceiling_db) {
+  synth_master_limiter_set_ctx(&skred_global_engine, enabled, ceiling_db);
+}
+
+int synth_master_limiter_enabled_ctx(const skred_engine_t *eng) {
+  if (!eng) eng = &skred_global_engine;
+  return eng->limiter.enabled;
 }
 
 int synth_master_limiter_enabled(void) {
-  return s_master_limiter_enabled;
+  return synth_master_limiter_enabled_ctx(&skred_global_engine);
+}
+
+float synth_master_limiter_ceiling_db_ctx(const skred_engine_t *eng) {
+  if (!eng) eng = &skred_global_engine;
+  return eng->limiter.ceiling_db;
 }
 
 float synth_master_limiter_ceiling_db(void) {
-  return s_master_limiter_ceiling_db;
+  return synth_master_limiter_ceiling_db_ctx(&skred_global_engine);
+}
+
+float synth_master_limiter_gr_db_ctx(const skred_engine_t *eng) {
+  if (!eng) eng = &skred_global_engine;
+  return eng->limiter.gr_db;
 }
 
 float synth_master_limiter_gr_db(void) {
-  return s_master_limiter_gr_db;
+  return synth_master_limiter_gr_db_ctx(&skred_global_engine);
 }
 
 static inline void master_safety_limit(skred_engine_t *engine, float *l, float *r) {
@@ -294,11 +308,11 @@ static inline void master_safety_limit(skred_engine_t *engine, float *l, float *
   float rv = *r;
   if (!isfinite(lv)) lv = 0.0f;
   if (!isfinite(rv)) rv = 0.0f;
-  if (s_master_limiter_enabled) {
+  if (engine->limiter.enabled) {
     float pk = fabsf(lv);
     float pkr = fabsf(rv);
     if (pkr > pk) pk = pkr;
-    float env = s_master_limiter_env;
+    float env = engine->limiter.env;
     if (pk > env) {
       env = pk;
     } else {
@@ -307,15 +321,15 @@ static inline void master_safety_limit(skred_engine_t *engine, float *l, float *
       float rel = 1.0f / (0.080f * (float)(sr > 0 ? sr : 44100));
       env += rel * (pk - env);
     }
-    s_master_limiter_env = env;
-    float ceil = s_master_limiter_ceiling;
+    engine->limiter.env = env;
+    float ceil = engine->limiter.ceiling;
     if (env > ceil && env > 1e-9f) {
       float g = ceil / env;
       lv *= g;
       rv *= g;
-      s_master_limiter_gr_db = 20.0f * log10f(g);
+      engine->limiter.gr_db = 20.0f * log10f(g);
     } else {
-      s_master_limiter_gr_db = 0.0f;
+      engine->limiter.gr_db = 0.0f;
     }
   }
   *l = lv;
@@ -382,8 +396,8 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   this_capture_channels = input && input_channels > 0 ? input_channels : 0;
 
   if (this_capture && this_capture_channels > 0) {
-    extern void synth_grain_live_write(const float *in, int nframes, int inch);
-    synth_grain_live_write(this_capture, num_frames, this_capture_channels);
+    extern void synth_grain_live_write_ctx(skred_engine_t *eng, const float *in, int nframes, int inch);
+    synth_grain_live_write_ctx(engine, this_capture, num_frames, this_capture_channels);
   }
 
   //BEN_MARK_A(bench, benchp, num_frames, bencho);
@@ -539,61 +553,69 @@ void synth(skred_engine_t *engine, float *buffer, float *input, int num_frames, 
                 input ? AUDIO_CHANNELS : 0, user);
 }
 
-#define SK_LIVE_GRAIN_RING_SIZE 16384
-static float s_live_grain_ring[2][SK_LIVE_GRAIN_RING_SIZE];
-static uint32_t s_live_grain_write = 0;
-static sk_grain_state_t s_voice_grain_state[VOICE_MAX_HARD_LIMIT];
-static double s_voice_grain_scanned[VOICE_MAX_HARD_LIMIT];
+void synth_grain_voice_reset_ctx(skred_engine_t *eng, int voice) {
+  if (!eng) eng = &skred_global_engine;
+  if (voice < 0 || voice >= VOICE_MAX_HARD_LIMIT) return;
+  eng->grain.voice_scanned[voice] = 0.0;
+  sk_grain_init(&eng->grain.voice_state[voice], (uint32_t)(voice + 1) * 2654435761u);
+}
 
 void synth_grain_voice_reset(int voice) {
+  synth_grain_voice_reset_ctx(&skred_global_engine, voice);
+}
+
+void synth_grain_voice_seek_ctx(skred_engine_t *eng, int voice, double pos) {
+  if (!eng) eng = &skred_global_engine;
   if (voice < 0 || voice >= VOICE_MAX_HARD_LIMIT) return;
-  s_voice_grain_scanned[voice] = 0.0;
-  sk_grain_init(&s_voice_grain_state[voice], (uint32_t)(voice + 1) * 2654435761u);
+  double p = (isfinite(pos) && pos >= 0.0) ? pos : 0.0;
+  eng->grain.voice_scanned[voice] = p;
+  eng->grain.voice_state[voice].grain_pos = p;
+  for (int h = 0; h < SK_GRAIN_HEADS; h++) {
+    eng->grain.voice_state[voice].start[h] = p;
+  }
 }
 
 void synth_grain_voice_seek(int voice, double pos) {
-  if (voice < 0 || voice >= VOICE_MAX_HARD_LIMIT) return;
-  double p = (isfinite(pos) && pos >= 0.0) ? pos : 0.0;
-  s_voice_grain_scanned[voice] = p;
-  s_voice_grain_state[voice].grain_pos = p;
-  for (int h = 0; h < SK_GRAIN_HEADS; h++) {
-    s_voice_grain_state[voice].start[h] = p;
+  synth_grain_voice_seek_ctx(&skred_global_engine, voice, pos);
+}
+
+void synth_grain_live_write_ctx(skred_engine_t *eng, const float *in, int nframes, int inch) {
+  if (!eng) eng = &skred_global_engine;
+  if (!in || nframes <= 0 || inch <= 0) return;
+  for (int i = 0; i < nframes; i++) {
+    uint32_t idx = (eng->grain.live_write + (uint32_t)i) & (SK_LIVE_GRAIN_RING_SIZE - 1u);
+    float l = in[(size_t)i * (size_t)inch + 0];
+    float r = (inch >= 2) ? in[(size_t)i * (size_t)inch + 1] : l;
+    eng->grain.live_ring[0][idx] = l;
+    eng->grain.live_ring[1][idx] = r;
   }
+  eng->grain.live_write = (eng->grain.live_write + (uint32_t)nframes) & (SK_LIVE_GRAIN_RING_SIZE - 1u);
 }
 
 void synth_grain_live_write(const float *in, int nframes, int inch) {
-  if (!in || nframes <= 0 || inch <= 0) return;
-  for (int i = 0; i < nframes; i++) {
-    uint32_t idx = (s_live_grain_write + (uint32_t)i) & (SK_LIVE_GRAIN_RING_SIZE - 1u);
-    float l = in[(size_t)i * (size_t)inch + 0];
-    float r = (inch >= 2) ? in[(size_t)i * (size_t)inch + 1] : l;
-    s_live_grain_ring[0][idx] = l;
-    s_live_grain_ring[1][idx] = r;
-  }
-  s_live_grain_write = (s_live_grain_write + (uint32_t)nframes) & (SK_LIVE_GRAIN_RING_SIZE - 1u);
+  synth_grain_live_write_ctx(&skred_global_engine, in, nframes, inch);
 }
 
-static void synth_grain_fill_params(int voice, sk_grain_params_t *gp) {
-  skred_engine_t *engine = &skred_global_engine;
+static void synth_grain_fill_params(const skred_engine_t *engine, int voice, sk_grain_params_t *gp) {
   int sr = engine->sample_rate > 0 ? engine->sample_rate : 48000;
   float sr_ms = (float)sr / 1000.0f;
-  float ms = SK_ENG_SV(&skred_global_engine).grain_size_ms ? SK_ENG_SV(&skred_global_engine).grain_size_ms[voice] : 25.0f;
-  float jit = SK_ENG_SV(&skred_global_engine).grain_jitter_ms ? SK_ENG_SV(&skred_global_engine).grain_jitter_ms[voice] : 0.0f;
+  float ms = SK_ENG_SV_C(engine).grain_size_ms ? SK_ENG_SV_C(engine).grain_size_ms[voice] : 25.0f;
+  float jit = SK_ENG_SV_C(engine).grain_jitter_ms ? SK_ENG_SV_C(engine).grain_jitter_ms[voice] : 0.0f;
   gp->grain_size = ms * sr_ms;
   if (gp->grain_size < 1.0f) gp->grain_size = 1.0f;
-  gp->pitch_ratio = SK_ENG_SV(&skred_global_engine).grain_pitch ? SK_ENG_SV(&skred_global_engine).grain_pitch[voice] : 1.0f;
-  gp->tempo_ratio = SK_ENG_SV(&skred_global_engine).grain_tempo ? SK_ENG_SV(&skred_global_engine).grain_tempo[voice] : 1.0f;
+  gp->pitch_ratio = SK_ENG_SV_C(engine).grain_pitch ? SK_ENG_SV_C(engine).grain_pitch[voice] : 1.0f;
+  gp->tempo_ratio = SK_ENG_SV_C(engine).grain_tempo ? SK_ENG_SV_C(engine).grain_tempo[voice] : 1.0f;
   gp->jitter = jit * sr_ms;
 }
 
-float synth_grain_process_sample(int voice, const float *src, size_t src_len) {
+float synth_grain_process_sample_ctx(skred_engine_t *eng, int voice, const float *src, size_t src_len) {
+  if (!eng) eng = &skred_global_engine;
   if (voice < 0 || voice >= VOICE_MAX_HARD_LIMIT || !src || src_len == 0) return 0.0f;
-  skred_engine_t *engine = &skred_global_engine;
-  if (SK_ENG_SV(&skred_global_engine).one_shot && SK_ENG_SV(&skred_global_engine).one_shot[voice] && SK_ENG_SV(&skred_global_engine).finished && SK_ENG_SV(&skred_global_engine).finished[voice]) return 0.0f;
+  if (SK_ENG_SV(eng).one_shot && SK_ENG_SV(eng).one_shot[voice] && SK_ENG_SV(eng).finished && SK_ENG_SV(eng).finished[voice]) return 0.0f;
   sk_grain_params_t gp;
-  synth_grain_fill_params(voice, &gp);
-  int sr = engine->sample_rate > 0 ? engine->sample_rate : 48000;
-  float table_rate = (SK_ENG_SV(&skred_global_engine).table_rate && SK_ENG_SV(&skred_global_engine).table_rate[voice] > 0.0f) ? SK_ENG_SV(&skred_global_engine).table_rate[voice] : (float)sr;
+  synth_grain_fill_params(eng, voice, &gp);
+  int sr = eng->sample_rate > 0 ? eng->sample_rate : 48000;
+  float table_rate = (SK_ENG_SV(eng).table_rate && SK_ENG_SV(eng).table_rate[voice] > 0.0f) ? SK_ENG_SV(eng).table_rate[voice] : (float)sr;
   float rate_ratio = table_rate / (float)sr;
   if (rate_ratio != 1.0f) {
     gp.grain_size *= rate_ratio;
@@ -603,33 +625,42 @@ float synth_grain_process_sample(int voice, const float *src, size_t src_len) {
     gp.jitter *= rate_ratio;
   }
   float out = 0.0f;
-  sk_grain_process(&s_voice_grain_state[voice], &gp, src, src_len, &out, 1);
-  if (SK_ENG_SV(&skred_global_engine).one_shot && SK_ENG_SV(&skred_global_engine).one_shot[voice] && fabsf(gp.tempo_ratio) > 1e-4f) {
-    s_voice_grain_scanned[voice] += (double)fabsf(gp.tempo_ratio);
-    if (s_voice_grain_scanned[voice] >= (double)src_len && SK_ENG_SV(&skred_global_engine).finished) {
-      SK_ENG_SV(&skred_global_engine).finished[voice] = 1;
+  sk_grain_process(&eng->grain.voice_state[voice], &gp, src, src_len, &out, 1);
+  if (SK_ENG_SV(eng).one_shot && SK_ENG_SV(eng).one_shot[voice] && fabsf(gp.tempo_ratio) > 1e-4f) {
+    eng->grain.voice_scanned[voice] += (double)fabsf(gp.tempo_ratio);
+    if (eng->grain.voice_scanned[voice] >= (double)src_len && SK_ENG_SV(eng).finished) {
+      SK_ENG_SV(eng).finished[voice] = 1;
     }
   }
   return out;
 }
 
-float synth_grain_process_live(int voice, int ch) {
+float synth_grain_process_sample(int voice, const float *src, size_t src_len) {
+  return synth_grain_process_sample_ctx(&skred_global_engine, voice, src, src_len);
+}
+
+float synth_grain_process_live_ctx(skred_engine_t *eng, int voice, int ch) {
+  if (!eng) eng = &skred_global_engine;
   if (voice < 0 || voice >= VOICE_MAX_HARD_LIMIT) return 0.0f;
   int c = (ch == 1) ? 1 : 0;
   sk_grain_params_t gp;
-  synth_grain_fill_params(voice, &gp);
+  synth_grain_fill_params(eng, voice, &gp);
   if (gp.grain_size > (float)(SK_LIVE_GRAIN_RING_SIZE / 2)) {
     gp.grain_size = (float)(SK_LIVE_GRAIN_RING_SIZE / 2);
   }
   if (fabsf(gp.tempo_ratio - 1.0f) < 1e-4f) {
-    double behind = (double)s_live_grain_write - (double)gp.grain_size;
+    double behind = (double)eng->grain.live_write - (double)gp.grain_size;
     while (behind < 0.0) behind += (double)SK_LIVE_GRAIN_RING_SIZE;
-    s_voice_grain_state[voice].grain_pos = behind;
+    eng->grain.voice_state[voice].grain_pos = behind;
   }
   float out = 0.0f;
-  sk_grain_process(&s_voice_grain_state[voice], &gp,
-                   s_live_grain_ring[c], SK_LIVE_GRAIN_RING_SIZE, &out, 1);
+  sk_grain_process(&eng->grain.voice_state[voice], &gp,
+                   eng->grain.live_ring[c], SK_LIVE_GRAIN_RING_SIZE, &out, 1);
   return out;
+}
+
+float synth_grain_process_live(int voice, int ch) {
+  return synth_grain_process_live_ctx(&skred_global_engine, voice, ch);
 }
 
 

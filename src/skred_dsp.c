@@ -125,8 +125,8 @@ void skred_dsp_reset(skred_dsp_t *dsp) {
     s_active_dsp = dsp;
     voice_init_ctx(&dsp->engine);
     delay_clear(&dsp->engine);
-    chorus_bus_clear();
-    reverb_bus_clear();
+    chorus_bus_clear_ctx(&dsp->engine);
+    reverb_bus_clear_ctx(&dsp->engine);
 }
 
 int skred_dsp_set_sample_rate(skred_dsp_t *dsp, double sample_rate) {

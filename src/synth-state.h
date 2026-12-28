@@ -44,6 +44,70 @@
 
 /* To aggregate polyphony state into the engine */
 #include "polyphony.h"
+#include "sk_dsp_grain.h"
+
+#define SK_LIVE_GRAIN_RING_SIZE 16384
+
+typedef struct {
+    float live_ring[2][SK_LIVE_GRAIN_RING_SIZE];
+    uint32_t live_write;
+    sk_grain_state_t voice_state[VOICE_MAX_HARD_LIMIT];
+    double voice_scanned[VOICE_MAX_HARD_LIMIT];
+} sk_grain_engine_state_t;
+
+#define CHORUS_BUF_SIZE 4096
+#define REVERB_NUM_COMBS     4
+#define REVERB_NUM_ALLPASSES 2
+#define REVERB_COMB_MAX      4096
+#define REVERB_AP_MAX        1024
+
+typedef struct {
+    int   write_idx;
+    float lfo_phase;
+    float rate_hz;
+    float depth_ms;
+    float level;
+    float feedback;
+    int   active;
+    int   silent_frames;
+    float buf_l[CHORUS_BUF_SIZE];
+    float buf_r[CHORUS_BUF_SIZE];
+} sk_chorus_state_t;
+
+typedef struct {
+    int   comb_len_l[REVERB_NUM_COMBS];
+    int   comb_len_r[REVERB_NUM_COMBS];
+    int   comb_idx_l[REVERB_NUM_COMBS];
+    int   comb_idx_r[REVERB_NUM_COMBS];
+    float comb_lp_l[REVERB_NUM_COMBS];
+    float comb_lp_r[REVERB_NUM_COMBS];
+
+    int   ap_len_l[REVERB_NUM_ALLPASSES];
+    int   ap_len_r[REVERB_NUM_ALLPASSES];
+    int   ap_idx_l[REVERB_NUM_ALLPASSES];
+    int   ap_idx_r[REVERB_NUM_ALLPASSES];
+
+    int   type;
+    float level;
+    float damp;
+    float room;
+    int   cached_sr;
+    int   active;
+    int   silent_frames;
+
+    float comb_l[REVERB_NUM_COMBS][REVERB_COMB_MAX];
+    float comb_r[REVERB_NUM_COMBS][REVERB_COMB_MAX];
+    float ap_l[REVERB_NUM_ALLPASSES][REVERB_AP_MAX];
+    float ap_r[REVERB_NUM_ALLPASSES][REVERB_AP_MAX];
+} sk_reverb_state_t;
+
+typedef struct {
+    int   enabled;
+    float ceiling_db;
+    float ceiling;
+    float env;
+    float gr_db;
+} sk_limiter_state_t;
 
 /* ------------------------------------------------------------------ */
 /* Voice state                                                         */
@@ -325,6 +389,12 @@ typedef struct skred_engine_s {
     float scope_tap_ring_l[4096];
     float scope_tap_ring_r[4096];
 
+    /* Per-engine master FX buses & limiter */
+    sk_chorus_state_t chorus;
+    sk_reverb_state_t reverb;
+    sk_limiter_state_t limiter;
+    sk_grain_engine_state_t grain;
+
     /* Per-engine automation runtime instance */
     struct sk_auto_rt_s *auto_rt;
 } skred_engine_t;
@@ -362,6 +432,22 @@ static inline void sk_eng_reset_runtime(skred_engine_t *eng, float volume_defaul
     eng->volume_threshold = 0.05f;
     eng->volume_smoother_higher_smoothing = 0.3f;
     eng->sample_count = 0;
+    if (eng->chorus.rate_hz <= 0.0f) {
+        eng->chorus.rate_hz = 0.65f;
+        eng->chorus.depth_ms = 3.5f;
+        eng->chorus.level = 0.7f;
+        eng->chorus.feedback = 0.15f;
+    }
+    if (eng->reverb.room <= 0.0f) {
+        eng->reverb.type = 1;
+        eng->reverb.level = 0.6f;
+        eng->reverb.damp = 0.35f;
+        eng->reverb.room = 0.84f;
+    }
+    if (eng->limiter.ceiling <= 0.0f) {
+        eng->limiter.ceiling_db = -1.0f;
+        eng->limiter.ceiling = 0.8912509f;
+    }
 }
 
 // Legacy global sv/sw macros have been retired; use SK_ENG_SV(&skred_global_engine) / SK_ENG_SW(&skred_global_engine).

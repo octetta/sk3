@@ -87,18 +87,18 @@ static inline void stage_master_delay(sk_frame_ctx_t *fc) {
         }
     }
 
-    if (fc->chorus_input_left != 0.0f || fc->chorus_input_right != 0.0f || chorus_bus_active) {
+    if (fc->chorus_input_left != 0.0f || fc->chorus_input_right != 0.0f || fc->engine->chorus.active) {
         float chorus_left = 0.0f, chorus_right = 0.0f;
-        chorus_bus_process(fc->chorus_input_left, fc->chorus_input_right,
-                           &chorus_left, &chorus_right);
+        chorus_bus_process_ctx(fc->engine, fc->chorus_input_left, fc->chorus_input_right,
+                               &chorus_left, &chorus_right);
         fc->sample_left  += chorus_left;
         fc->sample_right += chorus_right;
     }
 
-    if (fc->reverb_input_left != 0.0f || fc->reverb_input_right != 0.0f || reverb_bus_active) {
+    if (fc->reverb_input_left != 0.0f || fc->reverb_input_right != 0.0f || fc->engine->reverb.active) {
         float reverb_left = 0.0f, reverb_right = 0.0f;
-        reverb_bus_process(fc->reverb_input_left, fc->reverb_input_right,
-                           &reverb_left, &reverb_right);
+        reverb_bus_process_ctx(fc->engine, fc->reverb_input_left, fc->reverb_input_right,
+                               &reverb_left, &reverb_right);
         fc->sample_left  += reverb_left;
         fc->sample_right += reverb_right;
     }
@@ -257,7 +257,7 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
 
     if (SK_ENG_SV(fc->engine).grain_enable && SK_ENG_SV(fc->engine).grain_enable[n]) {
         if (SK_ENG_SV(fc->engine).source_type[n] == OSC_SOURCE_CAPTURE) {
-            vc->f = synth_grain_process_live(n, SK_ENG_SV(fc->engine).wave_table_index[n] - WAVE_TABLE_CAPTURE_FIRST);
+            vc->f = synth_grain_process_live_ctx(fc->engine, n, SK_ENG_SV(fc->engine).wave_table_index[n] - WAVE_TABLE_CAPTURE_FIRST);
             if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = vc->f;
             vc->is_capture = 1;
             return;
@@ -272,7 +272,7 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
                     glen = (size_t)(we - ws);
                 }
             }
-            vc->f = synth_grain_process_sample(n, gsrc, glen);
+            vc->f = synth_grain_process_sample_ctx(fc->engine, n, gsrc, glen);
             if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = vc->f;
             return;
         }

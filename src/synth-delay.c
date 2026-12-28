@@ -319,8 +319,8 @@ void delay_clear(skred_engine_t *engine) {
     delay_bus[i].hp_state[0] = delay_bus[i].hp_state[1] = 0.0f;
     delay_bus[i].hp_prev[0]  = delay_bus[i].hp_prev[1]  = 0.0f;
   }
-  chorus_bus_clear();
-  reverb_bus_clear();
+  chorus_bus_clear_ctx(engine);
+  reverb_bus_clear_ctx(engine);
 }
 
 static void delay_format_bus(char *out, size_t out_size, int index) {
@@ -418,44 +418,27 @@ float audio_rng_float(uint64_t *rng);
 /* --------------------------------------------------------------------------
  * Shared Stereo Chorus Bus (zero-alloc, sparse bypass when silent)
  * -------------------------------------------------------------------------- */
-#define CHORUS_BUF_SIZE 4096
-
-/* Keep large zero-initialized delay lines in .bss instead of .data */
-static float s_chorus_buf_l[CHORUS_BUF_SIZE];
-static float s_chorus_buf_r[CHORUS_BUF_SIZE];
-
-typedef struct {
-  int   write_idx;
-  float lfo_phase;
-  float rate_hz;
-  float depth_ms;
-  float level;
-  float feedback;
-  int   active;
-  int   silent_frames;
-} chorus_bus_t;
 
 int chorus_bus_active = 0;
 int reverb_bus_active = 0;
 
-static chorus_bus_t s_chorus_bus = {
-  .rate_hz  = 0.65f,
-  .depth_ms = 3.5f,
-  .level    = 0.7f,
-  .feedback = 0.15f
-};
-
-void chorus_bus_clear(void) {
-  memset(s_chorus_buf_l, 0, sizeof(s_chorus_buf_l));
-  memset(s_chorus_buf_r, 0, sizeof(s_chorus_buf_r));
-  s_chorus_bus.write_idx = 0;
-  s_chorus_bus.lfo_phase = 0.0f;
-  s_chorus_bus.active = 0;
-  chorus_bus_active = 0;
-  s_chorus_bus.silent_frames = 0;
+void chorus_bus_clear_ctx(skred_engine_t *eng) {
+  if (!eng) eng = &skred_global_engine;
+  memset(eng->chorus.buf_l, 0, sizeof(eng->chorus.buf_l));
+  memset(eng->chorus.buf_r, 0, sizeof(eng->chorus.buf_r));
+  eng->chorus.write_idx = 0;
+  eng->chorus.lfo_phase = 0.0f;
+  eng->chorus.active = 0;
+  if (eng == &skred_global_engine) chorus_bus_active = 0;
+  eng->chorus.silent_frames = 0;
 }
 
-int chorus_bus_set(float rate_hz, float depth_ms, float level, float feedback) {
+void chorus_bus_clear(void) {
+  chorus_bus_clear_ctx(&skred_global_engine);
+}
+
+int chorus_bus_set_ctx(skred_engine_t *eng, float rate_hz, float depth_ms, float level, float feedback) {
+  if (!eng) eng = &skred_global_engine;
   if (rate_hz < 0.05f) rate_hz = 0.05f;
   if (rate_hz > 10.0f) rate_hz = 10.0f;
   if (depth_ms < 0.0f) depth_ms = 0.0f;
@@ -464,18 +447,27 @@ int chorus_bus_set(float rate_hz, float depth_ms, float level, float feedback) {
   if (level > 1.0f) level = 1.0f;
   if (feedback < 0.0f) feedback = 0.0f;
   if (feedback > 0.7f) feedback = 0.7f;
-  s_chorus_bus.rate_hz = rate_hz;
-  s_chorus_bus.depth_ms = depth_ms;
-  s_chorus_bus.level = level;
-  s_chorus_bus.feedback = feedback;
+  eng->chorus.rate_hz = rate_hz;
+  eng->chorus.depth_ms = depth_ms;
+  eng->chorus.level = level;
+  eng->chorus.feedback = feedback;
   return 0;
 }
 
+int chorus_bus_set(float rate_hz, float depth_ms, float level, float feedback) {
+  return chorus_bus_set_ctx(&skred_global_engine, rate_hz, depth_ms, level, feedback);
+}
+
+void chorus_bus_get_ctx(const skred_engine_t *eng, float *rate_hz, float *depth_ms, float *level, float *feedback) {
+  if (!eng) eng = &skred_global_engine;
+  if (rate_hz) *rate_hz = eng->chorus.rate_hz;
+  if (depth_ms) *depth_ms = eng->chorus.depth_ms;
+  if (level) *level = eng->chorus.level;
+  if (feedback) *feedback = eng->chorus.feedback;
+}
+
 void chorus_bus_get(float *rate_hz, float *depth_ms, float *level, float *feedback) {
-  if (rate_hz) *rate_hz = s_chorus_bus.rate_hz;
-  if (depth_ms) *depth_ms = s_chorus_bus.depth_ms;
-  if (level) *level = s_chorus_bus.level;
-  if (feedback) *feedback = s_chorus_bus.feedback;
+  chorus_bus_get_ctx(&skred_global_engine, rate_hz, depth_ms, level, feedback);
 }
 
 static inline float chorus_read_linear(const float *buf, int write_idx, float delay_samples) {
@@ -488,27 +480,30 @@ static inline float chorus_read_linear(const float *buf, int write_idx, float de
   return buf[i0] + frac * (buf[i1] - buf[i0]);
 }
 
-void chorus_bus_process(float in_l, float in_r, float *out_l, float *out_r) {
+void chorus_bus_process_ctx(skred_engine_t *eng, float in_l, float in_r, float *out_l, float *out_r) {
+  if (!eng) eng = &skred_global_engine;
+  sk_chorus_state_t *ch = &eng->chorus;
   if (in_l != 0.0f || in_r != 0.0f) {
-    s_chorus_bus.active = 1;
-    chorus_bus_active = 1;
-    s_chorus_bus.silent_frames = 0;
+    ch->active = 1;
+    if (eng == &skred_global_engine) chorus_bus_active = 1;
+    ch->silent_frames = 0;
   }
-  if (!s_chorus_bus.active || s_chorus_bus.level <= 0.0f) {
+  if (!ch->active || ch->level <= 0.0f) {
     *out_l = 0.0f;
     *out_r = 0.0f;
     return;
   }
 
-  float sr = (float)(MAIN_SAMPLE_RATE > 0 ? MAIN_SAMPLE_RATE : 44100);
+  int eng_sr = SK_ENG_SR(eng);
+  float sr = (float)(eng_sr > 0 ? eng_sr : 44100);
   float base_samples = 12.0f * sr * 0.001f;
-  float depth_samples = s_chorus_bus.depth_ms * sr * 0.001f;
+  float depth_samples = ch->depth_ms * sr * 0.001f;
 
-  float lfo_l = sinf(s_chorus_bus.lfo_phase);
-  float lfo_r = cosf(s_chorus_bus.lfo_phase);
-  s_chorus_bus.lfo_phase += 2.0f * (float)M_PI * s_chorus_bus.rate_hz / sr;
-  if (s_chorus_bus.lfo_phase >= 2.0f * (float)M_PI) {
-    s_chorus_bus.lfo_phase -= 2.0f * (float)M_PI;
+  float lfo_l = sinf(ch->lfo_phase);
+  float lfo_r = cosf(ch->lfo_phase);
+  ch->lfo_phase += 2.0f * (float)M_PI * ch->rate_hz / sr;
+  if (ch->lfo_phase >= 2.0f * (float)M_PI) {
+    ch->lfo_phase -= 2.0f * (float)M_PI;
   }
 
   float d_l = base_samples + lfo_l * depth_samples;
@@ -516,79 +511,44 @@ void chorus_bus_process(float in_l, float in_r, float *out_l, float *out_r) {
   if (d_l < 1.0f) d_l = 1.0f;
   if (d_r < 1.0f) d_r = 1.0f;
 
-  float wet_l = chorus_read_linear(s_chorus_buf_l, s_chorus_bus.write_idx, d_l);
-  float wet_r = chorus_read_linear(s_chorus_buf_r, s_chorus_bus.write_idx, d_r);
+  float wet_l = chorus_read_linear(ch->buf_l, ch->write_idx, d_l);
+  float wet_r = chorus_read_linear(ch->buf_r, ch->write_idx, d_r);
 
-  int w = s_chorus_bus.write_idx;
-  s_chorus_buf_l[w] = clampf(in_l + wet_r * s_chorus_bus.feedback, -4.0f, 4.0f);
-  s_chorus_buf_r[w] = clampf(in_r + wet_l * s_chorus_bus.feedback, -4.0f, 4.0f);
-  s_chorus_bus.write_idx = (w + 1) & (CHORUS_BUF_SIZE - 1);
+  int w = ch->write_idx;
+  ch->buf_l[w] = clampf(in_l + wet_r * ch->feedback, -4.0f, 4.0f);
+  ch->buf_r[w] = clampf(in_r + wet_l * ch->feedback, -4.0f, 4.0f);
+  ch->write_idx = (w + 1) & (CHORUS_BUF_SIZE - 1);
 
-  *out_l = wet_l * s_chorus_bus.level;
-  *out_r = wet_r * s_chorus_bus.level;
+  *out_l = wet_l * ch->level;
+  *out_r = wet_r * ch->level;
 
   if (fabsf(wet_l) < 1e-6f && fabsf(wet_r) < 1e-6f && in_l == 0.0f && in_r == 0.0f) {
-    s_chorus_bus.silent_frames++;
-    if (s_chorus_bus.silent_frames > (int)sr) {
-      s_chorus_bus.active = 0;
-      chorus_bus_active = 0;
+    ch->silent_frames++;
+    if (ch->silent_frames > (int)sr) {
+      ch->active = 0;
+      if (eng == &skred_global_engine) chorus_bus_active = 0;
     }
   } else {
-    s_chorus_bus.silent_frames = 0;
+    ch->silent_frames = 0;
   }
+}
+
+void chorus_bus_process(float in_l, float in_r, float *out_l, float *out_r) {
+  chorus_bus_process_ctx(&skred_global_engine, in_l, in_r, out_l, out_r);
 }
 
 /* --------------------------------------------------------------------------
  * Shared Algorithmic Reverb Bus (Schroeder/Freeverb 4-comb + 2-allpass stereo)
  * -------------------------------------------------------------------------- */
-#define REVERB_NUM_COMBS     4
-#define REVERB_NUM_ALLPASSES 2
-#define REVERB_COMB_MAX      4096
-#define REVERB_AP_MAX        1024
 #define REVERB_STEREO_SPREAD 23
 
 static const int s_comb_tunings[REVERB_NUM_COMBS] = { 1557, 1617, 1491, 1422 };
 static const int s_ap_tunings[REVERB_NUM_ALLPASSES] = { 556, 441 };
 
-/* Keep large zero-initialized reverb delay lines in .bss instead of .data */
-static float s_reverb_comb_l[REVERB_NUM_COMBS][REVERB_COMB_MAX];
-static float s_reverb_comb_r[REVERB_NUM_COMBS][REVERB_COMB_MAX];
-static float s_reverb_ap_l[REVERB_NUM_ALLPASSES][REVERB_AP_MAX];
-static float s_reverb_ap_r[REVERB_NUM_ALLPASSES][REVERB_AP_MAX];
-
-typedef struct {
-  int   comb_len_l[REVERB_NUM_COMBS];
-  int   comb_len_r[REVERB_NUM_COMBS];
-  int   comb_idx_l[REVERB_NUM_COMBS];
-  int   comb_idx_r[REVERB_NUM_COMBS];
-  float comb_lp_l[REVERB_NUM_COMBS];
-  float comb_lp_r[REVERB_NUM_COMBS];
-
-  int   ap_len_l[REVERB_NUM_ALLPASSES];
-  int   ap_len_r[REVERB_NUM_ALLPASSES];
-  int   ap_idx_l[REVERB_NUM_ALLPASSES];
-  int   ap_idx_r[REVERB_NUM_ALLPASSES];
-
-  int   type;
-  float level;
-  float damp;
-  float room;
-  int   cached_sr;
-  int   active;
-  int   silent_frames;
-} reverb_bus_t;
-
-static reverb_bus_t s_reverb_bus = {
-  .type  = 1,
-  .level = 0.6f,
-  .damp  = 0.35f,
-  .room  = 0.84f
-};
-
-static void reverb_update_lengths(int sr) {
+static void reverb_update_lengths(sk_reverb_state_t *rv, int sr) {
   if (sr <= 0) sr = 44100;
-  if (s_reverb_bus.cached_sr == sr) return;
-  s_reverb_bus.cached_sr = sr;
+  if (rv->cached_sr == sr) return;
+  rv->cached_sr = sr;
   float scale = (float)sr / 44100.0f;
   for (int i = 0; i < REVERB_NUM_COMBS; i++) {
     int len_l = (int)((float)s_comb_tunings[i] * scale);
@@ -597,8 +557,8 @@ static void reverb_update_lengths(int sr) {
     if (len_l >= REVERB_COMB_MAX) len_l = REVERB_COMB_MAX - 1;
     if (len_r < 1) len_r = 1;
     if (len_r >= REVERB_COMB_MAX) len_r = REVERB_COMB_MAX - 1;
-    s_reverb_bus.comb_len_l[i] = len_l;
-    s_reverb_bus.comb_len_r[i] = len_r;
+    rv->comb_len_l[i] = len_l;
+    rv->comb_len_r[i] = len_r;
   }
   for (int i = 0; i < REVERB_NUM_ALLPASSES; i++) {
     int len_l = (int)((float)s_ap_tunings[i] * scale);
@@ -607,28 +567,36 @@ static void reverb_update_lengths(int sr) {
     if (len_l >= REVERB_AP_MAX) len_l = REVERB_AP_MAX - 1;
     if (len_r < 1) len_r = 1;
     if (len_r >= REVERB_AP_MAX) len_r = REVERB_AP_MAX - 1;
-    s_reverb_bus.ap_len_l[i] = len_l;
-    s_reverb_bus.ap_len_r[i] = len_r;
+    rv->ap_len_l[i] = len_l;
+    rv->ap_len_r[i] = len_r;
   }
 }
 
-void reverb_bus_clear(void) {
-  memset(s_reverb_comb_l, 0, sizeof(s_reverb_comb_l));
-  memset(s_reverb_comb_r, 0, sizeof(s_reverb_comb_r));
-  memset(s_reverb_bus.comb_idx_l, 0, sizeof(s_reverb_bus.comb_idx_l));
-  memset(s_reverb_bus.comb_idx_r, 0, sizeof(s_reverb_bus.comb_idx_r));
-  memset(s_reverb_bus.comb_lp_l, 0, sizeof(s_reverb_bus.comb_lp_l));
-  memset(s_reverb_bus.comb_lp_r, 0, sizeof(s_reverb_bus.comb_lp_r));
-  memset(s_reverb_ap_l, 0, sizeof(s_reverb_ap_l));
-  memset(s_reverb_ap_r, 0, sizeof(s_reverb_ap_r));
-  memset(s_reverb_bus.ap_idx_l, 0, sizeof(s_reverb_bus.ap_idx_l));
-  memset(s_reverb_bus.ap_idx_r, 0, sizeof(s_reverb_bus.ap_idx_r));
-  s_reverb_bus.active = 0;
-  reverb_bus_active = 0;
-  s_reverb_bus.silent_frames = 0;
+void reverb_bus_clear_ctx(skred_engine_t *eng) {
+  if (!eng) eng = &skred_global_engine;
+  sk_reverb_state_t *rv = &eng->reverb;
+  memset(rv->comb_l, 0, sizeof(rv->comb_l));
+  memset(rv->comb_r, 0, sizeof(rv->comb_r));
+  memset(rv->comb_idx_l, 0, sizeof(rv->comb_idx_l));
+  memset(rv->comb_idx_r, 0, sizeof(rv->comb_idx_r));
+  memset(rv->comb_lp_l, 0, sizeof(rv->comb_lp_l));
+  memset(rv->comb_lp_r, 0, sizeof(rv->comb_lp_r));
+  memset(rv->ap_l, 0, sizeof(rv->ap_l));
+  memset(rv->ap_r, 0, sizeof(rv->ap_r));
+  memset(rv->ap_idx_l, 0, sizeof(rv->ap_idx_l));
+  memset(rv->ap_idx_r, 0, sizeof(rv->ap_idx_r));
+  rv->active = 0;
+  if (eng == &skred_global_engine) reverb_bus_active = 0;
+  rv->silent_frames = 0;
 }
 
-int reverb_bus_set(int type, float level, float damp, float room) {
+void reverb_bus_clear(void) {
+  reverb_bus_clear_ctx(&skred_global_engine);
+}
+
+int reverb_bus_set_ctx(skred_engine_t *eng, int type, float level, float damp, float room) {
+  if (!eng) eng = &skred_global_engine;
+  sk_reverb_state_t *rv = &eng->reverb;
   if (type < 0) type = 0;
   if (type > 3) type = 3;
   if (level < 0.0f) level = 0.0f;
@@ -642,18 +610,28 @@ int reverb_bus_set(int type, float level, float damp, float room) {
     case 2: preset_room = 0.88f; preset_damp = 0.15f; break; /* Plate */
     case 3: preset_room = 0.93f; preset_damp = 0.55f; break; /* Cavern */
   }
-  s_reverb_bus.type = type;
-  s_reverb_bus.level = level;
-  s_reverb_bus.damp = (damp >= 0.0f) ? clampf(damp, 0.0f, 0.95f) : preset_damp;
-  s_reverb_bus.room = (room >= 0.0f) ? clampf(room, 0.0f, 0.98f) : preset_room;
+  rv->type = type;
+  rv->level = level;
+  rv->damp = (damp >= 0.0f) ? clampf(damp, 0.0f, 0.95f) : preset_damp;
+  rv->room = (room >= 0.0f) ? clampf(room, 0.0f, 0.98f) : preset_room;
   return 0;
 }
 
+int reverb_bus_set(int type, float level, float damp, float room) {
+  return reverb_bus_set_ctx(&skred_global_engine, type, level, damp, room);
+}
+
+void reverb_bus_get_ctx(const skred_engine_t *eng, int *type, float *level, float *damp, float *room) {
+  if (!eng) eng = &skred_global_engine;
+  const sk_reverb_state_t *rv = &eng->reverb;
+  if (type) *type = rv->type;
+  if (level) *level = rv->level;
+  if (damp) *damp = rv->damp;
+  if (room) *room = rv->room;
+}
+
 void reverb_bus_get(int *type, float *level, float *damp, float *room) {
-  if (type) *type = s_reverb_bus.type;
-  if (level) *level = s_reverb_bus.level;
-  if (damp) *damp = s_reverb_bus.damp;
-  if (room) *room = s_reverb_bus.room;
+  reverb_bus_get_ctx(&skred_global_engine, type, level, damp, room);
 }
 
 static inline float reverb_comb_step(float *buf, int len, int *idx, float *lp,
@@ -679,52 +657,57 @@ static inline float reverb_ap_step(float *buf, int len, int *idx, float input) {
   return output;
 }
 
-void reverb_bus_process(float in_l, float in_r, float *out_l, float *out_r) {
+void reverb_bus_process_ctx(skred_engine_t *eng, float in_l, float in_r, float *out_l, float *out_r) {
+  if (!eng) eng = &skred_global_engine;
+  sk_reverb_state_t *rv = &eng->reverb;
   if (in_l != 0.0f || in_r != 0.0f) {
-    s_reverb_bus.active = 1;
-    reverb_bus_active = 1;
-    s_reverb_bus.silent_frames = 0;
+    rv->active = 1;
+    if (eng == &skred_global_engine) reverb_bus_active = 1;
+    rv->silent_frames = 0;
   }
-  if (!s_reverb_bus.active || s_reverb_bus.level <= 0.0f) {
+  if (!rv->active || rv->level <= 0.0f) {
     *out_l = 0.0f;
     *out_r = 0.0f;
     return;
   }
 
-  int sr = MAIN_SAMPLE_RATE > 0 ? MAIN_SAMPLE_RATE : 44100;
-  reverb_update_lengths(sr);
+  int eng_sr = SK_ENG_SR(eng);
+  int sr = eng_sr > 0 ? eng_sr : 44100;
+  reverb_update_lengths(rv, sr);
 
   float mono_in = (in_l + in_r) * 0.015f;
   float sum_l = 0.0f;
   float sum_r = 0.0f;
   for (int i = 0; i < REVERB_NUM_COMBS; i++) {
-    sum_l += reverb_comb_step(s_reverb_comb_l[i], s_reverb_bus.comb_len_l[i],
-                              &s_reverb_bus.comb_idx_l[i], &s_reverb_bus.comb_lp_l[i],
-                              mono_in, s_reverb_bus.room, s_reverb_bus.damp);
-    sum_r += reverb_comb_step(s_reverb_comb_r[i], s_reverb_bus.comb_len_r[i],
-                              &s_reverb_bus.comb_idx_r[i], &s_reverb_bus.comb_lp_r[i],
-                              mono_in, s_reverb_bus.room, s_reverb_bus.damp);
+    sum_l += reverb_comb_step(rv->comb_l[i], rv->comb_len_l[i],
+                              &rv->comb_idx_l[i], &rv->comb_lp_l[i],
+                              mono_in, rv->room, rv->damp);
+    sum_r += reverb_comb_step(rv->comb_r[i], rv->comb_len_r[i],
+                              &rv->comb_idx_r[i], &rv->comb_lp_r[i],
+                              mono_in, rv->room, rv->damp);
   }
   for (int i = 0; i < REVERB_NUM_ALLPASSES; i++) {
-    sum_l = reverb_ap_step(s_reverb_ap_l[i], s_reverb_bus.ap_len_l[i],
-                           &s_reverb_bus.ap_idx_l[i], sum_l);
-    sum_r = reverb_ap_step(s_reverb_ap_r[i], s_reverb_bus.ap_len_r[i],
-                           &s_reverb_bus.ap_idx_r[i], sum_r);
+    sum_l = reverb_ap_step(rv->ap_l[i], rv->ap_len_l[i], &rv->ap_idx_l[i], sum_l);
+    sum_r = reverb_ap_step(rv->ap_r[i], rv->ap_len_r[i], &rv->ap_idx_r[i], sum_r);
   }
 
-  float wet_l = sum_l * s_reverb_bus.level;
-  float wet_r = sum_r * s_reverb_bus.level;
+  float wet_l = sum_l * rv->level;
+  float wet_r = sum_r * rv->level;
   *out_l = wet_l;
   *out_r = wet_r;
 
   if (fabsf(wet_l) < 1e-6f && fabsf(wet_r) < 1e-6f && in_l == 0.0f && in_r == 0.0f) {
-    s_reverb_bus.silent_frames++;
-    if (s_reverb_bus.silent_frames > sr * 2) {
-      s_reverb_bus.active = 0;
-      reverb_bus_active = 0;
+    rv->silent_frames++;
+    if (rv->silent_frames > sr * 2) {
+      rv->active = 0;
+      if (eng == &skred_global_engine) reverb_bus_active = 0;
     }
   } else {
-    s_reverb_bus.silent_frames = 0;
+    rv->silent_frames = 0;
   }
+}
+
+void reverb_bus_process(float in_l, float in_r, float *out_l, float *out_r) {
+  reverb_bus_process_ctx(&skred_global_engine, in_l, in_r, out_l, out_r);
 }
 
