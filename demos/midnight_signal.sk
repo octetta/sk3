@@ -50,9 +50,12 @@ delay/freeze 3 0
 [drum:rim f:587 decay:0.050]                     105 gen!
 [drum:crash decay:1.80 bright:0.86]              106 gen!
 
-# --- Granular TTS Vocal Hook ("MIDNIGHT SIGNAL" -> w107) --------------
-tts! 107 0 [M:85@110 IH1:130@110>125 D:55 _:30 N:75 AY1:190@125>145 T:85 _:110 S:125 IH1:130@135>120 G:70 _:25 N:75 AH0:115@115 L:130@110>95]
-[Midnight Signal Vox] wt 107
+# --- Independent Granular TTS Vocals ("MIDNIGHT" w107, "SIGNAL" w108) -
+tts! 107 0 [M:90@110 IH1:135@110>125 D:60 _:35 N:80 AY1:195@125>145 T:90]
+[Vox Midnight] wt 107
+
+tts! 108 0 [S:135 IH1:135@135>120 G:75 _:30 N:80 AH0:120@115 L:140@110>95]
+[Vox Signal] wt 108
 
 # Automation Lane 1: Resonant SVF formant sweep keeping sibilants crisp
 auto! 1 [ set filter 2200, ramp filter 6200 in 0.45 quad, ramp filter 2600 in 0.45 linear, loop 0 0 ]
@@ -107,8 +110,12 @@ voice 13 G14,15 H14,15
 voice 10 w16 pw 0.50 amp -8.5 pan -0.40 detune 0 -7 filt 1,1 cut 1100 res 2.6 drive 1.4 env 0 .18,.50,.70,.40 lfo FILT 0.12 700 SIN lfo PWM 0.55 0.25 SIN chorus/send 0.45 reverb/send 0.26 [Dark Pad L] vt
 voice 11 w16 pw 0.50 amp -8.5 pan  0.40 detune 0  7 filt 1,1 cut 1100 res 2.6 drive 1.4 env 0 .18,.50,.70,.40 lfo FILT 0.12 700 SIN lfo PWM 0.62 0.25 SIN chorus/send 0.45 reverb/send 0.26 [Dark Pad R] vt
 
-# --- Automation-Driven Resonant Granular TTS Vocal (voice 16, Lane 5) --
-voice 16 w107 amp 8.0 pan 0 filt 1,1 cut 5500 res 1.8 drive 1.1 env 0 0.005 2.6 0 0.20 grain 1 gms 28 gsemi -2 gt 0.94 gjms 0 r2 delay/send 0.24 chorus/send 0.08 reverb/send 0.20 [Vocal Hook] vt
+# --- Automation-Driven Independent TTS Vocals (v16 & v17, Lane 5) ------
+voice 16 w107 amp 8.5 pan -0.25 filt 1,1 cut 5800 res 1.8 drive 1.1 env 0 0.005 1.4 0 0.15 grain 1 gms 28 gsemi -2 gt 0.95 gjms 0 r2 delay/send 0.18 chorus/send 0.05 reverb/send 0.16 [Vox Midnight] vt
+aa 5 1
+as 5
+
+voice 17 w108 amp 8.5 pan  0.25 filt 1,1 cut 6200 res 2.0 drive 1.1 env 0 0.005 1.4 0 0.15 grain 1 gms 28 gsemi  1 gt 0.98 gjms 0 r2 delay/send 0.22 chorus/send 0.05 reverb/send 0.18 [Vox Signal] vt
 aa 5 1
 as 5
 
@@ -208,39 +215,41 @@ y10 yl 32 z1
 [v13 n67 l0.90] x29
 [v13 l0]        x31
 
-# y11: Automation-Driven Granular TTS Vocal Hook (clean spotlight)
+# y11: Independent Call & Response TTS Vocals ("MIDNIGHT" ... "SIGNAL")
 y11 yl 32 z1
-[v16 grain 1 gsemi -2 gt 0.94 gjms 0 on] x0
-[v16 grain 1 gsemi 2  gt 1.00 gjms 0 on] x16
+[v16 grain 1 gsemi -2 gt 0.95 gjms 0 on] x0
+[v17 grain 1 gsemi  1 gt 0.98 gjms 0 on] x10
+[v16 grain 1 gsemi -4 gt 0.92 gjms 0 on] x16
+[v17 grain 1 gsemi  3 gt 1.02 gjms 0 on] x24
 
-# y12: Sparse Root Sub Anchor (leaves room for Arp & Pad highlights)
+# y12: Sparse Root Sub Anchor (leaves room for Arp & Lead highlights)
 y12 yl 32 z1
 [v6 n38 l1.0] x0
 [v6 n39 l0.9] x8
 [v6 n41 l1.0] x16
 [v6 n36 l0.9] x24
 
-# --- 7-Scene Arrangement (each element gets its own spotlight) --------
-# Scene 0 (2 bars): Kick + Acid Bass highlight
+# --- 7-Scene Arrangement (True Solo/Highlight Per Section) -----------
+# Scene 0 (2 bars): Acid Bass + Kick ONLY (hear every resonant squelch)
 (0 3 -1 -1 -1 -1 -1 -1) scene/def 0
-# Scene 1 (4 bars): Gritty Phrygian Arp + Metal Anvil highlight (sparse sub)
-(1 12 5 -1 -1 -1 -1 -1) scene/def 1
-# Scene 2 (4 bars): Dark PWM Pad + Riser highlight (arp out)
-(1 2 12 6 -1 -1 -1 -1) scene/def 2
-# Scene 3 (4 bars): Warm Lead A highlight (pad & arp out)
-(1 4 7 -1 -1 -1 -1 -1) scene/def 3
-# Scene 4 (4 bars): Granular TTS Vocal Breakdown highlight
+# Scene 1 (2 bars): Metal Anvil + Bitcrushed Arp highlight (kick-only pulse)
+(0 5 -1 -1 -1 -1 -1 -1) scene/def 1
+# Scene 2 (2 bars): Dark PWM Pad + Riser highlight (NO drums, NO bass)
+(2 6 -1 -1 -1 -1 -1 -1) scene/def 2
+# Scene 3 (4 bars): Warm Lead Hook A highlight (groove + sparse sub + lead)
+(1 12 7 -1 -1 -1 -1 -1) scene/def 3
+# Scene 4 (4 bars): Independent "MIDNIGHT" / "SIGNAL" Vocal highlight
 (8 11 -1 -1 -1 -1 -1 -1) scene/def 4
-# Scene 5 (4 bars): Build + Riser + Vocal
-(9 2 4 11 -1 -1 -1 -1) scene/def 5
-# Scene 6 (4 bars): Finale (Groove + Bass + Arp + Lead B, pad out for clarity)
-(1 2 4 5 10 -1 -1 -1) scene/def 6
+# Scene 5 (2 bars): Snare Build + Riser + "SIGNAL"
+(9 2 11 -1 -1 -1 -1 -1) scene/def 5
+# Scene 6 (4 bars): Full Drop (Groove + Acid Bass + Lead B + Vocals)
+(1 4 10 11 -1 -1 -1 -1) scene/def 6
 
 song/chain 0 2 1
-song/chain 1 4 2
-song/chain 2 4 3
+song/chain 1 2 2
+song/chain 2 2 3
 song/chain 3 4 4
 song/chain 4 4 5
-song/chain 5 4 6
+song/chain 5 2 6
 song/chain 6 4 0
 song/now 0
