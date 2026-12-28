@@ -135,7 +135,7 @@ gen! 122 [drum:sk1 type:bongo_lo]
 vox! 123 4 105 [AY1:90 N:90 S:110]
 [Kraftwerk Eins] wt 123
 
-vox! 124 4 105 [T:50 S:V 60:60 AY1:110]
+vox! 124 4 105 [T:50 S:60 V:60 AY1:110]
 [Kraftwerk Zwei] wt 124
 
 vox! 125 4 105 [D:50 R:60 AY1:120]
