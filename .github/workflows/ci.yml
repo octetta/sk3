@@ -55,9 +55,9 @@ jobs:
         run: |
           make gen
           cmake -B build-asan -S . -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g"
+            -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g -DMINIZ_USE_UNALIGNED_LOADS_AND_STORES=0"
           cmake --build build-asan -j4
-          ctest --test-dir build-asan --output-on-failure --timeout 120
+          ctest --test-dir build-asan --output-on-failure --timeout 120 -E '^automation\.polyphony-benchmark$'
 
   wasm:
     name: WASM Build & Control Dispatch

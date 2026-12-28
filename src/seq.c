@@ -1009,7 +1009,7 @@ int seq_step_set(int pattern, int step, const char *source,
   }
 
   if (!is_empty && source[0] != '-' && program && program->count > 0 && program->count <= SEQ_PROGRAM_OP_MAX) {
-      size_t prog_size = sizeof(uint16_t) + (size_t)program->count * sizeof(program_op_t);
+      size_t prog_size = offsetof(event_program_t, op) + (size_t)program->count * sizeof(program_op_t);
       new_program = malloc(prog_size);
       if (!new_program) {
           free(new_source);

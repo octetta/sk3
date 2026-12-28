@@ -418,6 +418,8 @@ static void synth_init_ksynth_dwg(skred_engine_t *eng) {
 static void synth_init_centered_krg2(skred_engine_t *eng) {
   int src = WAVE_TABLE_KRG2;
   int dst = WAVE_TABLE_KRG2_CENTERED;
+  int max_w = eng ? eng->config.wave_table_max : 0;
+  if (src < 0 || dst < 0 || src >= max_w || dst >= max_w) return;
   if (SK_ENG_SW(eng).data[src] && SK_ENG_SW(eng).size[src] > 0) {
     int sz = SK_ENG_SW(eng).size[src];
     float *buf = (float *)malloc(sz * sizeof(float));
