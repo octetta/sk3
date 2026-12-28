@@ -177,7 +177,7 @@ void skred_dsp_set_event_sink(skred_dsp_t *dsp, const skred_event_sink_t *sink) 
 int skred_dsp_exec_op(skred_dsp_t *dsp, int voice, synth_op_id_t op_id, float value) {
     if (!dsp || !dsp->initialized) return -1;
     dsp_activate(dsp);
-    int rc = synth_op_execute(voice, op_id, value);
+    int rc = synth_op_execute_ctx(&skred_global_engine, voice, op_id, value);
     dsp_sync_back(dsp);
     return rc;
 }

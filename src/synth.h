@@ -37,7 +37,9 @@ int synth_host_owner_delay(int bus);
 int synth_host_owner_voice(int voice);
 
 int synth_sample_rate_set(int sample_rate);
+int synth_sample_rate_set_ctx(skred_engine_t *eng, int sample_rate);
 int synth_sample_rate_get(void);
+int synth_sample_rate_get_ctx(const skred_engine_t *eng);
 
 int wave_quant(int voice, int n);
 float quantize_bits_curve(float v, int bits, int curve, uint64_t *rng);

@@ -38,30 +38,40 @@ float volume_get(void);
 void osc_set_freq(skred_engine_t *engine, int v, float f);
 static void synth_track_defaults(void);
 
-int synth_sample_rate_set(int sample_rate) {
+int synth_sample_rate_set_ctx(skred_engine_t *eng, int sample_rate) {
+  if (!eng) eng = &skred_global_engine;
   if (sample_rate < 1) sample_rate = SKRED_DEFAULT_SAMPLE_RATE;
-  int old_rate = skred_global_engine.sample_rate;
-  skred_global_engine.sample_rate = sample_rate;
-  if (old_rate != sample_rate && SK_ENG_SW(&skred_global_engine).data) {
-    for (int w = 0; w < skred_global_engine.config.wave_table_max; w++) {
-      if (SK_ENG_SW(&skred_global_engine).data[w] && (SK_ENG_SW(&skred_global_engine).rate[w] == (float)old_rate || SK_ENG_SW(&skred_global_engine).rate[w] <= 0.0f)) {
-        SK_ENG_SW(&skred_global_engine).rate[w] = (float)sample_rate;
+  int old_rate = eng->sample_rate;
+  eng->sample_rate = sample_rate;
+  if (old_rate != sample_rate && SK_ENG_SW(eng).data) {
+    for (int w = 0; w < eng->config.wave_table_max; w++) {
+      if (SK_ENG_SW(eng).data[w] && (SK_ENG_SW(eng).rate[w] == (float)old_rate || SK_ENG_SW(eng).rate[w] <= 0.0f)) {
+        SK_ENG_SW(eng).rate[w] = (float)sample_rate;
       }
     }
-    for (int v = 0; v < skred_global_engine.config.voice_max; v++) {
-      if (SK_ENG_SV(&skred_global_engine).table_rate) {
-        if (SK_ENG_SV(&skred_global_engine).table_rate[v] == (float)old_rate) SK_ENG_SV(&skred_global_engine).table_rate[v] = (float)sample_rate;
-        SK_ENG_SV(&skred_global_engine).table_size_rate[v] = (float)SK_ENG_SV(&skred_global_engine).table_size[v] / (float)sample_rate;
-        float f = SK_ENG_SV(&skred_global_engine).freq[v] > 0.0f ? SK_ENG_SV(&skred_global_engine).freq[v] : 440.0f;
-        osc_set_freq(&skred_global_engine, v, f);
+    for (int v = 0; v < eng->config.voice_max; v++) {
+      if (SK_ENG_SV(eng).table_rate) {
+        if (SK_ENG_SV(eng).table_rate[v] == (float)old_rate) SK_ENG_SV(eng).table_rate[v] = (float)sample_rate;
+        SK_ENG_SV(eng).table_size_rate[v] = (float)SK_ENG_SV(eng).table_size[v] / (float)sample_rate;
+        float f = SK_ENG_SV(eng).freq[v] > 0.0f ? SK_ENG_SV(eng).freq[v] : 440.0f;
+        osc_set_freq(eng, v, f);
       }
     }
   }
-  return skred_global_engine.sample_rate;
+  return eng->sample_rate;
+}
+
+int synth_sample_rate_set(int sample_rate) {
+  return synth_sample_rate_set_ctx(&skred_global_engine, sample_rate);
+}
+
+int synth_sample_rate_get_ctx(const skred_engine_t *eng) {
+  if (!eng) eng = &skred_global_engine;
+  return eng->sample_rate;
 }
 
 int synth_sample_rate_get(void) {
-  return skred_global_engine.sample_rate;
+  return synth_sample_rate_get_ctx(&skred_global_engine);
 }
 
 
@@ -105,7 +115,7 @@ void synth_init_ctx(skred_engine_t *eng, int vc) {
   if (verbose) printf("# skred_global_engine.config.voice_max = %d\n", SK_ENG_CFG_C(eng).voice_max);
   if (verbose) printf("# skred_global_engine.config.wave_table_max = %d\n", SK_ENG_CFG_C(eng).wave_table_max);
 
-  volume_set(VOLUME_DEFAULT);
+  volume_set_ctx(eng, VOLUME_DEFAULT);
   synth_master_limiter_set(0, -1.0f);
   memset(delay_bus, 0, sizeof(delay_bus));
   for (int bus = 0; bus < DELAY_BUS_COUNT; bus++) {
