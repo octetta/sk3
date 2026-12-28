@@ -341,6 +341,12 @@ static inline const synth_config_t *sk_eng_cfg_c(const skred_engine_t *eng) { re
 #define SK_ENG_SW_C(eng) (*sk_eng_sw_c(eng))
 #define SK_ENG_CFG(eng) (*sk_eng_cfg(eng))
 #define SK_ENG_CFG_C(eng) (*sk_eng_cfg_c(eng))
+static inline int sk_voice_invalid(const skred_engine_t *eng, int v) {
+    return v < 0 || v >= SK_ENG_CFG_C(eng).voice_max;
+}
+static inline int sk_wave_invalid(const skred_engine_t *eng, int w) {
+    return w < 0 || w >= SK_ENG_CFG_C(eng).wave_table_max;
+}
 
 // These macros transparently map the old globals into the new engine context.
 #define sv (skred_global_engine.sv)
