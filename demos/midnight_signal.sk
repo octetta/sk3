@@ -135,22 +135,22 @@ y2 yl 32 z1
 [v22 l1.0] x16
 [v22 l0] x31
 
-# y3: Bouncy Octave Disco-Electro Bass Riff (Em, infectious offbeat jump)
+# y3: Syncopated Funk Bass Riff locked to Kick (Em, x0/x6/x10 pocket)
 y3 yl 16 z1
-[v6 n40 l1.0] x0,4,8,12
-[v6 n52 l0.95] x2,6,10,14
-[v6 n47 l0.85] x15
+[v6 n40 l1.0] x0,6
+[v6 n52 l0.9] x3,10
+[v6 n47 l0.85] x14
 
-# y4: Em -> C -> Am -> B Moody Minor Progression (32 steps)
+# y4: Em -> C -> Am -> B Funk Bass Progression (32 steps, locked to kick)
 y4 yl 32 z1
-[v6 n40 l1.0] x0,4
-[v6 n52 l0.95] x2,6
-[v6 n36 l1.0] x8,12
-[v6 n48 l0.95] x10,14
-[v6 n33 l1.0] x16,20
-[v6 n45 l0.95] x18,22
-[v6 n35 l1.0] x24,28
-[v6 n47 l0.95] x26,30
+[v6 n40 l1.0] x0,6
+[v6 n52 l0.9] x3
+[v6 n36 l1.0] x8,14
+[v6 n48 l0.9] x10
+[v6 n33 l1.0] x16,22
+[v6 n45 l0.9] x19
+[v6 n35 l1.0] x24,26
+[v6 n47 l0.9] x30
 
 # y5: Moody Minor Pluck Motif (E - B - G - F# - D)
 y5 yl 16 z1
