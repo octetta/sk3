@@ -60,7 +60,7 @@ tts! 108 0 [S:135 IH1:135@135>120 G:75 _:30 N:80 AH0:120@115 L:140@110>95]
 
 # --- Automation Lane 1 & Vocal Streams (&0=pitch, &1=speed, &2=pan) ---
 auto! 1 [ set filter 2200, ramp filter 5800 in 0.45 quad, ramp filter 2400 in 0.45 linear, loop 0 0 ]
-( -2 0 2 5 0 3 ) stream/set 0
+( -3 -2 -1 0 -4 1 ) stream/set 0
 ( 0.94 1.04 0.90 1.08 ) stream/set 1
 ( -0.35 0.35 -0.20 0.20 ) stream/set 2
 
@@ -95,14 +95,14 @@ voice 22 w301 freq 180 amp 2.5 pan 0 env 0 0.01 1.9 0 0.25 r3 delay/send 0.25 re
 voice 6 wave PULSE pw 0.35 amp -0.5 pan 0 env 0 0.002 0.22 0 0.05 filt 1,1 cut 520 res 2.8 drive 1.2 ft .001,.11,0,.03 fd 2200 r1 delay/send 0.10 [Bouncy Bass] vt
 
 # --- Bubbly Square / CZ Bell Pluck (voice 8) ---------------------------
-voice 8 w15 amp -1.5 pan 0.18 env 0 0.002 0.14 0 0.04 filt LP cut 3400 res 2.0 c3,.24 ct .001,.09,0,.03 cd 0.36 r1 delay/send 0.34 reverb/send 0.18 [Bubbly Pluck] vt
+voice 8 w15 amp -2.0 pan 0.18 env 0 0.002 0.14 0 0.04 filt LP cut 2100 res 2.4 c3,.22 ct .001,.09,0,.03 cd 0.32 r1 delay/send 0.34 reverb/send 0.18 [Minor Pluck] vt
 
 # --- Warm Velvety Stereo Pad (voice 10 + 11, soft TRI, no harshness) ---
 voice 10 wave TRI amp -6.5 pan -0.35 detune 0 -5 filt LP cut 950 res 0.9 env 0 0.20 0.95 0 0.35 chorus/send 0.45 reverb/send 0.28 [Warm Pad L] vt
 voice 11 wave TRI amp -6.5 pan  0.35 detune 0  5 filt LP cut 950 res 0.9 env 0 0.20 0.95 0 0.35 chorus/send 0.45 reverb/send 0.28 [Warm Pad R] vt
 
-# --- Playful Singing Portamento Lead (voice 13, warm & clear) ----------
-voice 13 wave TRI amp -1.8 pan -0.06 env 0 0.008 0.48 0 0.16 filt LP cut 2400 res 1.6 glissando 0.040 lfo PITCH 5.2 0.12 SIN 0.16 r2 delay/send 0.26 reverb/send 0.22 [Pop Lead] vt
+# --- Moody Analog Saw Lead (voice 13, warm & bittersweet) --------------
+voice 13 wave SAW amp -2.5 pan -0.06 env 0 0.008 0.48 0 0.16 filt 1,1 cut 1350 res 1.8 drive 1.4 glissando 0.045 lfo PITCH 5.0 0.10 SIN 0.18 r2 delay/send 0.28 reverb/send 0.24 [Analog Lead] vt
 
 # --- Stream-Driven TTS Vocal Duet (v16 Betty, v17 Paul, Lane 5) --------
 voice 16 w107 amp 18.0 pan -0.30 filt 1,1 cut 5800 res 1.6 env 0 0.005 1.4 0 0.15 grain 1 gms 28 gsemi 0 gt 0.96 gjms 0 r2 delay/send 0.18 chorus/send 0.06 reverb/send 0.18 [Vox Midnight] vt
@@ -114,27 +114,20 @@ aa 5 1
 as 5
 
 # --- Patterns (E Minor / G Major, lots of air & bounce) ----------------
-# y0: Immediate Dance Pocket (Punchy Kick + Ghost + Snare/Clap + Open Hat)
+# y0: Clean, Confident Electro Groove (4-on-the-floor + 2&4 Clap + Open Hat lift)
 y0 yl 16 z1
 [v0 l1; v5 n40 l1] x0,4,8,12
-[v0 l0.75] x14
 [v1 l0.95; v4 l0.90] x4,12
-[v1 l0.55] x7,15
-[v2 l0.9] x0,4,8,12
-[v2 l0.5] x1,3,5,9,11,13
-[v3 l0.9] x2,6,10,14
-[v20 l0.75] x11
+[v2 l0.80] x0,2,4,8,10,12
+[v3 l0.85] x6,14
 
-# y1: Full Driving Electro Groove (32 steps, syncopated ghosts & fill)
+# y1: Clean Driving Groove (32 steps, subtle bar-2 rim accent)
 y1 yl 32 z1
 [v0 l1; v5 n40 l1] x0,4,8,12,16,20,24,28
-[v0 l0.75] x14,30
 [v1 l1.0; v4 l0.90] x4,12,20,28
-[v1 l0.55] x7,15,23,30
-[v2 l0.9] x0,4,8,12,16,20,24,28
-[v2 l0.5] x1,3,5,9,11,13,17,19,21,25,27,29
-[v3 l0.9] x2,6,10,14,18,22,26,30
-[v20 l0.75] x11,27
+[v2 l0.80] x0,2,4,8,10,12,16,18,20,24,26,28
+[v3 l0.85] x6,14,22,30
+[v20 l0.70] x26
 
 # y2: Air Riser + Crash Transition
 y2 yl 32 z1
@@ -148,43 +141,42 @@ y3 yl 16 z1
 [v6 n52 l0.95] x2,6,10,14
 [v6 n47 l0.85] x15
 
-# y4: Em -> C -> G -> D Bouncy Octave Progression (32 steps)
+# y4: Em -> C -> Am -> B Moody Minor Progression (32 steps)
 y4 yl 32 z1
 [v6 n40 l1.0] x0,4
 [v6 n52 l0.95] x2,6
 [v6 n36 l1.0] x8,12
 [v6 n48 l0.95] x10,14
-[v6 n43 l1.0] x16,20
-[v6 n55 l0.95] x18,22
-[v6 n38 l1.0] x24,28
-[v6 n50 l0.95] x26,30
+[v6 n33 l1.0] x16,20
+[v6 n45 l0.95] x18,22
+[v6 n35 l1.0] x24,28
+[v6 n47 l0.95] x26,30
 
-# y5: Bubbly Ping-Pong Pluck Motif (lots of air, Scene 1 & Finale)
+# y5: Moody Minor Pluck Motif (E - B - G - F# - D)
 y5 yl 16 z1
 [v8 n64 l0.9] x0
 [v8 n71 l0.85] x3
 [v8 n67 l0.9] x6
-[v8 n74 l1.0] x10
-[v8 n71 l0.8] x14
+[v8 n66 l0.95] x10
+[v8 n62 l0.8] x14
 
-# y6: Shimmering Stereo Pad Chords (Em9 -> Cmaj7 -> G -> Dsus4)
+# y6: Dark Bittersweet Pad Chords (Em9 -> Cmaj7 -> Am9 -> Bsus4)
 y6 yl 32 z1
 [v10 n52 l1; v11 n59 l1] x0
 [v10 n55 l1; v11 n60 l1] x8
-[v10 n55 l1; v11 n62 l1] x16
-[v10 n54 l1; v11 n62 l1] x24
+[v10 n52 l1; v11 n57 l1] x16
+[v10 n54 l1; v11 n59 l1] x24
 
-# y7: Playful Portamento Lead A (call & response, Scene 3)
+# y7: Bittersweet Minor Lead A (E4 - G4 - F#4 - B3 ... C4 - B3 - A3 - F#3)
 y7 yl 32 z1
 [v13 n64 l0.95] x0
 [v13 n67 l1.00] x3
-[v13 n71 l0.95] x6
-[v13 n67 l0.85] x10
-[v13 n64 l0.85] x12
+[v13 n66 l0.95] x6
+[v13 n59 l0.90] x10
 [v13 n60 l0.95] x16
-[v13 n62 l0.95] x20
-[v13 n64 l1.00] x22
-[v13 n67 l1.00] x26
+[v13 n59 l0.90] x20
+[v13 n57 l0.95] x22
+[v13 n54 l1.00] x26
 
 # y8: Breakdown Minimal Pulse (Quiet Rim + Hat so Vocals sparkle)
 y8 yl 16 z1
@@ -197,30 +189,30 @@ y9 yl 32 z1
 [v1 l0.85; v4 l0.80] x4,12,20,24,26,28,29,30,31
 [v2 l0.8] x0,2,4,6,8,10,12,14,16,18,20,22
 
-# y10: Finale Lead B (bright G/B lift)
+# y10: Finale Lead B (bittersweet E minor peak -> D# leading tone)
 y10 yl 32 z1
-[v13 n71 l1.00] x0
-[v13 n74 l1.00] x3
-[v13 n76 l0.95] x6
-[v13 n74 l0.90] x10
-[v13 n71 l0.85] x12
-[v13 n67 l0.95] x16
-[v13 n69 l0.95] x19
-[v13 n71 l1.00] x22
-[v13 n74 l1.00] x26
-[v13 n71 l0.90] x29
+[v13 n67 l1.00] x0
+[v13 n71 l1.00] x3
+[v13 n69 l0.95] x6
+[v13 n67 l0.90] x10
+[v13 n66 l0.85] x12
+[v13 n60 l0.95] x16
+[v13 n64 l0.95] x19
+[v13 n66 l1.00] x22
+[v13 n63 l1.00] x26
+[v13 n64 l0.90] x29
 
 # y11: Stream-Driven Vocal Duet (once every 2 bars — balanced spacing)
 y11 yl 32 z1
 [v16 grain 1 gsemi &0 gt &1 pan &2 gjms 0 on] x0
 [v17 grain 1 gsemi &0 gt &1 pan &2 gjms 0 on] x12
 
-# y12: Sparse Root Bass Anchor (for Pluck & Pad spotlights)
+# y12: Sparse Root Bass Anchor (Em -> C -> Am -> B)
 y12 yl 32 z1
 [v6 n40 l1.0] x0
 [v6 n36 l0.9] x8
-[v6 n43 l1.0] x16
-[v6 n38 l0.9] x24
+[v6 n33 l1.0] x16
+[v6 n35 l0.9] x24
 
 # --- 8-Scene Arrangement (Intro + 56-Bar Electro-Pop Journey) ----------
 # Scene 0 (4 bars): Atmospheric Intro (Rim/Hat + Sparse Sub + First Vocal)
