@@ -46,7 +46,7 @@ static void render1(void) {
 }
 
 static int sync_slot(int v, int slot) {
-  return (int)sv.link_sync[slot][v];
+  return (int)SK_ENG_SV(&skred_global_engine).link_sync[slot][v];
 }
 
 static void test_configuration(void) {
@@ -123,16 +123,16 @@ static void test_bare_T_still_retriggers(void) {
 static void watch(int master, int slave, int frames, int *wraps, int *synced,
                   int *slave_wraps_alone) {
   *wraps = *synced = *slave_wraps_alone = 0;
-  double prev_m = sv.phase[master], prev_s = sv.phase[slave];
+  double prev_m = SK_ENG_SV(&skred_global_engine).phase[master], prev_s = SK_ENG_SV(&skred_global_engine).phase[slave];
   int pending = 0;
   for (int i = 0; i < frames; i++) {
     render1();
-    double m = sv.phase[master], s = sv.phase[slave];
+    double m = SK_ENG_SV(&skred_global_engine).phase[master], s = SK_ENG_SV(&skred_global_engine).phase[slave];
     int master_wrapped = m < prev_m;      /* forward playback */
     if (master_wrapped) { (*wraps)++; pending = 2; }
     if (pending) {
       /* slave should be sitting near the start of its table (<= 2 incs) */
-      if (s <= 2.5 * sv.phase_inc[slave] + 1e-6) { (*synced)++; pending = 0; }
+      if (s <= 2.5 * SK_ENG_SV(&skred_global_engine).phase_inc[slave] + 1e-6) { (*synced)++; pending = 0; }
       else pending--;
     }
     if (!master_wrapped && s < prev_s && !pending) (*slave_wraps_alone)++;
@@ -198,20 +198,20 @@ static void test_multiple_targets(void) {
   for (int i = 0; i < 200; i++) render1();
   int w1, s1, f1, w2, s2, f2;
   /* watch v1 then check v2/v3 phases sit near start right after a wrap */
-  double prev = sv.phase[0];
+  double prev = SK_ENG_SV(&skred_global_engine).phase[0];
   int checks = 0, good = 0;
   for (int i = 0; i < 48000 / 4; i++) {
     render1();
-    double m = sv.phase[0];
+    double m = SK_ENG_SV(&skred_global_engine).phase[0];
     if (m < prev) {
       render1();
       checks++;
       int ok = 1;
       for (int v = 1; v <= 3; v++)
-        if (sv.phase[v] > 3.0 * sv.phase_inc[v] + 1e-6) ok = 0;
+        if (SK_ENG_SV(&skred_global_engine).phase[v] > 3.0 * SK_ENG_SV(&skred_global_engine).phase_inc[v] + 1e-6) ok = 0;
       good += ok;
     }
-    prev = sv.phase[0];
+    prev = SK_ENG_SV(&skred_global_engine).phase[0];
   }
   (void)w1; (void)s1; (void)f1; (void)w2; (void)s2; (void)f2;
   expect(checks > 20 && good >= checks - 1, "all three targets restart on each master wrap");
@@ -224,20 +224,20 @@ static void test_reverse_master_general_path(void) {
   cmd("v0 f110 a0 b1 l1");
   cmd("v1 f337 a0 l1");
   cmd("v0 HS 1");
-  expect(sv.playback_class[0] != sv.playback_class[1],
+  expect(SK_ENG_SV(&skred_global_engine).playback_class[0] != SK_ENG_SV(&skred_global_engine).playback_class[1],
          "reversed master takes the general oscillator path");
   for (int i = 0; i < 400; i++) render1();
-  double prev = sv.phase[0];
+  double prev = SK_ENG_SV(&skred_global_engine).phase[0];
   int wraps = 0, good = 0;
   for (int i = 0; i < 48000 / 4; i++) {
     render1();
-    double m = sv.phase[0];
+    double m = SK_ENG_SV(&skred_global_engine).phase[0];
     if (m > prev) {               /* reverse wrap: jumps back up to the end */
       render1();
       wraps++;
-      if (sv.phase[1] <= 3.0 * sv.phase_inc[1] + 1e-6) good++;
+      if (SK_ENG_SV(&skred_global_engine).phase[1] <= 3.0 * SK_ENG_SV(&skred_global_engine).phase_inc[1] + 1e-6) good++;
     }
-    prev = sv.phase[0];
+    prev = SK_ENG_SV(&skred_global_engine).phase[0];
   }
   expect(wraps > 20, "reverse master wraps");
   expect(good >= wraps - 1, "general-path wrap also syncs the slave");
@@ -252,20 +252,20 @@ static void test_master_stays_alive_for_sound_target(void) {
   setup();
   cmd("v0 f110 a0");
   cmd("v4 f337 a0 l1");
-  double before = sv.phase[0];
+  double before = SK_ENG_SV(&skred_global_engine).phase[0];
   for (int i = 0; i < 300; i++) render1();
-  expect(sv.phase[0] == before, "control: idle master in a skipped block does not advance");
+  expect(SK_ENG_SV(&skred_global_engine).phase[0] == before, "control: idle master in a skipped block does not advance");
 
   cmd("v0 HS 4");
   for (int i = 0; i < 300; i++) render1();
-  expect(sv.phase[0] != before, "sync master keeps running while its target sounds");
+  expect(SK_ENG_SV(&skred_global_engine).phase[0] != before, "sync master keeps running while its target sounds");
 
   /* and once the target is silent again the master goes back to sleep */
   cmd("v4 l0");
   for (int i = 0; i < 48000; i++) render1();   /* let the release finish */
-  double parked = sv.phase[0];
+  double parked = SK_ENG_SV(&skred_global_engine).phase[0];
   for (int i = 0; i < 300; i++) render1();
-  expect(sv.phase[0] == parked, "master sleeps again once the target is inactive");
+  expect(SK_ENG_SV(&skred_global_engine).phase[0] == parked, "master sleeps again once the target is inactive");
   teardown();
 }
 
@@ -279,7 +279,7 @@ static double repeat_error(int use_sync) {
   enum { N = 4000, LAG = 480 };
   static float out[N];
   for (int i = 0; i < 2000; i++) render1();
-  for (int i = 0; i < N; i++) { render1(); out[i] = sv.sample[1]; }
+  for (int i = 0; i < N; i++) { render1(); out[i] = SK_ENG_SV(&skred_global_engine).sample[1]; }
   double err = 0, energy = 0;
   for (int i = 0; i + LAG < N; i++) {
     double d = out[i] - out[i + LAG];

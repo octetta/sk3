@@ -57,8 +57,8 @@ int main(void) {
     // 3. Attach & Start all 4 lanes across all 16 voices = 64 simultaneous lanes
     int total_lanes = 0;
     for (int v = 0; v < BENCH_VOICES; v++) {
-        sv.freq[v] = 220.0f + (float)v * 20.0f;
-        sv.user_amp[v] = 0.0f;
+        SK_ENG_SV(&skred_global_engine).freq[v] = 220.0f + (float)v * 20.0f;
+        SK_ENG_SV(&skred_global_engine).user_amp[v] = 0.0f;
 
         auto_instance_t *inst0 = auto_instance_create(&def_pitch);
         auto_instance_t *inst1 = auto_instance_create(&def_filter);

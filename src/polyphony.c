@@ -1,3 +1,11 @@
+/*
+ * @module       polyphony
+ * @title        Polyphonic Voice Groups, Stealing Pools, Mono Held Stack, and Voice Graphs
+ * @state        eng->poly_group[], eng->poly_pool[], SK_ENG_SV(eng)
+ * @thread       Control / MIDI / Sequencer thread
+ * @invariants   Group cloning remaps intra-group modulation/link indices relative to dest_base
+ *               while leaving external modulation sources intact.
+ */
 #include "polyphony.h"
 
 #include <float.h>

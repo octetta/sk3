@@ -163,9 +163,7 @@ extern sk_seq_state_t skred_global_seq;
 #define seq_frames_per_callback (skred_global_seq.frames_per_callback)
 #define seq_pointer (skred_global_seq.pointer)
 #define seq_modulo (skred_global_seq.modulo)
-#ifndef SKRED_NO_LEGACY_GLOBALS
-#define seq_state (skred_global_seq.state)
-#endif
+/* Legacy seq_state macro retired; use sq->state or skred_global_seq.state. */
 #define seq_pending_state (skred_global_seq.pending_state)
 #define seq_mute (skred_global_seq.mute)
 #define seq_control_events (skred_global_seq.control_events)

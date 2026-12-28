@@ -290,16 +290,16 @@ static void test_voice_core_commands(void) {
   consume(test, &ctx, "v3 w1 f220 a-6 p0.5 m1 b1 BC3");
 
   expect_int(test, ctx.voice, 3, "ctx.voice");
-  expect_int(test, sv.wave_table_index[3], 1, "wave_table_index");
-  expect_float(test, sv.freq[3], 220.0f, 0.0001f, "freq");
-  expect_float(test, sv.user_amp[3], -6.0f, 0.0001f, "user_amp");
-  expect_float(test, sv.pan[3], 0.5f, 0.0001f, "pan");
-  expect_float(test, sv.pan_left[3], 0.25f, 0.0001f, "pan_left");
-  expect_float(test, sv.pan_right[3], 0.75f, 0.0001f, "pan_right");
-  expect_int(test, sv.disconnect[3], 1, "disconnect");
-  expect_int(test, sv.direction[3], 1, "direction");
-  expect_int(test, sv.loop_enabled[3], 1, "loop_enabled");
-  expect_int(test, sv.loop_count[3], 3, "loop_count");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_table_index[3], 1, "wave_table_index");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[3], 220.0f, 0.0001f, "freq");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[3], -6.0f, 0.0001f, "user_amp");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pan[3], 0.5f, 0.0001f, "pan");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pan_left[3], 0.25f, 0.0001f, "pan_left");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pan_right[3], 0.75f, 0.0001f, "pan_right");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).disconnect[3], 1, "disconnect");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).direction[3], 1, "direction");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_enabled[3], 1, "loop_enabled");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_count[3], 3, "loop_count");
 }
 
 static void test_invalid_voice_does_not_move_selection(void) {
@@ -317,7 +317,7 @@ static void test_text_and_show_logging(void) {
   consume(test, &ctx, "v1 [lead beep] vt ; [scratch text] ?s");
 
   expect_int(test, ctx.voice, 1, "ctx.voice");
-  if (strncmp(sv.text[1], "lead beep", TEXT_MAX) != 0) {
+  if (strncmp(SK_ENG_SV(&skred_global_engine).text[1], "lead beep", TEXT_MAX) != 0) {
     fail(test, "voice text mismatch");
   }
   if (strstr(ctx.log, "# [scratch text]") == NULL) {
@@ -456,17 +456,17 @@ static void test_command_help(void) {
   expect_substr(test, ctx.log, "# help fr [osc]", "fr command help");
   expect_substr(test, ctx.log, "Usage: fr ratio [offset_hz]", "fr usage doc");
 
-  /* j1,1 followed by j0 must clear sv.filter_mode[0] to 0 (off) */
+  /* j1,1 followed by j0 must clear SK_ENG_SV(&skred_global_engine).filter_mode[0] to 0 (off) */
   consume(test, &ctx, "v0 j1,1");
-  expect_int(test, sv.filter_mode[0], 11, "j1,1 sets ladder character+mode 11");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).filter_mode[0], 11, "j1,1 sets ladder character+mode 11");
   consume(test, &ctx, "v0 j0");
-  expect_int(test, sv.filter_mode[0], 0, "j0 clears filter_mode to 0");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).filter_mode[0], 0, "j0 clears filter_mode to 0");
 
   /* nt (lowercase) and NT (legacy) both select noise_type */
   consume(test, &ctx, "v0 nt5");
-  expect_int(test, sv.noise_type[0], 5, "nt5 sets noise_type 5");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).noise_type[0], 5, "nt5 sets noise_type 5");
   consume(test, &ctx, "v0 nt0");
-  expect_int(test, sv.noise_type[0], 0, "nt0 sets noise_type 0");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).noise_type[0], 0, "nt0 sets noise_type 0");
 
   /* Scene events & title/state getters */
   skred_control_event_clear();
@@ -560,10 +560,10 @@ static void test_named_wave_destination(void) {
   consume(test, &ctx, command);
   unlink(path);
 
-  if (!sw.data[200]) fail(test, "wave 200 was not populated");
-  if (sw.size[200] <= 0) fail(test, "wave 200 has no samples");
-  if (sw.name[200][0] == '\0') fail(test, "wave 200 label is empty");
-  expect_int(test, sw.readonly[200], 0, "wave 200 readonly");
+  if (!SK_ENG_SW(&skred_global_engine).data[200]) fail(test, "wave 200 was not populated");
+  if (SK_ENG_SW(&skred_global_engine).size[200] <= 0) fail(test, "wave 200 has no samples");
+  if (SK_ENG_SW(&skred_global_engine).name[200][0] == '\0') fail(test, "wave 200 label is empty");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).readonly[200], 0, "wave 200 readonly");
 }
 
 static void test_midi_and_links(void) {
@@ -571,14 +571,14 @@ static void test_midi_and_links(void) {
   skode_t ctx = new_ctx();
   consume(test, &ctx, "v0 G1 H2 L0.25 N12 5 n60");
 
-  expect_int(test, (int)sv.link_midi[0][0], 1, "link_midi_0");
-  expect_int(test, (int)sv.link_velo[0][0], 2, "link_velo_0");
-  expect_float(test, sv.link_trig[0], 0.25f, 0.0001f, "link_trig");
-  expect_u64(test, sv.link_trig_samp[0], MAIN_SAMPLE_RATE / 4, "link_trig_samp");
-  expect_float(test, sv.midi_transpose[0], 12.0f, 0.0001f, "midi_transpose");
-  expect_float(test, sv.midi_cents[0], 5.0f, 0.0001f, "midi_cents");
-  expect_float(test, sv.last_midi_note[0], 60.0f, 0.0001f, "last_midi_note voice 0");
-  expect_float(test, sv.last_midi_note[1], 60.0f, 0.0001f, "last_midi_note linked voice");
+  expect_int(test, (int)SK_ENG_SV(&skred_global_engine).link_midi[0][0], 1, "link_midi_0");
+  expect_int(test, (int)SK_ENG_SV(&skred_global_engine).link_velo[0][0], 2, "link_velo_0");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).link_trig[0], 0.25f, 0.0001f, "link_trig");
+  expect_u64(test, SK_ENG_SV(&skred_global_engine).link_trig_samp[0], MAIN_SAMPLE_RATE / 4, "link_trig_samp");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).midi_transpose[0], 12.0f, 0.0001f, "midi_transpose");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).midi_cents[0], 5.0f, 0.0001f, "midi_cents");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[0], 60.0f, 0.0001f, "last_midi_note voice 0");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[1], 60.0f, 0.0001f, "last_midi_note linked voice");
 }
 
 static void test_trigger_delay_lifecycle(void) {
@@ -587,16 +587,16 @@ static void test_trigger_delay_lifecycle(void) {
 
   consume(test, &ctx, "v0 L0.5");
   voice_copy(0, 1);
-  expect_float(test, sv.link_trig[1], 0.5f, 0.0001f, "copied link_trig");
-  expect_u64(test, sv.link_trig_samp[1], MAIN_SAMPLE_RATE / 2, "copied link_trig_samp");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).link_trig[1], 0.5f, 0.0001f, "copied link_trig");
+  expect_u64(test, SK_ENG_SV(&skred_global_engine).link_trig_samp[1], MAIN_SAMPLE_RATE / 2, "copied link_trig_samp");
 
   wave_reset(0);
-  expect_float(test, sv.link_trig[0], -1.0f, 0.0001f, "reset link_trig");
-  expect_u64(test, sv.link_trig_samp[0], 0, "reset link_trig_samp");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).link_trig[0], -1.0f, 0.0001f, "reset link_trig");
+  expect_u64(test, SK_ENG_SV(&skred_global_engine).link_trig_samp[0], 0, "reset link_trig_samp");
 
   consume(test, &ctx, "v1 L-1");
-  expect_float(test, sv.link_trig[1], -1.0f, 0.0001f, "disabled link_trig");
-  expect_u64(test, sv.link_trig_samp[1], 0, "disabled link_trig_samp");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).link_trig[1], -1.0f, 0.0001f, "disabled link_trig");
+  expect_u64(test, SK_ENG_SV(&skred_global_engine).link_trig_samp[1], 0, "disabled link_trig_samp");
 
   consume(test, &ctx, "v0 H999 l1");
 }
@@ -606,25 +606,25 @@ static void test_configure_loop_dummy(void) {}
 static void configure_loop_test_voice(int voice, int direction) {
   static float table[8] = {0, 1, 2, 3, 4, 5, 6, 7};
   wave_reset(voice);
-  sv.table[voice] = table;
-  sv.table_size[voice] = 8;
-  sv.table_rate[voice] = MAIN_SAMPLE_RATE;
-  sv.table_size_rate[voice] = 8.0f / MAIN_SAMPLE_RATE;
-  sv.wave_range_start[voice] = 0;
-  sv.wave_range_end[voice] = 8;
-  sv.wave_range_start_f[voice] = 0.0f;
-  sv.wave_range_end_f[voice] = 8.0f;
-  sv.wave_range_override[voice] = 0;
-  sv.loop_start[voice] = 2;
-  sv.loop_end[voice] = 5;
-  sv.loop_start_f[voice] = 2.0f;
-  sv.loop_end_f[voice] = 5.0f;
-  sv.loop_length[voice] = 3;
-  sv.loop_valid[voice] = 1;
-  sv.one_shot[voice] = 1;
-  sv.direction[voice] = direction;
-  sv.interpolate[voice] = 0;
-  sv.finished[voice] = 1;
+  SK_ENG_SV(&skred_global_engine).table[voice] = table;
+  SK_ENG_SV(&skred_global_engine).table_size[voice] = 8;
+  SK_ENG_SV(&skred_global_engine).table_rate[voice] = MAIN_SAMPLE_RATE;
+  SK_ENG_SV(&skred_global_engine).table_size_rate[voice] = 8.0f / MAIN_SAMPLE_RATE;
+  SK_ENG_SV(&skred_global_engine).wave_range_start[voice] = 0;
+  SK_ENG_SV(&skred_global_engine).wave_range_end[voice] = 8;
+  SK_ENG_SV(&skred_global_engine).wave_range_start_f[voice] = 0.0f;
+  SK_ENG_SV(&skred_global_engine).wave_range_end_f[voice] = 8.0f;
+  SK_ENG_SV(&skred_global_engine).wave_range_override[voice] = 0;
+  SK_ENG_SV(&skred_global_engine).loop_start[voice] = 2;
+  SK_ENG_SV(&skred_global_engine).loop_end[voice] = 5;
+  SK_ENG_SV(&skred_global_engine).loop_start_f[voice] = 2.0f;
+  SK_ENG_SV(&skred_global_engine).loop_end_f[voice] = 5.0f;
+  SK_ENG_SV(&skred_global_engine).loop_length[voice] = 3;
+  SK_ENG_SV(&skred_global_engine).loop_valid[voice] = 1;
+  SK_ENG_SV(&skred_global_engine).one_shot[voice] = 1;
+  SK_ENG_SV(&skred_global_engine).direction[voice] = direction;
+  SK_ENG_SV(&skred_global_engine).interpolate[voice] = 0;
+  SK_ENG_SV(&skred_global_engine).finished[voice] = 1;
 }
 
 static void test_cycle_playback_classification(void) {
@@ -634,48 +634,48 @@ static void test_cycle_playback_classification(void) {
 
   wave_reset(fast_voice);
   wave_reset(general_voice);
-  expect_int(test, sv.playback_class[fast_voice],
+  expect_int(test, SK_ENG_SV(&skred_global_engine).playback_class[fast_voice],
              OSC_PLAYBACK_CYCLE_SIMPLE, "default cycle class");
 
   wave_dir(fast_voice, 1);
-  expect_int(test, sv.playback_class[fast_voice], OSC_PLAYBACK_GENERAL,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).playback_class[fast_voice], OSC_PLAYBACK_GENERAL,
              "backward direction class");
   wave_dir(fast_voice, 0);
-  expect_int(test, sv.playback_class[fast_voice],
+  expect_int(test, SK_ENG_SV(&skred_global_engine).playback_class[fast_voice],
              OSC_PLAYBACK_CYCLE_SIMPLE, "forward direction class");
 
-  voice_wave_range_set(fast_voice, 1, sv.table_size[fast_voice]);
-  expect_int(test, sv.playback_class[fast_voice], OSC_PLAYBACK_GENERAL,
+  voice_wave_range_set(fast_voice, 1, SK_ENG_SV(&skred_global_engine).table_size[fast_voice]);
+  expect_int(test, SK_ENG_SV(&skred_global_engine).playback_class[fast_voice], OSC_PLAYBACK_GENERAL,
              "partial range class");
   voice_wave_range_reset(fast_voice);
-  expect_int(test, sv.playback_class[fast_voice],
+  expect_int(test, SK_ENG_SV(&skred_global_engine).playback_class[fast_voice],
              OSC_PLAYBACK_CYCLE_SIMPLE, "full range class");
 
   wave_loop(fast_voice, 1);
-  expect_int(test, sv.playback_class[fast_voice], OSC_PLAYBACK_GENERAL,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).playback_class[fast_voice], OSC_PLAYBACK_GENERAL,
              "active loop class");
   wave_loop(fast_voice, 0);
-  expect_int(test, sv.playback_class[fast_voice],
+  expect_int(test, SK_ENG_SV(&skred_global_engine).playback_class[fast_voice],
              OSC_PLAYBACK_CYCLE_SIMPLE, "disabled loop class");
 
-  sv.interpolate[fast_voice] = 1;
-  sv.interpolate[general_voice] = 1;
-  const float span = (float)sv.table_size[fast_voice];
+  SK_ENG_SV(&skred_global_engine).interpolate[fast_voice] = 1;
+  SK_ENG_SV(&skred_global_engine).interpolate[general_voice] = 1;
+  const float span = (float)SK_ENG_SV(&skred_global_engine).table_size[fast_voice];
   const float increments[] = {
     1.25f, span + 1.5f, -2.75f, span * 2.0f + 1808.125f
   };
   for (size_t i = 0; i < sizeof(increments) / sizeof(increments[0]); i++) {
-    sv.phase[fast_voice] = (double)span - 1.25;
-    sv.phase[general_voice] = (double)span - 1.25;
-    sv.finished[fast_voice] = 0;
-    sv.finished[general_voice] = 0;
+    SK_ENG_SV(&skred_global_engine).phase[fast_voice] = (double)span - 1.25;
+    SK_ENG_SV(&skred_global_engine).phase[general_voice] = (double)span - 1.25;
+    SK_ENG_SV(&skred_global_engine).finished[fast_voice] = 0;
+    SK_ENG_SV(&skred_global_engine).finished[general_voice] = 0;
     osc_reclassify(&skred_global_engine,fast_voice);
-    sv.playback_class[general_voice] = OSC_PLAYBACK_GENERAL;
+    SK_ENG_SV(&skred_global_engine).playback_class[general_voice] = OSC_PLAYBACK_GENERAL;
     float fast = osc_next(&skred_global_engine,fast_voice, increments[i]);
     float general = osc_next(&skred_global_engine,general_voice, increments[i]);
     expect_float(test, fast, general, 0.0001f, "sample equivalence");
-    expect_float(test, (float)sv.phase[fast_voice],
-                 (float)sv.phase[general_voice], 0.0001f,
+    expect_float(test, (float)SK_ENG_SV(&skred_global_engine).phase[fast_voice],
+                 (float)SK_ENG_SV(&skred_global_engine).phase[general_voice], 0.0001f,
                  "phase equivalence");
   }
 }
@@ -692,108 +692,108 @@ static void test_bounded_one_shot_loops(void) {
              SKODE_COMPILE_OK, "compile BC program");
   expect_int(test, skode_execute_program(&program, 0, SAMPLE_COUNT_GET(), 0),
              0, "execute BC program");
-  expect_int(test, sv.loop_count[voice], 4, "scheduled BC count");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_count[voice], 4, "scheduled BC count");
 
   configure_loop_test_voice(voice, 0);
   consume(test, &ctx, "v5 BC2 l1");
-  expect_int(test, sv.loop_enabled[voice], 1, "BC enables looping");
-  expect_int(test, sv.loop_count[voice], 2, "configured loop count");
-  expect_int(test, sv.loop_remaining[voice], 2, "triggered loop count");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_enabled[voice], 1, "BC enables looping");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_count[voice], 2, "configured loop count");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_remaining[voice], 2, "triggered loop count");
   consume(test, &ctx, "BC0");
-  expect_int(test, sv.loop_count[voice], 0, "updated next loop count");
-  expect_int(test, sv.loop_bounded[voice], 1, "active bounded snapshot");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_count[voice], 0, "updated next loop count");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_bounded[voice], 1, "active bounded snapshot");
 
   for (int i = 0; i < 5; i++) osc_next(&skred_global_engine,voice, 1.0f);
-  expect_float(test, sv.phase[voice], 2.0f, 0.0001f, "first wrap phase");
-  expect_int(test, sv.loop_remaining[voice], 1, "first wrap remaining");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 2.0f, 0.0001f, "first wrap phase");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_remaining[voice], 1, "first wrap remaining");
 
   for (int i = 0; i < 3; i++) osc_next(&skred_global_engine,voice, 1.0f);
-  expect_float(test, sv.phase[voice], 2.0f, 0.0001f, "second wrap phase");
-  expect_int(test, sv.loop_remaining[voice], 0, "second wrap remaining");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 2.0f, 0.0001f, "second wrap phase");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_remaining[voice], 0, "second wrap remaining");
 
   for (int i = 0; i < 3; i++) osc_next(&skred_global_engine,voice, 1.0f);
-  expect_float(test, sv.phase[voice], 5.0f, 0.0001f, "loop exit phase");
-  expect_int(test, sv.loop_active[voice], 0, "loop exhausted");
-  expect_int(test, sv.loop_ended[voice], 1, "loop exhaustion event");
-  expect_int(test, sv.finished[voice], 0, "tail remains active");
-  expect_int(test, sv.loop_release_tail[voice], 1,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 5.0f, 0.0001f, "loop exit phase");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_active[voice], 0, "loop exhausted");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_ended[voice], 1, "loop exhaustion event");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).finished[voice], 0, "tail remains active");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_release_tail[voice], 1,
              "bounded loop exits into sample tail");
 
   osc_next(&skred_global_engine,voice, 1.0f);
   osc_next(&skred_global_engine,voice, 1.0f);
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_int(test, sv.finished[voice], 1, "tail completion");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).finished[voice], 1, "tail completion");
 
   consume(test, &ctx, "BC0 l1");
-  sv.phase[voice] = 4.0f;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 4.0f;
   consume(test, &ctx, "l0");
-  expect_int(test, sv.loop_stop_requested[voice], 1,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_stop_requested[voice], 1,
              "unbounded release stop request");
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_int(test, sv.loop_active[voice], 0, "unbounded release loop exit");
-  expect_float(test, sv.phase[voice], 5.0f, 0.0001f,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_active[voice], 0, "unbounded release loop exit");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 5.0f, 0.0001f,
                "unbounded release exit phase");
-  expect_int(test, sv.finished[voice], 0,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).finished[voice], 0,
              "unbounded release tail remains active");
 
   configure_loop_test_voice(voice, 1);
   consume(test, &ctx, "BC0 l1");
-  sv.phase[voice] = 2.0f;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 2.0f;
   consume(test, &ctx, "l0");
-  expect_int(test, sv.loop_stop_requested[voice], 1,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_stop_requested[voice], 1,
              "backward unbounded release stop request");
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_int(test, sv.loop_active[voice], 0,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_active[voice], 0,
              "backward unbounded release loop exit");
-  expect_float(test, sv.phase[voice], 1.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 1.0f, 0.0001f,
                "backward unbounded release exit phase");
 
   configure_loop_test_voice(voice, 0);
   consume(test, &ctx, "BC1 l1");
-  sv.phase[voice] = 4.0f;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 4.0f;
   consume(test, &ctx, "l0");
-  expect_int(test, sv.loop_stop_requested[voice], 1,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_stop_requested[voice], 1,
              "bounded release stop request");
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_int(test, sv.loop_active[voice], 0, "bounded release loop exit");
-  expect_float(test, sv.phase[voice], 5.0f, 0.0001f,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_active[voice], 0, "bounded release loop exit");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 5.0f, 0.0001f,
                "bounded release exit phase");
 
   consume(test, &ctx, "BC1 l1");
-  sv.phase[voice] = 4.0f;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 4.0f;
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_int(test, sv.loop_remaining[voice], 0,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_remaining[voice], 0,
              "bounded toggle setup remaining");
   consume(test, &ctx, "BC0 B0 B1");
-  expect_int(test, sv.loop_bounded[voice], 0,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_bounded[voice], 0,
              "B1 refreshes unbounded loop snapshot");
-  sv.phase[voice] = 4.0f;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 4.0f;
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_int(test, sv.loop_active[voice], 1,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_active[voice], 1,
              "B1 unbounded loop stays active");
-  expect_float(test, sv.phase[voice], 2.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 2.0f, 0.0001f,
                "B1 unbounded loop wraps");
 
   configure_loop_test_voice(voice, 1);
   consume(test, &ctx, "BC1 l1");
-  sv.phase[voice] = 2.0f;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 2.0f;
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_float(test, sv.phase[voice], 4.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 4.0f, 0.0001f,
                "backward wrap phase");
-  expect_int(test, sv.loop_remaining[voice], 0, "backward wrap remaining");
-  sv.phase[voice] = 2.0f;
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_remaining[voice], 0, "backward wrap remaining");
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 2.0f;
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_float(test, sv.phase[voice], 1.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 1.0f, 0.0001f,
                "backward exit phase");
-  expect_int(test, sv.loop_active[voice], 0, "backward loop exhausted");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_active[voice], 0, "backward loop exhausted");
 
   configure_loop_test_voice(voice, 0);
   consume(test, &ctx, "v5 a0 vc1 BC1 l1");
   expect_int(test, skred_control_event_clear(), 1,
              "clear trigger before loop exhaustion event");
-  sv.phase[voice] = 4.0f;
-  sv.phase_inc[voice] = 1.0f;
-  sv.loop_remaining[voice] = 0;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 4.0f;
+  SK_ENG_SV(&skred_global_engine).phase_inc[voice] = 1.0f;
+  SK_ENG_SV(&skred_global_engine).loop_remaining[voice] = 0;
   synth(&skred_global_engine, output, NULL, 1, AUDIO_CHANNELS, NULL);
   expect_int(test, skred_control_event_poll(events, 4), 1,
              "loop exhaustion release event count");
@@ -806,8 +806,8 @@ static void test_bounded_one_shot_loops(void) {
   consume(test, &ctx, "v5 a0 vc1 BC0 l1");
   expect_int(test, skred_control_event_clear(), 1,
              "clear trigger before l0 release event");
-  sv.phase[voice] = 4.0f;
-  sv.phase_inc[voice] = 1.0f;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 4.0f;
+  SK_ENG_SV(&skred_global_engine).phase_inc[voice] = 1.0f;
   consume(test, &ctx, "l0");
   expect_int(test, skred_control_event_poll(events, 4), 1,
              "l0 immediate release event count");
@@ -820,61 +820,61 @@ static void test_bounded_one_shot_loops(void) {
   configure_loop_test_voice(voice, 0);
   consume(test, &ctx, "BC1 l1");
   osc_next(&skred_global_engine,voice, 10.0f);
-  expect_float(test, sv.phase[voice], 7.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 7.0f, 0.0001f,
                "multi-boundary exit phase");
-  expect_int(test, sv.loop_remaining[voice], 0,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_remaining[voice], 0,
              "multi-boundary remaining");
-  expect_int(test, sv.loop_active[voice], 0, "multi-boundary loop exhausted");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_active[voice], 0, "multi-boundary loop exhausted");
 
   configure_loop_test_voice(voice, 0);
   consume(test, &ctx, "b2 BC0 l1");
-  sv.phase[voice] = 4.0f;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 4.0f;
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_float(test, sv.phase[voice], 5.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 5.0f, 0.0001f,
                "ping-pong forward boundary phase");
-  expect_int(test, sv.pingpong_reverse[voice], 1,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).pingpong_reverse[voice], 1,
              "ping-pong reverses at loop end");
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_float(test, sv.phase[voice], 4.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 4.0f, 0.0001f,
                "ping-pong backward phase");
-  sv.phase[voice] = 2.0f;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 2.0f;
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_float(test, sv.phase[voice], 3.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 3.0f, 0.0001f,
                "ping-pong reverses at loop start");
-  expect_int(test, sv.pingpong_reverse[voice], 0,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).pingpong_reverse[voice], 0,
              "ping-pong forward after loop start");
 
   configure_loop_test_voice(voice, 0);
   consume(test, &ctx, "b2 BC2 l1");
-  sv.phase[voice] = 4.0f;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 4.0f;
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_int(test, sv.loop_remaining[voice], 1,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_remaining[voice], 1,
              "ping-pong first traversal remaining");
-  sv.phase[voice] = 2.0f;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 2.0f;
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_int(test, sv.loop_remaining[voice], 0,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_remaining[voice], 0,
              "ping-pong second traversal remaining");
-  sv.phase[voice] = 4.0f;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 4.0f;
   osc_next(&skred_global_engine,voice, 1.0f);
-  expect_int(test, sv.loop_active[voice], 0,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_active[voice], 0,
              "ping-pong third traversal exits loop");
-  expect_int(test, sv.loop_ended[voice], 1,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_ended[voice], 1,
              "ping-pong bounded loop release event");
 
   wave_loop_count(voice, 3);
   voice_copy(voice, 4);
-  expect_int(test, sv.loop_count[4], 3, "copied loop count");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_count[4], 3, "copied loop count");
   configure_loop_test_voice(voice, 0);
   consume(test, &ctx, "v5 BC2 B0");
   voice_copy(voice, 4);
-  expect_int(test, sv.loop_enabled[4], 0,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_enabled[4], 0,
              "copy preserves disabled one-shot loop");
-  expect_int(test, sv.loop_active[4], 0,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_active[4], 0,
              "copy preserves inactive one-shot loop");
-  expect_int(test, sv.loop_count[4], 2,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_count[4], 2,
              "copy preserves next bounded loop count");
   wave_reset(4);
-  expect_int(test, sv.loop_count[4], 0, "reset loop count");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_count[4], 0, "reset loop count");
 
   wave_reset(voice);
 }
@@ -887,28 +887,28 @@ static void test_wave_loop_points(void) {
   const int wave = 300;
   const int voice = 6;
 
-  sw.data[wave] = wave_data;
-  sw.size[wave] = 10;
-  sw.rate[wave] = MAIN_SAMPLE_RATE;
-  sw.one_shot[wave] = 1;
-  sw.loop_enabled[wave] = 1;
-  sw.loop_start[wave] = 0;
-  sw.loop_end[wave] = 10;
-  sw.readonly[wave] = 0;
-  sw.is_heap[wave] = 0;
+  SK_ENG_SW(&skred_global_engine).data[wave] = wave_data;
+  SK_ENG_SW(&skred_global_engine).size[wave] = 10;
+  SK_ENG_SW(&skred_global_engine).rate[wave] = MAIN_SAMPLE_RATE;
+  SK_ENG_SW(&skred_global_engine).one_shot[wave] = 1;
+  SK_ENG_SW(&skred_global_engine).loop_enabled[wave] = 1;
+  SK_ENG_SW(&skred_global_engine).loop_start[wave] = 0;
+  SK_ENG_SW(&skred_global_engine).loop_end[wave] = 10;
+  SK_ENG_SW(&skred_global_engine).readonly[wave] = 0;
+  SK_ENG_SW(&skred_global_engine).is_heap[wave] = 0;
 
   consume(test, &ctx, "v6 w300");
-  expect_int(test, sv.loop_start[voice], 0, "initial voice loop start");
-  expect_int(test, sv.loop_end[voice], 10, "initial voice loop end");
-  expect_int(test, sv.loop_override[voice], 0, "initial voice loop override");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[voice], 0, "initial voice loop start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[voice], 10, "initial voice loop end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_override[voice], 0, "initial voice loop override");
 
   consume(test, &ctx, "WL300,3,8");
-  expect_int(test, sw.loop_start[wave], 3, "wave loop start");
-  expect_int(test, sw.loop_end[wave], 8, "wave loop end");
-  expect_int(test, sv.loop_start[voice], 3, "voice loop start updated");
-  expect_int(test, sv.loop_end[voice], 8, "voice loop end updated");
-  expect_int(test, sv.loop_valid[voice], 1, "voice loop valid");
-  expect_int(test, sv.loop_length[voice], 5, "voice loop length");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_start[wave], 3, "wave loop start");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_end[wave], 8, "wave loop end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[voice], 3, "voice loop start updated");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[voice], 8, "voice loop end updated");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_valid[voice], 1, "voice loop valid");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_length[voice], 5, "voice loop length");
 
   consume(test, &ctx, "W*300,3");
   expect_float(test, (float)ands_arg(ctx.parse)[0], 3.0f, 0.0001f,
@@ -918,8 +918,8 @@ static void test_wave_loop_points(void) {
                "W* loop end");
 
   consume(test, &ctx, "WL300,8,3");
-  expect_int(test, sw.loop_start[wave], 3, "invalid WL keeps start");
-  expect_int(test, sw.loop_end[wave], 8, "invalid WL keeps end");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_start[wave], 3, "invalid WL keeps start");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_end[wave], 8, "invalid WL keeps end");
 
   ctx.log_enable = 1;
   ctx.log[0] = '\0';
@@ -968,9 +968,9 @@ static void test_wave_loop_points(void) {
   sampling.trim = 0;
 
   consume(test, &ctx, "VL2,7");
-  expect_int(test, sv.loop_start[voice], 2, "voice loop override start");
-  expect_int(test, sv.loop_end[voice], 7, "voice loop override end");
-  expect_int(test, sv.loop_override[voice], 1, "voice loop override enabled");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[voice], 2, "voice loop override start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[voice], 7, "voice loop override end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_override[voice], 1, "voice loop override enabled");
 
   ctx.log_enable = 1;
   ctx.log[0] = '\0';
@@ -983,78 +983,78 @@ static void test_wave_loop_points(void) {
   ctx.log_enable = 0;
 
   consume(test, &ctx, "B1 BC0 l1");
-  expect_int(test, sv.loop_active[voice], 1, "VL trigger loop active");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_active[voice], 1, "VL trigger loop active");
   for (int i = 0; i < 7; i++) osc_next(&skred_global_engine,voice, 1.0f);
-  expect_float(test, sv.phase[voice], 2.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 2.0f, 0.0001f,
                "VL affects l1 loop wrap");
   consume(test, &ctx, "l0");
   for (int i = 0; i < 5; i++) osc_next(&skred_global_engine,voice, 1.0f);
-  expect_float(test, sv.phase[voice], 7.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[voice], 7.0f, 0.0001f,
                "VL release exits at override end");
-  expect_int(test, sv.loop_active[voice], 0,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_active[voice], 0,
              "VL release clears active loop");
-  sv.finished[voice] = 1;
-  sv.loop_active[voice] = 0;
-  sv.loop_stop_requested[voice] = 0;
+  SK_ENG_SV(&skred_global_engine).finished[voice] = 1;
+  SK_ENG_SV(&skred_global_engine).loop_active[voice] = 0;
+  SK_ENG_SV(&skred_global_engine).loop_stop_requested[voice] = 0;
   voice_format(voice, formatted, sizeof(formatted), 0);
   if (strstr(formatted, "VL2,7") == NULL)
     fail(test, "voice loop override missing from voice format");
 
   consume(test, &ctx, "VS2,8");
-  expect_int(test, sv.wave_range_start[voice], 2, "voice range override start");
-  expect_int(test, sv.wave_range_end[voice], 8, "voice range override end");
-  expect_int(test, sv.wave_range_override[voice], 1, "voice range override enabled");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_start[voice], 2, "voice range override start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_end[voice], 8, "voice range override end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_override[voice], 1, "voice range override enabled");
   voice_format(voice, formatted, sizeof(formatted), 0);
   if (strstr(formatted, "VS2,8") == NULL)
     fail(test, "voice range override missing from voice format");
 
   consume(test, &ctx, "WL300,4,9");
-  expect_int(test, sw.loop_start[wave], 4, "updated wave loop start");
-  expect_int(test, sw.loop_end[wave], 9, "updated wave loop end");
-  expect_int(test, sv.loop_start[voice], 2, "WL preserves override start");
-  expect_int(test, sv.loop_end[voice], 7, "WL preserves override end");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_start[wave], 4, "updated wave loop start");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_end[wave], 9, "updated wave loop end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[voice], 2, "WL preserves override start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[voice], 7, "WL preserves override end");
 
   voice_copy(voice, 7);
-  expect_int(test, sv.wave_range_start[7], 2, "copy preserves range start");
-  expect_int(test, sv.wave_range_end[7], 8, "copy preserves range end");
-  expect_int(test, sv.wave_range_override[7], 1, "copy preserves range flag");
-  expect_int(test, sv.loop_start[7], 2, "copy preserves override start");
-  expect_int(test, sv.loop_end[7], 7, "copy preserves override end");
-  expect_int(test, sv.loop_override[7], 1, "copy preserves override flag");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_start[7], 2, "copy preserves range start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_end[7], 8, "copy preserves range end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_override[7], 1, "copy preserves range flag");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[7], 2, "copy preserves override start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[7], 7, "copy preserves override end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_override[7], 1, "copy preserves override flag");
 
   consume(test, &ctx, "VL");
-  expect_int(test, sv.loop_start[voice], 2, "VL reset falls back to range start");
-  expect_int(test, sv.loop_end[voice], 8, "VL reset falls back to range end");
-  expect_int(test, sv.loop_override[voice], 0, "VL reset override flag");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[voice], 2, "VL reset falls back to range start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[voice], 8, "VL reset falls back to range end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_override[voice], 0, "VL reset override flag");
 
   consume(test, &ctx, "VS");
-  expect_int(test, sv.wave_range_start[voice], 0, "VS reset start");
-  expect_int(test, sv.wave_range_end[voice], 10, "VS reset end");
-  expect_int(test, sv.wave_range_override[voice], 0, "VS reset override flag");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_start[voice], 0, "VS reset start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_end[voice], 10, "VS reset end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_override[voice], 0, "VS reset override flag");
   consume(test, &ctx, "VL");
-  expect_int(test, sv.loop_start[voice], 4, "VL reset wave default start");
-  expect_int(test, sv.loop_end[voice], 9, "VL reset wave default end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[voice], 4, "VL reset wave default start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[voice], 9, "VL reset wave default end");
 
   consume(test, &ctx, "WL300,1,6");
-  expect_int(test, sv.loop_start[voice], 1, "WL updates reset voice start");
-  expect_int(test, sv.loop_end[voice], 6, "WL updates reset voice end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[voice], 1, "WL updates reset voice start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[voice], 6, "WL updates reset voice end");
 
   consume(test, &ctx, "VL7,2");
-  expect_int(test, sv.loop_start[voice], 1, "invalid VL keeps start");
-  expect_int(test, sv.loop_end[voice], 6, "invalid VL keeps end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[voice], 1, "invalid VL keeps start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[voice], 6, "invalid VL keeps end");
 
   consume(test, &ctx, "VL5");
-  expect_int(test, sv.loop_start[voice], 1, "partial VL keeps start");
-  expect_int(test, sv.loop_end[voice], 6, "partial VL keeps end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[voice], 1, "partial VL keeps start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[voice], 6, "partial VL keeps end");
 
   consume(test, &ctx, "VS3,8");
-  expect_int(test, sv.wave_range_start[voice], 3, "VS narrows start");
-  expect_int(test, sv.wave_range_end[voice], 8, "VS narrows end");
-  expect_int(test, sv.loop_start[voice], 3, "VS rehomes out-of-range loop start");
-  expect_int(test, sv.loop_end[voice], 8, "VS rehomes out-of-range loop end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_start[voice], 3, "VS narrows start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_end[voice], 8, "VS narrows end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[voice], 3, "VS rehomes out-of-range loop start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[voice], 8, "VS rehomes out-of-range loop end");
   consume(test, &ctx, "VL1,6");
-  expect_int(test, sv.loop_start[voice], 3, "out-of-range VL keeps start");
-  expect_int(test, sv.loop_end[voice], 8, "out-of-range VL keeps end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[voice], 3, "out-of-range VL keeps start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[voice], 8, "out-of-range VL keeps end");
 
   ctx.log_enable = 1;
   ctx.log[0] = '\0';
@@ -1067,22 +1067,22 @@ static void test_wave_loop_points(void) {
 
   consume(test, &ctx,
           "[BOB] : v6 VS 0 10 VL 8 10 B1 ; BOB");
-  expect_int(test, sv.wave_range_start[voice], 0,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_start[voice], 0,
              "macro updates voice range start");
-  expect_int(test, sv.wave_range_end[voice], 10,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_end[voice], 10,
              "macro updates voice range end");
-  expect_int(test, sv.loop_start[voice], 8,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[voice], 8,
              "macro updates voice loop start");
-  expect_int(test, sv.loop_end[voice], 10,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[voice], 10,
              "macro updates voice loop end");
-  expect_int(test, sv.loop_enabled[voice], 1,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_enabled[voice], 1,
              "macro enables voice loop");
   ctx.log_enable = 0;
 
   wave_reset(voice);
   wave_reset(7);
-  sw.data[wave] = NULL;
-  sw.size[wave] = 0;
+  SK_ENG_SW(&skred_global_engine).data[wave] = NULL;
+  SK_ENG_SW(&skred_global_engine).size[wave] = 0;
 }
 
 static void test_named_wav_exports(void) {
@@ -1111,11 +1111,11 @@ static void test_named_wav_exports(void) {
   unlink(wave_filename);
   unlink(recording_filename);
 
-  sw.data[wave] = wave_data;
-  sw.size[wave] = 4;
-  sw.rate[wave] = 22050.0f;
-  sw.readonly[wave] = 0;
-  sw.is_heap[wave] = 0;
+  SK_ENG_SW(&skred_global_engine).data[wave] = wave_data;
+  SK_ENG_SW(&skred_global_engine).size[wave] = 4;
+  SK_ENG_SW(&skred_global_engine).rate[wave] = 22050.0f;
+  SK_ENG_SW(&skred_global_engine).readonly[wave] = 0;
+  SK_ENG_SW(&skred_global_engine).is_heap[wave] = 0;
 
   snprintf(command, sizeof(command), "[%s] w>w%d", wave_filename, wave);
   consume(test, &ctx, command);
@@ -1153,10 +1153,10 @@ static void test_named_wav_exports(void) {
   }
 
   consume(test, &ctx, "/r301,1,0");
-  expect_int(test, sw.size[301], 4, "/r stereo channel frame count");
-  expect_float(test, sw.data[301][0], -0.25f, 0.0001f,
+  expect_int(test, SK_ENG_SW(&skred_global_engine).size[301], 4, "/r stereo channel frame count");
+  expect_float(test, SK_ENG_SW(&skred_global_engine).data[301][0], -0.25f, 0.0001f,
                "/r selected left channel");
-  expect_float(test, sw.midi_note[301], 69.0f, 0.0001f,
+  expect_float(test, SK_ENG_SW(&skred_global_engine).midi_note[301], 69.0f, 0.0001f,
                "/r one-shot natural-rate root note");
   wave_free_one(301);
 
@@ -1168,8 +1168,8 @@ static void test_named_wav_exports(void) {
 
   unlink(wave_filename);
   unlink(recording_filename);
-  sw.data[wave] = NULL;
-  sw.size[wave] = 0;
+  SK_ENG_SW(&skred_global_engine).data[wave] = NULL;
+  SK_ENG_SW(&skred_global_engine).size[wave] = 0;
 }
 
 static void test_wave_load_smpl_loop(void) {
@@ -1191,18 +1191,18 @@ static void test_wave_load_smpl_loop(void) {
     return;
   }
 
-  expect_int(test, sw.size[wave], 10, "loaded frame count");
-  expect_int(test, sw.loop_enabled[wave], 1, "smpl enables wave loop");
-  expect_int(test, sw.loop_start[wave], 2, "smpl loop start");
-  expect_int(test, sw.loop_end[wave], 8, "smpl loop end is exclusive");
-  expect_float(test, sw.direction[wave], 0.0f, 0.0001f, "smpl forward direction");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).size[wave], 10, "loaded frame count");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_enabled[wave], 1, "smpl enables wave loop");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_start[wave], 2, "smpl loop start");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_end[wave], 8, "smpl loop end is exclusive");
+  expect_float(test, SK_ENG_SW(&skred_global_engine).direction[wave], 0.0f, 0.0001f, "smpl forward direction");
   expect_substr(test, ctx.log, "# smpl loop 2..8 type:0 play:3",
                 "smpl load log");
 
   consume(test, &ctx, "v2 w301");
-  expect_int(test, sv.loop_enabled[2], 1, "voice inherits smpl loop enabled");
-  expect_int(test, sv.loop_start[2], 2, "voice inherits smpl loop start");
-  expect_int(test, sv.loop_end[2], 8, "voice inherits smpl loop end");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_enabled[2], 1, "voice inherits smpl loop enabled");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[2], 2, "voice inherits smpl loop start");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[2], 8, "voice inherits smpl loop end");
 
   wave_free_one(wave);
   wave_reset(2);
@@ -1217,10 +1217,10 @@ static void test_wave_load_smpl_loop(void) {
     unlink(path);
     return;
   }
-  expect_float(test, sw.direction[wave], 2.0f, 0.0001f,
+  expect_float(test, SK_ENG_SW(&skred_global_engine).direction[wave], 2.0f, 0.0001f,
                "smpl ping-pong direction");
   consume(test, &ctx, "v2 w301");
-  expect_int(test, sv.direction[2], 2, "voice inherits smpl ping-pong");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).direction[2], 2, "voice inherits smpl ping-pong");
 
   wave_free_one(wave);
   wave_reset(2);
@@ -1235,7 +1235,7 @@ static void test_wave_load_smpl_loop(void) {
     unlink(path);
     return;
   }
-  expect_float(test, sw.direction[wave], 1.0f, 0.0001f,
+  expect_float(test, SK_ENG_SW(&skred_global_engine).direction[wave], 1.0f, 0.0001f,
                "smpl backward direction");
 
   wave_reset(2);
@@ -1337,21 +1337,21 @@ static void test_utility_procedural_waveforms(void) {
   float output[64 * AUDIO_CHANNELS];
 
   /* Verify zero heap allocations and correct names */
-  expect_int(test, sw.data[WAVE_TABLE_SILENCE] == NULL, 1, "silence has no heap table");
-  expect_int(test, sw.data[WAVE_TABLE_UNITY] == NULL, 1, "unity has no heap table");
-  expect_int(test, sw.data[WAVE_TABLE_IMPULSE] == NULL, 1, "impulse has no heap table");
-  expect_int(test, sw.data[WAVE_TABLE_METRO] == NULL, 1, "metro has no heap table");
-  expect_int(test, sw.data[WAVE_TABLE_DELAY_TAP] == NULL, 1, "delay-tap has no heap table");
-  expect_int(test, sw.data[WAVE_TABLE_CONTROL] == NULL, 1, "control has no heap table");
-  expect_substr(test, sw.name[WAVE_TABLE_SILENCE], "silence", "silence name");
-  expect_substr(test, sw.name[WAVE_TABLE_UNITY], "unity", "unity name");
-  expect_substr(test, sw.name[WAVE_TABLE_IMPULSE], "impulse", "impulse name");
-  expect_substr(test, sw.name[WAVE_TABLE_METRO], "metro", "metro name");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).data[WAVE_TABLE_SILENCE] == NULL, 1, "silence has no heap table");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).data[WAVE_TABLE_UNITY] == NULL, 1, "unity has no heap table");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).data[WAVE_TABLE_IMPULSE] == NULL, 1, "impulse has no heap table");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).data[WAVE_TABLE_METRO] == NULL, 1, "metro has no heap table");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).data[WAVE_TABLE_DELAY_TAP] == NULL, 1, "delay-tap has no heap table");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).data[WAVE_TABLE_CONTROL] == NULL, 1, "control has no heap table");
+  expect_substr(test, SK_ENG_SW(&skred_global_engine).name[WAVE_TABLE_SILENCE], "silence", "silence name");
+  expect_substr(test, SK_ENG_SW(&skred_global_engine).name[WAVE_TABLE_UNITY], "unity", "unity name");
+  expect_substr(test, SK_ENG_SW(&skred_global_engine).name[WAVE_TABLE_IMPULSE], "impulse", "impulse name");
+  expect_substr(test, SK_ENG_SW(&skred_global_engine).name[WAVE_TABLE_METRO], "metro", "metro name");
 
   /* Test 1: w9 (silence) outputs pure zero */
   voice_init();
   consume(test, &ctx, "v0 w9 a1 s0");
-  expect_int(test, sv.source_type[0], OSC_SOURCE_UTILITY, "silence source_type is UTILITY");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).source_type[0], OSC_SOURCE_UTILITY, "silence source_type is UTILITY");
   memset(output, 0, sizeof(output));
   synth(&skred_global_engine, output, NULL, 64, AUDIO_CHANNELS, NULL);
   int non_zero = 0;
@@ -1365,8 +1365,8 @@ static void test_utility_procedural_waveforms(void) {
   volume_final = 1.0f;
   volume_smoother_gain = 1.0f;
   consume(test, &ctx, "v0 w10 a0.5 s0 p0");
-  expect_int(test, sv.source_type[0], OSC_SOURCE_UTILITY, "unity source_type is UTILITY");
-  sv.use_amp_envelope[0] = 0;
+  expect_int(test, SK_ENG_SV(&skred_global_engine).source_type[0], OSC_SOURCE_UTILITY, "unity source_type is UTILITY");
+  SK_ENG_SV(&skred_global_engine).use_amp_envelope[0] = 0;
   memset(output, 0, sizeof(output));
   synth(&skred_global_engine, output, NULL, 64, AUDIO_CHANNELS, NULL);
   int dc_count = 0;
@@ -1378,7 +1378,7 @@ static void test_utility_procedural_waveforms(void) {
   /* Test 3: w11 (impulse) */
   voice_init();
   consume(test, &ctx, "v0 w11 a1 s0 f100");
-  expect_int(test, sv.source_type[0], OSC_SOURCE_UTILITY, "impulse source_type is UTILITY");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).source_type[0], OSC_SOURCE_UTILITY, "impulse source_type is UTILITY");
 }
 
 static void test_multichannel_capture_waves(void) {
@@ -1389,15 +1389,15 @@ static void test_multichannel_capture_waves(void) {
 
   for (int voice = 0; voice < synth_config.voice_max; voice++) {
     wave_reset(voice);
-    sv.finished[voice] = 1;
+    SK_ENG_SV(&skred_global_engine).finished[voice] = 1;
   }
   delay_clear(&skred_global_engine);
   amp_set(0, 0.0f);
   pan_set(0, -1.0f);
   consume(test, &ctx, "v0 s0");
-  sv.finished[0] = 0;
-  sv.use_amp_envelope[0] = 0;
-  sv.smoother_gain[0] = 1.0f;
+  SK_ENG_SV(&skred_global_engine).finished[0] = 0;
+  SK_ENG_SV(&skred_global_engine).use_amp_envelope[0] = 0;
+  SK_ENG_SV(&skred_global_engine).smoother_gain[0] = 1.0f;
   volume_final = 1.0f;
   volume_smoother_gain = 1.0f;
 
@@ -1406,7 +1406,7 @@ static void test_multichannel_capture_waves(void) {
     input[channel] = (float)(channel + 1) / 10.0f;
     output[0] = output[1] = 0.0f;
     wave_set(0, WAVE_TABLE_CAPTURE_FIRST + channel);
-    sv.finished[0] = 0;
+    SK_ENG_SV(&skred_global_engine).finished[0] = 0;
     synth_capture(&skred_global_engine, output, input, 1, AUDIO_CHANNELS,
                   WAVE_TABLE_CAPTURE_CHANNELS, NULL);
     float expected = input[channel] - 0.148148148f * input[channel] * input[channel] * input[channel];
@@ -1416,7 +1416,7 @@ static void test_multichannel_capture_waves(void) {
 
   output[0] = output[1] = 1.0f;
   wave_set(0, WAVE_TABLE_CAP_8);
-  sv.finished[0] = 0;
+  SK_ENG_SV(&skred_global_engine).finished[0] = 0;
   synth_capture(&skred_global_engine, output, input, 1, AUDIO_CHANNELS, 2, NULL);
   expect_float(test, output[0], 0.0f, 0.0001f,
                "unavailable capture channel is silent");
@@ -1438,9 +1438,9 @@ static void test_bounded_loop_preserves_tail_envelopes(void) {
   configure_loop_test_voice(voice, 0);
   consume(test, &ctx,
           "v6 a0 BC1 t0,0,1,.5 kt0,0,1,.5 kd100 l1");
-  sv.phase[voice] = 4.0f;
-  sv.phase_inc[voice] = 1.0f;
-  sv.loop_remaining[voice] = 0;
+  SK_ENG_SV(&skred_global_engine).phase[voice] = 4.0f;
+  SK_ENG_SV(&skred_global_engine).phase_inc[voice] = 1.0f;
+  SK_ENG_SV(&skred_global_engine).loop_remaining[voice] = 0;
   SAMPLE_COUNT_PUT(saved_sample_count + 100);
   synth(&skred_global_engine, output, NULL, 1, AUDIO_CHANNELS, NULL);
 
@@ -1449,7 +1449,7 @@ static void test_bounded_loop_preserves_tail_envelopes(void) {
       strstr(formatted, "L1:sustain") == NULL) {
     fail(test, "loop exhaustion released envelopes before sample tail");
   }
-  expect_int(test, sv.finished[voice], 0, "bounded loop tail remains active");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).finished[voice], 0, "bounded loop tail remains active");
 
   SAMPLE_COUNT_PUT(saved_sample_count);
   wave_reset(voice);
@@ -1463,9 +1463,9 @@ static void test_one_shot_asr_mode(void) {
   const uint64_t saved_sample_count = SAMPLE_COUNT_GET();
 
   configure_loop_test_voice(voice, 0);
-  sv.loop_enabled[voice] = 0;
-  sv.loop_active[voice] = 0;
-  sv.phase_inc[voice] = 1.0f;
+  SK_ENG_SV(&skred_global_engine).loop_enabled[voice] = 0;
+  SK_ENG_SV(&skred_global_engine).loop_active[voice] = 0;
+  SK_ENG_SV(&skred_global_engine).phase_inc[voice] = 1.0f;
   consume(test, &ctx, "v5 tm1");
   envelope_set(voice, 0.0f, 0.0f, 1.0f, 3.0f / MAIN_SAMPLE_RATE);
   SAMPLE_COUNT_PUT(1000);
@@ -1474,7 +1474,7 @@ static void test_one_shot_asr_mode(void) {
              "non-looping one-shot flag");
 
   configure_loop_test_voice(voice, 0);
-  sv.phase_inc[voice] = 1.0f;
+  SK_ENG_SV(&skred_global_engine).phase_inc[voice] = 1.0f;
   consume(test, &ctx, "v5 BC2 tm1");
   envelope_set(voice, 0.0f, 0.0f, 1.0f, 3.0f / MAIN_SAMPLE_RATE);
   SAMPLE_COUNT_PUT(2000);
@@ -1529,8 +1529,8 @@ static void test_opcode_events(void) {
   expect_int(test, program.count, 3, "compiled operation count");
   expect_int(test, skode_execute_program(&program, 0, SAMPLE_COUNT_GET(), 0),
              0, "compiled program execution");
-  expect_float(test, sv.user_amp[2], -12.0f, 0.0001f, "compiled amp value");
-  expect_float(test, sv.pan[2], 0.25f, 0.0001f, "compiled pan value");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[2], -12.0f, 0.0001f, "compiled amp value");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pan[2], 0.25f, 0.0001f, "compiled pan value");
   program.count = SEQ_PROGRAM_OP_MAX + 1;
   expect_int(test, skode_execute_program(&program, 0, SAMPLE_COUNT_GET(), 0),
              -1, "oversized program rejection");
@@ -1550,9 +1550,9 @@ static void test_opcode_events(void) {
   expect_int(test, program.count, 3, "external macro operation count");
   expect_int(test, skode_execute_program(&program, 0, SAMPLE_COUNT_GET(), 0),
              0, "execute external macro");
-  expect_float(test, sv.user_amp[2], -11.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[2], -11.0f, 0.0001f,
                "external macro amplitude");
-  expect_float(test, sv.pan[2], 0.25f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pan[2], 0.25f, 0.0001f,
                "command after external macro");
 
   if (strstr(skred_features(), "SEQ ") != NULL) {
@@ -1597,7 +1597,7 @@ static void test_opcode_events(void) {
   expect_int(test, program.count, 3, "nested external macro operation count");
   expect_int(test, skode_execute_program(&program, 0, SAMPLE_COUNT_GET(), 0),
              0, "execute nested external macro");
-  expect_float(test, sv.last_midi_note[2], 64.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[2], 64.0f, 0.0001f,
                "nested external macro note");
 
   expect_int(test, skode_compile_program("e!120", &program),
@@ -1609,7 +1609,7 @@ static void test_opcode_events(void) {
   expect_int(test, skode_execute_program_state(&(*seq_step_program(11, 0)),
              &macro_pattern_voice, SAMPLE_COUNT_GET(), 0, -1, -1), 0,
              "execute pattern macro snapshot");
-  expect_float(test, sv.user_amp[2], -11.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[2], -11.0f, 0.0001f,
                "pattern macro snapshot amplitude");
 
   consume(test, &ctx, "[v7 a-5] e>122");
@@ -1643,7 +1643,7 @@ static void test_opcode_events(void) {
     expect_int(test, skode_execute_program_state(&(*seq_step_program(10, 0)),
                &dispatched_pattern_voice, SAMPLE_COUNT_GET(), 0, -1, -1), 0,
                "execute dispatched pattern macro");
-    expect_float(test, sv.user_amp[3], -7.0f, 0.0001f,
+    expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[3], -7.0f, 0.0001f,
                  "dispatched pattern macro snapshot");
 
     consume(test, &ctx, "[v4 a-6] e>119");
@@ -1732,7 +1732,7 @@ static void test_opcode_events(void) {
   uint64_t now = SAMPLE_COUNT_GET();
   expect_int(test, skode_execute_program(&program, 0, now, 9), 0,
              "execute deferred program");
-  expect_float(test, sv.user_amp[1], -3.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[1], -3.0f, 0.0001f,
                "immediate program operation");
   expect_int(test, seq_queued(), 1, "deferred opcode count");
   memset(&capture, 0, sizeof(capture));
@@ -1743,7 +1743,7 @@ static void test_opcode_events(void) {
 
   queued_event_ctx = &ctx;
   seq(now + MAIN_SAMPLE_RATE, execute_queued_event, execute_pattern_program);
-  expect_float(test, sv.last_midi_note[1], 60.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[1], 60.0f, 0.0001f,
                "deferred MIDI execution");
 
   memset(test_pattern_voice, 0, sizeof(test_pattern_voice));
@@ -1759,9 +1759,9 @@ static void test_opcode_events(void) {
   expect_int(test, (*seq_step_program(0, 1)).count, 1, "compiled follow-up step");
   execute_pattern_program(0, 0, &(*seq_step_program(0, 0)));
   execute_pattern_program(0, 1, &(*seq_step_program(0, 1)));
-  expect_float(test, sv.user_amp[4], -8.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[4], -8.0f, 0.0001f,
                "sequence program amp");
-  expect_float(test, sv.pan[4], 0.5f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pan[4], 0.5f, 0.0001f,
                "persistent sequence voice");
 
   ctx.log_enable = 1;
@@ -1810,7 +1810,7 @@ static void test_909_sequence_programs(void) {
              0, "execute variable sequence");
   expect_float(test, (float)global_var[0], 52, 0.0001f,
                "runtime variable assignment");
-  expect_float(test, sv.last_midi_note[4], 52, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[4], 52, 0.0001f,
                "runtime variable note");
 
   seq_kill_all();
@@ -1825,7 +1825,7 @@ static void test_909_sequence_programs(void) {
   global_var[3] = 47;
   queued_event_ctx = NULL;
   seq(now + 256, execute_queued_event, execute_pattern_program);
-  expect_float(test, sv.last_midi_note[5], 47, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[5], 47, 0.0001f,
                "queued runtime variable resolution");
 
   seq_kill_all();
@@ -1851,7 +1851,7 @@ static void test_909_sequence_programs(void) {
   expect_int(test, skode_execute_program_state(&program, &persistent_voice,
              SAMPLE_COUNT_GET(), 0, -1, -1), 0,
              "execute persistent voice follow-up");
-  expect_float(test, sv.pan[6], -.5f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pan[6], -.5f, 0.0001f,
                "persistent variable voice follow-up");
 
   global_var[4] = -1; // -1 now means absolute tick delay
@@ -1859,7 +1859,7 @@ static void test_909_sequence_programs(void) {
              SKODE_COMPILE_OK, "compile variable defer");
   expect_int(test, skode_execute_program(&program, 0, SAMPLE_COUNT_GET(), 0),
              0, "execute tick variable defer");
-  expect_float(test, sv.user_amp[6], -9, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[6], -9, 0.0001f,
                "tick variable defer execution (deferred)");
 
   pattern_reset(9);
@@ -2024,12 +2024,12 @@ static void test_signed_phase_distortion_and_envelope(void) {
 
   skode_t ctx = new_ctx();
   consume(test, &ctx, "v0 c1,.25 ct .01 .2 .4 .3 cd-.75");
-  expect_int(test, sv.cz_mode[0], 1, "PD mode");
-  expect_float(test, sv.cz_distortion[0], 0.25f, 0.0f, "signed base amount");
-  expect_int(test, sv.use_cz_envelope[0], 1, "PD envelope enabled");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).cz_mode[0], 1, "PD mode");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).cz_distortion[0], 0.25f, 0.0f, "signed base amount");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).use_cz_envelope[0], 1, "PD envelope enabled");
   expect_int(test, auto_lane_get(0, 3)->state != AUTO_LANE_STATE_FREE, 1,
              "PD envelope lane attached");
-  expect_float(test, sv.cz_env_depth[0], -0.75f, 0.0f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).cz_env_depth[0], -0.75f, 0.0f,
                "PD envelope depth");
 
   consume(test, &ctx, "l1");
@@ -2040,15 +2040,15 @@ static void test_signed_phase_distortion_and_envelope(void) {
              "PD envelope released");
 
   voice_copy(0, 1);
-  expect_int(test, sv.use_cz_envelope[1], 1, "copied PD envelope enabled");
-  expect_float(test, sv.cz_env_depth[1], -0.75f, 0.0f,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).use_cz_envelope[1], 1, "copied PD envelope enabled");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).cz_env_depth[1], -0.75f, 0.0f,
                "copied PD envelope depth");
 
   wave_reset(0);
-  sv.phase[0] = 0.25 * sv.table_size[0];
+  SK_ENG_SV(&skred_global_engine).phase[0] = 0.25 * SK_ENG_SV(&skred_global_engine).table_size[0];
   cz_set(0, 0, 0.0f);
   float plain = osc_next(&skred_global_engine,0, 0.0f);
-  sv.phase[0] = 0.25 * sv.table_size[0];
+  SK_ENG_SV(&skred_global_engine).phase[0] = 0.25 * SK_ENG_SV(&skred_global_engine).table_size[0];
   cz_set(0, 1, 0.8f);
   float shaped = osc_next(&skred_global_engine,0, 0.0f);
   if (fabsf(plain - shaped) < 0.01f)
@@ -2066,16 +2066,16 @@ static void configure_fm_pair(int with_phase_mod, float feedback) {
   wave_reset(1);
   amp_set(0, 0.0f);
   amp_set(1, 0.0f);
-  sv.use_amp_envelope[0] = 0;
-  sv.use_amp_envelope[1] = 0;
+  SK_ENG_SV(&skred_global_engine).use_amp_envelope[0] = 0;
+  SK_ENG_SV(&skred_global_engine).use_amp_envelope[1] = 0;
   wave_mute(0, 1);
   wave_mute(1, 0);
   freq_set(0, 330.0f);
   freq_set(1, 220.0f);
-  sv.phase[0] = 0.0;
-  sv.phase[1] = 0.0;
-  sv.sample[0] = 0.0f;
-  sv.sample[1] = 0.0f;
+  SK_ENG_SV(&skred_global_engine).phase[0] = 0.0;
+  SK_ENG_SV(&skred_global_engine).phase[1] = 0.0;
+  SK_ENG_SV(&skred_global_engine).sample[0] = 0.0f;
+  SK_ENG_SV(&skred_global_engine).sample[1] = 0.0f;
   freq_mod_mode_set(0, 2);
   freq_feedback_set(0, feedback);
   freq_mod_mode_set(1, 2);
@@ -2090,27 +2090,27 @@ static void test_phase_modulation_and_feedback(void) {
   skode_t ctx = new_ctx();
 
   consume(test, &ctx, "v0 FF2 FB2.5");
-  expect_int(test, sv.freq_mod_mode[0], 2, "phase-modulation mode");
-  expect_float(test, sv.freq_mod_feedback[0], 2.5f, 0.0f,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).freq_mod_mode[0], 2, "phase-modulation mode");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_mod_feedback[0], 2.5f, 0.0f,
                "feedback amount");
   char formatted[1024];
   voice_format(0, formatted, sizeof(formatted), 0);
   expect_substr(test, formatted, "FF2", "formatted phase-modulation mode");
   expect_substr(test, formatted, "FB2.5", "formatted feedback amount");
 
-  sv.freq_mod_feedback_z1[0] = 0.75f;
-  sv.freq_mod_feedback_z2[0] = -0.25f;
+  SK_ENG_SV(&skred_global_engine).freq_mod_feedback_z1[0] = 0.75f;
+  SK_ENG_SV(&skred_global_engine).freq_mod_feedback_z2[0] = -0.25f;
   consume(test, &ctx, "l1");
-  expect_float(test, sv.freq_mod_feedback_z1[0], 0.0f, 0.0f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_mod_feedback_z1[0], 0.0f, 0.0f,
                "feedback z1 trigger reset");
-  expect_float(test, sv.freq_mod_feedback_z2[0], 0.0f, 0.0f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_mod_feedback_z2[0], 0.0f, 0.0f,
                "feedback z2 trigger reset");
 
   voice_copy(0, 2);
-  expect_int(test, sv.freq_mod_mode[2], 2, "copied phase-modulation mode");
-  expect_float(test, sv.freq_mod_feedback[2], 2.5f, 0.0f,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).freq_mod_mode[2], 2, "copied phase-modulation mode");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_mod_feedback[2], 2.5f, 0.0f,
                "copied feedback amount");
-  expect_float(test, sv.freq_mod_feedback_z1[2], 0.0f, 0.0f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_mod_feedback_z1[2], 0.0f, 0.0f,
                "copied feedback history reset");
 
   float pm[64 * AUDIO_CHANNELS];
@@ -2119,9 +2119,9 @@ static void test_phase_modulation_and_feedback(void) {
   memset(plain, 0, sizeof(plain));
 
   configure_fm_pair(1, 0.0f);
-  float carrier_inc = sv.phase_inc[1];
+  float carrier_inc = SK_ENG_SV(&skred_global_engine).phase_inc[1];
   synth(&skred_global_engine, pm, NULL, 64, AUDIO_CHANNELS, NULL);
-  expect_float(test, (float)sv.phase[1], carrier_inc * 64.0f, 0.001f,
+  expect_float(test, (float)SK_ENG_SV(&skred_global_engine).phase[1], carrier_inc * 64.0f, 0.001f,
                "FF2 preserves carrier phase accumulator");
 
   configure_fm_pair(0, 0.0f);
@@ -2141,8 +2141,8 @@ static void test_phase_modulation_and_feedback(void) {
   wave_mute(0, 0);
   wave_mute(1, 1);
   synth(&skred_global_engine, feedback_audio, NULL, 64, AUDIO_CHANNELS, NULL);
-  if (fabsf(sv.freq_mod_feedback_z1[0]) < 0.0001f &&
-      fabsf(sv.freq_mod_feedback_z2[0]) < 0.0001f)
+  if (fabsf(SK_ENG_SV(&skred_global_engine).freq_mod_feedback_z1[0]) < 0.0001f &&
+      fabsf(SK_ENG_SV(&skred_global_engine).freq_mod_feedback_z2[0]) < 0.0001f)
     fail(test, "feedback history did not capture operator output");
 
   configure_fm_pair(0, 0.0f);
@@ -2156,9 +2156,9 @@ static void test_phase_modulation_and_feedback(void) {
     fail(test, "FB did not change operator audio");
 
   consume(test, &ctx, "v0 FB0");
-  expect_float(test, sv.freq_mod_feedback_z1[0], 0.0f, 0.0f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_mod_feedback_z1[0], 0.0f, 0.0f,
                "FB0 clears z1");
-  expect_float(test, sv.freq_mod_feedback_z2[0], 0.0f, 0.0f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_mod_feedback_z2[0], 0.0f, 0.0f,
                "FB0 clears z2");
 
   skode_free(&ctx);
@@ -2222,7 +2222,7 @@ static void test_parameter_and_buffer_safety(void) {
   consume(test, &ctx, "wait");
   consume(test, &ctx, "100000000 >");
   consume(test, &ctx, "v0 G100000000 n60");
-  expect_int(test, (int)sv.link_midi[0][0], -1, "invalid MIDI link");
+  expect_int(test, (int)SK_ENG_SV(&skred_global_engine).link_midi[0][0], -1, "invalid MIDI link");
   consume(test, &ctx, "100000000 0 W*");
   consume(test, &ctx, "100000000 W");
 
@@ -2239,7 +2239,7 @@ static void test_parameter_and_buffer_safety(void) {
   long_text[sizeof(long_text) - 2] = 't';
   long_text[sizeof(long_text) - 1] = '\0';
   consume(test, &ctx, long_text);
-  if (strnlen(sv.text[0], TEXT_MAX) >= TEXT_MAX) {
+  if (strnlen(SK_ENG_SV(&skred_global_engine).text[0], TEXT_MAX) >= TEXT_MAX) {
     fail(test, "voice text was not terminated");
   }
 }
@@ -2275,19 +2275,19 @@ static int buffer_channels_differ(const float *buffer, int frames, int channels)
 #ifdef SKRED_TEST_TRACKS
 static void configure_delay_test_voice(int voice, int track, float pan) {
   static float table[2] = {1.0f, 1.0f};
-  sv.table[voice] = table;
-  sv.table_size[voice] = 2;
-  sv.table_rate[voice] = (float)MAIN_SAMPLE_RATE;
-  sv.table_size_rate[voice] = 2.0f / (float)MAIN_SAMPLE_RATE;
-  sv.one_shot[voice] = 0;
-  sv.finished[voice] = 0;
-  sv.phase_inc[voice] = 0.0f;
-  sv.amp[voice] = 1.0f;
-  sv.user_amp[voice] = 0.0f;
-  sv.use_amp_envelope[voice] = 0;
+  SK_ENG_SV(&skred_global_engine).table[voice] = table;
+  SK_ENG_SV(&skred_global_engine).table_size[voice] = 2;
+  SK_ENG_SV(&skred_global_engine).table_rate[voice] = (float)MAIN_SAMPLE_RATE;
+  SK_ENG_SV(&skred_global_engine).table_size_rate[voice] = 2.0f / (float)MAIN_SAMPLE_RATE;
+  SK_ENG_SV(&skred_global_engine).one_shot[voice] = 0;
+  SK_ENG_SV(&skred_global_engine).finished[voice] = 0;
+  SK_ENG_SV(&skred_global_engine).phase_inc[voice] = 0.0f;
+  SK_ENG_SV(&skred_global_engine).amp[voice] = 1.0f;
+  SK_ENG_SV(&skred_global_engine).user_amp[voice] = 0.0f;
+  SK_ENG_SV(&skred_global_engine).use_amp_envelope[voice] = 0;
   pan_set(voice, pan);
-  sv.pan_left[voice] = 0.0f;
-  sv.pan_right[voice] = 0.0f;
+  SK_ENG_SV(&skred_global_engine).pan_left[voice] = 0.0f;
+  SK_ENG_SV(&skred_global_engine).pan_right[voice] = 0.0f;
   synth_record_track_set(voice, track);
   delay_send_set(&skred_global_engine,voice, 15.0f);
 }
@@ -2309,7 +2309,7 @@ static void test_track_delay_send_requires_route_and_center_pan(void) {
   expect_int(test, mod_depth, 0, "delay mod depth command");
   expect_int(test, level, 15, "delay level command");
   expect_int(test, synth_record_track_get(ctx.voice), 2, "record track command");
-  expect_float(test, sv.delay_send[ctx.voice], 1.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).delay_send[ctx.voice], 1.0f, 0.0001f,
                "delay send command");
 
   voice_init();
@@ -2430,14 +2430,14 @@ static void test_ands_macro_commands(void) {
     fail(test, "macro listing missing realtime capability");
 
   consume(test, &ctx, "v1 zz220");
-  expect_float(test, sv.freq[1], 220.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[1], 220.0f, 0.0001f,
                "promoted macro immediate execution");
   event_program_t macro_program = {0};
   expect_int(test, skode_compile_program("v2 zz330", &macro_program),
              SKODE_COMPILE_OK, "promoted macro compile");
   expect_int(test, skode_execute_program(&macro_program, 0,
              SAMPLE_COUNT_GET(), -1), 0, "promoted macro program execution");
-  expect_float(test, sv.freq[2], 330.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[2], 330.0f, 0.0001f,
                "promoted macro compiled execution");
 
   consume(test, &ctx, "[zz]: *R $$0 ;");
@@ -2462,9 +2462,9 @@ static void test_ands_macro_commands(void) {
   consume(test, &ctx,
     "[scene_kick_snare]: v0 f220 ; [scene_add_hats]: v0 f330 ; [scenes]: [list] puts ;");
   consume(test, &ctx, "scene_kick_snare");
-  expect_float(test, sv.freq[0], 220.0f, 0.0001f, "colliding macro 1 executed");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[0], 220.0f, 0.0001f, "colliding macro 1 executed");
   consume(test, &ctx, "scene_add_hats");
-  expect_float(test, sv.freq[0], 330.0f, 0.0001f, "colliding macro 2 executed");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[0], 330.0f, 0.0001f, "colliding macro 2 executed");
   consume(test, &ctx, "/m!");
   ands_macro_clear(ctx.parse);
 }
@@ -2505,7 +2505,7 @@ static void test_load_installs_global_macros_and_registers(void) {
     fail(test, "skode_load failed");
   } else {
     consume(test, &ctx, "zz 123");
-    expect_float(test, sv.freq[0], 123.0f, 0.0001f,
+    expect_float(test, SK_ENG_SV(&skred_global_engine).freq[0], 123.0f, 0.0001f,
                  "macro loaded through /l");
     expect_float(test, (float)global_var[12], 34.0f, 0.0001f,
                  "register set through /l");
@@ -2523,7 +2523,7 @@ static void test_load_installs_global_macros_and_registers(void) {
     snprintf(command, sizeof(command), "[%s] /ls", named_filename);
     consume(test, &ctx, command);
     consume(test, &ctx, "yy 234");
-    expect_float(test, sv.freq[0], 234.0f, 0.0001f,
+    expect_float(test, SK_ENG_SV(&skred_global_engine).freq[0], 234.0f, 0.0001f,
                  "macro loaded through /ls");
     expect_float(test, (float)global_var[13], 56.0f, 0.0001f,
                  "register set through /ls");
@@ -2623,7 +2623,7 @@ static void test_vfs_zip_loads_skode_and_wave_assets(void) {
   global_var[14] = 0.0;
   consume(test, &ctx, "[ziptest.sk] /ls");
   consume(test, &ctx, "zx 345");
-  expect_float(test, sv.freq[0], 345.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[0], 345.0f, 0.0001f,
                "macro loaded from zip");
   expect_float(test, (float)global_var[14], 78.0f, 0.0001f,
                "register set from zip");
@@ -2638,7 +2638,7 @@ static void test_vfs_zip_loads_skode_and_wave_assets(void) {
     snprintf(command, sizeof(command), "[file:%s] /ls", realname);
     consume(test, &ctx, command);
     consume(test, &ctx, "zr 456");
-    expect_float(test, sv.freq[0], 456.0f, 0.0001f,
+    expect_float(test, SK_ENG_SV(&skred_global_engine).freq[0], 456.0f, 0.0001f,
                  "macro loaded from real file while zip mounted");
     expect_float(test, (float)global_var[15], 91.0f, 0.0001f,
                  "register set from real file while zip mounted");
@@ -2653,7 +2653,7 @@ static void test_vfs_zip_loads_skode_and_wave_assets(void) {
     global_var[16] = 0.0;
     consume(test, &ctx, "[fallback.sk] /ls");
     consume(test, &ctx, "zf 567");
-    expect_float(test, sv.freq[0], 567.0f, 0.0001f,
+    expect_float(test, SK_ENG_SV(&skred_global_engine).freq[0], 567.0f, 0.0001f,
                  "macro loaded from sk fallback");
     expect_float(test, (float)global_var[16], 92.0f, 0.0001f,
                  "register set from sk fallback");
@@ -2679,19 +2679,19 @@ static void test_vfs_zip_loads_skode_and_wave_assets(void) {
 
   snprintf(command, sizeof(command), "[../samples/zip.wav] /ws%d", slot);
   consume(test, &ctx, command);
-  expect_int(test, sw.size[slot], 10, "zip wav frame count");
-  expect_int(test, sw.loop_enabled[slot], 1, "zip wav smpl loop enabled");
-  expect_int(test, sw.loop_start[slot], 2, "zip wav loop start");
-  expect_int(test, sw.loop_end[slot], 7, "zip wav loop end");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).size[slot], 10, "zip wav frame count");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_enabled[slot], 1, "zip wav smpl loop enabled");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_start[slot], 2, "zip wav loop start");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_end[slot], 7, "zip wav loop end");
 
   if (write_smpl_test_wav("wav/fallback.wav", 10, 3, 5, 0, 0) != 0) {
     fail(test, "could not create wav fallback file");
   } else {
     snprintf(command, sizeof(command), "[fallback.wav] /ws%d", fallback_slot);
     consume(test, &ctx, command);
-    expect_int(test, sw.size[fallback_slot], 10, "wav fallback frame count");
-    expect_int(test, sw.loop_start[fallback_slot], 3, "wav fallback loop start");
-    expect_int(test, sw.loop_end[fallback_slot], 6, "wav fallback loop end");
+    expect_int(test, SK_ENG_SW(&skred_global_engine).size[fallback_slot], 10, "wav fallback frame count");
+    expect_int(test, SK_ENG_SW(&skred_global_engine).loop_start[fallback_slot], 3, "wav fallback loop start");
+    expect_int(test, SK_ENG_SW(&skred_global_engine).loop_end[fallback_slot], 6, "wav fallback loop end");
   }
 
   reset_log(&ctx);
@@ -2861,20 +2861,20 @@ static void test_session_full_roundtrip_invariance(void) {
   snprintf(command, sizeof(command), "[%s] GS<", zipname);
   consume(test, &ctx, command);
 
-  expect_int(test, strcmp(sv.text[0], "Bass") == 0, 1, "voice 0 name restored");
-  expect_int(test, sv.wave_table_index[0], 1, "voice 0 wave restored");
-  expect_float(test, sv.user_amp[0], -3.0f, 0.01f, "voice 0 amp restored");
-  expect_float(test, sv.pan[0], -0.5f, 0.01f, "voice 0 pan restored");
-  expect_int(test, sv.filter_mode[0], 21, "voice 0 filter mode+char restored");
-  expect_float(test, sv.filter_freq[0], 1200.0f, 1.0f, "voice 0 cutoff restored");
-  expect_float(test, sv.filter_res[0], 3.5f, 0.05f, "voice 0 res restored");
-  expect_int(test, sv.grain_enable ? sv.grain_enable[0] : 0, 1, "voice 0 grain enabled");
-  expect_float(test, sv.grain_size_ms ? sv.grain_size_ms[0] : 0.0f, 32.0f, 0.1f, "voice 0 grain size restored");
-  expect_float(test, sv.grain_tempo ? sv.grain_tempo[0] : 0.0f, 0.75f, 0.01f, "voice 0 grain tempo restored");
-  expect_float(test, sv.grain_jitter_ms ? sv.grain_jitter_ms[0] : 0.0f, 10.0f, 0.1f, "voice 0 grain jitter restored");
+  expect_int(test, strcmp(SK_ENG_SV(&skred_global_engine).text[0], "Bass") == 0, 1, "voice 0 name restored");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_table_index[0], 1, "voice 0 wave restored");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[0], -3.0f, 0.01f, "voice 0 amp restored");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pan[0], -0.5f, 0.01f, "voice 0 pan restored");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).filter_mode[0], 21, "voice 0 filter mode+char restored");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).filter_freq[0], 1200.0f, 1.0f, "voice 0 cutoff restored");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).filter_res[0], 3.5f, 0.05f, "voice 0 res restored");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).grain_enable ? SK_ENG_SV(&skred_global_engine).grain_enable[0] : 0, 1, "voice 0 grain enabled");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).grain_size_ms ? SK_ENG_SV(&skred_global_engine).grain_size_ms[0] : 0.0f, 32.0f, 0.1f, "voice 0 grain size restored");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).grain_tempo ? SK_ENG_SV(&skred_global_engine).grain_tempo[0] : 0.0f, 0.75f, 0.01f, "voice 0 grain tempo restored");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).grain_jitter_ms ? SK_ENG_SV(&skred_global_engine).grain_jitter_ms[0] : 0.0f, 10.0f, 0.1f, "voice 0 grain jitter restored");
   expect_int(test, seq_pattern_length_get(0), 8, "pattern 0 explicit pat/len 8 restored");
   expect_int(test, seq_modulo[0], 4, "pattern 0 modulo 4 restored");
-  expect_int(test, seq_state[0], 1, "pattern 0 running state restored");
+  expect_int(test, skred_global_seq.state[0], 1, "pattern 0 running state restored");
   expect_int(test, auto_lane_is_attached(0, 5), 1, "voice 0 custom auto lane 5 restored");
 
   consume(test, &ctx, "reset -1 ; pat/clear -1");
@@ -2946,10 +2946,10 @@ static void test_control_composition_primitives(void) {
   if (!strstr(ctx.log, "# [slot-3-4]")) fail(test, "runtime string format failed");
 
   consume(test, &ctx, "11 6 = a");
-  expect_float(test, sv.user_amp[ctx.voice], 6.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[ctx.voice], 6.0f, 0.0001f,
                "register set return feeds amp");
   consume(test, &ctx, "(11 12) 1 d* a");
-  expect_float(test, sv.user_amp[ctx.voice], 12.0f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[ctx.voice], 12.0f, 0.0001f,
                "data read return feeds amp");
 }
 
@@ -2976,38 +2976,38 @@ static void test_map_bang_command(void) {
 
   // 2. Postfix map! with custom values
   consume(test, &ctx, "[v%d a 0.8] 2 4 map! ;");
-  expect_float(test, sv.user_amp[2], 0.8f, 0.0001f, "postfix map! amp 2");
-  expect_float(test, sv.user_amp[3], 0.8f, 0.0001f, "postfix map! amp 3");
-  expect_float(test, sv.user_amp[4], 0.8f, 0.0001f, "postfix map! amp 4");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[2], 0.8f, 0.0001f, "postfix map! amp 2");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[3], 0.8f, 0.0001f, "postfix map! amp 3");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[4], 0.8f, 0.0001f, "postfix map! amp 4");
 
   // 3. Descending range
   consume(test, &ctx, "[v%d f 350] map! 5 3 ;");
-  expect_float(test, sv.freq[5], 350.0f, 0.0001f, "descending map! 5");
-  expect_float(test, sv.freq[4], 350.0f, 0.0001f, "descending map! 4");
-  expect_float(test, sv.freq[3], 350.0f, 0.0001f, "descending map! 3");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[5], 350.0f, 0.0001f, "descending map! 5");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[4], 350.0f, 0.0001f, "descending map! 4");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[3], 350.0f, 0.0001f, "descending map! 3");
 
   // 4. Single-argument count (0 .. N-1)
   consume(test, &ctx, "[v%d f 520] map! 3 ;");
-  expect_float(test, sv.freq[0], 520.0f, 0.0001f, "single arg map! 0");
-  expect_float(test, sv.freq[1], 520.0f, 0.0001f, "single arg map! 1");
-  expect_float(test, sv.freq[2], 520.0f, 0.0001f, "single arg map! 2");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[0], 520.0f, 0.0001f, "single arg map! 0");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[1], 520.0f, 0.0001f, "single arg map! 1");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[2], 520.0f, 0.0001f, "single arg map! 2");
 
   // 5. Float range with %g and step
   consume(test, &ctx, "[v0 p %g] map! -1.0 1.0 0.5 ;");
-  expect_float(test, sv.pan[0], 1.0f, 0.0001f, "float step map! final pan");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pan[0], 1.0f, 0.0001f, "float step map! final pan");
 
   // 6. Zero padding %02d and @0 format in command execution
   consume(test, &ctx, "[v%02d f 440] map! 1 2 ;");
-  expect_float(test, sv.freq[1], 440.0f, 0.0001f, "map! %02d voice 1");
-  expect_float(test, sv.freq[2], 440.0f, 0.0001f, "map! %02d voice 2");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[1], 440.0f, 0.0001f, "map! %02d voice 1");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[2], 440.0f, 0.0001f, "map! %02d voice 2");
 
   consume(test, &ctx, "[v@0 f 880] map! 1 2 ;");
-  expect_float(test, sv.freq[1], 880.0f, 0.0001f, "map! @0 voice 1");
-  expect_float(test, sv.freq[2], 880.0f, 0.0001f, "map! @0 voice 2");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[1], 880.0f, 0.0001f, "map! @0 voice 1");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[2], 880.0f, 0.0001f, "map! @0 voice 2");
 
   // 7. Max 256 iterations limit
   consume(test, &ctx, "[v0 f %d] map! 0 1000 ;");
-  expect_float(test, sv.freq[0], 255.0f, 0.0001f, "map! capped at 256 iterations");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[0], 255.0f, 0.0001f, "map! capped at 256 iterations");
 
   // 8. Unit tests for skode_format_map_value
   char buf[64];
@@ -3036,11 +3036,11 @@ static void test_dictionary_core_words(void) {
 
   consume(test, &ctx, "v2 a-9 n64,3 f330 p.25 m1");
   expect_int(test, ctx.voice, 2, "dictionary voice selection");
-  expect_float(test, sv.user_amp[2], -9.0f, 0.0001f, "dictionary amp");
-  expect_float(test, sv.freq[2], 330.0f, 0.0001f, "dictionary freq");
-  expect_float(test, sv.last_midi_note[2], 64.0f, 0.0001f, "dictionary note");
-  expect_float(test, sv.pan[2], 0.25f, 0.0001f, "dictionary pan");
-  expect_int(test, sv.disconnect[2], 1, "dictionary mute");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[2], -9.0f, 0.0001f, "dictionary amp");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[2], 330.0f, 0.0001f, "dictionary freq");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[2], 64.0f, 0.0001f, "dictionary note");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pan[2], 0.25f, 0.0001f, "dictionary pan");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).disconnect[2], 1, "dictionary mute");
 
   ctx.log_enable = 1;
   reset_log(&ctx);
@@ -3049,7 +3049,7 @@ static void test_dictionary_core_words(void) {
           "[bob]:*R .1 .2; bob; ?R; ?R; @0 a");
   expect_substr(test, ctx.log, "# returns @0=0.1 @1=0.2",
                 "return register display");
-  expect_float(test, sv.user_amp[2], 0.1f, 0.0001f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[2], 0.1f, 0.0001f,
                "return register feeds dictionary amp");
   ands_macro_clear(ctx.parse);
 
@@ -3059,11 +3059,11 @@ static void test_dictionary_core_words(void) {
   expect_int(test, skode_execute_program_state(&program, &ctx.voice, 0, -1,
              -1, -1), 0, "dictionary program execution");
   expect_int(test, ctx.voice, 3, "compiled dictionary voice selection");
-  expect_float(test, sv.user_amp[3], -7.0f, 0.0001f, "compiled dictionary amp");
-  expect_float(test, sv.freq[3], 220.0f, 0.0001f, "compiled dictionary freq");
-  expect_float(test, sv.last_midi_note[3], 60.0f, 0.0001f, "compiled dictionary note");
-  expect_float(test, sv.pan[3], -0.5f, 0.0001f, "compiled dictionary pan");
-  expect_int(test, sv.disconnect[3], 0, "compiled dictionary mute");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[3], -7.0f, 0.0001f, "compiled dictionary amp");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[3], 220.0f, 0.0001f, "compiled dictionary freq");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[3], 60.0f, 0.0001f, "compiled dictionary note");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pan[3], -0.5f, 0.0001f, "compiled dictionary pan");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).disconnect[3], 0, "compiled dictionary mute");
   expect_int(test, skode_compile_program("@0 a", &program),
              SKODE_COMPILE_IMMEDIATE_ONLY,
              "return reference is immediate-only");
@@ -3135,7 +3135,7 @@ static void test_tempo_and_pattern_reset_limits(void) {
   pattern_reset(12);
   expect_int(test, seq_pattern_generation(12), generation + 1,
              "pattern clear generation");
-  expect_int(test, seq_state[12], SEQ_STOPPED, "cleared pattern state");
+  expect_int(test, skred_global_seq.state[12], SEQ_STOPPED, "cleared pattern state");
   expect_int(test, seq_pattern_length[12], 0, "cleared pattern length");
   expect_int(test, tempo_set(120.0f), 0, "restore default tempo");
 }
@@ -3193,12 +3193,12 @@ static void test_silent_voice_fast_path(void) {
   float output[FRAMES * AUDIO_CHANNELS] = {0};
 
   wave_reset(7);
-  float phase = sv.phase[7];
+  float phase = SK_ENG_SV(&skred_global_engine).phase[7];
   synth(&skred_global_engine, output, NULL, FRAMES, AUDIO_CHANNELS, NULL);
 
-  expect_float(test, sv.phase[7], phase, 0.0f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase[7], phase, 0.0f,
                "reset voice oscillator remains idle");
-  expect_float(test, sv.sample[7], 0.0f, 0.0f,
+  expect_float(test, SK_ENG_SV(&skred_global_engine).sample[7], 0.0f, 0.0f,
                "reset voice output remains zero");
 }
 
@@ -3341,32 +3341,32 @@ static void test_control_plane_voice_events(void) {
   consume(test, &ctx, "/cex0,2,5");
   consume(test, &ctx, "v5 a0 vc1 BC1 l1");
   skred_control_event_clear();
-  sv.phase[5] = 4.0f;
-  sv.phase_inc[5] = 1.0f;
-  sv.loop_remaining[5] = 0;
+  SK_ENG_SV(&skred_global_engine).phase[5] = 4.0f;
+  SK_ENG_SV(&skred_global_engine).phase_inc[5] = 1.0f;
+  SK_ENG_SV(&skred_global_engine).loop_remaining[5] = 0;
   synth(&skred_global_engine, output, NULL, 1, AUDIO_CHANNELS, NULL);
   (void)skred_control_dispatch_pump(8);
-  expect_int(test, sv.wave_range_start[5], 1,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_start[5], 1,
              "release response updates same voice range start");
-  expect_int(test, sv.wave_range_end[5], 7,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_end[5], 7,
              "release response updates same voice range end");
-  expect_int(test, sv.loop_start[5], 2,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[5], 2,
              "release response updates same voice loop start");
-  expect_int(test, sv.loop_end[5], 6,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[5], 6,
              "release response updates same voice loop end");
 
-  sv.phase[5] = (double)sv.loop_end[5] - 1.0;
-  sv.phase_inc[5] = 1.0f;
-  sv.loop_remaining[5] = 0;
+  SK_ENG_SV(&skred_global_engine).phase[5] = (double)SK_ENG_SV(&skred_global_engine).loop_end[5] - 1.0;
+  SK_ENG_SV(&skred_global_engine).phase_inc[5] = 1.0f;
+  SK_ENG_SV(&skred_global_engine).loop_remaining[5] = 0;
   synth(&skred_global_engine, output, NULL, 1, AUDIO_CHANNELS, NULL);
   (void)skred_control_dispatch_pump(8);
-  expect_int(test, sv.wave_range_start[5], 2,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_start[5], 2,
              "second release response updates same voice range start");
-  expect_int(test, sv.wave_range_end[5], 8,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_end[5], 8,
              "second release response updates same voice range end");
-  expect_int(test, sv.loop_start[5], 3,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[5], 3,
              "second release response updates same voice loop start");
-  expect_int(test, sv.loop_end[5], 7,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[5], 7,
              "second release response updates same voice loop end");
   skred_control_dispatch_stop();
   skred_control_response_clear();
@@ -3380,31 +3380,31 @@ static void test_control_plane_voice_events(void) {
   consume(test, &ctx, "/cex0,3,5");
   consume(test, &ctx, "v5 a0 vc1 B0 VS0,2 l1");
   skred_control_event_clear();
-  sv.phase[5] = 1.0;
-  sv.phase_inc[5] = 1.0f;
+  SK_ENG_SV(&skred_global_engine).phase[5] = 1.0;
+  SK_ENG_SV(&skred_global_engine).phase_inc[5] = 1.0f;
   synth(&skred_global_engine, output, NULL, 1, AUDIO_CHANNELS, NULL);
   (void)skred_control_dispatch_pump(8);
-  expect_int(test, sv.wave_range_start[5], 2,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_start[5], 2,
              "finished response sets middle range start");
-  expect_int(test, sv.wave_range_end[5], 5,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_end[5], 5,
              "finished response sets middle range end");
-  expect_int(test, sv.loop_start[5], 2,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_start[5], 2,
              "finished response sets middle loop start");
-  expect_int(test, sv.loop_end[5], 5,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_end[5], 5,
              "finished response sets middle loop end");
-  expect_int(test, sv.loop_count[5], 2,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_count[5], 2,
              "finished response sets three-play loop count");
 
-  sv.phase[5] = 4.0;
-  sv.phase_inc[5] = 1.0f;
-  sv.loop_remaining[5] = 0;
+  SK_ENG_SV(&skred_global_engine).phase[5] = 4.0;
+  SK_ENG_SV(&skred_global_engine).phase_inc[5] = 1.0f;
+  SK_ENG_SV(&skred_global_engine).loop_remaining[5] = 0;
   synth(&skred_global_engine, output, NULL, 1, AUDIO_CHANNELS, NULL);
   (void)skred_control_dispatch_pump(8);
-  expect_int(test, sv.wave_range_start[5], 5,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_start[5], 5,
              "release response sets outro range start");
-  expect_int(test, sv.wave_range_end[5], 8,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_range_end[5], 8,
              "release response sets outro range end");
-  expect_int(test, sv.loop_enabled[5], 0,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).loop_enabled[5], 0,
              "release response disables looping for outro");
   skred_control_dispatch_stop();
   skred_control_response_clear();
@@ -3559,35 +3559,35 @@ static void test_frequency_and_amplitude_bend(void) {
   if (strstr(fmt_buf, "fb") != NULL || strstr(fmt_buf, "ab") != NULL) {
     fail(test, "voice_format output contains bend parameters when default");
   }
-  expect_float(test, sv.freq_bend[0], 0.0f, 1e-4f, "default freq_bend is 0");
-  expect_float(test, sv.freq_bend_range[0], 2.0f, 1e-4f, "default freq_bend_range is 2");
-  expect_float(test, sv.freq_bend_offset[0], 0.0f, 1e-4f, "default freq_bend_offset is 0");
-  expect_float(test, sv.amp_bend[0], 0.0f, 1e-4f, "default amp_bend is 0");
-  expect_float(test, sv.amp_bend_range[0], 12.0f, 1e-4f, "default amp_bend_range is 12");
-  expect_float(test, sv.amp_bend_offset[0], 0.0f, 1e-4f, "default amp_bend_offset is 0");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_bend[0], 0.0f, 1e-4f, "default freq_bend is 0");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_bend_range[0], 2.0f, 1e-4f, "default freq_bend_range is 2");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_bend_offset[0], 0.0f, 1e-4f, "default freq_bend_offset is 0");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend[0], 0.0f, 1e-4f, "default amp_bend is 0");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend_range[0], 12.0f, 1e-4f, "default amp_bend_range is 12");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend_offset[0], 0.0f, 1e-4f, "default amp_bend_offset is 0");
 
   /* SKode command execution for fb and fbp */
   consume(test, &ctx, "fb .5");
-  expect_float(test, sv.freq_bend[0], 0.5f, 1e-4f, "fb .5 sets freq_bend to 0.5");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_bend[0], 0.5f, 1e-4f, "fb .5 sets freq_bend to 0.5");
 
   consume(test, &ctx, "fb 2.5");
-  expect_float(test, sv.freq_bend[0], 1.0f, 1e-4f, "fb > 1 clamps to 1.0");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_bend[0], 1.0f, 1e-4f, "fb > 1 clamps to 1.0");
 
   consume(test, &ctx, "fb -3");
-  expect_float(test, sv.freq_bend[0], -1.0f, 1e-4f, "fb < -1 clamps to -1.0");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_bend[0], -1.0f, 1e-4f, "fb < -1 clamps to -1.0");
 
   consume(test, &ctx, "fb .5");
   consume(test, &ctx, "fbp 12 2");
-  expect_float(test, sv.freq_bend_range[0], 12.0f, 1e-4f, "fbp range set to 12");
-  expect_float(test, sv.freq_bend_offset[0], 2.0f, 1e-4f, "fbp offset set to 2");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_bend_range[0], 12.0f, 1e-4f, "fbp range set to 12");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_bend_offset[0], 2.0f, 1e-4f, "fbp offset set to 2");
 
   /* SKode command execution for ab and abp */
   consume(test, &ctx, "ab .25");
-  expect_float(test, sv.amp_bend[0], 0.25f, 1e-4f, "ab .25 sets amp_bend to 0.25");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend[0], 0.25f, 1e-4f, "ab .25 sets amp_bend to 0.25");
 
   consume(test, &ctx, "abp 24 -6");
-  expect_float(test, sv.amp_bend_range[0], 24.0f, 1e-4f, "abp range set to 24");
-  expect_float(test, sv.amp_bend_offset[0], -6.0f, 1e-4f, "abp offset set to -6");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend_range[0], 24.0f, 1e-4f, "abp range set to 24");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend_offset[0], -6.0f, 1e-4f, "abp offset set to -6");
 
   /* Format non-default parameters check */
   voice_format(0, fmt_buf, sizeof(fmt_buf), 0);
@@ -3607,33 +3607,33 @@ static void test_frequency_and_amplitude_bend(void) {
 
   /* SKode command execution for ab and abp */
   consume(test, &ctx, "ab .25");
-  expect_float(test, sv.amp_bend[0], 0.25f, 1e-4f, "ab .25 sets amp_bend to 0.25");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend[0], 0.25f, 1e-4f, "ab .25 sets amp_bend to 0.25");
 
   consume(test, &ctx, "abp 24 -6");
-  expect_float(test, sv.amp_bend_range[0], 24.0f, 1e-4f, "abp range set to 24");
-  expect_float(test, sv.amp_bend_offset[0], -6.0f, 1e-4f, "abp offset set to -6");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend_range[0], 24.0f, 1e-4f, "abp range set to 24");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend_offset[0], -6.0f, 1e-4f, "abp offset set to -6");
 
   /* Amplitude calculation check */
   amp_set(0, 0.0f);
   amp_bend_param_set(0, 12.0f, 0.0f);
   amp_bend_set(0, 0.5f); /* +6 dB */
-  expect_float(test, sv.amp[0], powf(10.0f, 6.0f / 20.0f), 1e-4f, "ab .5 with abp 12 range gives +6 dB");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp[0], powf(10.0f, 6.0f / 20.0f), 1e-4f, "ab .5 with abp 12 range gives +6 dB");
 
   /* Voice copy */
   voice_copy(0, 1);
-  expect_float(test, sv.freq_bend[1], sv.freq_bend[0], 1e-4f, "voice_copy copies freq_bend");
-  expect_float(test, sv.freq_bend_range[1], sv.freq_bend_range[0], 1e-4f, "voice_copy copies freq_bend_range");
-  expect_float(test, sv.freq_bend_offset[1], sv.freq_bend_offset[0], 1e-4f, "voice_copy copies freq_bend_offset");
-  expect_float(test, sv.amp_bend[1], sv.amp_bend[0], 1e-4f, "voice_copy copies amp_bend");
-  expect_float(test, sv.amp_bend_range[1], sv.amp_bend_range[0], 1e-4f, "voice_copy copies amp_bend_range");
-  expect_float(test, sv.amp_bend_offset[1], sv.amp_bend_offset[0], 1e-4f, "voice_copy copies amp_bend_offset");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_bend[1], SK_ENG_SV(&skred_global_engine).freq_bend[0], 1e-4f, "voice_copy copies freq_bend");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_bend_range[1], SK_ENG_SV(&skred_global_engine).freq_bend_range[0], 1e-4f, "voice_copy copies freq_bend_range");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_bend_offset[1], SK_ENG_SV(&skred_global_engine).freq_bend_offset[0], 1e-4f, "voice_copy copies freq_bend_offset");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend[1], SK_ENG_SV(&skred_global_engine).amp_bend[0], 1e-4f, "voice_copy copies amp_bend");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend_range[1], SK_ENG_SV(&skred_global_engine).amp_bend_range[0], 1e-4f, "voice_copy copies amp_bend_range");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend_offset[1], SK_ENG_SV(&skred_global_engine).amp_bend_offset[0], 1e-4f, "voice_copy copies amp_bend_offset");
 
   /* Voice reset */
   wave_reset(0);
-  expect_float(test, sv.freq_bend[0], 0.0f, 1e-4f, "wave_reset resets freq_bend");
-  expect_float(test, sv.freq_bend_range[0], 2.0f, 1e-4f, "wave_reset resets freq_bend_range");
-  expect_float(test, sv.amp_bend[0], 0.0f, 1e-4f, "wave_reset resets amp_bend");
-  expect_float(test, sv.amp_bend_range[0], 12.0f, 1e-4f, "wave_reset resets amp_bend_range");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_bend[0], 0.0f, 1e-4f, "wave_reset resets freq_bend");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq_bend_range[0], 2.0f, 1e-4f, "wave_reset resets freq_bend_range");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend[0], 0.0f, 1e-4f, "wave_reset resets amp_bend");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).amp_bend_range[0], 12.0f, 1e-4f, "wave_reset resets amp_bend_range");
 
   wave_reset(0);
   wave_reset(1);
@@ -3655,23 +3655,23 @@ static void test_pattern_sync_and_wait_steps(void) {
   consume(test, &ctx, "y1 x0 a4 x1 c5 x2 -0");
 
   consume(test, &ctx, "Z1");
-  expect_int(test, seq_state[0], SEQ_RUNNING, "pattern 0 running after Z1");
-  expect_int(test, seq_state[1], SEQ_RUNNING, "pattern 1 running after Z1");
+  expect_int(test, skred_global_seq.state[0], SEQ_RUNNING, "pattern 0 running after Z1");
+  expect_int(test, skred_global_seq.state[1], SEQ_RUNNING, "pattern 1 running after Z1");
   expect_int(test, seq_pointer[0], 0, "pattern 0 reset to step 0 after Z1");
   expect_int(test, seq_pointer[1], 0, "pattern 1 reset to step 0 after Z1");
 
   consume(test, &ctx, "Z0");
-  expect_int(test, seq_state[0], SEQ_STOPPED, "pattern 0 stopped after Z0");
-  expect_int(test, seq_state[1], SEQ_STOPPED, "pattern 1 stopped after Z0");
+  expect_int(test, skred_global_seq.state[0], SEQ_STOPPED, "pattern 0 stopped after Z0");
+  expect_int(test, skred_global_seq.state[1], SEQ_STOPPED, "pattern 1 stopped after Z0");
   expect_int(test, seq_pointer[0], 0, "pattern 0 reset to step 0 after Z0");
   expect_int(test, seq_pointer[1], 0, "pattern 1 reset to step 0 after Z0");
 
   consume(test, &ctx, "y0 z1");
-  expect_int(test, seq_state[0], SEQ_RUNNING, "pattern 0 running after y0 z1");
+  expect_int(test, skred_global_seq.state[0], SEQ_RUNNING, "pattern 0 running after y0 z1");
   expect_int(test, seq_pointer[0], 0, "pattern 0 reset to step 0 after y0 z1");
 
   consume(test, &ctx, "y0 z0");
-  expect_int(test, seq_state[0], SEQ_STOPPED, "pattern 0 stopped after y0 z0");
+  expect_int(test, skred_global_seq.state[0], SEQ_STOPPED, "pattern 0 stopped after y0 z0");
 
   consume(test, &ctx, "y0 z?");
   consume(test, &ctx, "z");
@@ -3683,9 +3683,9 @@ static void test_rec_load_k_to_data_to_rec(void) {
   const char *test = "rec load k to data to rec";
   skode_t ctx = new_ctx();
   consume(test, &ctx, "(0 1 2 3) d>r /r100");
-  expect_int(test, sw.data[100] != NULL ? 1 : 0, 1, "wave 100 installed from rec_load");
-  expect_int(test, sw.size[100], 4, "wave 100 size is 4");
-  expect_int(test, sw.one_shot[100], 1, "wave 100 is one_shot");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).data[100] != NULL ? 1 : 0, 1, "wave 100 installed from rec_load");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).size[100], 4, "wave 100 size is 4");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[100], 1, "wave 100 is one_shot");
   consume(test, &ctx, "v0 w100 f440 n69,0");
   float phase_inc = osc_get_phase_inc(&skred_global_engine,0, 440.0f);
   expect_int(test, phase_inc > 0.0f ? 1 : 0, 1, "phase_inc is positive for rec_load one-shot wave");
@@ -3697,11 +3697,11 @@ static void test_x_opcode_escape(void) {
   ctx.voice = 0;
   consume(test, &ctx, "v 0");
   consume(test, &ctx, "a -1000.0"); // essentially 0
-  expect_float(test, sv.user_amp[0], -1000.0f, 1e-4f, "a -1000 sets user_amp to -1000");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[0], -1000.0f, 1e-4f, "a -1000 sets user_amp to -1000");
   
   // SKODE_OP_AMP is 3
   consume(test, &ctx, "EXEC 3 -6.0");
-  expect_float(test, sv.user_amp[0], -6.0f, 1e-4f, "EXEC 3 -6 sets user_amp to -6");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[0], -6.0f, 1e-4f, "EXEC 3 -6 sets user_amp to -6");
   
   // Negative tests
   event_program_t program;
@@ -3779,13 +3779,13 @@ static void test_inst_note_and_stream_ties(void) {
 
   consume(test, &ctx, "v0 w1 a-6");
   expect_int(test, skode_inst_note(0, 48.0f, 0.8f, 0.0f), 0, "inst_note 48 Note-On succeeds");
-  expect_float(test, sv.last_midi_note[0], 48.0f, 1e-4f, "voice 0 note is 48");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[0], 48.0f, 1e-4f, "voice 0 note is 48");
 
   expect_int(test, skode_inst_note(0, skode_double_to_float_note(ANDS_SENTINEL_TIE), 1.0f, 0.0f), 0, "inst_note tie succeeds");
-  expect_float(test, sv.last_midi_note[0], 48.0f, 1e-4f, "voice 0 note still 48 after tie");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[0], 48.0f, 1e-4f, "voice 0 note still 48 after tie");
 
   expect_int(test, skode_inst_note(0, -52.0f, 1.0f, 0.0f), 0, "inst_note slur -52 succeeds");
-  expect_float(test, sv.last_midi_note[0], 52.0f, 1e-4f, "voice 0 note is 52 after slur");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[0], 52.0f, 1e-4f, "voice 0 note is 52 after slur");
 
   expect_int(test, skode_inst_note(0, NAN, 1.0f, 0.0f), 0, "inst_note rest succeeds");
 
@@ -3802,17 +3802,17 @@ static void test_inst_note_and_stream_ties(void) {
   ctx.log_enable = 1;
   reset_log(&ctx);
   consume(test, &ctx, "v0 i60");
-  expect_float(test, sv.last_midi_note[0], 60.0f, 1e-4f, "v0 i60 plays 60");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[0], 60.0f, 1e-4f, "v0 i60 plays 60");
   expect_int(test, ctx.log_len, 0, "v0 i60 has no log errors");
 
   reset_log(&ctx);
   consume(test, &ctx, "v0 i -52");
-  expect_float(test, sv.last_midi_note[0], 52.0f, 1e-4f, "v0 i -52 slurs to 52");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[0], 52.0f, 1e-4f, "v0 i -52 slurs to 52");
   expect_int(test, ctx.log_len, 0, "v0 i -52 has no log errors");
 
   reset_log(&ctx);
   consume(test, &ctx, "v0 i .");
-  expect_float(test, sv.last_midi_note[0], 52.0f, 1e-4f, "v0 i . ties 52");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[0], 52.0f, 1e-4f, "v0 i . ties 52");
   expect_int(test, ctx.log_len, 0, "v0 i . has no log errors");
 
   reset_log(&ctx);
@@ -3823,7 +3823,7 @@ static void test_inst_note_and_stream_ties(void) {
   expect_int(test, program.count, 2, "v0 i -52 produces 2 opcodes");
   expect_int(test, program.op[1].opcode.code, SKODE_OP_INST_NOTE, "opcode 1 is SKODE_OP_INST_NOTE");
   consume(test, &ctx, "v0 i -52");
-  expect_float(test, sv.last_midi_note[0], 52.0f, 1e-4f, "voice 0 note is 52 after slur");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).last_midi_note[0], 52.0f, 1e-4f, "voice 0 note is 52 after slur");
   expect_int(test, skode_compile_program("v0 i60", &program), 0, "compile v0 i60 succeeds");
   expect_int(test, program.count, 2, "v0 i60 produces 2 opcodes");
   expect_int(test, program.op[1].opcode.code, SKODE_OP_INST_NOTE, "opcode 1 is SKODE_OP_INST_NOTE");
@@ -3951,8 +3951,8 @@ static void test_clipboard_share_and_load(void) {
 
   /* 2. Load snippet from clipboard channel 9911 */
   consume(test, &ctx, "[9911] /load");
-  expect_float(test, sv.freq[0], 330.0f, 1e-4f, "loaded voice 0 frequency is 330");
-  expect_float(test, sv.user_amp[0], -3.0f, 1e-4f, "loaded voice 0 amplitude is -3");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[0], 330.0f, 1e-4f, "loaded voice 0 frequency is 330");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).user_amp[0], -3.0f, 1e-4f, "loaded voice 0 amplitude is -3");
 }
 
 static void test_voice_show_names(void) {
@@ -4114,11 +4114,11 @@ static void test_voice_format_links(void) {
   /* Test pasteability: executing the formatted string back in must succeed */
   skode_t ctx2 = new_ctx();
   consume(test, &ctx2, out);
-  expect_int(test, (int)sv.link_midi[0][0], 1, "pasted voice restored link_midi 0");
-  expect_int(test, (int)sv.link_midi[1][0], 3, "pasted voice restored link_midi 1");
-  expect_int(test, (int)sv.link_velo[0][0], 2, "pasted voice restored link_velo 0");
-  expect_int(test, (int)sv.link_sync[0][0], 4, "pasted voice restored link_sync 0");
-  expect_int(test, (int)sv.link_sync[1][0], 5, "pasted voice restored link_sync 1");
+  expect_int(test, (int)SK_ENG_SV(&skred_global_engine).link_midi[0][0], 1, "pasted voice restored link_midi 0");
+  expect_int(test, (int)SK_ENG_SV(&skred_global_engine).link_midi[1][0], 3, "pasted voice restored link_midi 1");
+  expect_int(test, (int)SK_ENG_SV(&skred_global_engine).link_velo[0][0], 2, "pasted voice restored link_velo 0");
+  expect_int(test, (int)SK_ENG_SV(&skred_global_engine).link_sync[0][0], 4, "pasted voice restored link_sync 0");
+  expect_int(test, (int)SK_ENG_SV(&skred_global_engine).link_sync[1][0], 5, "pasted voice restored link_sync 1");
 }
 
 static void test_voice_format_pitch_mode(void) {
@@ -4170,21 +4170,21 @@ static void test_voice_format_pitch_mode(void) {
   expect_substr(test, out, " g0.05", "voice shows g0.05 with default mode");
 
   consume(test, &ctx, "v0 g0.05 1");
-  expect_int(test, sv.glissando_enable[0], 0, "setting g does not prematurely activate glissando");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).glissando_enable[0], 0, "setting g does not prematurely activate glissando");
   voice_format(0, out, sizeof(out), 0);
   expect_substr(test, out, " g0.05,1", "voice shows g0.05,1 with non-default mode");
 
   /* Test pasteability of g with mode */
   skode_t ctx2 = new_ctx();
   consume(test, &ctx2, out);
-  expect_float(test, sv.glissando_time[0], 0.05f, 0.0001f, "pasted voice restored glissando time");
-  expect_int(test, sv.glissando_mode[0], 1, "pasted voice restored glissando mode");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).glissando_time[0], 0.05f, 0.0001f, "pasted voice restored glissando time");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).glissando_mode[0], 1, "pasted voice restored glissando mode");
 
   /* 7. Glide with 0 arguments clears glide */
   consume(test, &ctx, "v0 g");
-  expect_float(test, sv.glissando_time[0], 0.0f, 0.0001f, "v0 g cleared glissando time");
-  expect_int(test, sv.glissando_enable[0], 0, "v0 g cleared glissando enable");
-  expect_int(test, sv.glissando_mode[0], 0, "v0 g cleared glissando mode");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).glissando_time[0], 0.0f, 0.0001f, "v0 g cleared glissando time");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).glissando_enable[0], 0, "v0 g cleared glissando enable");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).glissando_mode[0], 0, "v0 g cleared glissando mode");
   voice_format(0, out, sizeof(out), 0);
   if (strstr(out, " g") != NULL) {
     fail(test, "voice format should not show g after g with no args");
@@ -4219,14 +4219,14 @@ static void test_voice_format_envelopes(void) {
 
   /* 4. Filter envelope: 2 elements attaches lane 1 and formats env 1 + kd */
   consume(test, &ctx, "v0 kt 0.02 0.3 kd 1");
-  expect_int(test, sv.use_filter_envelope[0], 1, "filter env enabled");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).use_filter_envelope[0], 1, "filter env enabled");
   voice_format(0, out, sizeof(out), 0);
   expect_substr(test, out, "env 1,0.02,0.3,0,0", "filter envelope formatting");
   expect_substr(test, out, "kd 1", "filter envelope depth formatting");
 
   /* Filter envelope: 0 elements makes it flat */
   consume(test, &ctx, "v0 kt");
-  expect_int(test, sv.use_filter_envelope[0], 0, "flat filter env disabled");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).use_filter_envelope[0], 0, "flat filter env disabled");
   voice_format(0, out, sizeof(out), 0);
   if (strstr(out, "env 1") != NULL) {
     fail(test, "flat filter envelope should be suppressed in voice format");
@@ -4238,7 +4238,7 @@ static void test_voice_format_envelopes(void) {
   expect_substr(test, out, "env 3,0.03,0.4,0,0", "phase envelope formatting");
   expect_substr(test, out, "cd 0.5", "phase envelope depth formatting");
   consume(test, &ctx, "v0 ct");
-  expect_int(test, sv.use_cz_envelope[0], 0, "flat phase env disabled");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).use_cz_envelope[0], 0, "flat phase env disabled");
 
   /* 6. Pitch envelope: 2 elements and 0 elements */
   consume(test, &ctx, "v0 pt 0.04 0.5 pd 2");
@@ -4246,7 +4246,7 @@ static void test_voice_format_envelopes(void) {
   expect_substr(test, out, "env 2,0.04,0.5,0,0", "pitch envelope formatting");
   expect_substr(test, out, "pd 2", "pitch envelope depth formatting");
   consume(test, &ctx, "v0 pt");
-  expect_int(test, sv.use_freq_envelope[0], 0, "flat pitch env disabled");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).use_freq_envelope[0], 0, "flat pitch env disabled");
 
   /* 7. Unified env / menv / lfo composition without destination conflict */
   consume(test, &ctx, "v0 env 0 0.01 0.2 0.5 0.3 env 1 0.01 0.3 0.2 0.2 kd 1200 lfo 2 5.5 0.25 0 0.15 lfo 1 2 600 4");
@@ -4285,16 +4285,16 @@ static void test_voice_format_envelopes(void) {
 
   /* 10. gate_on optional velocity: on [vel] */
   consume(test, &ctx, "v0 on 0.5");
-  expect_float(test, sv.env_velocity[0], 0.5f, 0.001f, "on 0.5 sets velocity");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).env_velocity[0], 0.5f, 0.001f, "on 0.5 sets velocity");
   consume(test, &ctx, "v0 on");
-  expect_float(test, sv.env_velocity[0], 1.0f, 0.001f, "on without arg defaults to 1.0");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).env_velocity[0], 1.0f, 0.001f, "on without arg defaults to 1.0");
 
   /* 11. freq_ratio (fr) and G-link propagation on f */
   consume(test, &ctx, "v1 fr 3.5,2.5 v0 G1 f220");
-  expect_float(test, sv.freq[0], 220.0f, 0.001f, "v0 base freq 220");
-  expect_float(test, sv.freq[1], 220.0f, 0.001f, "v1 linked base freq 220");
-  float expected_inc = (772.5f * (float)sv.table_size[1]) / (float)MAIN_SAMPLE_RATE;
-  expect_float(test, sv.phase_inc[1], expected_inc, 0.01f, "v1 scaled phase_inc (220*3.5+2.5)");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[0], 220.0f, 0.001f, "v0 base freq 220");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[1], 220.0f, 0.001f, "v1 linked base freq 220");
+  float expected_inc = (772.5f * (float)SK_ENG_SV(&skred_global_engine).table_size[1]) / (float)MAIN_SAMPLE_RATE;
+  expect_float(test, SK_ENG_SV(&skred_global_engine).phase_inc[1], expected_inc, 0.01f, "v1 scaled phase_inc (220*3.5+2.5)");
   voice_format(1, out, sizeof(out), 0);
   expect_substr(test, out, "fr3.5,2.5", "fr formatting with offset");
   consume(test, &ctx, "v1 fr");
@@ -4402,8 +4402,8 @@ static void test_binary_rejection_and_text_validation(void) {
       "[hello\nworld] 0 vt\n";
   r = skode_load_buffer(&ctx, multiline_script, strlen(multiline_script), "multiline.sk", 0);
   expect_int(test, r, SK_OK, "skode_load_buffer succeeds on multiline array script");
-  expect_float(test, sv.pan[0], 0.25f, 0.0001f, "pan set in multiline script");
-  expect_substr(test, sv.text[0], "hello\nworld", "multiline string set voice text");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pan[0], 0.25f, 0.0001f, "pan set in multiline script");
+  expect_substr(test, SK_ENG_SV(&skred_global_engine).text[0], "hello\nworld", "multiline string set voice text");
 
   /* 5. ksynth_loader rejects binary */
   skode_clear_error(&ctx);
@@ -4441,17 +4441,17 @@ static void test_tts_speech_synthesis_and_wavetable_install(void) {
 
   /* 2. Load into wave slot via d>w (default one-shot mode) */
   consume(test, &ctx, "300 d>w");
-  if (!sw.data[300] || sw.size[300] != d_len) {
+  if (!SK_ENG_SW(&skred_global_engine).data[300] || SK_ENG_SW(&skred_global_engine).size[300] != d_len) {
     fail(test, "d>w did not load data array into w300");
   }
-  expect_int(test, sw.one_shot[300], 1, "d>w wave slot one-shot mode");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[300], 1, "d>w wave slot one-shot mode");
 
   /* 3. Direct single-step render and wavetable install */
   consume(test, &ctx, "[S:70 P:50 IY1:120 K:60] 305 4 tts!");
-  if (!sw.data[305] || sw.size[305] <= 0) {
+  if (!SK_ENG_SW(&skred_global_engine).data[305] || SK_ENG_SW(&skred_global_engine).size[305] <= 0) {
     fail(test, "slot tts! did not install wavetable to w305");
   }
-  expect_int(test, sw.one_shot[305], 1, "tts wave slot one-shot mode");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[305], 1, "tts wave slot one-shot mode");
 }
 
 static void test_sample_render_physical_modeling_and_loop_metadata(void) {
@@ -4476,12 +4476,12 @@ static void test_sample_render_physical_modeling_and_loop_metadata(void) {
 
   /* 2. Percussion snare: render and direct install into w301 using phz! */
   consume(test, &ctx, "[drum:snare snap:0.85 d:0.06 tail:0.18 f:3200] 301 phz!");
-  if (!sw.data[301] || sw.size[301] <= 0) {
+  if (!SK_ENG_SW(&skred_global_engine).data[301] || SK_ENG_SW(&skred_global_engine).size[301] <= 0) {
     fail(test, "[drum:snare] 301 phz! did not install wavetable to w301");
   }
-  expect_int(test, sw.one_shot[301], 1, "snare wave slot one-shot mode");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[301], 1, "snare wave slot one-shot mode");
   /* Snare length should now be over 1.0 second (~1.32s) to capture the full natural wire rattle */
-  if (sw.size[301] < 48000) {
+  if (SK_ENG_SW(&skred_global_engine).size[301] < 48000) {
     fail(test, "snare tail was cut off too short");
   }
 
@@ -4498,66 +4498,66 @@ static void test_sample_render_physical_modeling_and_loop_metadata(void) {
 
   /* 4. Horn brass: direct install to w302 with loop points applied to sw */
   consume(test, &ctx, "[horn:brass n60 pr:0.8 loop:1] 302 gen!");
-  if (!sw.data[302] || sw.size[302] <= 0) {
+  if (!SK_ENG_SW(&skred_global_engine).data[302] || SK_ENG_SW(&skred_global_engine).size[302] <= 0) {
     fail(test, "[horn:brass] 302 gen! did not install to w302");
   }
-  expect_int(test, sw.one_shot[302], 0, "brass w302 sustained mode (one_shot=0)");
-  expect_int(test, sw.loop_enabled[302], 1, "brass w302 loop_enabled=1");
-  if (sw.loop_start[302] <= 0 || sw.loop_end[302] <= sw.loop_start[302]) {
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[302], 0, "brass w302 sustained mode (one_shot=0)");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_enabled[302], 1, "brass w302 loop_enabled=1");
+  if (SK_ENG_SW(&skred_global_engine).loop_start[302] <= 0 || SK_ENG_SW(&skred_global_engine).loop_end[302] <= SK_ENG_SW(&skred_global_engine).loop_start[302]) {
     fail(test, "brass w302 invalid loop range");
   }
-  expect_int(test, (int)sw.midi_note[302], 60, "brass w302 midi_note=60");
+  expect_int(test, (int)SK_ENG_SW(&skred_global_engine).midi_note[302], 60, "brass w302 midi_note=60");
 
   /* 5. Wind flute using gen!: root 72, loop enabled via loop:1 */
   consume(test, &ctx, "[wind:flute n72 air:0.15 loop:1] 303 gen!");
-  if (!sw.data[303] || sw.size[303] <= 0) {
+  if (!SK_ENG_SW(&skred_global_engine).data[303] || SK_ENG_SW(&skred_global_engine).size[303] <= 0) {
     fail(test, "[wind:flute] 303 gen! did not install to w303");
   }
-  expect_int(test, sw.loop_enabled[303], 1, "flute w303 loop_enabled=1");
-  expect_int(test, (int)sw.midi_note[303], 72, "flute w303 midi_note=72");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_enabled[303], 1, "flute w303 loop_enabled=1");
+  expect_int(test, (int)SK_ENG_SW(&skred_global_engine).midi_note[303], 72, "flute w303 midi_note=72");
 
   /* 6. Bell church using /gen: root 60, one_shot=1, full 5.5s natural decay */
   consume(test, &ctx, "[bell:church n60 d:1.0] 304 /gen");
-  if (!sw.data[304] || sw.size[304] <= 0) {
+  if (!SK_ENG_SW(&skred_global_engine).data[304] || SK_ENG_SW(&skred_global_engine).size[304] <= 0) {
     fail(test, "[bell:church] 304 /gen did not install to w304");
   }
-  expect_int(test, sw.one_shot[304], 1, "church w304 one_shot=1");
-  expect_int(test, (int)sw.midi_note[304], 60, "church w304 midi_note=60");
-  if (sw.size[304] < 48000 * 5) {
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[304], 1, "church w304 one_shot=1");
+  expect_int(test, (int)SK_ENG_SW(&skred_global_engine).midi_note[304], 60, "church w304 midi_note=60");
+  if (SK_ENG_SW(&skred_global_engine).size[304] < 48000 * 5) {
     fail(test, "church bell sustain was cut off too short");
   }
 
   /* 7. Tibetan singing bowl with loop:1 */
   consume(test, &ctx, "[bell:bowl n55 loop:1] 306 gen!");
-  if (!sw.data[306] || sw.size[306] <= 0) {
+  if (!SK_ENG_SW(&skred_global_engine).data[306] || SK_ENG_SW(&skred_global_engine).size[306] <= 0) {
     fail(test, "[bell:bowl] 306 gen! did not install to w306");
   }
-  expect_int(test, sw.loop_enabled[306], 1, "bowl w306 loop_enabled=1");
-  expect_int(test, (int)sw.midi_note[306], 55, "bowl w306 midi_note=55");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_enabled[306], 1, "bowl w306 loop_enabled=1");
+  expect_int(test, (int)SK_ENG_SW(&skred_global_engine).midi_note[306], 55, "bowl w306 midi_note=55");
 
   /* 8. Plucked guitar rendered to data, then loaded via d>w */
   consume(test, &ctx, "[string:guitar n60 p:0.25] phz!");
   consume(test, &ctx, "307 d>w");
-  if (!sw.data[307] || sw.size[307] <= 0) {
+  if (!SK_ENG_SW(&skred_global_engine).data[307] || SK_ENG_SW(&skred_global_engine).size[307] <= 0) {
     fail(test, "307 d>w did not load guitar from data");
   }
-  expect_int(test, (int)sw.midi_note[307], 60, "guitar w307 midi_note=60 via d>w");
-  expect_int(test, sw.one_shot[307], 1, "guitar w307 one_shot=1 via d>w");
+  expect_int(test, (int)SK_ENG_SW(&skred_global_engine).midi_note[307], 60, "guitar w307 midi_note=60 via d>w");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[307], 1, "guitar w307 one_shot=1 via d>w");
 
   /* 9. Circular Bessel acoustic drum membrane */
   consume(test, &ctx, "[drum:membrane f:65 drop:0.5 d:0.8] 308 gen!");
-  if (!sw.data[308] || sw.size[308] <= 0) {
+  if (!SK_ENG_SW(&skred_global_engine).data[308] || SK_ENG_SW(&skred_global_engine).size[308] <= 0) {
     fail(test, "drum:membrane did not install to w308");
   }
-  expect_int(test, sw.one_shot[308], 1, "drum:membrane w308 one_shot=1");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[308], 1, "drum:membrane w308 one_shot=1");
 
   /* 10. Loop finder tool (/findloop) on sustained brass wave slot */
   consume(test, &ctx, "[horn:brass n58 pr:0.85 dur:1.8] 309 gen!");
-  expect_int(test, sw.one_shot[309], 1, "brass one-shot before findloop");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[309], 1, "brass one-shot before findloop");
   consume(test, &ctx, "309 /findloop");
-  expect_int(test, sw.loop_enabled[309], 1, "309 /findloop enabled loop");
-  expect_int(test, sw.one_shot[309], 1, "309 /findloop retains one_shot=1 for PCM sample playback");
-  if (sw.loop_start[309] <= 0 || sw.loop_end[309] <= sw.loop_start[309]) {
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_enabled[309], 1, "309 /findloop enabled loop");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[309], 1, "309 /findloop retains one_shot=1 for PCM sample playback");
+  if (SK_ENG_SW(&skred_global_engine).loop_start[309] <= 0 || SK_ENG_SW(&skred_global_engine).loop_end[309] <= SK_ENG_SW(&skred_global_engine).loop_start[309]) {
     fail(test, "309 /findloop invalid loop points");
   }
   expect_substr(test, ands_string(ctx.parse), "loop:", "/findloop populated parse metadata string");
@@ -4566,10 +4566,10 @@ static void test_sample_render_physical_modeling_and_loop_metadata(void) {
   /* 11. Untagged wave pitch detection via YIN */
   consume(test, &ctx, "[horn:brass f300 pr:0.85 dur:1.8] gen!");
   consume(test, &ctx, "310 d>w 1");
-  sw.midi_note[310] = 0.0f; /* strip metadata to simulate raw live recording */
+  SK_ENG_SW(&skred_global_engine).midi_note[310] = 0.0f; /* strip metadata to simulate raw live recording */
   consume(test, &ctx, "310 /findloop");
-  expect_int(test, sw.loop_enabled[310], 1, "untagged wave loop enabled");
-  expect_float(test, sw.midi_note[310], 62.0f, 0.5f, "YIN detected ~300 Hz (MIDI 62)");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).loop_enabled[310], 1, "untagged wave loop enabled");
+  expect_float(test, SK_ENG_SW(&skred_global_engine).midi_note[310], 62.0f, 0.5f, "YIN detected ~300 Hz (MIDI 62)");
   expect_substr(test, ands_string(ctx.parse), "root:62", "parse metadata populated with detected root");
 }
 
@@ -4579,50 +4579,50 @@ static void test_drum_kit_gen_models(void) {
 
   /* 1. Crash cymbal: [drum:crash d:1.2 tone:0.6 sizzle:0.7] 311 gen! */
   consume(test, &ctx, "[drum:crash d:1.2 tone:0.6 sizzle:0.7] 311 gen!");
-  if (!sw.data[311] || sw.size[311] <= 0) fail(test, "drum:crash did not install to w311");
-  expect_int(test, sw.one_shot[311], 1, "drum:crash w311 one_shot=1");
+  if (!SK_ENG_SW(&skred_global_engine).data[311] || SK_ENG_SW(&skred_global_engine).size[311] <= 0) fail(test, "drum:crash did not install to w311");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[311], 1, "drum:crash w311 one_shot=1");
 
   /* 2. Ride cymbal with bell ping: [drum:ride d:1.0 ping:0.7] 312 gen! */
   consume(test, &ctx, "[drum:ride d:1.0 ping:0.7] 312 gen!");
-  if (!sw.data[312] || sw.size[312] <= 0) fail(test, "drum:ride did not install to w312");
-  expect_int(test, sw.one_shot[312], 1, "drum:ride w312 one_shot=1");
+  if (!SK_ENG_SW(&skred_global_engine).data[312] || SK_ENG_SW(&skred_global_engine).size[312] <= 0) fail(test, "drum:ride did not install to w312");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[312], 1, "drum:ride w312 one_shot=1");
 
   /* 3. TR-808 Rimshot: [drum:rim f:1750 d:0.04 click:0.6] 313 gen! */
   consume(test, &ctx, "[drum:rim f:1750 d:0.04 click:0.6] 313 gen!");
-  if (!sw.data[313] || sw.size[313] <= 0) fail(test, "drum:rim did not install to w313");
-  expect_int(test, sw.one_shot[313], 1, "drum:rim w313 one_shot=1");
+  if (!SK_ENG_SW(&skred_global_engine).data[313] || SK_ENG_SW(&skred_global_engine).size[313] <= 0) fail(test, "drum:rim did not install to w313");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[313], 1, "drum:rim w313 one_shot=1");
 
   /* 4. TR-808 Claves: [drum:clave f:2450 d:0.035] 314 gen! */
   consume(test, &ctx, "[drum:clave f:2450 d:0.035] 314 gen!");
-  if (!sw.data[314] || sw.size[314] <= 0) fail(test, "drum:clave did not install to w314");
-  expect_int(test, sw.one_shot[314], 1, "drum:clave w314 one_shot=1");
-  expect_int(test, (int)sw.midi_note[314], (int)roundf(sk_ftom(2450.0f)), "drum:clave w314 pitch metadata");
+  if (!SK_ENG_SW(&skred_global_engine).data[314] || SK_ENG_SW(&skred_global_engine).size[314] <= 0) fail(test, "drum:clave did not install to w314");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[314], 1, "drum:clave w314 one_shot=1");
+  expect_int(test, (int)SK_ENG_SW(&skred_global_engine).midi_note[314], (int)roundf(sk_ftom(2450.0f)), "drum:clave w314 pitch metadata");
 
   /* 5. TR-808 Maracas: [drum:maraca f:7500 d:0.04] 315 gen! */
   consume(test, &ctx, "[drum:maraca f:7500 d:0.04] 315 gen!");
-  if (!sw.data[315] || sw.size[315] <= 0) fail(test, "drum:maraca did not install to w315");
-  expect_int(test, sw.one_shot[315], 1, "drum:maraca w315 one_shot=1");
+  if (!SK_ENG_SW(&skred_global_engine).data[315] || SK_ENG_SW(&skred_global_engine).size[315] <= 0) fail(test, "drum:maraca did not install to w315");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[315], 1, "drum:maraca w315 one_shot=1");
 
   /* 6. TR-808 Conga low: [drum:conga pitch:low d:0.25 slap:0.4] 316 gen! */
   consume(test, &ctx, "[drum:conga pitch:low d:0.25 slap:0.4] 316 gen!");
-  if (!sw.data[316] || sw.size[316] <= 0) fail(test, "drum:conga low did not install to w316");
-  expect_int(test, sw.one_shot[316], 1, "drum:conga low w316 one_shot=1");
-  expect_int(test, (int)sw.midi_note[316], (int)roundf(sk_ftom(200.0f)), "drum:conga low w316 pitch=200Hz");
+  if (!SK_ENG_SW(&skred_global_engine).data[316] || SK_ENG_SW(&skred_global_engine).size[316] <= 0) fail(test, "drum:conga low did not install to w316");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[316], 1, "drum:conga low w316 one_shot=1");
+  expect_int(test, (int)SK_ENG_SW(&skred_global_engine).midi_note[316], (int)roundf(sk_ftom(200.0f)), "drum:conga low w316 pitch=200Hz");
 
   /* 7. TR-808 Conga high: [drum:conga pitch:high d:0.20 slap:0.6] 317 gen! */
   consume(test, &ctx, "[drum:conga pitch:high d:0.20 slap:0.6] 317 gen!");
-  if (!sw.data[317] || sw.size[317] <= 0) fail(test, "drum:conga high did not install to w317");
-  expect_int(test, (int)sw.midi_note[317], (int)roundf(sk_ftom(420.0f)), "drum:conga high w317 pitch=420Hz");
+  if (!SK_ENG_SW(&skred_global_engine).data[317] || SK_ENG_SW(&skred_global_engine).size[317] <= 0) fail(test, "drum:conga high did not install to w317");
+  expect_int(test, (int)SK_ENG_SW(&skred_global_engine).midi_note[317], (int)roundf(sk_ftom(420.0f)), "drum:conga high w317 pitch=420Hz");
 
   /* 8. Simmons SDS-V 80s Synth Tom: [drum:simmons f:550 end:70 d:0.35 noise:0.25 click:0.4] 318 gen! */
   consume(test, &ctx, "[drum:simmons f:550 end:70 d:0.35 noise:0.25 click:0.4] 318 gen!");
-  if (!sw.data[318] || sw.size[318] <= 0) fail(test, "drum:simmons did not install to w318");
-  expect_int(test, sw.one_shot[318], 1, "drum:simmons w318 one_shot=1");
+  if (!SK_ENG_SW(&skred_global_engine).data[318] || SK_ENG_SW(&skred_global_engine).size[318] <= 0) fail(test, "drum:simmons did not install to w318");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[318], 1, "drum:simmons w318 one_shot=1");
 
   /* 9. Analog Space Zap / Laser: [drum:zap f:3200 end:45 d:0.08 drive:1.4] 319 gen! */
   consume(test, &ctx, "[drum:zap f:3200 end:45 d:0.08 drive:1.4] 319 gen!");
-  if (!sw.data[319] || sw.size[319] <= 0) fail(test, "drum:zap did not install to w319");
-  expect_int(test, sw.one_shot[319], 1, "drum:zap w319 one_shot=1");
+  if (!SK_ENG_SW(&skred_global_engine).data[319] || SK_ENG_SW(&skred_global_engine).size[319] <= 0) fail(test, "drum:zap did not install to w319");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).one_shot[319], 1, "drum:zap w319 one_shot=1");
 }
 
 static void test_polyblep_pwm_and_phonemes(void) {
@@ -4633,36 +4633,36 @@ static void test_polyblep_pwm_and_phonemes(void) {
   /* 1. Pulse width (pw) */
   voice_init();
   consume(test, &ctx, "v0 pw 0.25");
-  expect_float(test, sv.pulse_width[0], 0.25f, 0.001f, "pw 0.25");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pulse_width[0], 0.25f, 0.001f, "pw 0.25");
   voice_format(0, out, sizeof(out), 0);
   expect_substr(test, out, "pw 0.25", "voice_format pw 0.25");
 
   consume(test, &ctx, "v0 pw 75");
-  expect_float(test, sv.pulse_width[0], 0.75f, 0.001f, "pw 75 percentage");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pulse_width[0], 0.75f, 0.001f, "pw 75 percentage");
 
   consume(test, &ctx, "v0 pw");
-  expect_float(test, sv.pulse_width[0], 0.5f, 0.001f, "pw reset to 0.5");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pulse_width[0], 0.5f, 0.001f, "pw reset to 0.5");
 
   /* 2. PWM modulation (PW) */
   consume(test, &ctx, "v0 PW 1 0.4");
-  expect_int(test, sv.pwm_mod_osc[0], 1, "PW mod osc");
-  expect_float(test, sv.pwm_mod_depth[0], 0.4f, 0.001f, "PW depth");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).pwm_mod_osc[0], 1, "PW mod osc");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pwm_mod_depth[0], 0.4f, 0.001f, "PW depth");
   voice_format(0, out, sizeof(out), 0);
   expect_substr(test, out, "PW1,0.4", "voice_format PW");
 
   consume(test, &ctx, "v0 PW");
-  expect_int(test, sv.pwm_mod_osc[0], -1, "PW reset mod osc");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).pwm_mod_osc[0], -1, "PW reset mod osc");
 
   /* 3. PWM envelope (pwt / pwd) */
   consume(test, &ctx, "v0 pwt 0.05 0.15 0.3 0.2 pwd 0.35");
-  expect_int(test, sv.use_pwm_envelope[0], 1, "use_pwm_envelope enable");
-  expect_float(test, sv.pwm_env_depth[0], 0.35f, 0.001f, "pwm_env_depth");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).use_pwm_envelope[0], 1, "use_pwm_envelope enable");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).pwm_env_depth[0], 0.35f, 0.001f, "pwm_env_depth");
   expect_int(test, auto_lane_get(0, 4)->state != AUTO_LANE_STATE_FREE, 1, "pwm_envelope lane attached");
   voice_format(0, out, sizeof(out), 0);
   expect_substr(test, out, "pwd 0.35", "voice_format pwd");
 
   consume(test, &ctx, "v0 pwt");
-  expect_int(test, sv.use_pwm_envelope[0], 0, "pwt reset");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).use_pwm_envelope[0], 0, "pwt reset");
 
   /* 4. Wave to phonemes (w>p / vox?) */
   /* Empty slot analysis returns empty string */
@@ -4725,20 +4725,20 @@ static void test_pattern_length_rate_hz_and_scenes(void) {
 
   consume(test, &ctx, "scene_now 0");
   expect_int(test, seq_scene_active_get(), 0, "active scene is 0");
-  expect_int(test, seq_state[0], SEQ_RUNNING, "pattern 0 running in scene 0");
-  expect_int(test, seq_state[1], SEQ_RUNNING, "pattern 1 running in scene 0");
-  expect_int(test, seq_state[2], SEQ_RUNNING, "pattern 2 running in scene 0");
-  expect_int(test, seq_state[3], SEQ_RUNNING, "pattern 3 running in scene 0");
+  expect_int(test, skred_global_seq.state[0], SEQ_RUNNING, "pattern 0 running in scene 0");
+  expect_int(test, skred_global_seq.state[1], SEQ_RUNNING, "pattern 1 running in scene 0");
+  expect_int(test, skred_global_seq.state[2], SEQ_RUNNING, "pattern 2 running in scene 0");
+  expect_int(test, skred_global_seq.state[3], SEQ_RUNNING, "pattern 3 running in scene 0");
 
   /* Switch to Scene 1 with partial swap: lane 0 swapped to pattern 4, lane 1 muted (-1), lane 2 kept */
   consume(test, &ctx, "(4 -1 2 5) scene_define 1");
   consume(test, &ctx, "scene_now 1");
   expect_int(test, seq_scene_active_get(), 1, "active scene is 1");
-  expect_int(test, seq_state[0], SEQ_STOPPED, "pattern 0 stopped in scene 1");
-  expect_int(test, seq_state[4], SEQ_RUNNING, "pattern 4 running in scene 1");
-  expect_int(test, seq_state[1], SEQ_STOPPED, "pattern 1 stopped in scene 1");
-  expect_int(test, seq_state[2], SEQ_RUNNING, "pattern 2 continued running in scene 1");
-  expect_int(test, seq_state[5], SEQ_RUNNING, "pattern 5 running in scene 1");
+  expect_int(test, skred_global_seq.state[0], SEQ_STOPPED, "pattern 0 stopped in scene 1");
+  expect_int(test, skred_global_seq.state[4], SEQ_RUNNING, "pattern 4 running in scene 1");
+  expect_int(test, skred_global_seq.state[1], SEQ_STOPPED, "pattern 1 stopped in scene 1");
+  expect_int(test, skred_global_seq.state[2], SEQ_RUNNING, "pattern 2 continued running in scene 1");
+  expect_int(test, skred_global_seq.state[5], SEQ_RUNNING, "pattern 5 running in scene 1");
 
   /* Test scene_cue */
   consume(test, &ctx, "scene_cue 0");
@@ -4747,17 +4747,17 @@ static void test_pattern_length_rate_hz_and_scenes(void) {
   /* Test scene_pause and scene_resume */
   extern int seq_scene_stop_pending;
   consume(test, &ctx, "scene_pause");
-  expect_int(test, seq_state[4], SEQ_PAUSED, "pattern 4 paused via scene_pause");
-  expect_int(test, seq_state[2], SEQ_PAUSED, "pattern 2 paused via scene_pause");
+  expect_int(test, skred_global_seq.state[4], SEQ_PAUSED, "pattern 4 paused via scene_pause");
+  expect_int(test, skred_global_seq.state[2], SEQ_PAUSED, "pattern 2 paused via scene_pause");
   consume(test, &ctx, "scene_resume");
-  expect_int(test, seq_state[4], SEQ_RUNNING, "pattern 4 resumed via scene_resume");
-  expect_int(test, seq_state[2], SEQ_RUNNING, "pattern 2 resumed via scene_resume");
+  expect_int(test, skred_global_seq.state[4], SEQ_RUNNING, "pattern 4 resumed via scene_resume");
+  expect_int(test, skred_global_seq.state[2], SEQ_RUNNING, "pattern 2 resumed via scene_resume");
 
   /* Test pause and resume aliases */
   consume(test, &ctx, "pause");
-  expect_int(test, seq_state[4], SEQ_PAUSED, "pattern 4 paused via pause alias");
+  expect_int(test, skred_global_seq.state[4], SEQ_PAUSED, "pattern 4 paused via pause alias");
   consume(test, &ctx, "resume");
-  expect_int(test, seq_state[4], SEQ_RUNNING, "pattern 4 resumed via resume alias");
+  expect_int(test, skred_global_seq.state[4], SEQ_RUNNING, "pattern 4 resumed via resume alias");
 
   /* Test scene_stop and -1 scene_cue */
   consume(test, &ctx, "scene_stop");
@@ -4846,13 +4846,13 @@ static void test_scene_chain_timing_and_high_ids(void) {
 
   /* Verify scene_pause / scene_resume advances seq_pointer */
   consume(test, &ctx, "scene_pause");
-  expect_int(test, seq_state[302], SEQ_PAUSED, "pattern 302 paused");
+  expect_int(test, skred_global_seq.state[302], SEQ_PAUSED, "pattern 302 paused");
   int paused_ptr = seq_pointer[302];
   do_pattern(97ULL * sps, NULL);
   expect_int(test, seq_pointer[302], paused_ptr, "pattern 302 pointer frozen while paused");
 
   consume(test, &ctx, "scene_resume");
-  expect_int(test, seq_state[302], SEQ_RUNNING, "pattern 302 running after scene_resume");
+  expect_int(test, skred_global_seq.state[302], SEQ_RUNNING, "pattern 302 running after scene_resume");
   do_pattern(98ULL * sps, NULL);
   expect_int(test, seq_pointer[302] != paused_ptr ? 1 : 0, 1, "pattern 302 advances after scene_resume");
 
@@ -4932,8 +4932,8 @@ static void test_poly_pwm_mod_remap(void) {
   /* Prototype group 0 uses voices 0..1 where voice 0 is PWM-modulated by voice 1 */
   consume(test, &ctx, "v0 w1 pw0.5 PW 1,0.25; v1 w0 f2;");
   consume(test, &ctx, "/pg 0,0,2,0; /pp 0,0,2,2,0;");
-  expect_int(test, sv.pwm_mod_osc[2], 3, "instance 0 voice 2 pwm_mod_osc remapped to voice 3");
-  expect_int(test, sv.pwm_mod_osc[4], 5, "instance 1 voice 4 pwm_mod_osc remapped to voice 5");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).pwm_mod_osc[2], 3, "instance 0 voice 2 pwm_mod_osc remapped to voice 3");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).pwm_mod_osc[4], 5, "instance 1 voice 4 pwm_mod_osc remapped to voice 5");
   skred_poly_reset();
 }
 
@@ -4996,13 +4996,13 @@ static void test_usability_hints_and_starter_aliases(void) {
   expect_float(test, tempo_bpm_get(), 132.0f, 0.01f, "tempo alias sets BPM to 132");
 
   consume(test, &ctx, "voice 0; note 69; vel 0.8; trig;");
-  expect_float(test, sv.freq[0], 440.0f, 0.5f, "note 69 sets 440Hz");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[0], 440.0f, 0.5f, "note 69 sets 440Hz");
 
   consume(test, &ctx, "pat 5; pat/len 8; [v0 note 60 vel 0.7] pat/step 0; pat/run 1;");
   expect_int(test, seq_pattern_length_get(5), 8, "pat/len sets length 8");
-  expect_int(test, seq_state[5], SEQ_RUNNING, "pat/run 1 starts pattern 5");
+  expect_int(test, skred_global_seq.state[5], SEQ_RUNNING, "pat/run 1 starts pattern 5");
   consume(test, &ctx, "pat/run 0;");
-  expect_int(test, seq_state[5], SEQ_STOPPED, "pat/run 0 stops pattern 5");
+  expect_int(test, skred_global_seq.state[5], SEQ_STOPPED, "pat/run 0 stops pattern 5");
 
   consume(test, &ctx, "tempo 120");
   pattern_reset(-1);
@@ -5057,8 +5057,8 @@ static void test_named_constants_and_aligned_lfo(void) {
 
   /* Prefix & chained one-liner with no semicolons */
   consume(test, &ctx, "v0 w SAW j LP k800 env FILT 0.01 0.2 0 0.1 lfo FILT 2 500 TRI lfo PITCH 5.5 0.25 SIN 0.15");
-  expect_int(test, sv.wave_table_index[0], WAVE_TABLE_SAW_DOWN, "w SAW selects WAVE_TABLE_SAW_DOWN (2)");
-  expect_int(test, sv.filter_mode[0] % 10, 1, "j LP selects filter mode 1");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_table_index[0], WAVE_TABLE_SAW_DOWN, "w SAW selects WAVE_TABLE_SAW_DOWN (2)");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).filter_mode[0] % 10, 1, "j LP selects filter mode 1");
 
   char out[512];
   voice_format(0, out, sizeof(out), 0);
@@ -5068,8 +5068,8 @@ static void test_named_constants_and_aligned_lfo(void) {
 
   /* Postfix order (chunk-separated with ;) & new SAW_UP (3) + SQR (1) shapes */
   consume(test, &ctx, "v1; TRI w; HP j; FILT 0.5 400 SAW_UP lfo; PWM 1.5 0.2 SQR lfo");
-  expect_int(test, sv.wave_table_index[1], WAVE_TABLE_TRI, "TRI w selects WAVE_TABLE_TRI (4)");
-  expect_int(test, sv.filter_mode[1] % 10, 2, "HP j selects filter mode 2");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_table_index[1], WAVE_TABLE_TRI, "TRI w selects WAVE_TABLE_TRI (4)");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).filter_mode[1] % 10, 2, "HP j selects filter mode 2");
   voice_format(1, out, sizeof(out), 0);
   expect_substr(test, out, "lfo 1,0.5,400,3", "lfo FILT SAW_UP formatted as shape 3");
   expect_substr(test, out, "lfo 4,1.5,0.2,1", "lfo PWM SQR formatted as shape 1");
@@ -5079,8 +5079,8 @@ static void test_named_constants_and_aligned_lfo(void) {
   int v2 = 2;
   expect_int(test, skode_execute_program_state(seq_step_program(0, 0), &v2,
              SAMPLE_COUNT_GET(), -1, 0, 0), 0, "compiled pattern step with named constants executes");
-  expect_int(test, sv.wave_table_index[2], WAVE_TABLE_SQR, "compiled w SQR selects WAVE_TABLE_SQR (1)");
-  expect_int(test, sv.filter_mode[2] % 10, 3, "compiled j BP selects filter mode 3");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_table_index[2], WAVE_TABLE_SQR, "compiled w SQR selects WAVE_TABLE_SQR (1)");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).filter_mode[2] % 10, 3, "compiled j BP selects filter mode 3");
   voice_format(2, out, sizeof(out), 0);
   expect_substr(test, out, "lfo 1,3,300,3", "compiled lfo FILT SAW_UP active");
 
@@ -5096,13 +5096,13 @@ static void test_named_constants_and_aligned_lfo(void) {
 
   /* Readable short aliases (filt/cut/res/rez/drive/filt/key/filt/depth/glide/step/help) */
   consume(test, &ctx, "v3 w SAW filt LP cut 900 res 3.5 drive 2.4 filt/key 0.6 filt/depth 1200 glide 0.05");
-  expect_int(test, sv.filter_mode[3] % 10, 1, "filt LP sets mode 1");
-  expect_float(test, sv.filter_freq[3], 900.0f, 1.0f, "cut 900 sets cutoff");
-  expect_float(test, sv.filter_res[3], 3.5f, 0.05f, "res 3.5 sets resonance");
-  expect_float(test, sv.filter_drive[3], 2.4f, 0.05f, "drive 2.4 sets drive");
-  expect_float(test, sv.filter_keytrack[3], 0.6f, 0.01f, "filt/key 0.6 sets keytrack");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).filter_mode[3] % 10, 1, "filt LP sets mode 1");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).filter_freq[3], 900.0f, 1.0f, "cut 900 sets cutoff");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).filter_res[3], 3.5f, 0.05f, "res 3.5 sets resonance");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).filter_drive[3], 2.4f, 0.05f, "drive 2.4 sets drive");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).filter_keytrack[3], 0.6f, 0.01f, "filt/key 0.6 sets keytrack");
   consume(test, &ctx, "v3 rez 4.2");
-  expect_float(test, sv.filter_res[3], 4.2f, 0.05f, "rez 4.2 sets resonance");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).filter_res[3], 4.2f, 0.05f, "rez 4.2 sets resonance");
 
   /* step alias for x coexists with step_range and step_all_data */
   consume(test, &ctx, "pat 3 pat/div 1 pat/len 8 [v3 note 60 vel 0.8] step 0");
@@ -5110,14 +5110,14 @@ static void test_named_constants_and_aligned_lfo(void) {
   int v3 = 3;
   expect_int(test, skode_execute_program_state(seq_step_program(3, 0), &v3,
              SAMPLE_COUNT_GET(), -1, 3, 0), 0, "step 0 compiled step executes");
-  expect_float(test, sv.freq[3], 261.6256f, 0.5f, "step 0 set note 60 on v3");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[3], 261.6256f, 0.5f, "step 0 set note 60 on v3");
   consume(test, &ctx, "pat 3 (1 2) [v3 note 64] step_all_data; pat 3 [v3 note 67] step_range 4 5");
   expect_int(test, skode_execute_program_state(seq_step_program(3, 1), &v3,
              SAMPLE_COUNT_GET(), -1, 3, 1), 0, "step_all_data unaffected by step alias");
-  expect_float(test, sv.freq[3], 329.6276f, 0.5f, "step_all_data set note 64");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[3], 329.6276f, 0.5f, "step_all_data set note 64");
   expect_int(test, skode_execute_program_state(seq_step_program(3, 4), &v3,
              SAMPLE_COUNT_GET(), -1, 3, 4), 0, "step_range unaffected by step alias");
-  expect_float(test, sv.freq[3], 391.9954f, 0.5f, "step_range set note 67");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[3], 391.9954f, 0.5f, "step_range set note 67");
 
   ctx.log_enable = 1;
   reset_log(&ctx);

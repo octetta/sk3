@@ -124,7 +124,7 @@ static void test_muted_voice_remains_on_stem(void) {
   envelope_velocity(0, 1.0f);
 
   char mute[] = "v0 m1";
-  if (skode_consume(mute, &ctx) != 0 || sv.disconnect[0] != 1)
+  if (skode_consume(mute, &ctx) != 0 || SK_ENG_SV(&skred_global_engine).disconnect[0] != 1)
     fail(test, "m1 did not mute the voice");
 
   synth(&skred_global_engine, output, NULL, FRAMES, AUDIO_CHANNELS, &bus);

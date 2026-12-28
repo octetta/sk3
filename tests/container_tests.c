@@ -117,11 +117,11 @@ static void test_container_vertical_slice(void) {
   /* Load independent v0/y0 in deckB */
   consume(test, &ctx, "ctr 1; v0 w2 f110 a-6; y0 %1 yl 2 [v0 n48 l1] x0 [v0 l0] x1 z1;");
 
-  expect_int(test, sv.wave_table_index[pv0_a], 0, "deckA v0 keeps wave 0");
-  expect_int(test, sv.wave_table_index[pv0_b], 2, "deckB v0 has independent wave 2");
-  expect_int(test, sv.freq_mod_osc[pv0_a], pv1_a, "deckA F link translated to deckA physical v1");
-  expect_int(test, seq_state[pp0_a], SEQ_RUNNING, "deckA y0 running");
-  expect_int(test, seq_state[pp0_b], SEQ_RUNNING, "deckB y0 running");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_table_index[pv0_a], 0, "deckA v0 keeps wave 0");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_table_index[pv0_b], 2, "deckB v0 has independent wave 2");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).freq_mod_osc[pv0_a], pv1_a, "deckA F link translated to deckA physical v1");
+  expect_int(test, skred_global_seq.state[pp0_a], SEQ_RUNNING, "deckA y0 running");
+  expect_int(test, skred_global_seq.state[pp0_b], SEQ_RUNNING, "deckB y0 running");
 
   /* Lock-free snapshot */
   sk_container_handle_t h0 = { .id = 0, .generation = c0->generation };
@@ -136,8 +136,8 @@ static void test_container_vertical_slice(void) {
 
   /* Free deckA: deckB must continue running untouched; stale handle must fail */
   consume(test, &ctx, "ctr_free 0");
-  expect_int(test, seq_state[pp0_a], SEQ_STOPPED, "deckA y0 stopped on ctr_free");
-  expect_int(test, seq_state[pp0_b], SEQ_RUNNING, "deckB y0 still running after deckA free");
+  expect_int(test, skred_global_seq.state[pp0_a], SEQ_STOPPED, "deckA y0 stopped on ctr_free");
+  expect_int(test, skred_global_seq.state[pp0_b], SEQ_RUNNING, "deckB y0 still running after deckA free");
   expect_int(test, skred_container_snapshot(h0, &info), -1, "stale handle rejected after ctr_free");
 
   consume(test, &ctx, "ctr_free 1");
@@ -163,8 +163,8 @@ static void test_container_wavetable_isolation(void) {
   expect_int(test, pw_a >= 100 ? 1 : 0, 1, "kitA w100 mapped >= 100");
   expect_int(test, pw_b >= 100 ? 1 : 0, 1, "kitB w100 mapped >= 100");
   expect_int(test, pw_a != pw_b ? 1 : 0, 1, "kitA and kitB w100 use distinct physical slots");
-  expect_int(test, sv.wave_table_index[c0->v_map[0]], pw_a, "kitA v0 plays pw_a");
-  expect_int(test, sv.wave_table_index[c1->v_map[0]], pw_b, "kitB v0 plays pw_b");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_table_index[c0->v_map[0]], pw_a, "kitA v0 plays pw_a");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_table_index[c1->v_map[0]], pw_b, "kitB v0 plays pw_b");
   expect_int(test, sk_container_xlat_wave(0, 0), 0, "ROM w0 stays global in kitA");
 
   /* Compiled step in kitB y0 step 0 should select pw_b when executed */
@@ -172,13 +172,13 @@ static void test_container_wavetable_isolation(void) {
   int v_tmp = c1->v_map[0];
   expect_int(test, skode_execute_program_state(prog, &v_tmp, SAMPLE_COUNT_GET(), -1, c1->p_map[0], 0), 0,
              "compiled step with w100 executes cleanly");
-  expect_int(test, sv.wave_table_index[c1->v_map[0]], pw_b,
+  expect_int(test, SK_ENG_SV(&skred_global_engine).wave_table_index[c1->v_map[0]], pw_b,
              "compiled step selected kitB pw_b");
 
   consume(test, &ctx, "ctr_free 0");
   expect_int(test, sk_container_owner_wave(pw_a), -1, "kitA wave slot released on ctr_free");
-  expect_int(test, sw.data[pw_a] == NULL ? 1 : 0, 1, "kitA wave buffer freed on ctr_free");
-  expect_int(test, sw.data[pw_b] != NULL ? 1 : 0, 1, "kitB wave buffer intact after kitA free");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).data[pw_a] == NULL ? 1 : 0, 1, "kitA wave buffer freed on ctr_free");
+  expect_int(test, SK_ENG_SW(&skred_global_engine).data[pw_b] != NULL ? 1 : 0, 1, "kitB wave buffer intact after kitA free");
 
   consume(test, &ctx, "ctr_free 1");
   sk_containers_free_all();
@@ -211,8 +211,8 @@ static void test_container_stream_and_var_isolation(void) {
              SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "ctr 0 step with &0 executes");
   expect_int(test, skode_execute_program_state(seq_step_program(c1->p_map[0], 0), &v1,
              SAMPLE_COUNT_GET(), -1, c1->p_map[0], 0), 0, "ctr 1 step with &0 executes");
-  expect_float(test, sv.freq[c0->v_map[0]], 261.6256f, 0.5f, "ctr 0 &0 pulled MIDI 60 (~261.6 Hz)");
-  expect_float(test, sv.freq[c1->v_map[0]], 65.4064f, 0.5f, "ctr 1 &0 pulled MIDI 36 (~65.4 Hz)");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[0]], 261.6256f, 0.5f, "ctr 0 &0 pulled MIDI 60 (~261.6 Hz)");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[0]], 65.4064f, 0.5f, "ctr 1 &0 pulled MIDI 36 (~65.4 Hz)");
 
   consume(test, &ctx, "ctr_free 0");
   expect_float(test, (float)sk_container_var_bank(1)[0], 110.0f, 1e-4f, "ctr 1 $0 intact after ctr 0 free");
@@ -244,16 +244,16 @@ static void test_container_scenes_and_song(void) {
   consume(test, &ctx, "ctr 1; scene_now 0;");
   expect_int(test, seq_scene_active_get_ctr(0), 0, "ctr 0 active scene is 0");
   expect_int(test, seq_scene_active_get_ctr(1), 0, "ctr 1 active scene is 0");
-  expect_int(test, seq_state[c0->p_map[0]], SEQ_RUNNING, "ctr 0 y0 running");
-  expect_int(test, seq_state[c1->p_map[0]], SEQ_RUNNING, "ctr 1 y0 running");
+  expect_int(test, skred_global_seq.state[c0->p_map[0]], SEQ_RUNNING, "ctr 0 y0 running");
+  expect_int(test, skred_global_seq.state[c1->p_map[0]], SEQ_RUNNING, "ctr 1 y0 running");
 
   /* Switch ctr 0 to scene 1: ctr 1 must remain untouched in scene 0 */
   consume(test, &ctx, "ctr 0; scene_now 1;");
   expect_int(test, seq_scene_active_get_ctr(0), 1, "ctr 0 switched to scene 1");
   expect_int(test, seq_scene_active_get_ctr(1), 0, "ctr 1 stayed in scene 0");
-  expect_int(test, seq_state[c0->p_map[0]], SEQ_STOPPED, "ctr 0 y0 stopped");
-  expect_int(test, seq_state[c0->p_map[1]], SEQ_RUNNING, "ctr 0 y1 running");
-  expect_int(test, seq_state[c1->p_map[0]], SEQ_RUNNING, "ctr 1 y0 still running");
+  expect_int(test, skred_global_seq.state[c0->p_map[0]], SEQ_STOPPED, "ctr 0 y0 stopped");
+  expect_int(test, skred_global_seq.state[c0->p_map[1]], SEQ_RUNNING, "ctr 0 y1 running");
+  expect_int(test, skred_global_seq.state[c1->p_map[0]], SEQ_RUNNING, "ctr 1 y0 still running");
 
   /* Global Song / Conductor coordinating both containers */
   consume(test, &ctx, "ctr -1;");
@@ -325,8 +325,8 @@ static void test_container_auto_and_macro_isolation(void) {
   consume(test, &ctx, "ctr 0; e!0;");
   consume(test, &ctx, "ctr 1; e!0;");
   seq(SAMPLE_COUNT_GET(), exec_event_cb, NULL);
-  expect_float(test, sv.freq[c0->v_map[0]], 440.0f, 0.1f, "ctr 0 e!0 set 440");
-  expect_float(test, sv.freq[c1->v_map[0]], 880.0f, 0.1f, "ctr 1 e!0 set 880");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[0]], 440.0f, 0.1f, "ctr 0 e!0 set 440");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[0]], 880.0f, 0.1f, "ctr 1 e!0 set 880");
 
   /* Verify compiled pattern step with inline e!1 and aa uses container slots */
   consume(test, &ctx, "ctr 0; y0; [e!1] x0; [v1 aa 1 1] x1;");
@@ -337,8 +337,8 @@ static void test_container_auto_and_macro_isolation(void) {
              SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "ctr 0 step 0 executes");
   expect_int(test, skode_execute_program_state(seq_step_program(c1->p_map[0], 0), &pv1,
              SAMPLE_COUNT_GET(), -1, c1->p_map[0], 0), 0, "ctr 1 step 0 executes");
-  expect_float(test, sv.freq[c0->v_map[0]], 330.0f, 0.1f, "ctr 0 compiled e!1 set 330");
-  expect_float(test, sv.freq[c1->v_map[0]], 550.0f, 0.1f, "ctr 1 compiled e!1 set 550");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[0]], 330.0f, 0.1f, "ctr 0 compiled e!1 set 330");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[0]], 550.0f, 0.1f, "ctr 1 compiled e!1 set 550");
 
   expect_int(test, skode_execute_program_state(seq_step_program(c0->p_map[0], 1), &pv0,
              SAMPLE_COUNT_GET(), -1, c0->p_map[0], 1), 0, "ctr 0 step 1 executes");
@@ -420,8 +420,8 @@ static void test_container_polyphony_isolation(void) {
   /* Immediate pn isolation */
   consume(test, &ctx, "ctr 0; v0; pn 0 1 60 100;");
   consume(test, &ctx, "ctr 1; v0; pn 0 1 72 100;");
-  expect_float(test, sv.freq[c0->v_map[1]], 261.6256f, 0.5f, "ctr 0 immediate pn note 60");
-  expect_float(test, sv.freq[c1->v_map[1]], 523.2511f, 0.5f, "ctr 1 immediate pn note 72");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[1]], 261.6256f, 0.5f, "ctr 0 immediate pn note 60");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[1]], 523.2511f, 0.5f, "ctr 1 immediate pn note 72");
 
   /* Compiled pattern step pn isolation */
   consume(test, &ctx, "ctr 0; y0; [pn 0 2 64 100] x0;");
@@ -432,8 +432,8 @@ static void test_container_polyphony_isolation(void) {
              SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "ctr 0 compiled pn executes");
   expect_int(test, skode_execute_program_state(seq_step_program(c1->p_map[0], 0), &pv1,
              SAMPLE_COUNT_GET(), -1, c1->p_map[0], 0), 0, "ctr 1 compiled pn executes");
-  expect_float(test, sv.freq[c0->v_map[2]], 329.6276f, 0.5f, "ctr 0 compiled pn note 64");
-  expect_float(test, sv.freq[c1->v_map[2]], 659.2551f, 0.5f, "ctr 1 compiled pn note 76");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[2]], 329.6276f, 0.5f, "ctr 0 compiled pn note 64");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[2]], 659.2551f, 0.5f, "ctr 1 compiled pn note 76");
 
   /* Freeing ctr 0 cleans up pg0 & pp0 while leaving ctr 1 intact */
   consume(test, &ctx, "ctr -1; ctr_free 0;");
@@ -475,14 +475,14 @@ static void test_container_control_and_midi_isolation(void) {
   expect_int(test, skode_execute_program_state(seq_step_program(c0->p_map[0], 0), &pv0,
              SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "ctr 0 ce 1 executes");
   skred_control_response_poll();
-  expect_float(test, sv.freq[c0->v_map[0]], 440.0f, 0.5f, "ctr 0 /ceb fired for ctr 0 ce 1");
-  expect_float(test, sv.freq[c1->v_map[0]], 220.0f, 0.5f, "ctr 1 /ceb did not fire for ctr 0 ce 1");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[0]], 440.0f, 0.5f, "ctr 0 /ceb fired for ctr 0 ce 1");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[0]], 220.0f, 0.5f, "ctr 1 /ceb did not fire for ctr 0 ce 1");
 
   int pv1 = c1->v_map[0];
   expect_int(test, skode_execute_program_state(seq_step_program(c1->p_map[0], 0), &pv1,
              SAMPLE_COUNT_GET(), -1, c1->p_map[0], 0), 0, "ctr 1 ce 1 executes");
   skred_control_response_poll();
-  expect_float(test, sv.freq[c1->v_map[0]], 880.0f, 0.5f, "ctr 1 /ceb fired for ctr 1 ce 1");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[0]], 880.0f, 0.5f, "ctr 1 /ceb fired for ctr 1 ce 1");
 
   /* 2. MIDI route & binding isolation (/mv + /mb) */
   skred_midi_event_mask_set(0xFFFFFFFFu);
@@ -494,14 +494,14 @@ static void test_container_control_and_midi_isolation(void) {
 
   skred_midi_test_inject(SKRED_MIDI_NOTE_ON, 0, 60, 100);
   skred_control_response_poll();
-  expect_float(test, sv.freq[c0->v_map[1]], 261.6256f, 0.5f, "ctr 0 /mv routed ch 0 note 60");
-  expect_float(test, sv.freq[c0->v_map[2]], 330.0f, 0.5f, "ctr 0 /mb fired ch 0 note 60");
-  expect_float(test, sv.freq[c1->v_map[2]], 110.0f, 0.5f, "ctr 1 /mb untouched by ch 0");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[1]], 261.6256f, 0.5f, "ctr 0 /mv routed ch 0 note 60");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[2]], 330.0f, 0.5f, "ctr 0 /mb fired ch 0 note 60");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[2]], 110.0f, 0.5f, "ctr 1 /mb untouched by ch 0");
 
   skred_midi_test_inject(SKRED_MIDI_NOTE_ON, 1, 60, 100);
   skred_control_response_poll();
-  expect_float(test, sv.freq[c1->v_map[1]], 261.6256f, 0.5f, "ctr 1 /mv routed ch 1 note 60");
-  expect_float(test, sv.freq[c1->v_map[2]], 660.0f, 0.5f, "ctr 1 /mb fired ch 1 note 60");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[1]], 261.6256f, 0.5f, "ctr 1 /mv routed ch 1 note 60");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[2]], 660.0f, 0.5f, "ctr 1 /mb fired ch 1 note 60");
 
   /* 3. ctr_free 0 cleans up ctr 0 responders, routes, and bindings while keeping ctr 1 */
   int phys_c0_v2 = c0->v_map[2];
@@ -509,15 +509,15 @@ static void test_container_control_and_midi_isolation(void) {
   expect_int(test, skred_midi_route_count(), 1, "ctr_free 0 removed ctr 0 MIDI route");
   expect_int(test, skred_midi_binding_count(), 1, "ctr_free 0 removed ctr 0 MIDI binding");
 
-  sv.freq[phys_c0_v2] = 110.0f;
+  SK_ENG_SV(&skred_global_engine).freq[phys_c0_v2] = 110.0f;
   skred_midi_test_inject(SKRED_MIDI_NOTE_ON, 0, 60, 100);
   skred_control_response_poll();
-  expect_float(test, sv.freq[phys_c0_v2], 110.0f, 0.5f, "freed ctr 0 /mb no longer fires");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[phys_c0_v2], 110.0f, 0.5f, "freed ctr 0 /mb no longer fires");
 
-  sv.freq[c1->v_map[2]] = 110.0f;
+  SK_ENG_SV(&skred_global_engine).freq[c1->v_map[2]] = 110.0f;
   skred_midi_test_inject(SKRED_MIDI_NOTE_ON, 1, 60, 100);
   skred_control_response_poll();
-  expect_float(test, sv.freq[c1->v_map[2]], 660.0f, 0.5f, "ctr 1 /mb still fires after ctr 0 free");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[2]], 660.0f, 0.5f, "ctr 1 /mb still fires after ctr 0 free");
 
   skred_midi_event_mask_set(0);
   consume(test, &ctx, "ctr_free 1;");
@@ -547,14 +547,14 @@ static void test_container_track_and_delay_isolation(void) {
   consume(test, &ctx, "ctr_track 0 2; ctr_track 1 3;");
   expect_int(test, c0->track_id, 2, "ctr 0 track_id is 2");
   expect_int(test, c1->track_id, 3, "ctr 1 track_id is 3");
-  expect_int(test, sv.record[c0->v_map[0]], 2, "ctr 0 v0 record track is 2");
-  expect_int(test, sv.record[c0->v_map[3]], 2, "ctr 0 v3 record track is 2");
-  expect_int(test, sv.record[c1->v_map[0]], 3, "ctr 1 v0 record track is 3");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).record[c0->v_map[0]], 2, "ctr 0 v0 record track is 2");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).record[c0->v_map[3]], 2, "ctr 0 v3 record track is 2");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).record[c1->v_map[0]], 3, "ctr 1 v0 record track is 3");
 
   consume(test, &ctx, "ctr_track 0 -1;");
   expect_int(test, c0->track_id, -1, "ctr 0 track_id unbound");
-  expect_int(test, sv.record[c0->v_map[0]], 0, "ctr 0 v0 record track cleared");
-  expect_int(test, sv.record[c1->v_map[0]], 3, "ctr 1 v0 record track unaffected");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).record[c0->v_map[0]], 0, "ctr 0 v0 record track cleared");
+  expect_int(test, SK_ENG_SV(&skred_global_engine).record[c1->v_map[0]], 3, "ctr 1 v0 record track unaffected");
 
   /* 2. ctr_delay exclusive bus claim & blocking non-owner sends */
   consume(test, &ctx, "ctr_delay 0 0;");
@@ -722,18 +722,18 @@ static void test_runtime_user_alias(void) {
 
   /* Two-string form: [target] [new_name] alias */
   consume(test, &ctx, "ctr 0; [n] [pitch] alias; v0 pitch 60;");
-  expect_float(test, sv.freq[c0->v_map[0]], 261.6256f, 0.5f, "ctr 0 runtime alias pitch 60");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[0]], 261.6256f, 0.5f, "ctr 0 runtime alias pitch 60");
 
   /* Compiled pattern step using runtime alias */
   consume(test, &ctx, "y0; [v0 pitch 69] x0;");
   int pv0 = c0->v_map[0];
   expect_int(test, skode_execute_program_state(seq_step_program(c0->p_map[0], 0), &pv0,
              SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "compiled alias step executes");
-  expect_float(test, sv.freq[c0->v_map[0]], 440.0f, 0.5f, "compiled alias pitch 69 sets 440Hz");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[0]], 440.0f, 0.5f, "compiled alias pitch 69 sets 440Hz");
 
   /* Single-string form: [new_name target] alias; container isolation */
   consume(test, &ctx, "ctr 1; [tune n] alias; v0 tune 72;");
-  expect_float(test, sv.freq[c1->v_map[0]], 523.2511f, 0.5f, "ctr 1 single-string alias tune 72");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[0]], 523.2511f, 0.5f, "ctr 1 single-string alias tune 72");
   if (skode_dict_find_by_name(c1->vocab, "pitch") != NULL) {
     fail(test, "ctr 0 alias pitch should not leak into ctr 1");
   }
@@ -796,23 +796,23 @@ static void test_user_const_and_rack_isolation(void) {
   /* Rack 0 overrides ROOT=48, Rack 1 overrides ROOT=72, both see global MID_C/CONCERT_A */
   consume(test, &ctx, "rack 0; 48 [ROOT] const; v0 note ROOT; v1 note MID_C;");
   consume(test, &ctx, "rack 1; [ROOT] 72 const; v0 note ROOT; v1 note CONCERT_A;");
-  expect_float(test, sv.freq[c0->v_map[0]], 130.8128f, 0.5f, "rack 0 ROOT=48 (~130.8Hz)");
-  expect_float(test, sv.freq[c0->v_map[1]], 261.6256f, 0.5f, "rack 0 inherits global MID_C=60 (~261.6Hz)");
-  expect_float(test, sv.freq[c1->v_map[0]], 523.2511f, 0.5f, "rack 1 ROOT=72 (~523.3Hz)");
-  expect_float(test, sv.freq[c1->v_map[1]], 440.0f, 0.5f, "rack 1 inherits global CONCERT_A=69 (440Hz)");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[0]], 130.8128f, 0.5f, "rack 0 ROOT=48 (~130.8Hz)");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[1]], 261.6256f, 0.5f, "rack 0 inherits global MID_C=60 (~261.6Hz)");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[0]], 523.2511f, 0.5f, "rack 1 ROOT=72 (~523.3Hz)");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[1]], 440.0f, 0.5f, "rack 1 inherits global CONCERT_A=69 (440Hz)");
 
   /* Compiled pattern steps resolve rack-scoped ROOT at compile time */
   consume(test, &ctx, "rack 0; pat 0; [v0 note ROOT] pat/step 0;");
   consume(test, &ctx, "rack 1; pat 0; [v0 note ROOT] pat/step 0;");
-  sv.freq[c0->v_map[0]] = 100.0f;
-  sv.freq[c1->v_map[0]] = 100.0f;
+  SK_ENG_SV(&skred_global_engine).freq[c0->v_map[0]] = 100.0f;
+  SK_ENG_SV(&skred_global_engine).freq[c1->v_map[0]] = 100.0f;
   int pv0 = c0->v_map[0], pv1 = c1->v_map[0];
   expect_int(test, skode_execute_program_state(seq_step_program(c0->p_map[0], 0), &pv0,
              SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "rack 0 compiled ROOT executes");
   expect_int(test, skode_execute_program_state(seq_step_program(c1->p_map[0], 0), &pv1,
              SAMPLE_COUNT_GET(), -1, c1->p_map[0], 0), 0, "rack 1 compiled ROOT executes");
-  expect_float(test, sv.freq[c0->v_map[0]], 130.8128f, 0.5f, "rack 0 compiled ROOT=48");
-  expect_float(test, sv.freq[c1->v_map[0]], 523.2511f, 0.5f, "rack 1 compiled ROOT=72");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[0]], 130.8128f, 0.5f, "rack 0 compiled ROOT=48");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[0]], 523.2511f, 0.5f, "rack 1 compiled ROOT=72");
 
   /* Reject shadowing a built-in command or using digits in a constant name */
   expect_int(test, skode_const_set(-1, "note", 5.0), -2, "const rejects shadowing built-in 'note'");
@@ -821,7 +821,7 @@ static void test_user_const_and_rack_isolation(void) {
   /* Freeing rack 0 clears rack 0's ROOT while leaving rack 1's ROOT intact */
   consume(test, &ctx, "rack -1; rack/free 0;");
   consume(test, &ctx, "rack 1; v0 note ROOT;");
-  expect_float(test, sv.freq[c1->v_map[0]], 523.2511f, 0.5f, "rack 1 ROOT intact after rack 0 free");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c1->v_map[0]], 523.2511f, 0.5f, "rack 1 ROOT intact after rack 0 free");
 
   consume(test, &ctx, "rack -1; rack/free 1;");
   skode_const_clear_scope(-1);
@@ -895,7 +895,7 @@ static void test_rack_song_events_and_event_aliases(void) {
   expect_int(test, skode_execute_program_state(seq_step_program(c0->p_map[0], 0), &pv0,
              SAMPLE_COUNT_GET(), -1, c0->p_map[0], 0), 0, "compiled 'event 7 99' executes");
   skred_control_response_poll();
-  expect_float(test, sv.freq[c0->v_map[0]], 660.0f, 0.5f, "event/on EVT_USER 7 fired from 'event 7 99'");
+  expect_float(test, SK_ENG_SV(&skred_global_engine).freq[c0->v_map[0]], 660.0f, 0.5f, "event/on EVT_USER 7 fired from 'event 7 99'");
 
   consume(test, &ctx, "event/off EVT_USER 7; events?; events/drain; rack -1; rack/free 0;");
   n = skred_control_event_poll(evs, 32);

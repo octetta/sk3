@@ -598,17 +598,17 @@ static void emit_c_equivalence_test(const char *filepath) {
             int sz = fld->array_size > 0 ? fld->array_size : 6;
             int k;
             for (k = 0; k < sz; k++) {
-                fprintf(f, "    if (sv.%s[%d][0] != sv.%s[%d][1]) {\n", fld->name, k, fld->name, k);
-                fprintf(f, "        printf(\"FAIL reset %s[%d]: voice0=%%f voice1=%%f\\n\", (double)sv.%s[%d][0], (double)sv.%s[%d][1]);\n", fld->name, k, fld->name, k, fld->name, k);
+                fprintf(f, "    if (SK_ENG_SV(&skred_global_engine).%s[%d][0] != SK_ENG_SV(&skred_global_engine).%s[%d][1]) {\n", fld->name, k, fld->name, k);
+                fprintf(f, "        printf(\"FAIL reset %s[%d]: voice0=%%f voice1=%%f\\n\", (double)SK_ENG_SV(&skred_global_engine).%s[%d][0], (double)SK_ENG_SV(&skred_global_engine).%s[%d][1]);\n", fld->name, k, fld->name, k, fld->name, k);
                 fprintf(f, "        failures++;\n    }\n");
             }
         } else if (fld->type == TYPE_INT) {
-            fprintf(f, "    if (sv.%s[0] != sv.%s[1]) {\n", fld->name, fld->name);
-            fprintf(f, "        printf(\"FAIL reset %s: voice0=%%d voice1=%%d\\n\", sv.%s[0], sv.%s[1]);\n", fld->name, fld->name, fld->name);
+            fprintf(f, "    if (SK_ENG_SV(&skred_global_engine).%s[0] != SK_ENG_SV(&skred_global_engine).%s[1]) {\n", fld->name, fld->name);
+            fprintf(f, "        printf(\"FAIL reset %s: voice0=%%d voice1=%%d\\n\", SK_ENG_SV(&skred_global_engine).%s[0], SK_ENG_SV(&skred_global_engine).%s[1]);\n", fld->name, fld->name, fld->name);
             fprintf(f, "        failures++;\n    }\n");
         } else {
-            fprintf(f, "    if (fabs(sv.%s[0] - sv.%s[1]) > 1e-4) {\n", fld->name, fld->name);
-            fprintf(f, "        printf(\"FAIL reset %s: voice0=%%g voice1=%%g\\n\", (double)sv.%s[0], (double)sv.%s[1]);\n", fld->name, fld->name, fld->name);
+            fprintf(f, "    if (fabs(SK_ENG_SV(&skred_global_engine).%s[0] - SK_ENG_SV(&skred_global_engine).%s[1]) > 1e-4) {\n", fld->name, fld->name);
+            fprintf(f, "        printf(\"FAIL reset %s: voice0=%%g voice1=%%g\\n\", (double)SK_ENG_SV(&skred_global_engine).%s[0], (double)SK_ENG_SV(&skred_global_engine).%s[1]);\n", fld->name, fld->name, fld->name);
             fprintf(f, "        failures++;\n    }\n");
         }
     }
@@ -625,17 +625,17 @@ static void emit_c_equivalence_test(const char *filepath) {
             int sz = fld->array_size > 0 ? fld->array_size : 6;
             int k;
             for (k = 0; k < sz; k++) {
-                fprintf(f, "    if (sv.%s[%d][2] != sv.%s[%d][3]) {\n", fld->name, k, fld->name, k);
-                fprintf(f, "        printf(\"FAIL copy %s[%d]: voice2=%%f voice3=%%f\\n\", (double)sv.%s[%d][2], (double)sv.%s[%d][3]);\n", fld->name, k, fld->name, k, fld->name, k);
+                fprintf(f, "    if (SK_ENG_SV(&skred_global_engine).%s[%d][2] != SK_ENG_SV(&skred_global_engine).%s[%d][3]) {\n", fld->name, k, fld->name, k);
+                fprintf(f, "        printf(\"FAIL copy %s[%d]: voice2=%%f voice3=%%f\\n\", (double)SK_ENG_SV(&skred_global_engine).%s[%d][2], (double)SK_ENG_SV(&skred_global_engine).%s[%d][3]);\n", fld->name, k, fld->name, k, fld->name, k);
                 fprintf(f, "        failures++;\n    }\n");
             }
         } else if (fld->type == TYPE_INT) {
-            fprintf(f, "    if (sv.%s[2] != sv.%s[3]) {\n", fld->name, fld->name);
-            fprintf(f, "        printf(\"FAIL copy %s: voice2=%%d voice3=%%d\\n\", sv.%s[2], sv.%s[3]);\n", fld->name, fld->name, fld->name);
+            fprintf(f, "    if (SK_ENG_SV(&skred_global_engine).%s[2] != SK_ENG_SV(&skred_global_engine).%s[3]) {\n", fld->name, fld->name);
+            fprintf(f, "        printf(\"FAIL copy %s: voice2=%%d voice3=%%d\\n\", SK_ENG_SV(&skred_global_engine).%s[2], SK_ENG_SV(&skred_global_engine).%s[3]);\n", fld->name, fld->name, fld->name);
             fprintf(f, "        failures++;\n    }\n");
         } else {
-            fprintf(f, "    if (fabs(sv.%s[2] - sv.%s[3]) > 1e-4) {\n", fld->name, fld->name);
-            fprintf(f, "        printf(\"FAIL copy %s: voice2=%%g voice3=%%g\\n\", (double)sv.%s[2], (double)sv.%s[3]);\n", fld->name, fld->name, fld->name);
+            fprintf(f, "    if (fabs(SK_ENG_SV(&skred_global_engine).%s[2] - SK_ENG_SV(&skred_global_engine).%s[3]) > 1e-4) {\n", fld->name, fld->name);
+            fprintf(f, "        printf(\"FAIL copy %s: voice2=%%g voice3=%%g\\n\", (double)SK_ENG_SV(&skred_global_engine).%s[2], (double)SK_ENG_SV(&skred_global_engine).%s[3]);\n", fld->name, fld->name, fld->name);
             fprintf(f, "        failures++;\n    }\n");
         }
     }
@@ -648,7 +648,7 @@ static void emit_c_equivalence_test(const char *filepath) {
     fprintf(f, "    if (voice_is_configured_gen(1) != 0) {\n");
     fprintf(f, "        printf(\"FAIL: voice_is_configured_gen(1) returned %%d for reset voice\\n\", voice_is_configured_gen(1));\n");
     fprintf(f, "        failures++;\n    }\n");
-    fprintf(f, "    sv.freq[1] = 880.0f;\n");
+    fprintf(f, "    SK_ENG_SV(&skred_global_engine).freq[1] = 880.0f;\n");
     fprintf(f, "    if (voice_is_configured_gen(1) != 1) {\n");
     fprintf(f, "        printf(\"FAIL: voice_is_configured_gen(1) returned %%d for modified voice (freq=880)\\n\", voice_is_configured_gen(1));\n");
     fprintf(f, "        failures++;\n    }\n");

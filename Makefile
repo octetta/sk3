@@ -114,6 +114,9 @@ topology-pikchr: tools/mkpipeline tools/pikchr $(PIPELINE_DEF_FILES)
 	./tools/mkpipeline --pikchr schema/pipeline | ./tools/pikchr --svg-only - > reference/pipeline-pikchr.svg
 	@echo "Generated reference/pipeline-pikchr.svg"
 
+docs: tools/pikchr topology-pikchr
+	python3 tools/mkdocs.py ./tools/pikchr
+
 topology-dot: tools/mkpipeline $(PIPELINE_DEF_FILES)
 	mkdir -p reference
 	./tools/mkpipeline --dot schema/pipeline > reference/pipeline.dot

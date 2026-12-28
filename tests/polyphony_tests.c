@@ -31,17 +31,17 @@ int main(void) {
   voice_init();
   skred_poly_reset();
 
-  sv.link_midi[0][0] = 1;
-  sv.link_velo[0][0] = 1;
-  sv.midi_transpose[1] = 12;
-  sv.link_midi[1][0] = 5;
-  sv.one_shot[0] = 1;
-  sv.interpolate[0] = 0;
-  sv.disconnect[0] = 1;
-  sv.amp_envelope_mode[0] = 1;
-  snprintf(sv.text[0], sizeof(sv.text[0]), "prototype");
-  sv.wave_range_override[8] = 1;
-  sv.loop_override[8] = 1;
+  SK_ENG_SV(&skred_global_engine).link_midi[0][0] = 1;
+  SK_ENG_SV(&skred_global_engine).link_velo[0][0] = 1;
+  SK_ENG_SV(&skred_global_engine).midi_transpose[1] = 12;
+  SK_ENG_SV(&skred_global_engine).link_midi[1][0] = 5;
+  SK_ENG_SV(&skred_global_engine).one_shot[0] = 1;
+  SK_ENG_SV(&skred_global_engine).interpolate[0] = 0;
+  SK_ENG_SV(&skred_global_engine).disconnect[0] = 1;
+  SK_ENG_SV(&skred_global_engine).amp_envelope_mode[0] = 1;
+  snprintf(SK_ENG_SV(&skred_global_engine).text[0], sizeof(SK_ENG_SV(&skred_global_engine).text[0]), "prototype");
+  SK_ENG_SV(&skred_global_engine).wave_range_override[8] = 1;
+  SK_ENG_SV(&skred_global_engine).loop_override[8] = 1;
   delay_send_set(&skred_global_engine,8, 0.75f);
   voice_control_events_set(8, 1);
 #ifdef SKRED_TEST_TRACKS
@@ -53,44 +53,44 @@ int main(void) {
   expect(skred_poly_pool_set(0, 0, 8, 2,
            SKRED_POLY_STEAL_RELEASE_OLDEST) == 0,
          "pool definition failed");
-  expect((int)sv.link_midi[0][8] == 9,
+  expect((int)SK_ENG_SV(&skred_global_engine).link_midi[0][8] == 9,
          "internal pitch dependency was not remapped");
-  expect((int)sv.link_velo[0][8] == 9,
+  expect((int)SK_ENG_SV(&skred_global_engine).link_velo[0][8] == 9,
          "internal gate dependency was not remapped");
-  expect((int)sv.link_midi[0][10] == 11,
+  expect((int)SK_ENG_SV(&skred_global_engine).link_midi[0][10] == 11,
          "second instance dependency was not remapped");
-  expect((int)sv.link_midi[1][8] == 5,
+  expect((int)SK_ENG_SV(&skred_global_engine).link_midi[1][8] == 5,
          "external pitch dependency was incorrectly remapped");
-  expect(near(sv.delay_send[8], 0.75f),
+  expect(near(SK_ENG_SV(&skred_global_engine).delay_send[8], 0.75f),
          "group clone overwrote destination delay send");
-  expect(sv.control_events[8] == 1,
+  expect(SK_ENG_SV(&skred_global_engine).control_events[8] == 1,
          "group clone overwrote destination control-event setting");
 #ifdef SKRED_TEST_TRACKS
   expect(synth_record_track_get(8) == 3,
          "group clone overwrote destination track assignment");
 #endif
-  expect(sv.wave_range_override[8] == 0 && sv.loop_override[8] == 0,
+  expect(SK_ENG_SV(&skred_global_engine).wave_range_override[8] == 0 && SK_ENG_SV(&skred_global_engine).loop_override[8] == 0,
          "group clone retained stale destination overrides");
-  expect(sv.one_shot[8] == 1 && sv.interpolate[8] == 0 &&
-         sv.disconnect[8] == 1 && sv.amp_envelope_mode[8] == 1 &&
-         strcmp(sv.text[8], "prototype") == 0,
+  expect(SK_ENG_SV(&skred_global_engine).one_shot[8] == 1 && SK_ENG_SV(&skred_global_engine).interpolate[8] == 0 &&
+         SK_ENG_SV(&skred_global_engine).disconnect[8] == 1 && SK_ENG_SV(&skred_global_engine).amp_envelope_mode[8] == 1 &&
+         strcmp(SK_ENG_SV(&skred_global_engine).text[8], "prototype") == 0,
          "group clone omitted voice configuration");
 
   expect(skred_poly_note(0, 1001, 60, 0.8f, 0) == 0,
          "first poly note failed");
   expect(skred_poly_note(0, 1002, 64, 0.7f, 0) == 0,
          "second poly note failed");
-  expect(near(sv.last_midi_note[8], 60) && near(sv.last_midi_note[10], 64),
+  expect(near(SK_ENG_SV(&skred_global_engine).last_midi_note[8], 60) && near(SK_ENG_SV(&skred_global_engine).last_midi_note[10], 64),
          "poly notes did not use separate instances");
-  expect(near(sv.last_midi_note[9], 60) && near(sv.last_midi_note[11], 64),
+  expect(near(SK_ENG_SV(&skred_global_engine).last_midi_note[9], 60) && near(SK_ENG_SV(&skred_global_engine).last_midi_note[11], 64),
          "pitch links did not reach cloned members");
   expect(skred_poly_bend(0, 1001, 2, 0) == 0,
          "per-note bend failed");
-  expect(near(sv.freq[8], note_hz(62)),
+  expect(near(SK_ENG_SV(&skred_global_engine).freq[8], note_hz(62)),
          "per-note bend produced the wrong pitch");
   expect(skred_poly_bend(0, -1, 1, 0) == 0 &&
-         near(sv.freq[8], note_hz(63)) &&
-         near(sv.freq[10], note_hz(65)),
+         near(SK_ENG_SV(&skred_global_engine).freq[8], note_hz(63)) &&
+         near(SK_ENG_SV(&skred_global_engine).freq[10], note_hz(65)),
          "pool bend did not compose with per-note bend");
   expect(skred_poly_note(0, -1, 60, .5f, 0) < 0 &&
          skred_poly_release(0, -1, 0) < 0,
@@ -116,11 +116,11 @@ int main(void) {
   expect(skred_poly_note(1, 2001, 60, 0.8f, 0) == 0 &&
          skred_poly_note(1, 2002, 67, 0.6f, 0) == 0,
          "mono note stack failed");
-  expect(near(sv.last_midi_note[16], 67),
+  expect(near(SK_ENG_SV(&skred_global_engine).last_midi_note[16], 67),
          "last-note priority did not select newest note");
   expect(skred_poly_release(1, 2002, 0) == 0,
          "mono active release failed");
-  expect(near(sv.last_midi_note[16], 60),
+  expect(near(SK_ENG_SV(&skred_global_engine).last_midi_note[16], 60),
          "mono release did not return to held note");
   expect(skred_poly_release(1, 2001, 0) == 0,
          "mono final release failed");
@@ -146,12 +146,12 @@ int main(void) {
          "multi-instance pool could not switch to mono");
   expect(skred_poly_note(3, 4001, 60, .5f, 0) == 0 &&
          skred_poly_note(3, 4002, 55, .5f, 0) == 0 &&
-         near(sv.last_midi_note[24], 60) &&
+         near(SK_ENG_SV(&skred_global_engine).last_midi_note[24], 60) &&
          skred_poly_note(3, 4003, 67, .5f, 0) == 0 &&
-         near(sv.last_midi_note[24], 67),
+         near(SK_ENG_SV(&skred_global_engine).last_midi_note[24], 67),
          "high-note mono priority failed");
   expect(skred_poly_release(3, 4003, 0) == 0 &&
-         near(sv.last_midi_note[24], 60),
+         near(SK_ENG_SV(&skred_global_engine).last_midi_note[24], 60),
          "high-note priority fallback failed");
 
   expect(skred_poly_pool_set(4, 0, 28, 2,
@@ -166,15 +166,15 @@ int main(void) {
          skred_poly_note(4, 5101, 48, .5f, 0) == 0 &&
          skred_poly_note(4, 5102, 50, .5f, 0) == 0,
          "quietest pool setup failed");
-  sv.amp_env_val[28] = .8f;
-  sv.amp_env_val[29] = .8f;
-  sv.amp_env_val[30] = .1f;
-  sv.amp_env_val[31] = .1f;
+  SK_ENG_SV(&skred_global_engine).amp_env_val[28] = .8f;
+  SK_ENG_SV(&skred_global_engine).amp_env_val[29] = .8f;
+  SK_ENG_SV(&skred_global_engine).amp_env_val[30] = .1f;
+  SK_ENG_SV(&skred_global_engine).amp_env_val[31] = .1f;
   expect(skred_poly_note(4, 5103, 52, .5f, 0) == 0 &&
          strstr(skred_poly_pool_status(4), "instance 1 root v30 state held key 5103"),
          "quietest stealing failed");
 
-  sv.link_midi[0][9] = 8;
+  SK_ENG_SV(&skred_global_engine).link_midi[0][9] = 8;
 
   const char *ascii = skred_voice_graph(8, 0, 8);
   expect(strstr(ascii, "voice v8") && strstr(ascii, "pitch -> v9") &&

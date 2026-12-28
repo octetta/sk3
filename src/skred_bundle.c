@@ -1,3 +1,11 @@
+/*
+ * @module       skred_bundle
+ * @title        SKB1 Cartridge Reader, Remapper, and Standalone Player
+ * @state        skred_bundle_player_t, SK_ENG_SV / SK_ENG_SW
+ * @thread       Load time (allocates waves) + audio thread (skred_bundle_exec_step, allocation-free)
+ * @invariants   Executes precompiled skb_op_t steps directly against sk3_dsp and sk3_clock
+ *               without text parsing or OS dependencies.
+ */
 #include "skred_bundle.h"
 #include "synth.h"
 #include "synth-state.h"

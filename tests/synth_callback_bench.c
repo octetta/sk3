@@ -60,17 +60,17 @@ int main(int argc, char **argv) {
       cz_set(voice, 6, 0.6f);
     } else if (strcmp(scenario, "envelope") == 0) {
       cz_set(voice, 6, -0.2f);
-      envelope_configure_e(&sv.cz_envelope[voice], 0.01f, 0.3f, 0.5f, 0.4f);
-      sv.use_cz_envelope[voice] = 1;
-      sv.cz_env_depth[voice] = 0.8f;
+      envelope_configure_e(&SK_ENG_SV(&skred_global_engine).cz_envelope[voice], 0.01f, 0.3f, 0.5f, 0.4f);
+      SK_ENG_SV(&skred_global_engine).use_cz_envelope[voice] = 1;
+      SK_ENG_SV(&skred_global_engine).cz_env_depth[voice] = 0.8f;
     } else if (strcmp(scenario, "mod") == 0) {
       cz_set(voice, 6, 0.1f);
       cmod_set(voice, (voice + 1) % voices, 0.7f);
     } else if (strcmp(scenario, "all") == 0) {
       cz_set(voice, 6, -0.2f);
-      envelope_configure_e(&sv.cz_envelope[voice], 0.01f, 0.3f, 0.5f, 0.4f);
-      sv.use_cz_envelope[voice] = 1;
-      sv.cz_env_depth[voice] = 0.8f;
+      envelope_configure_e(&SK_ENG_SV(&skred_global_engine).cz_envelope[voice], 0.01f, 0.3f, 0.5f, 0.4f);
+      SK_ENG_SV(&skred_global_engine).use_cz_envelope[voice] = 1;
+      SK_ENG_SV(&skred_global_engine).cz_env_depth[voice] = 0.8f;
       cmod_set(voice, (voice + 1) % voices, 0.7f);
     } else if (strcmp(scenario, "off") != 0) {
       fprintf(stderr, "unknown scenario: %s\n", scenario);

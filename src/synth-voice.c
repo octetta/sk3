@@ -1,3 +1,11 @@
+/*
+ * @module       synth-voice
+ * @title        Per-Voice Parameter Setters, Copy, Reset, and Formatting
+ * @state        SK_ENG_SV(eng), SK_ENG_SW(eng), eng->auto_rt
+ * @thread       Control thread (setters, format, copy, reset) + audio thread (env/filter)
+ * @invariants   All *_ctx entry points default eng==NULL to &skred_global_engine and
+ *               validate voice/wave bounds via sk_voice_invalid / sk_wave_invalid.
+ */
 #include "synth.h"
 #include "synth-internal.h"
 #include "sk_dsp.h"

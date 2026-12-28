@@ -73,17 +73,17 @@ int main(void) {
     (1u << SKRED_MIDI_CONTROL_CHANGE) | (1u << SKRED_MIDI_START));
 
   assert(skred_midi_route_set(2, SKRED_MIDI_ROUTE_VOICE, 1, 2.0f) == 0);
-  float untouched_note = sv.last_midi_note[1];
+  float untouched_note = SK_ENG_SV(&skred_global_engine).last_midi_note[1];
   skred_midi_test_inject(SKRED_MIDI_NOTE_ON, 3, 72, 127);
   assert(skred_control_dispatch_pump(16) == 0);
-  assert(sv.last_midi_note[1] == untouched_note);
+  assert(SK_ENG_SV(&skred_global_engine).last_midi_note[1] == untouched_note);
   skred_midi_test_inject(SKRED_MIDI_NOTE_ON, 2, 60, 127);
   assert(skred_control_dispatch_pump(16) == 0);
-  assert(sv.last_midi_note[1] == 60.0f);
-  float unbent = sv.freq[1];
+  assert(SK_ENG_SV(&skred_global_engine).last_midi_note[1] == 60.0f);
+  float unbent = SK_ENG_SV(&skred_global_engine).freq[1];
   skred_midi_test_inject(SKRED_MIDI_PITCH_BEND, 2, 127, 127);
   assert(skred_control_dispatch_pump(16) == 0);
-  assert(sv.freq[1] > unbent);
+  assert(SK_ENG_SV(&skred_global_engine).freq[1] > unbent);
   skred_midi_test_inject(SKRED_MIDI_NOTE_OFF, 2, 60, 64);
   assert(skred_control_dispatch_pump(16) == 0);
 
@@ -96,12 +96,12 @@ int main(void) {
   assert(skred_control_dispatch_pump(32) == 0);
   assert(strstr(skred_poly_pool_status(0), "key 192") != NULL);
   assert(strstr(skred_poly_pool_status(0), "key 323") != NULL);
-  float channel_1_freq = sv.freq[2];
-  float channel_2_freq = sv.freq[3];
+  float channel_1_freq = SK_ENG_SV(&skred_global_engine).freq[2];
+  float channel_2_freq = SK_ENG_SV(&skred_global_engine).freq[3];
   skred_midi_test_inject(SKRED_MIDI_PITCH_BEND, 1, 127, 127);
   assert(skred_control_dispatch_pump(16) == 0);
-  assert(sv.freq[2] > channel_1_freq);
-  assert(fabsf(sv.freq[3] - channel_2_freq) < 0.001f);
+  assert(SK_ENG_SV(&skred_global_engine).freq[2] > channel_1_freq);
+  assert(fabsf(SK_ENG_SV(&skred_global_engine).freq[3] - channel_2_freq) < 0.001f);
   assert(skred_midi_route_count() == 2);
   assert(strstr(skred_midi_route_status(), "/mv 2,1,2") != NULL);
   assert(strstr(skred_midi_route_status(), "/mp .,0,2") != NULL);
@@ -128,14 +128,14 @@ int main(void) {
   assert(skred_midi_command("/mb cc,.,74 v4a{d2}") < 0);
   skred_midi_test_inject(SKRED_MIDI_CONTROL_CHANGE, 6, 73, 99);
   assert(skred_control_dispatch_pump(16) == 0);
-  assert(sv.user_amp[4] != 99.0f);
+  assert(SK_ENG_SV(&skred_global_engine).user_amp[4] != 99.0f);
   skred_midi_test_inject(SKRED_MIDI_CONTROL_CHANGE, 6, 74, 99);
   assert(skred_control_dispatch_pump(16) == 0);
-  assert(sv.user_amp[4] == 99.0f);
+  assert(SK_ENG_SV(&skred_global_engine).user_amp[4] == 99.0f);
   consume_skode(&midi_skode, "[mt]:[v5a-7] /mb 26 - .; mt");
   skred_midi_test_inject(SKRED_MIDI_START, -1, 0, 0);
   assert(skred_control_dispatch_pump(16) == 0);
-  assert(sv.user_amp[5] == -7.0f);
+  assert(SK_ENG_SV(&skred_global_engine).user_amp[5] == -7.0f);
   assert(skred_midi_binding_count() == 2);
   assert(strstr(skred_midi_binding_status(),
     "[v4a{d2}] /mb 11,.,74") != NULL);
@@ -176,18 +176,18 @@ int main(void) {
   {
     const uint8_t note_on[] = { 0x92, 69, 110 };
     assert(skred_midi_inject_raw(note_on, 3) == 1);
-    assert(sv.last_midi_note[1] == 69.0f);
-    float raw_unbent = sv.freq[1];
+    assert(SK_ENG_SV(&skred_global_engine).last_midi_note[1] == 69.0f);
+    float raw_unbent = SK_ENG_SV(&skred_global_engine).freq[1];
     const uint8_t bend_up[] = { 0xE2, 0x7F, 0x7F };
     assert(skred_midi_inject_raw(bend_up, 3) == 1);
-    assert(sv.freq[1] > raw_unbent);
+    assert(SK_ENG_SV(&skred_global_engine).freq[1] > raw_unbent);
     const uint8_t cc74[] = { 0xB2, 74, 42 };
     assert(skred_midi_inject_raw(cc74, 3) == 1);
-    assert(sv.user_amp[4] == 42.0f);
+    assert(SK_ENG_SV(&skred_global_engine).user_amp[4] == 42.0f);
     /* Verify pump does not double-route already-routed tag=1 events */
-    sv.user_amp[4] = -12.0f;
+    SK_ENG_SV(&skred_global_engine).user_amp[4] = -12.0f;
     assert(skred_control_dispatch_pump(16) == 0);
-    assert(sv.user_amp[4] == -12.0f);
+    assert(SK_ENG_SV(&skred_global_engine).user_amp[4] == -12.0f);
     const uint8_t note_off[] = { 0x82, 69, 0 };
     assert(skred_midi_inject_raw(note_off, 3) == 1);
   }

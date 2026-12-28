@@ -1,3 +1,11 @@
+/*
+ * @module       synth-osc
+ * @title        Wavetable, PolyBLEP, CZ Phase-Distortion, and LFSR Noise Oscillators
+ * @state        SK_ENG_SV(engine), SK_ENG_SW(engine), SK_ENG_CFG_C(engine)
+ * @thread       Audio thread (osc_next_at, osc_trigger, hard-sync) + control thread (ranges/loops)
+ * @invariants   Allocation-free in hot path; mip selection and hard-sync PolyBLEP operate solely
+ *               on the passed skred_engine_t *engine.
+ */
 #include "synth.h"
 #include "synth-internal.h"
 #include "util.h"

@@ -35,7 +35,7 @@ static int run_skb_file(const char *path) {
     }
     float rms = (float)sqrt(sum_sq / (double)(10 * 4800 * 2));
     printf("SKB1 [%s] (%ld bytes): scene=%d p0_len=%d p4_len=%d p4_state=%d rms=%.4f\n",
-           path, sz, seq_scene_active_get(), seq_pattern_length[0], seq_pattern_length[4], seq_state[4], rms);
+           path, sz, seq_scene_active_get(), seq_pattern_length[0], seq_pattern_length[4], skred_global_seq.state[4], rms);
     skred_clock_destroy(clk);
     skred_bundle_player_destroy(player);
     skred_dsp_destroy(dsp);

@@ -80,7 +80,6 @@ endif()
 
 add_library(sk3_dsp STATIC ${SK3_DSP_SOURCES})
 set_target_properties(sk3_dsp PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_compile_definitions(sk3_dsp PRIVATE SKRED_NO_LEGACY_GLOBALS)
 target_include_directories(sk3_dsp PUBLIC
     "${CMAKE_CURRENT_BINARY_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -100,7 +99,6 @@ set(SK3_CLOCK_SOURCES
 )
 add_library(sk3_clock STATIC ${SK3_CLOCK_SOURCES})
 set_target_properties(sk3_clock PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_compile_definitions(sk3_clock PRIVATE SKRED_NO_LEGACY_GLOBALS)
 target_include_directories(sk3_clock PUBLIC
     "${CMAKE_CURRENT_BINARY_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -115,11 +113,9 @@ endif()
 # Static library
 add_library(api STATIC ${API_SOURCES})
 set_target_properties(api PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_compile_definitions(api PRIVATE SKRED_NO_LEGACY_GLOBALS)
 
 # Shared library
 add_library(api_shared SHARED ${API_SOURCES})
-target_compile_definitions(api_shared PRIVATE SKRED_NO_LEGACY_GLOBALS)
 set_target_properties(api_shared PROPERTIES
     OUTPUT_NAME api
     VERSION "${PROJECT_VERSION}"

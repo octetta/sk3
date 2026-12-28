@@ -76,8 +76,8 @@ int main(int argc, char **argv) {
       synth(&skred_global_engine, output, input, PROBE_BLOCK, AUDIO_CHANNELS, NULL);
       hash = hash_bytes(hash, output, sizeof(output));
     }
-    hash = hash_bytes(hash, sv.phase, 8 * sizeof(*sv.phase));
-    hash = hash_bytes(hash, sv.sample, 8 * sizeof(*sv.sample));
+    hash = hash_bytes(hash, SK_ENG_SV(&skred_global_engine).phase, 8 * sizeof(*SK_ENG_SV(&skred_global_engine).phase));
+    hash = hash_bytes(hash, SK_ENG_SV(&skred_global_engine).sample, 8 * sizeof(*SK_ENG_SV(&skred_global_engine).sample));
     synth_free();
   }
 

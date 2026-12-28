@@ -121,20 +121,20 @@ static int test_four_concurrent_lanes_one_voice(void) {
     TEST_ASSERT(auto_voice_has_active_lanes(voice) == true);
 
     // Before sample 100, parameters shouldn't have been set yet
-    sv.freq[voice] = 100.0f;
-    sv.filter_freq[voice] = 200.0f;
-    sv.pulse_width[voice] = 0.5f;
-    sv.user_amp[voice] = 0.0f;
+    SK_ENG_SV(&skred_global_engine).freq[voice] = 100.0f;
+    SK_ENG_SV(&skred_global_engine).filter_freq[voice] = 200.0f;
+    SK_ENG_SV(&skred_global_engine).pulse_width[voice] = 0.5f;
+    SK_ENG_SV(&skred_global_engine).user_amp[voice] = 0.0f;
 
     auto_runtime_step_sample(99, voice);
-    TEST_ASSERT(sv.freq[voice] == 100.0f);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).freq[voice] == 100.0f);
 
     // At sample 100, all 4 instructions fire simultaneously
     auto_runtime_step_sample(100, voice);
-    TEST_ASSERT(sv.freq[voice] == 330.0f);
-    TEST_ASSERT(sv.filter_freq[voice] == 1500.0f);
-    TEST_ASSERT(fabsf(sv.pulse_width[voice] - 0.75f) < 1e-5f);
-    TEST_ASSERT(fabsf(sv.user_amp[voice] - (-6.0f)) < 1e-5f);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).freq[voice] == 330.0f);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).filter_freq[voice] == 1500.0f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).pulse_width[voice] - 0.75f) < 1e-5f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).user_amp[voice] - (-6.0f)) < 1e-5f);
 
     auto_runtime_free();
     printf("PASS: test_four_concurrent_lanes_one_voice\n");
@@ -171,8 +171,8 @@ static int test_independent_parameters_shared_def(void) {
     auto_runtime_step_sample(0, 0);
     auto_runtime_step_sample(0, 1);
 
-    TEST_ASSERT(sv.freq[0] == 220.0f);
-    TEST_ASSERT(sv.freq[1] == 880.0f);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).freq[0] == 220.0f);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).freq[1] == 880.0f);
 
     auto_runtime_free();
     printf("PASS: test_independent_parameters_shared_def\n");
@@ -201,15 +201,15 @@ static int test_ramp_interpolation(void) {
 
     // Sample 0: Sets initial 100 Hz and starts ramp towards 500 Hz
     auto_runtime_step_sample(0, voice);
-    TEST_ASSERT(sv.freq[voice] == 100.0f);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).freq[voice] == 100.0f);
 
     // Halfway at sample 500: (500 - 0) / 1000 = 0.5 -> 100 + 0.5 * 400 = 300 Hz
     auto_runtime_step_sample(500, voice);
-    TEST_ASSERT(fabsf(sv.freq[voice] - 300.0f) < 1.0f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).freq[voice] - 300.0f) < 1.0f);
 
     // At sample 1000: ramp completes at 500 Hz
     auto_runtime_step_sample(1000, voice);
-    TEST_ASSERT(fabsf(sv.freq[voice] - 500.0f) < 1e-4f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).freq[voice] - 500.0f) < 1e-4f);
 
     auto_runtime_free();
     printf("PASS: test_ramp_interpolation\n");
@@ -234,9 +234,9 @@ static int test_voice_reset_and_generation(void) {
     auto_voice_bump_generation(voice);
 
     // Step sample should notice generation mismatch, detach lane and NOT fire writes
-    sv.freq[voice] = 123.0f;
+    SK_ENG_SV(&skred_global_engine).freq[voice] = 123.0f;
     auto_runtime_step_sample(0, voice);
-    TEST_ASSERT(sv.freq[voice] == 123.0f); // Did not overwrite
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).freq[voice] == 123.0f); // Did not overwrite
     TEST_ASSERT(auto_lane_get(voice, 0)->state == AUTO_LANE_STATE_FREE);
 
     auto_runtime_free();
@@ -275,7 +275,7 @@ static int test_scheduled_parameter_update(void) {
     // When the instruction fires at sample 100, it applies the updated parameter
     auto_runtime_step_sample(0, voice);
     auto_runtime_step_sample(100, voice);
-    TEST_ASSERT(sv.filter_freq[voice] == 2400.0f);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).filter_freq[voice] == 2400.0f);
 
     auto_runtime_free();
     printf("PASS: test_scheduled_parameter_update\n");
@@ -296,25 +296,25 @@ static int test_pitch_bend_relative_modulation(void) {
 
     auto_instance_t *inst = auto_instance_create(&def);
     int voice = 0;
-    sv.freq[voice] = 440.0f; // User's played note
-    sv.freq_bend[voice] = 0.0f;
+    SK_ENG_SV(&skred_global_engine).freq[voice] = 440.0f; // User's played note
+    SK_ENG_SV(&skred_global_engine).freq_bend[voice] = 0.0f;
 
     TEST_ASSERT(auto_lane_attach(voice, 0, inst) == AUTO_OK);
     TEST_ASSERT(auto_lane_start(voice, 0, 0) == AUTO_OK);
 
     // Initial state
     auto_runtime_step_sample(0, voice);
-    TEST_ASSERT(sv.freq[voice] == 440.0f); // Base pitch preserved!
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).freq[voice] == 440.0f); // Base pitch preserved!
 
     // Midpoint at sample 500: bend should be ~0.5
     auto_runtime_step_sample(500, voice);
-    TEST_ASSERT(sv.freq[voice] == 440.0f); // Base pitch NEVER clobbered!
-    TEST_ASSERT(fabsf(sv.freq_bend[voice] - 0.5f) < 0.05f);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).freq[voice] == 440.0f); // Base pitch NEVER clobbered!
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).freq_bend[voice] - 0.5f) < 0.05f);
 
     // End at sample 1000: bend is 1.0
     auto_runtime_step_sample(1000, voice);
-    TEST_ASSERT(sv.freq[voice] == 440.0f);
-    TEST_ASSERT(fabsf(sv.freq_bend[voice] - 1.0f) < 1e-4f);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).freq[voice] == 440.0f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).freq_bend[voice] - 1.0f) < 1e-4f);
 
     auto_runtime_free();
     printf("PASS: test_pitch_bend_relative_modulation\n");
@@ -335,30 +335,30 @@ static int test_adsr_sustain_and_release(void) {
 
     auto_instance_t *inst = auto_instance_create(&def);
     int voice = 0;
-    sv.amp_bend[voice] = 0.0f;
+    SK_ENG_SV(&skred_global_engine).amp_bend[voice] = 0.0f;
 
     TEST_ASSERT(auto_lane_attach(voice, 0, inst) == AUTO_OK);
     TEST_ASSERT(auto_lane_start(voice, 0, 0) == AUTO_OK);
 
     // Sample 0: starts at 0.0
     auto_runtime_step_sample(0, voice);
-    TEST_ASSERT(sv.amp_bend[voice] == 0.0f);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).amp_bend[voice] == 0.0f);
 
     // Sample 100: peak at 1.0 (end of attack)
     auto_runtime_step_sample(100, voice);
-    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 1.0f) < 1e-4f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).amp_bend[voice] - 1.0f) < 1e-4f);
 
     // Sample 200: reaches sustain level 0.4 and enters sustain
     auto_runtime_step_sample(200, voice);
-    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.4f) < 1e-4f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).amp_bend[voice] - 0.4f) < 1e-4f);
     const auto_lane_t *lane = auto_lane_get(voice, 0);
     TEST_ASSERT(lane->sustaining == true);
 
     // Sample 300, 400, 500: holds steadily at sustain 0.4
     auto_runtime_step_sample(300, voice);
-    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.4f) < 1e-4f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).amp_bend[voice] - 0.4f) < 1e-4f);
     auto_runtime_step_sample(500, voice);
-    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.4f) < 1e-4f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).amp_bend[voice] - 0.4f) < 1e-4f);
     TEST_ASSERT(lane->sustaining == true);
 
     // Release key at sample 500
@@ -368,11 +368,11 @@ static int test_adsr_sustain_and_release(void) {
     // Step sample 550 (halfway through release ramp: 500 + 50)
     auto_runtime_step_sample(500, voice); // Trigger release ramp start
     auto_runtime_step_sample(550, voice);
-    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.2f) < 0.05f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).amp_bend[voice] - 0.2f) < 0.05f);
 
     // Step sample 600 (end of release)
     auto_runtime_step_sample(600, voice);
-    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.0f) < 1e-4f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).amp_bend[voice] - 0.0f) < 1e-4f);
     TEST_ASSERT(lane->state == AUTO_LANE_STATE_COMPLETED);
 
     // Note retrigger on same voice
@@ -395,7 +395,7 @@ static int test_early_release_interrupt(void) {
 
     auto_instance_t *inst = auto_instance_create(&def);
     int voice = 0;
-    sv.amp_bend[voice] = 0.0f;
+    SK_ENG_SV(&skred_global_engine).amp_bend[voice] = 0.0f;
 
     TEST_ASSERT(auto_lane_attach(voice, 0, inst) == AUTO_OK);
     TEST_ASSERT(auto_lane_start(voice, 0, 0) == AUTO_OK);
@@ -403,7 +403,7 @@ static int test_early_release_interrupt(void) {
     // Run to sample 50 (halfway through attack, amp_bend is ~0.5)
     auto_runtime_step_sample(0, voice);
     auto_runtime_step_sample(50, voice);
-    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.5f) < 0.05f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).amp_bend[voice] - 0.5f) < 0.05f);
 
     // Early release while attack is still underway
     auto_voice_release(voice);
@@ -416,11 +416,11 @@ static int test_early_release_interrupt(void) {
     auto_runtime_step_sample(50, voice);
     // Halfway through release ramp (50 + 50 = 100 samples): halfway from 0.5 to 0.0 is 0.25
     auto_runtime_step_sample(100, voice);
-    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.25f) < 0.05f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).amp_bend[voice] - 0.25f) < 0.05f);
 
     // End of release ramp (50 + 100 = 150 samples): reaches 0.0
     auto_runtime_step_sample(150, voice);
-    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.0f) < 1e-4f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).amp_bend[voice] - 0.0f) < 1e-4f);
     TEST_ASSERT(lane->state == AUTO_LANE_STATE_COMPLETED);
 
     auto_runtime_free();
@@ -442,26 +442,26 @@ static int test_lfo_continuous_cycling(void) {
 
     auto_instance_t *inst = auto_instance_create(&def);
     int voice = 0;
-    sv.freq_bend[voice] = 0.0f;
+    SK_ENG_SV(&skred_global_engine).freq_bend[voice] = 0.0f;
 
     TEST_ASSERT(auto_lane_attach(voice, 0, inst) == AUTO_OK);
     TEST_ASSERT(auto_lane_start(voice, 0, 0) == AUTO_OK);
 
     // Quarter period: peak at +0.5
     for (uint64_t s = 0; s <= q1; s += 10) auto_runtime_step_sample(s, voice);
-    TEST_ASSERT(fabsf(sv.freq_bend[voice] - 0.5f) < 0.05f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).freq_bend[voice] - 0.5f) < 0.05f);
 
     // Three-quarter period: trough at -0.5
     for (uint64_t s = q1 + 10; s <= q3; s += 10) auto_runtime_step_sample(s, voice);
-    TEST_ASSERT(fabsf(sv.freq_bend[voice] - (-0.5f)) < 0.05f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).freq_bend[voice] - (-0.5f)) < 0.05f);
 
     // Full period: returns to 0.0
     for (uint64_t s = q3 + 10; s <= T_samples; s += 10) auto_runtime_step_sample(s, voice);
-    TEST_ASSERT(fabsf(sv.freq_bend[voice] - 0.0f) < 0.05f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).freq_bend[voice] - 0.0f) < 0.05f);
 
     // Second period quarter: peak at +0.5 again (proves loop succeeded)
     for (uint64_t s = T_samples + 10; s <= T_samples + q1; s += 10) auto_runtime_step_sample(s, voice);
-    TEST_ASSERT(fabsf(sv.freq_bend[voice] - 0.5f) < 0.05f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).freq_bend[voice] - 0.5f) < 0.05f);
 
     auto_runtime_free();
     printf("PASS: test_lfo_continuous_cycling\n");
@@ -487,12 +487,12 @@ static int test_legacy_envelope_adaptation_and_delay_send(void) {
     // Step through attack to peak (0.0 dB)
     for (uint64_t s = 0; s <= att_samples; s += 10) auto_runtime_step_sample(s, voice);
     auto_runtime_step_sample(att_samples, voice);
-    TEST_ASSERT(fabsf(sv.amp_bend[voice] - 0.0f) < 0.05f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).amp_bend[voice] - 0.0f) < 0.05f);
 
     // Step through decay to sustain (-0.4)
     for (uint64_t s = att_samples + 10; s <= att_samples + dec_samples; s += 10) auto_runtime_step_sample(s, voice);
     auto_runtime_step_sample(att_samples + dec_samples, voice);
-    TEST_ASSERT(fabsf(sv.amp_bend[voice] - (-0.4f)) < 0.05f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).amp_bend[voice] - (-0.4f)) < 0.05f);
     TEST_ASSERT(auto_lane_get(voice, 0)->sustaining == true);
 
     // Note-off release
@@ -501,7 +501,7 @@ static int test_legacy_envelope_adaptation_and_delay_send(void) {
     auto_runtime_step_sample(rel_start, voice);
     for (uint64_t s = rel_start + 10; s <= rel_start + rel_samples; s += 10) auto_runtime_step_sample(s, voice);
     auto_runtime_step_sample(rel_start + rel_samples, voice);
-    TEST_ASSERT(fabsf(sv.amp_bend[voice] - (-1.0f)) < 0.05f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).amp_bend[voice] - (-1.0f)) < 0.05f);
 
     // 2. Reset envelope to flat (bypass) -> should detach lane
     TEST_ASSERT(auto_legacy_envelope_set(voice, 0, SYNTH_OP_AMP_BEND, 0.0f, 0.0f, 1.0f, 0.0f) == AUTO_OK);
@@ -510,11 +510,11 @@ static int test_legacy_envelope_adaptation_and_delay_send(void) {
 
     // 3. Delay send direct operation and clamping
     TEST_ASSERT(synth_op_delay_send(voice, 0.85f) == 0);
-    TEST_ASSERT(fabsf(sv.delay_send[voice] - 0.85f) < 0.001f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).delay_send[voice] - 0.85f) < 0.001f);
     TEST_ASSERT(synth_op_delay_send(voice, 1.5f) == 0);
-    TEST_ASSERT(fabsf(sv.delay_send[voice] - 1.0f) < 0.001f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).delay_send[voice] - 1.0f) < 0.001f);
     TEST_ASSERT(synth_op_delay_send(voice, -0.2f) == 0);
-    TEST_ASSERT(fabsf(sv.delay_send[voice] - 0.0f) < 0.001f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).delay_send[voice] - 0.0f) < 0.001f);
     TEST_ASSERT(synth_op_delay_send(-1, 0.5f) == -1);
     TEST_ASSERT(synth_op_delay_send(voice, NAN) == -1);
 
@@ -526,7 +526,7 @@ static int test_legacy_envelope_adaptation_and_delay_send(void) {
     TEST_ASSERT(auto_voice_has_active_lanes(voice));
     uint64_t ds_att = (uint64_t)(0.01 * MAIN_SAMPLE_RATE);
     for (uint64_t s = 0; s <= ds_att; s += 10) auto_runtime_step_sample(s, voice);
-    TEST_ASSERT(fabsf(sv.delay_send[voice] - 1.0f) < 0.05f);
+    TEST_ASSERT(fabsf(SK_ENG_SV(&skred_global_engine).delay_send[voice] - 1.0f) < 0.05f);
 
     auto_runtime_free();
     printf("PASS: test_legacy_envelope_adaptation_and_delay_send\n");
@@ -740,14 +740,14 @@ static int test_p1_3_voice_capacity_256_and_runtime_limit(void) {
     TEST_ASSERT(!auto_runtime_voice_is_active(VOICE_MAX));
 
     /* Step audio via synth_capture for voice 255 and verify amp_env advances */
-    sv.user_amp[VOICE_MAX - 1] = 0.5f;
-    sv.amp[VOICE_MAX - 1] = 0.5f;
-    sv.finished[VOICE_MAX - 1] = 0;
+    SK_ENG_SV(&skred_global_engine).user_amp[VOICE_MAX - 1] = 0.5f;
+    SK_ENG_SV(&skred_global_engine).amp[VOICE_MAX - 1] = 0.5f;
+    SK_ENG_SV(&skred_global_engine).finished[VOICE_MAX - 1] = 0;
     float out[128 * 2];
     float in[128 * 2];
     memset(in, 0, sizeof(in));
     synth_capture(&skred_global_engine, out, in, 128, 2, 2, NULL);
-    TEST_ASSERT(sv.amp_env_val[VOICE_MAX - 1] > 0.0f);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).amp_env_val[VOICE_MAX - 1] > 0.0f);
 
     synth_free();
     synth_config_defaults();
@@ -851,14 +851,14 @@ static int test_p1_4_audio_active_attach_copy_trigger_release(void) {
 
     /* Trigger clone voice 1 before any audio block drains the queue */
     TEST_ASSERT(envelope_velocity(1, 0.75f) == 0);
-    TEST_ASSERT(sv.use_amp_envelope[1] == 1);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).use_amp_envelope[1] == 1);
 
     float out[128 * 2];
     int blocks_hold = (48000 / 10) / 128; /* 100ms -> should reach sustain ~0.5 */
     for (int b = 0; b < blocks_hold; b++) {
         synth_capture(&skred_global_engine, out, NULL, 128, 2, 0, NULL);
     }
-    TEST_ASSERT(sv.amp_env_val[1] > 0.35f && sv.amp_env_val[1] < 0.65f);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).amp_env_val[1] > 0.35f && SK_ENG_SV(&skred_global_engine).amp_env_val[1] < 0.65f);
 
     /* Release clone voice 1 and verify it decays cleanly to 0 */
     TEST_ASSERT(envelope_velocity(1, 0.0f) == 0);
@@ -866,7 +866,7 @@ static int test_p1_4_audio_active_attach_copy_trigger_release(void) {
     for (int b = 0; b < blocks_rel; b++) {
         synth_capture(&skred_global_engine, out, NULL, 128, 2, 0, NULL);
     }
-    TEST_ASSERT(sv.amp_env_val[1] < 0.01f);
+    TEST_ASSERT(SK_ENG_SV(&skred_global_engine).amp_env_val[1] < 0.01f);
     const auto_lane_t *l1 = auto_lane_get(1, 0);
     TEST_ASSERT(l1 && l1->state == AUTO_LANE_STATE_COMPLETED);
 

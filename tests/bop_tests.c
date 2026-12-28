@@ -257,7 +257,7 @@ int main(void) {
 
     // Render audio to advance sample clock and trigger instruction
     skred_process_stereo(out_left, out_right, 64);
-    assert(sv.freq[0] == 550.0f);
+    assert(SK_ENG_SV(&skred_global_engine).freq[0] == 550.0f);
 
     // 11.c: Update parameter via BOP opcode
     float param_args[3] = {0.0f, 0.0f, 770.0f}; // lane 0, param 0, 770 Hz

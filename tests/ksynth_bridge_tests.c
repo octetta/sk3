@@ -182,30 +182,30 @@ static void test_skode_wave_round_trip(void) {
                 (size_t)ands_data_len(ctx.parse), concatenated, 6);
 
   consume(test, &ctx, "k>w300");
-  if (!sw.data[300] || sw.size[300] != 6) {
+  if (!SK_ENG_SW(&skred_global_engine).data[300] || SK_ENG_SW(&skred_global_engine).size[300] != 6) {
     fail(test, "parser data was not loaded into wave 300");
   }
-  if (sw.one_shot[300] || sw.loop_start[300] != 0 ||
-      sw.loop_end[300] != sw.size[300]) {
+  if (SK_ENG_SW(&skred_global_engine).one_shot[300] || SK_ENG_SW(&skred_global_engine).loop_start[300] != 0 ||
+      SK_ENG_SW(&skred_global_engine).loop_end[300] != SK_ENG_SW(&skred_global_engine).size[300]) {
     fail(test, "k>w did not install a full-range cycle");
   }
   consume(test, &ctx, "v0 w300,1");
-  if (sv.playback_class[0] != OSC_PLAYBACK_CYCLE_SIMPLE)
+  if (SK_ENG_SV(&skred_global_engine).playback_class[0] != OSC_PLAYBACK_CYCLE_SIMPLE)
     fail(test, "cycle wave did not select simple playback");
   consume(test, &ctx, "w300,1,1");
-  if (sv.playback_class[0] != OSC_PLAYBACK_GENERAL)
+  if (SK_ENG_SV(&skred_global_engine).playback_class[0] != OSC_PLAYBACK_GENERAL)
     fail(test, "one-shot override did not select general playback");
   consume(test, &ctx, "w300,1");
-  if (sv.one_shot[0] || sv.playback_class[0] != OSC_PLAYBACK_CYCLE_SIMPLE)
+  if (SK_ENG_SV(&skred_global_engine).one_shot[0] || SK_ENG_SV(&skred_global_engine).playback_class[0] != OSC_PLAYBACK_CYCLE_SIMPLE)
     fail(test, "wave reselection did not restore its stored cycle mode");
 
   consume(test, &ctx, "k>w301,22050,1");
-  if (!sw.data[301] || sw.size[301] != 6 || !sw.one_shot[301] ||
-      fabsf(sw.rate[301] - 22050.0f) > 0.01f) {
+  if (!SK_ENG_SW(&skred_global_engine).data[301] || SK_ENG_SW(&skred_global_engine).size[301] != 6 || !SK_ENG_SW(&skred_global_engine).one_shot[301] ||
+      fabsf(SK_ENG_SW(&skred_global_engine).rate[301] - 22050.0f) > 0.01f) {
     fail(test, "k>w one-shot options were not applied");
   }
   consume(test, &ctx, "w301,1");
-  if (!sv.one_shot[0] || sv.playback_class[0] != OSC_PLAYBACK_GENERAL)
+  if (!SK_ENG_SV(&skred_global_engine).one_shot[0] || SK_ENG_SV(&skred_global_engine).playback_class[0] != OSC_PLAYBACK_GENERAL)
     fail(test, "one-shot wave mode was not inherited");
 
   consume(test, &ctx, "w>k300,1 [i B] ks kw>1000");
@@ -285,34 +285,34 @@ static void test_runtime_drum_wavetable_initialization(void) {
   for (int i = 0; expected_drums[i].slot != 0; i++) {
     int w = expected_drums[i].slot;
     const char *name = expected_drums[i].name;
-    if (!sw.data[w]) {
+    if (!SK_ENG_SW(&skred_global_engine).data[w]) {
       char msg[128];
       snprintf(msg, sizeof(msg), "drum slot %d (%s) data is null", w, name);
       fail(test, msg);
       continue;
     }
-    if (strcmp(sw.name[w], name) != 0) {
+    if (strcmp(SK_ENG_SW(&skred_global_engine).name[w], name) != 0) {
       char msg[128];
-      snprintf(msg, sizeof(msg), "drum slot %d name expected '%s', got '%s'", w, name, sw.name[w]);
+      snprintf(msg, sizeof(msg), "drum slot %d name expected '%s', got '%s'", w, name, SK_ENG_SW(&skred_global_engine).name[w]);
       fail(test, msg);
     }
-    if (sw.size[w] < expected_drums[i].expected_min_samples) {
+    if (SK_ENG_SW(&skred_global_engine).size[w] < expected_drums[i].expected_min_samples) {
       char msg[128];
       snprintf(msg, sizeof(msg), "drum slot %d size %d less than expected %d",
-               w, sw.size[w], expected_drums[i].expected_min_samples);
+               w, SK_ENG_SW(&skred_global_engine).size[w], expected_drums[i].expected_min_samples);
       fail(test, msg);
     }
-    if (sw.rate[w] != (float)MAIN_SAMPLE_RATE) {
+    if (SK_ENG_SW(&skred_global_engine).rate[w] != (float)MAIN_SAMPLE_RATE) {
       char msg[128];
-      snprintf(msg, sizeof(msg), "drum slot %d sample rate expected %.1f, got %.1f", w, (float)MAIN_SAMPLE_RATE, sw.rate[w]);
+      snprintf(msg, sizeof(msg), "drum slot %d sample rate expected %.1f, got %.1f", w, (float)MAIN_SAMPLE_RATE, SK_ENG_SW(&skred_global_engine).rate[w]);
       fail(test, msg);
     }
-    if (!sw.one_shot[w]) {
+    if (!SK_ENG_SW(&skred_global_engine).one_shot[w]) {
       char msg[128];
       snprintf(msg, sizeof(msg), "drum slot %d is not marked one_shot", w);
       fail(test, msg);
     }
-    if (!sw.readonly[w]) {
+    if (!SK_ENG_SW(&skred_global_engine).readonly[w]) {
       char msg[128];
       snprintf(msg, sizeof(msg), "drum slot %d is not marked readonly", w);
       fail(test, msg);
@@ -320,8 +320,8 @@ static void test_runtime_drum_wavetable_initialization(void) {
 
     // Check that samples are non-zero
     double energy = 0.0;
-    for (int s = 0; s < sw.size[w]; s++) {
-      energy += sw.data[w][s] * sw.data[w][s];
+    for (int s = 0; s < SK_ENG_SW(&skred_global_engine).size[w]; s++) {
+      energy += SK_ENG_SW(&skred_global_engine).data[w][s] * SK_ENG_SW(&skred_global_engine).data[w][s];
     }
     if (energy <= 1e-6) {
       char msg[128];
@@ -382,34 +382,34 @@ static void test_runtime_esq1_wavetable_initialization(void) {
   for (int i = 0; expected_esq1[i].slot != 0; i++) {
     int w = expected_esq1[i].slot;
     const char *name = expected_esq1[i].name;
-    if (!sw.data[w]) {
+    if (!SK_ENG_SW(&skred_global_engine).data[w]) {
       char msg[128];
       snprintf(msg, sizeof(msg), "esq1 slot %d (%s) data is null", w, name);
       fail(test, msg);
       continue;
     }
-    if (strcmp(sw.name[w], name) != 0) {
+    if (strcmp(SK_ENG_SW(&skred_global_engine).name[w], name) != 0) {
       char msg[128];
-      snprintf(msg, sizeof(msg), "esq1 slot %d name expected '%s', got '%s'", w, name, sw.name[w]);
+      snprintf(msg, sizeof(msg), "esq1 slot %d name expected '%s', got '%s'", w, name, SK_ENG_SW(&skred_global_engine).name[w]);
       fail(test, msg);
     }
-    if (sw.size[w] != 4096) {
+    if (SK_ENG_SW(&skred_global_engine).size[w] != 4096) {
       char msg[128];
-      snprintf(msg, sizeof(msg), "esq1 slot %d size expected 4096, got %d", w, sw.size[w]);
+      snprintf(msg, sizeof(msg), "esq1 slot %d size expected 4096, got %d", w, SK_ENG_SW(&skred_global_engine).size[w]);
       fail(test, msg);
     }
-    if (sw.rate[w] != (float)MAIN_SAMPLE_RATE) {
+    if (SK_ENG_SW(&skred_global_engine).rate[w] != (float)MAIN_SAMPLE_RATE) {
       char msg[128];
-      snprintf(msg, sizeof(msg), "esq1 slot %d sample rate expected %.1f, got %.1f", w, (float)MAIN_SAMPLE_RATE, sw.rate[w]);
+      snprintf(msg, sizeof(msg), "esq1 slot %d sample rate expected %.1f, got %.1f", w, (float)MAIN_SAMPLE_RATE, SK_ENG_SW(&skred_global_engine).rate[w]);
       fail(test, msg);
     }
-    if (sw.one_shot[w] != expected_esq1[i].is_oneshot) {
+    if (SK_ENG_SW(&skred_global_engine).one_shot[w] != expected_esq1[i].is_oneshot) {
       char msg[128];
       snprintf(msg, sizeof(msg), "esq1 slot %d one_shot expected %d, got %d",
-               w, expected_esq1[i].is_oneshot, sw.one_shot[w]);
+               w, expected_esq1[i].is_oneshot, SK_ENG_SW(&skred_global_engine).one_shot[w]);
       fail(test, msg);
     }
-    if (!sw.readonly[w]) {
+    if (!SK_ENG_SW(&skred_global_engine).readonly[w]) {
       char msg[128];
       snprintf(msg, sizeof(msg), "esq1 slot %d is not marked readonly", w);
       fail(test, msg);
@@ -417,8 +417,8 @@ static void test_runtime_esq1_wavetable_initialization(void) {
 
     // Check that samples are non-zero
     double energy = 0.0;
-    for (int s = 0; s < sw.size[w]; s++) {
-      energy += sw.data[w][s] * sw.data[w][s];
+    for (int s = 0; s < SK_ENG_SW(&skred_global_engine).size[w]; s++) {
+      energy += SK_ENG_SW(&skred_global_engine).data[w][s] * SK_ENG_SW(&skred_global_engine).data[w][s];
     }
     if (energy <= 1e-6) {
       char msg[128];
@@ -462,38 +462,38 @@ static void test_runtime_dwg_wavetable_initialization(void) {
   for (int i = 0; expected_dwg[i].slot != 0; i++) {
     int w = expected_dwg[i].slot;
     const char *name = expected_dwg[i].name;
-    if (!sw.data[w]) {
+    if (!SK_ENG_SW(&skred_global_engine).data[w]) {
       char msg[128];
       snprintf(msg, sizeof(msg), "dwg slot %d (%s) data is null", w, name);
       fail(test, msg);
       continue;
     }
-    if (strcmp(sw.name[w], name) != 0) {
+    if (strcmp(SK_ENG_SW(&skred_global_engine).name[w], name) != 0) {
       char msg[128];
-      snprintf(msg, sizeof(msg), "dwg slot %d name expected '%s', got '%s'", w, name, sw.name[w]);
+      snprintf(msg, sizeof(msg), "dwg slot %d name expected '%s', got '%s'", w, name, SK_ENG_SW(&skred_global_engine).name[w]);
       fail(test, msg);
     }
-    if (sw.size[w] != 4096) {
+    if (SK_ENG_SW(&skred_global_engine).size[w] != 4096) {
       char msg[128];
-      snprintf(msg, sizeof(msg), "dwg slot %d size expected 4096, got %d", w, sw.size[w]);
+      snprintf(msg, sizeof(msg), "dwg slot %d size expected 4096, got %d", w, SK_ENG_SW(&skred_global_engine).size[w]);
       fail(test, msg);
     }
-    if (sw.rate[w] != (float)MAIN_SAMPLE_RATE) {
+    if (SK_ENG_SW(&skred_global_engine).rate[w] != (float)MAIN_SAMPLE_RATE) {
       char msg[128];
-      snprintf(msg, sizeof(msg), "dwg slot %d sample rate expected %.1f, got %.1f", w, (float)MAIN_SAMPLE_RATE, sw.rate[w]);
+      snprintf(msg, sizeof(msg), "dwg slot %d sample rate expected %.1f, got %.1f", w, (float)MAIN_SAMPLE_RATE, SK_ENG_SW(&skred_global_engine).rate[w]);
       fail(test, msg);
     }
-    if (sw.one_shot[w] != 0) {
+    if (SK_ENG_SW(&skred_global_engine).one_shot[w] != 0) {
       char msg[128];
-      snprintf(msg, sizeof(msg), "dwg slot %d one_shot expected 0, got %d", w, sw.one_shot[w]);
+      snprintf(msg, sizeof(msg), "dwg slot %d one_shot expected 0, got %d", w, SK_ENG_SW(&skred_global_engine).one_shot[w]);
       fail(test, msg);
     }
-    if (!sw.readonly[w]) {
+    if (!SK_ENG_SW(&skred_global_engine).readonly[w]) {
       char msg[128];
       snprintf(msg, sizeof(msg), "dwg slot %d is not marked readonly", w);
       fail(test, msg);
     }
-    if (!sw.is_heap[w]) {
+    if (!SK_ENG_SW(&skred_global_engine).is_heap[w]) {
       char msg[128];
       snprintf(msg, sizeof(msg), "dwg slot %d is not marked heap", w);
       fail(test, msg);
@@ -501,8 +501,8 @@ static void test_runtime_dwg_wavetable_initialization(void) {
 
     // Check that samples are non-zero
     double energy = 0.0;
-    for (int s = 0; s < sw.size[w]; s++) {
-      energy += sw.data[w][s] * sw.data[w][s];
+    for (int s = 0; s < SK_ENG_SW(&skred_global_engine).size[w]; s++) {
+      energy += SK_ENG_SW(&skred_global_engine).data[w][s] * SK_ENG_SW(&skred_global_engine).data[w][s];
     }
     if (energy <= 1e-6) {
       char msg[128];
@@ -513,36 +513,36 @@ static void test_runtime_dwg_wavetable_initialization(void) {
 
   // Test slot 49: centered krg2 (phase-rotated slot 16 dwg-clarinet)
   int centered = 49;
-  if (!sw.data[centered]) {
+  if (!SK_ENG_SW(&skred_global_engine).data[centered]) {
     fail(test, "centered krg2 (slot 49) data is null");
   } else {
-    if (strcmp(sw.name[centered], "centered krg2") != 0) {
+    if (strcmp(SK_ENG_SW(&skred_global_engine).name[centered], "centered krg2") != 0) {
       char msg[128];
-      snprintf(msg, sizeof(msg), "slot 49 name expected 'centered krg2', got '%s'", sw.name[centered]);
+      snprintf(msg, sizeof(msg), "slot 49 name expected 'centered krg2', got '%s'", SK_ENG_SW(&skred_global_engine).name[centered]);
       fail(test, msg);
     }
-    if (sw.size[centered] != 4096) {
+    if (SK_ENG_SW(&skred_global_engine).size[centered] != 4096) {
       char msg[128];
-      snprintf(msg, sizeof(msg), "slot 49 size expected 4096, got %d", sw.size[centered]);
+      snprintf(msg, sizeof(msg), "slot 49 size expected 4096, got %d", SK_ENG_SW(&skred_global_engine).size[centered]);
       fail(test, msg);
     }
-    if (sw.rate[centered] != (float)MAIN_SAMPLE_RATE) {
+    if (SK_ENG_SW(&skred_global_engine).rate[centered] != (float)MAIN_SAMPLE_RATE) {
       char msg[128];
-      snprintf(msg, sizeof(msg), "slot 49 rate expected %.1f, got %.1f", (float)MAIN_SAMPLE_RATE, sw.rate[centered]);
+      snprintf(msg, sizeof(msg), "slot 49 rate expected %.1f, got %.1f", (float)MAIN_SAMPLE_RATE, SK_ENG_SW(&skred_global_engine).rate[centered]);
       fail(test, msg);
     }
-    if (sw.one_shot[centered] != 0 || !sw.readonly[centered] || !sw.is_heap[centered]) {
+    if (SK_ENG_SW(&skred_global_engine).one_shot[centered] != 0 || !SK_ENG_SW(&skred_global_engine).readonly[centered] || !SK_ENG_SW(&skred_global_engine).is_heap[centered]) {
       fail(test, "slot 49 flags incorrect");
     }
 
     // Verify 3/4 cycle phase shift relative to slot 16 (offset = 3072)
     int src = 16;
     for (int off = 0; off < 4096; off++) {
-      float expected_val = sw.data[src][(off + 3072) % 4096];
-      if (fabsf(sw.data[centered][off] - expected_val) > 1e-6f) {
+      float expected_val = SK_ENG_SW(&skred_global_engine).data[src][(off + 3072) % 4096];
+      if (fabsf(SK_ENG_SW(&skred_global_engine).data[centered][off] - expected_val) > 1e-6f) {
         char msg[128];
         snprintf(msg, sizeof(msg), "slot 49 mismatch at offset %d: got %f, expected %f",
-                 off, sw.data[centered][off], expected_val);
+                 off, SK_ENG_SW(&skred_global_engine).data[centered][off], expected_val);
         fail(test, msg);
         break;
       }
@@ -564,32 +564,32 @@ static void test_metadata_wave_installation_osc_and_sample(void) {
   /* Sample with metadata: mode:sample, rate:22050, loop:10,50, one_shot:1 */
   consume(test, &ctx, "[A: 1 2 3 4; META: \"mode:sample rate:22050 loop:10,50 one_shot:1\"; 100#!1] ks kw>");
   consume(test, &ctx, "k>w305");
-  if (!sw.data[305] || sw.size[305] != 100) {
+  if (!SK_ENG_SW(&skred_global_engine).data[305] || SK_ENG_SW(&skred_global_engine).size[305] != 100) {
     fail(test, "wave 305 size mismatch");
   }
-  if (!sw.one_shot[305]) {
+  if (!SK_ENG_SW(&skred_global_engine).one_shot[305]) {
     fail(test, "wave 305 expected one_shot=1");
   }
-  if (fabsf(sw.rate[305] - 22050.0f) > 0.01f) {
+  if (fabsf(SK_ENG_SW(&skred_global_engine).rate[305] - 22050.0f) > 0.01f) {
     fail(test, "wave 305 expected rate 22050");
   }
-  if (!sw.loop_enabled[305] || sw.loop_start[305] != 10 || sw.loop_end[305] != 50) {
+  if (!SK_ENG_SW(&skred_global_engine).loop_enabled[305] || SK_ENG_SW(&skred_global_engine).loop_start[305] != 10 || SK_ENG_SW(&skred_global_engine).loop_end[305] != 50) {
     fail(test, "wave 305 loop points mismatch");
   }
-  if (sw.harmonics[305] != NULL) {
+  if (SK_ENG_SW(&skred_global_engine).harmonics[305] != NULL) {
     fail(test, "wave 305 harmonics should not be hijacked under mode:sample");
   }
 
   /* Single-cycle osc with metadata: mode:osc */
   consume(test, &ctx, "[P: ~256; META: \"mode:osc\"; s P] ks kw>");
   consume(test, &ctx, "k>w306");
-  if (!sw.data[306] || sw.size[306] != 256) {
+  if (!SK_ENG_SW(&skred_global_engine).data[306] || SK_ENG_SW(&skred_global_engine).size[306] != 256) {
     fail(test, "wave 306 size mismatch");
   }
-  if (sw.one_shot[306] != 0) {
+  if (SK_ENG_SW(&skred_global_engine).one_shot[306] != 0) {
     fail(test, "wave 306 expected cycle (one_shot=0)");
   }
-  if (!sw.mip_levels || sw.mip_levels[306] != 8) {
+  if (!SK_ENG_SW(&skred_global_engine).mip_levels || SK_ENG_SW(&skred_global_engine).mip_levels[306] != 8) {
     fail(test, "wave 306 expected 8-level MIP tables for mode:osc");
   }
 
@@ -607,27 +607,27 @@ static void test_tts_word_markers_and_cues(void) {
   skode_init(&ctx);
 
   consume(test, &ctx, "[|hello| HH AH0 L OW1 |world| W ER1 L D] 307 tts!");
-  if (!sw.data[307] || sw.size[307] <= 0) {
+  if (!SK_ENG_SW(&skred_global_engine).data[307] || SK_ENG_SW(&skred_global_engine).size[307] <= 0) {
     fail(test, "tts failed to render audio to wave 307");
   }
-  if (!sw.num_cues || sw.num_cues[307] != 2) {
+  if (!SK_ENG_SW(&skred_global_engine).num_cues || SK_ENG_SW(&skred_global_engine).num_cues[307] != 2) {
     char msg[128];
-    snprintf(msg, sizeof(msg), "expected 2 cues on wave 307, got %d", sw.num_cues ? sw.num_cues[307] : -1);
+    snprintf(msg, sizeof(msg), "expected 2 cues on wave 307, got %d", SK_ENG_SW(&skred_global_engine).num_cues ? SK_ENG_SW(&skred_global_engine).num_cues[307] : -1);
     fail(test, msg);
   } else {
-    if (strcmp(sw.cues[307][0].label, "hello") != 0) {
+    if (strcmp(SK_ENG_SW(&skred_global_engine).cues[307][0].label, "hello") != 0) {
       fail(test, "cue 0 label expected 'hello'");
     }
-    if (strcmp(sw.cues[307][1].label, "world") != 0) {
+    if (strcmp(SK_ENG_SW(&skred_global_engine).cues[307][1].label, "world") != 0) {
       fail(test, "cue 1 label expected 'world'");
     }
-    if (sw.cues[307][0].start != 0) {
+    if (SK_ENG_SW(&skred_global_engine).cues[307][0].start != 0) {
       fail(test, "cue 0 expected start at sample 0");
     }
-    if (sw.cues[307][1].start <= sw.cues[307][0].start) {
+    if (SK_ENG_SW(&skred_global_engine).cues[307][1].start <= SK_ENG_SW(&skred_global_engine).cues[307][0].start) {
       fail(test, "cue 1 start should be after cue 0 start");
     }
-    if (sw.cues[307][1].end != (uint32_t)sw.size[307] - 1) {
+    if (SK_ENG_SW(&skred_global_engine).cues[307][1].end != (uint32_t)SK_ENG_SW(&skred_global_engine).size[307] - 1) {
       fail(test, "cue 1 end should extend to end of rendered audio");
     }
   }
@@ -653,7 +653,7 @@ static void test_voice_cue_opcode(void) {
 
   /* Render wave 307 with two cues */
   consume(test, &ctx, "[|hello| HH AH0 L OW1 |world| W ER1 L D] 307 tts!");
-  if (!sw.num_cues || sw.num_cues[307] != 2) {
+  if (!SK_ENG_SW(&skred_global_engine).num_cues || SK_ENG_SW(&skred_global_engine).num_cues[307] != 2) {
     fail(test, "prerequisite: wave 307 cues missing");
     skode_free(&ctx);
     wave_free();
@@ -661,47 +661,47 @@ static void test_voice_cue_opcode(void) {
     return;
   }
 
-  uint32_t c0_start = sw.cues[307][0].start;
-  uint32_t c0_end = sw.cues[307][0].end;
-  uint32_t c1_start = sw.cues[307][1].start;
-  uint32_t c1_end = sw.cues[307][1].end;
+  uint32_t c0_start = SK_ENG_SW(&skred_global_engine).cues[307][0].start;
+  uint32_t c0_end = SK_ENG_SW(&skred_global_engine).cues[307][0].end;
+  uint32_t c1_start = SK_ENG_SW(&skred_global_engine).cues[307][1].start;
+  uint32_t c1_end = SK_ENG_SW(&skred_global_engine).cues[307][1].end;
 
   /* Select wave 307 on voice 0 */
   consume(test, &ctx, "307 w");
 
   /* Test 0 VC */
   consume(test, &ctx, "0 VC");
-  if (sv.wave_range_start[0] != (int)c0_start || sv.wave_range_end[0] != (int)c0_end) {
+  if (SK_ENG_SV(&skred_global_engine).wave_range_start[0] != (int)c0_start || SK_ENG_SV(&skred_global_engine).wave_range_end[0] != (int)c0_end) {
     char msg[128];
     snprintf(msg, sizeof(msg), "0 VC: expected %u..%u, got %d..%d",
-             c0_start, c0_end, sv.wave_range_start[0], sv.wave_range_end[0]);
+             c0_start, c0_end, SK_ENG_SV(&skred_global_engine).wave_range_start[0], SK_ENG_SV(&skred_global_engine).wave_range_end[0]);
     fail(test, msg);
   }
 
   /* Test 1 VC */
   consume(test, &ctx, "1 VC");
-  if (sv.wave_range_start[0] != (int)c1_start || sv.wave_range_end[0] != (int)c1_end) {
+  if (SK_ENG_SV(&skred_global_engine).wave_range_start[0] != (int)c1_start || SK_ENG_SV(&skred_global_engine).wave_range_end[0] != (int)c1_end) {
     char msg[128];
     snprintf(msg, sizeof(msg), "1 VC: expected %u..%u, got %d..%d",
-             c1_start, c1_end, sv.wave_range_start[0], sv.wave_range_end[0]);
+             c1_start, c1_end, SK_ENG_SV(&skred_global_engine).wave_range_start[0], SK_ENG_SV(&skred_global_engine).wave_range_end[0]);
     fail(test, msg);
   }
 
   /* Test [hello] VC */
   consume(test, &ctx, "[hello] VC");
-  if (sv.wave_range_start[0] != (int)c0_start || sv.wave_range_end[0] != (int)c0_end) {
+  if (SK_ENG_SV(&skred_global_engine).wave_range_start[0] != (int)c0_start || SK_ENG_SV(&skred_global_engine).wave_range_end[0] != (int)c0_end) {
     char msg[128];
     snprintf(msg, sizeof(msg), "[hello] VC: expected %u..%u, got %d..%d",
-             c0_start, c0_end, sv.wave_range_start[0], sv.wave_range_end[0]);
+             c0_start, c0_end, SK_ENG_SV(&skred_global_engine).wave_range_start[0], SK_ENG_SV(&skred_global_engine).wave_range_end[0]);
     fail(test, msg);
   }
 
   /* Test VC reset */
   consume(test, &ctx, "VC");
-  if (sv.wave_range_start[0] != 0 || sv.wave_range_end[0] != sw.size[307]) {
+  if (SK_ENG_SV(&skred_global_engine).wave_range_start[0] != 0 || SK_ENG_SV(&skred_global_engine).wave_range_end[0] != SK_ENG_SW(&skred_global_engine).size[307]) {
     char msg[128];
     snprintf(msg, sizeof(msg), "VC reset: expected 0..%d, got %d..%d",
-             sw.size[307], sv.wave_range_start[0], sv.wave_range_end[0]);
+             SK_ENG_SW(&skred_global_engine).size[307], SK_ENG_SV(&skred_global_engine).wave_range_start[0], SK_ENG_SV(&skred_global_engine).wave_range_end[0]);
     fail(test, msg);
   }
 
@@ -715,10 +715,10 @@ static void test_voice_cue_opcode(void) {
   } else {
     /* Test realtime execution of bytecode */
     skode_execute_voice_opcode(&prog.op[0].opcode, 0);
-    if (sv.wave_range_start[0] != (int)c1_start || sv.wave_range_end[0] != (int)c1_end) {
+    if (SK_ENG_SV(&skred_global_engine).wave_range_start[0] != (int)c1_start || SK_ENG_SV(&skred_global_engine).wave_range_end[0] != (int)c1_end) {
       char msg[128];
       snprintf(msg, sizeof(msg), "realtime execute '1 VC': expected %u..%u, got %d..%d",
-               c1_start, c1_end, sv.wave_range_start[0], sv.wave_range_end[0]);
+               c1_start, c1_end, SK_ENG_SV(&skred_global_engine).wave_range_start[0], SK_ENG_SV(&skred_global_engine).wave_range_end[0]);
       fail(test, msg);
     }
   }
@@ -739,10 +739,10 @@ static void test_ksynth_cues_metadata_output(void) {
   /* Test 1: CUES vector defined in Ksynth */
   consume(test, &ctx, "[CUES: 50 150 250; 300#!1] ks kw>");
   consume(test, &ctx, "k>w308");
-  if (!sw.num_cues || sw.num_cues[308] != 3) {
+  if (!SK_ENG_SW(&skred_global_engine).num_cues || SK_ENG_SW(&skred_global_engine).num_cues[308] != 3) {
     fail(test, "wave 308 expected 3 cues from CUES vector");
   } else {
-    if (sw.cues[308][0].start != 50 || sw.cues[308][1].start != 150 || sw.cues[308][2].start != 250) {
+    if (SK_ENG_SW(&skred_global_engine).cues[308][0].start != 50 || SK_ENG_SW(&skred_global_engine).cues[308][1].start != 150 || SK_ENG_SW(&skred_global_engine).cues[308][2].start != 250) {
       fail(test, "wave 308 cue start points mismatch");
     }
   }
@@ -750,11 +750,11 @@ static void test_ksynth_cues_metadata_output(void) {
   /* Test 2: META string with cues:start..end (clearing previous CUES variable) */
   consume(test, &ctx, "[CUES: 0#0; META: \"cues:10..40,100..200\"; 300#!1] ks kw>");
   consume(test, &ctx, "k>w309");
-  if (!sw.num_cues || sw.num_cues[309] != 2) {
+  if (!SK_ENG_SW(&skred_global_engine).num_cues || SK_ENG_SW(&skred_global_engine).num_cues[309] != 2) {
     fail(test, "wave 309 expected 2 cues from META cues string");
   } else {
-    if (sw.cues[309][0].start != 10 || sw.cues[309][0].end != 40 ||
-        sw.cues[309][1].start != 100 || sw.cues[309][1].end != 200) {
+    if (SK_ENG_SW(&skred_global_engine).cues[309][0].start != 10 || SK_ENG_SW(&skred_global_engine).cues[309][0].end != 40 ||
+        SK_ENG_SW(&skred_global_engine).cues[309][1].start != 100 || SK_ENG_SW(&skred_global_engine).cues[309][1].end != 200) {
       fail(test, "wave 309 cue start/end ranges mismatch");
     }
   }
