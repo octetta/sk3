@@ -226,33 +226,57 @@ int skred_player_scene_cue(void *ptr, int scene) {
 }
 
 int skred_player_pending_scene(void *ptr) {
-    (void)ptr;
-    return seq_scene_pending_get();
+    skred_player_handle_t *h = (skred_player_handle_t *)ptr;
+    if (!h || !h->clk) return seq_scene_pending_get();
+    skred_clock_t *prev = skred_clock_bind(h->clk);
+    int res = seq_scene_pending_get();
+    skred_clock_bind(prev);
+    return res;
 }
 
 int skred_player_active_scene(void *ptr) {
-    (void)ptr;
-    return seq_scene_active_get();
+    skred_player_handle_t *h = (skred_player_handle_t *)ptr;
+    if (!h || !h->clk) return seq_scene_active_get();
+    skred_clock_t *prev = skred_clock_bind(h->clk);
+    int res = seq_scene_active_get();
+    skred_clock_bind(prev);
+    return res;
 }
 
 const char *skred_player_scene_title(void *ptr, int scene) {
-    (void)ptr;
-    return seq_scene_text_get(scene);
+    skred_player_handle_t *h = (skred_player_handle_t *)ptr;
+    if (!h || !h->clk) return seq_scene_text_get(scene);
+    skred_clock_t *prev = skred_clock_bind(h->clk);
+    const char *res = seq_scene_text_get(scene);
+    skred_clock_bind(prev);
+    return res;
 }
 
 void skred_player_set_tempo(void *ptr, float bpm) {
-    (void)ptr;
-    if (bpm > 0.0f) tempo_set((double)bpm);
+    skred_player_handle_t *h = (skred_player_handle_t *)ptr;
+    if (bpm <= 0.0f) return;
+    if (!h || !h->clk) {
+        tempo_set((double)bpm);
+        return;
+    }
+    skred_clock_t *prev = skred_clock_bind(h->clk);
+    tempo_set((double)bpm);
+    skred_clock_bind(prev);
 }
 
 float skred_player_get_tempo(void *ptr) {
-    (void)ptr;
-    return tempo_bpm_get();
+    skred_player_handle_t *h = (skred_player_handle_t *)ptr;
+    if (!h || !h->clk) return tempo_bpm_get();
+    skred_clock_t *prev = skred_clock_bind(h->clk);
+    float res = tempo_bpm_get();
+    skred_clock_bind(prev);
+    return res;
 }
 
 void skred_player_set_volume(void *ptr, float db) {
-    (void)ptr;
-    volume_set(db);
+    skred_player_handle_t *h = (skred_player_handle_t *)ptr;
+    skred_engine_t *eng = (h && h->dsp) ? skred_dsp_engine(h->dsp) : &skred_global_engine;
+    volume_set_ctx(eng, db);
 }
 
 int skred_player_exec_op(void *ptr, int voice, int op_id, float val) {

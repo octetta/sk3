@@ -216,20 +216,28 @@ y12 yl 32 z1
 # --- 8-Scene Arrangement (Intro + 56-Bar Electro-Pop Journey) ----------
 # Scene 0 (4 bars): Atmospheric Intro (Rim/Hat + Sparse Sub + First Vocal)
 (8 12 11 -1 -1 -1 -1 -1) scene/def 0
+[Intro: Atmospheric] scene/text 0
 # Scene 1 (8 bars): Electro Kick + Rubbery Bouncy Bass
 (0 3 -1 -1 -1 -1 -1 -1) scene/def 1
+[Kick + Bouncy Bass] scene/text 1
 # Scene 2 (8 bars): Bubbly Square Pluck Spotlight (sparse bass anchor)
 (0 12 5 -1 -1 -1 -1 -1) scene/def 2
+[Square Pluck] scene/text 2
 # Scene 3 (6 bars): Warm Velvety Pad Spotlight
 (1 12 6 -1 -1 -1 -1 -1) scene/def 3
+[Velvety Pad] scene/text 3
 # Scene 4 (8 bars): Playful Portamento Lead A Spotlight
 (1 4 7 -1 -1 -1 -1 -1) scene/def 4
+[Portamento Lead] scene/text 4
 # Scene 5 (6 bars): "MIDNIGHT" / "SIGNAL" Vocal Duet Breakdown
 (8 11 -1 -1 -1 -1 -1 -1) scene/def 5
+[Vocal Duet] scene/text 5
 # Scene 6 (4 bars): Airy Build + Riser + Vocals
 (9 2 11 -1 -1 -1 -1 -1) scene/def 6
+[Airy Build + Riser] scene/text 6
 # Scene 7 (12 bars): Full Electro-Pop Finale
 (1 4 5 10 11 -1 -1 -1) scene/def 7
+[Electro-Pop Finale] scene/text 7
 
 scene/chain 0 2 1
 scene/chain 1 8 2
