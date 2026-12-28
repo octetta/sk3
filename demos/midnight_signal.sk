@@ -114,20 +114,20 @@ aa 5 1
 as 5
 
 # --- Patterns (E Minor / G Major, lots of air & bounce) ----------------
-# y0: Clean, Confident Electro Groove (4-on-the-floor + 2&4 Clap + Open Hat lift)
+# y0: Funky Electro Pocket (syncopated kick + crisp 2&4 backbeat + steady 8th hats)
 y0 yl 16 z1
-[v0 l1; v5 n40 l1] x0,4,8,12
-[v1 l0.95; v4 l0.90] x4,12
-[v2 l0.80] x0,2,4,6,8,10,12
-[v3 l0.80] x14
+[v0 l1; v5 n40 l0.9] x0,6,10
+[v1 l0.95; v4 l0.85] x4,12
+[v2 l0.75] x0,2,4,6,8,10,12,14
 
-# y1: Clean Driving Groove (32 steps, subtle bar-2 rim accent)
+# y1: 2-Bar Funky Groove (subtle bar-2 turnaround + open hat lift on x30)
 y1 yl 32 z1
-[v0 l1; v5 n40 l1] x0,4,8,12,16,20,24,28
-[v1 l1.0; v4 l0.90] x4,12,20,28
-[v2 l0.80] x0,2,4,6,8,10,12,16,18,20,22,24,26,28
-[v3 l0.80] x14,30
-[v20 l0.70] x26
+[v0 l1; v5 n40 l0.9] x0,6,10,16,22,26
+[v1 l1.0; v4 l0.85] x4,12,20,28
+[v1 l0.45] x31
+[v2 l0.75] x0,2,4,6,8,10,12,14,16,18,20,22,24,26,28
+[v3 l0.70] x30
+[v20 l0.65] x14
 
 # y2: Air Riser + Crash Transition
 y2 yl 32 z1
