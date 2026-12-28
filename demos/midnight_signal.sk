@@ -54,8 +54,8 @@ DF 3 0
 tts! 107 0 [M:70@105 IH1:130@105>115 D:60 N:70 AY1:185@115>130 T:65 _:90 S:80 IH1:135@120>105 G:65 N:70 AH0:110@105 L:125@100>85]
 [Midnight Signal Vox] wt 107
 
-# Automation Lane 1: Resonant formant filter sweep on the gritty vocal
-auto! 1 [ set filter 450, ramp filter 2600 in 0.45 quad, ramp filter 550 in 0.45 linear, loop 0 0 ]
+# Automation Lane 1: Juicy resonant formant filter sweep on the vocal
+auto! 1 [ set filter 950, ramp filter 4400 in 0.45 quad, ramp filter 1150 in 0.45 linear, loop 0 0 ]
 
 # --- Inline K-Synth Stereo Noise Riser (k! / k> -> w301) ---------------
 [
@@ -86,14 +86,14 @@ v20 w105 f440 a-3.8 p.30  r1 ds.18                   [Rim Tick] vt
 v21 w106 f440 a-4.8 r3 p.20  ds.28 rsend .24         [Crash] vt
 v22 w301 f180 a-3.2 p0 t.005,.01,1,.30 r3 ds.30      [Noise Riser] vt
 
-# --- Stacked 303 / SH-101 Acid Bass (v6 > v7, saturated drive) --------
-v6 w15 a-2.0 p0 t.002,.13,0,.04 j1,1 k460 q3.8 jd2.6 ft.001,.11,0,.03 fd2700 c4,.28 r1 ds.24 [Acid Bass Main] vt
+# --- Stacked 303 / SH-101 Acid Bass (v6 > v7, resonant sweep + drive) --
+v6 w15 a-2.0 p0 t.002,.13,0,.04 j1,1 k520 q4.2 jd2.6 ft.001,.11,0,.03 fd2900 lfo 1 0.16 420 0 c4,.28 r1 ds.24 [Acid Bass Main] vt
 v6 >7
 v7 w16 a-4.4 N12,8 p0 r1 ds.24 [Acid Bass Oct] vt
 v6 G7 H7
 
 # --- Gritty Bitcrushed Phrygian Arp (v8) ------------------------------
-v8 w15 a-5.8 p.16 t.002,.10,0,.03 j1 k3000 q2.6 jd1.8 bc8,1 c3,.32 ct.001,.09,0,.03 cd.44 r1 ds.38 rsend .16 [Gritty Arp] vt
+v8 w15 a-7.2 p.16 t.002,.10,0,.03 j1 k2800 q3.0 jd1.8 bc9,1 c3,.32 ct.001,.09,0,.03 cd.44 r1 ds.34 rsend .16 [Gritty Arp] vt
 
 # --- Saturated 3-Voice Supersaw Lead Trio (v13 > v14, v15) ------------
 v13 w15 a-5.0 p0    t.004,.20,.55,.15 j1,1 k3600 q2.1 jd2.4 bc9 g0.035 c4,.30 ct.001,.16,0,.08 cd.40 lfo 2 5.2 0.12 0 0.16 r2 ds.34 rsend .22 [Lead Main] vt
@@ -103,12 +103,12 @@ v14 w15 a-7.0 p-.55 N0,9  r0 [Lead L] vt
 v15 w16 a-7.0 p.55  N0,-9 r0 [Lead R] vt
 v13 G14,15 H14,15
 
-# --- Brooding Dark PWM Stereo Pad (v10 + v11) -------------------------
-v10 w16 pw0.50 a-9.5 p-.40 N0,-7 j1,1 k1150 q1.6 jd1.4 t.18,.50,.70,.40 lfo 4 0.55 0.25 0 csend .45 rsend .26 [Dark Pad L] vt
-v11 w16 pw0.50 a-9.5 p.40  N0,7  j1,1 k1150 q1.6 jd1.4 t.18,.50,.70,.40 lfo 4 0.62 0.25 0 csend .45 rsend .26 [Dark Pad R] vt
+# --- Brooding Dark PWM Stereo Pad (v10 + v11, resonant LFO sweep) -----
+v10 w16 pw0.50 a-10.5 p-.40 N0,-7 j1,1 k1100 q2.6 jd1.4 t.18,.50,.70,.40 lfo 1 0.12 700 0 lfo 4 0.55 0.25 0 csend .45 rsend .26 [Dark Pad L] vt
+v11 w16 pw0.50 a-10.5 p.40  N0,7  j1,1 k1100 q2.6 jd1.4 t.18,.50,.70,.40 lfo 1 0.12 700 0 lfo 4 0.62 0.25 0 csend .45 rsend .26 [Dark Pad R] vt
 
-# --- Automation-Driven Gritty Granular TTS Vocal (v16, Lane 5) --------
-v16 w107 a-2.0 p0 j1,1 k1200 q3.2 jd2.2 bc7,1 e .005 1.8 0 .18 grain 1 gms 30 gsemi -5 gt 0.88 gjms 8 r2 ds .34 csend .28 rsend .24 [Vocal Hook] vt
+# --- Automation-Driven Resonant Granular TTS Vocal (v16, Lane 5) ------
+v16 w107 a3.0 p0 j1,1 k1800 q3.6 jd1.8 bc10 e .005 2.4 0 .20 grain 1 gms 30 gsemi -4 gt 0.90 gjms 6 r2 ds .32 csend .28 rsend .24 [Vocal Hook] vt
 aa 5 1
 as 5
 
@@ -211,8 +211,8 @@ y10 yl 32 z1
 
 # y11: Automation-Driven Granular TTS Vocal Hook
 y11 yl 32 z1
-[v16 grain 1 gsemi -5 gt 0.88 gjms 8  on] x0
-[v16 grain 1 gsemi 2  gt 1.04 gjms 14 on] x16
+[v16 grain 1 gsemi -4 gt 0.90 gjms 6  on] x0
+[v16 grain 1 gsemi 1  gt 1.02 gjms 12 on] x16
 
 # --- 7-Scene Arrangement (32-Bar Journey) ------------------------------
 (0 3 -1 -1 -1 -1 -1 -1) scene/def 0
