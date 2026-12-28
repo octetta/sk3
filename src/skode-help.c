@@ -264,6 +264,7 @@ static void skode_help_show_doc(skode_t *ctx, const skode_doc_entry_t *doc) {
   char category[SKODE_HELP_FIELD_MAX] = "";
   char summary[SKODE_HELP_FIELD_MAX] = "";
   char aliases[SKODE_HELP_FIELD_MAX] = "";
+  char exec_mode[SKODE_HELP_FIELD_MAX] = "";
   if (!ctx) return;
   if (!doc) {
     ctx->puts(ctx, "# help command not found");
@@ -273,6 +274,7 @@ static void skode_help_show_doc(skode_t *ctx, const skode_doc_entry_t *doc) {
   skode_help_field(doc, "category", category, sizeof(category));
   skode_help_field(doc, "summary", summary, sizeof(summary));
   skode_help_field(doc, "aliases", aliases, sizeof(aliases));
+  skode_help_field(doc, "exec", exec_mode, sizeof(exec_mode));
 
   const char *lookup_name = name[0] ? name : doc->key;
   if (strncmp(lookup_name, "command.", 8) == 0) lookup_name += 8;
@@ -282,6 +284,7 @@ static void skode_help_show_doc(skode_t *ctx, const skode_doc_entry_t *doc) {
   if (gw && gw->clause_count > 1) {
     ctx->printf(ctx, "# help %s", name[0] ? name : doc->key);
     if (category[0]) ctx->printf(ctx, " [%s]", category);
+    if (exec_mode[0]) ctx->printf(ctx, " [%s]", exec_mode);
     ctx->printf(ctx, " [%d clauses]:\n", gw->clause_count);
     if (aliases[0]) ctx->printf(ctx, "#   aliases: %s\n", aliases);
     for (int c = 0; c < gw->clause_count; c++) {
@@ -303,6 +306,7 @@ static void skode_help_show_doc(skode_t *ctx, const skode_doc_entry_t *doc) {
   } else {
     ctx->printf(ctx, "# help %s", name[0] ? name : doc->key);
     if (category[0]) ctx->printf(ctx, " [%s]", category);
+    if (exec_mode[0]) ctx->printf(ctx, " [%s]", exec_mode);
 
     if (gw && gw->clause_count == 1) {
       const skode_clause_t *cl = &gw->clauses[0];

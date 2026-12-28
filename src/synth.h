@@ -146,6 +146,12 @@ int freq_ratio_set(int voice, float ratio, float offset_hz);
 
 char *voice_format(int v, char *out, size_t out_size, int verbose);
 char *voice_format_long(int v, char *out, size_t out_size);
+struct skred_engine_s;
+char *voice_format_gen_ctx(const struct skred_engine_s *eng, int v, char *out, size_t out_size, int verbose);
+int voice_is_configured_gen_ctx(const struct skred_engine_s *eng, int v);
+int voice_graph_edges_gen_ctx(const struct skred_engine_s *eng, int voice, int *out_to, int *out_type, const char **out_name, int max_edges);
+void wave_reset_gen_ctx(struct skred_engine_s *eng, int v);
+void voice_copy_gen_ctx(struct skred_engine_s *eng, int dst, int src);
 char *voice_format_gen(int v, char *out, size_t out_size, int verbose);
 int voice_is_configured_gen(int v);
 int voice_graph_edges_gen(int voice, int *out_to, int *out_type, const char **out_name, int max_edges);

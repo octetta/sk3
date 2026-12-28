@@ -328,6 +328,14 @@ typedef struct skred_engine_s {
 
 extern skred_engine_t skred_global_engine;
 
+// Explicit engine-context accessors (defined before legacy sv/synth_config macros).
+static inline synth_voices_t *sk_eng_sv(skred_engine_t *eng) { return &eng->sv; }
+static inline const synth_voices_t *sk_eng_sv_c(const skred_engine_t *eng) { return &eng->sv; }
+static inline const synth_config_t *sk_eng_cfg_c(const skred_engine_t *eng) { return &eng->config; }
+#define SK_ENG_SV(eng) (*sk_eng_sv(eng))
+#define SK_ENG_SV_C(eng) (*sk_eng_sv_c(eng))
+#define SK_ENG_CFG_C(eng) (*sk_eng_cfg_c(eng))
+
 // These macros transparently map the old globals into the new engine context.
 #define sv (skred_global_engine.sv)
 #define sw (skred_global_engine.sw)
