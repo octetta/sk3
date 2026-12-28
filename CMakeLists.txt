@@ -409,9 +409,19 @@ target_include_directories(bundle_player_tests PRIVATE "${CMAKE_CURRENT_SOURCE_D
 add_test(NAME bundle.precompiled-player COMMAND bundle_player_tests)
 
 # Minimal Musical Machine build profile (Layer 1 + Layer 2 only; zero Skode/HTTP/UDP/miniaudio)
-add_executable(sk3_machine_player tests/clock_kernel_tests.c)
+add_executable(sk3_machine_player src/sk3_machine_player.c)
 target_link_libraries(sk3_machine_player PRIVATE sk3_clock)
 target_include_directories(sk3_machine_player PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(sk3_machine_player PRIVATE -ffunction-sections -fdata-sections)
+    target_link_options(sk3_machine_player PRIVATE "-Wl,--gc-sections")
+endif()
+
+add_executable(machine_demo_parity_tests tests/machine_demo_parity_tests.c)
+target_link_libraries(machine_demo_parity_tests PRIVATE api)
+target_include_directories(machine_demo_parity_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+add_test(NAME machine.demo-parity
+         COMMAND machine_demo_parity_tests "$<TARGET_FILE:sk3_machine_player>" "${CMAKE_CURRENT_SOURCE_DIR}/demos")
 
 add_executable(automation_def_tests tests/automation_def_tests.c)
 target_link_libraries(automation_def_tests PRIVATE api)

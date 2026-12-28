@@ -136,6 +136,7 @@ def main():
             ("libsk3_dsp.a", FORBIDDEN_SYM_PREFIXES_L1),
             ("libsk3_clock.a", FORBIDDEN_SYM_PREFIXES_L2),
             ("libsk3_machine.a", FORBIDDEN_SYM_PREFIXES_L3A),
+            ("sk3_machine_player", FORBIDDEN_SYM_PREFIXES_L3A),
         ):
             lib_path = os.path.join(os.path.abspath(args.build), lib_name)
             for sym in scan_archive_undefs(lib_path):
