@@ -277,21 +277,52 @@ const char *skode_auto_source_get(uint16_t def_id) {
   return def_id < SKODE_AUTO_SRC_MAX ? skode_auto_src[def_id] : NULL;
 }
 
-static void auto_snapshot_show(skode_t *ctx) {
+static void auto_defs_snapshot_show(skode_t *ctx) {
+  int emitted[SKODE_AUTO_SRC_MAX];
+  memset(emitted, 0, sizeof(emitted));
   for (int id = 0; id < SKODE_AUTO_SRC_MAX; id++) {
-    if (skode_auto_src[id])
+    if (skode_auto_src[id]) {
       ctx->printf(ctx, "auto! %d [%s]\n", id, skode_auto_src[id]);
+      emitted[id] = 1;
+    }
   }
+  for (int v = 0; v < synth_config.voice_max; v++) {
+    if (!auto_voice_has_attached_lanes(v)) continue;
+    for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
+      const auto_lane_t *lane = auto_lane_get(v, l);
+      if (!lane || lane->state == AUTO_LANE_STATE_FREE || !lane->def) continue;
+      if (lane->def->def_id >= 0x8100) continue;
+      uint16_t did = lane->def->def_id;
+      if (did < SKODE_AUTO_SRC_MAX && emitted[did]) continue;
+      char dsl[256];
+      dsl[0] = '\0';
+      auto_decompile_dsl(lane->def, dsl, sizeof(dsl));
+      if (dsl[0] != '\0') {
+        ctx->printf(ctx, "auto! %d [%s]\n", (int)did, dsl);
+        if (did < SKODE_AUTO_SRC_MAX) emitted[did] = 1;
+      }
+    }
+  }
+}
+
+static void auto_snapshot_show(skode_t *ctx) {
   int restore = ctx->voice;
   for (int v = 0; v < synth_config.voice_max; v++) {
     if (!auto_voice_has_attached_lanes(v)) continue;
     for (int l = 0; l < AUTO_LANES_PER_VOICE; l++) {
       const auto_lane_t *lane = auto_lane_get(v, l);
       if (!lane || lane->state == AUTO_LANE_STATE_FREE || !lane->def) continue;
+      /* Built-in env/lfo lanes (>= 0x8100) are serialized by voice_format(). */
+      if (lane->def->def_id >= 0x8100) continue;
       if (!skode_auto_source_get(lane->def->def_id)) {
-        ctx->printf(ctx, "# v%d lane %d def %d not replayable (no stored source)\n",
-          v, l, (int)lane->def->def_id);
-        continue;
+        char dsl[256];
+        dsl[0] = '\0';
+        auto_decompile_dsl(lane->def, dsl, sizeof(dsl));
+        if (dsl[0] == '\0') {
+          ctx->printf(ctx, "# v%d lane %d def %d not replayable (no stored source)\n",
+            v, l, (int)lane->def->def_id);
+          continue;
+        }
       }
       ctx->printf(ctx, "v%d ; aa %d %d\n", v, l, (int)lane->def->def_id);
       if (lane->state == AUTO_LANE_STATE_RUNNING)
@@ -335,6 +366,7 @@ void global_status_show(skode_t *ctx, int full) {
   skode_macros_show(ctx, 1);
   wave_labels_show(ctx);
   record_tracks_show(ctx);
+  auto_defs_snapshot_show(ctx);
   voice_show_all(ctx, ctx->voice, full == 2 ? 2 : 0);
   auto_snapshot_show(ctx);
   ctx->printf(ctx, "%s", skred_poly_group_status(-1));

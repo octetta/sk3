@@ -2810,6 +2810,78 @@ static void test_session_automation_and_load(void) {
   chdir(cwd);
 }
 
+static void test_session_full_roundtrip_invariance(void) {
+  const char *test = "session GS> -> GS< full roundtrip invariance";
+  char cwd[1024], zipname[96], command[192];
+  skode_t ctx = new_ctx();
+  ctx.log_enable = 1;
+  if (!getcwd(cwd, sizeof(cwd)) || chdir("/tmp") != 0) { fail(test, "chdir /tmp"); return; }
+  skred_vfs_unmount();
+  snprintf(zipname, sizeof(zipname), "skred-roundtrip-%d.zip", (int)getpid());
+  remove(zipname);
+
+  consume(test, &ctx, "reset -1 ; pat/clear -1");
+  auto_registry_init();
+  consume(test, &ctx,
+          "v0 [Bass] vt w1 n47 a-3 p-0.5 j 1 2 k1200 q3.5 "
+          "env AMP 0.01 0.2 0.7 0.3 lfo FILT 2.5 800 SIN "
+          "grain 1 grain/size 32 grain/semi 5 grain/tempo 0.75 grain/jitter 10");
+  consume(test, &ctx, "y0 %4 pat/len 8 [v0 on] x0 [v1 on] x1 z1 ym0");
+  consume(test, &ctx, "auto! 101 [ ramp filter 2400 in 0.25 ]");
+  consume(test, &ctx, "v0 ; aa 5 101");
+
+  snprintf(command, sizeof(command), "[%s] GS>", zipname);
+  consume(test, &ctx, command);
+
+  /* Verify main.sk does not emit spurious 'not replayable' for env/lfo lanes */
+  if (skred_vfs_mount(zipname)) {
+    void *mdata = NULL;
+    size_t msize = 0;
+    char resolved[256];
+    if (skode_asset_read("main.sk", SKODE_ASSET_SKODE, &mdata, &msize, resolved, sizeof(resolved)) && mdata) {
+      char *copy = malloc(msize + 1);
+      if (copy) {
+        memcpy(copy, mdata, msize);
+        copy[msize] = '\0';
+        expect_int(test, strstr(copy, "not replayable") == NULL, 1, "no spurious not replayable in main.sk");
+        free(copy);
+      }
+      skred_vfs_free_file(mdata);
+    }
+    skred_vfs_unmount();
+  }
+
+  /* Wipe engine state completely */
+  consume(test, &ctx, "reset -1 ; pat/clear -1");
+  auto_registry_init();
+  expect_int(test, seq_pattern_length_get(0), 0, "pattern 0 cleared before restore");
+
+  /* Restore from GS< */
+  reset_log(&ctx);
+  snprintf(command, sizeof(command), "[%s] GS<", zipname);
+  consume(test, &ctx, command);
+
+  expect_int(test, strcmp(sv.text[0], "Bass") == 0, 1, "voice 0 name restored");
+  expect_int(test, sv.wave_table_index[0], 1, "voice 0 wave restored");
+  expect_float(test, sv.user_amp[0], -3.0f, 0.01f, "voice 0 amp restored");
+  expect_float(test, sv.pan[0], -0.5f, 0.01f, "voice 0 pan restored");
+  expect_int(test, sv.filter_mode[0], 21, "voice 0 filter mode+char restored");
+  expect_float(test, sv.filter_freq[0], 1200.0f, 1.0f, "voice 0 cutoff restored");
+  expect_float(test, sv.filter_res[0], 3.5f, 0.05f, "voice 0 res restored");
+  expect_int(test, sv.grain_enable ? sv.grain_enable[0] : 0, 1, "voice 0 grain enabled");
+  expect_float(test, sv.grain_size_ms ? sv.grain_size_ms[0] : 0.0f, 32.0f, 0.1f, "voice 0 grain size restored");
+  expect_float(test, sv.grain_tempo ? sv.grain_tempo[0] : 0.0f, 0.75f, 0.01f, "voice 0 grain tempo restored");
+  expect_float(test, sv.grain_jitter_ms ? sv.grain_jitter_ms[0] : 0.0f, 10.0f, 0.1f, "voice 0 grain jitter restored");
+  expect_int(test, seq_pattern_length_get(0), 8, "pattern 0 explicit pat/len 8 restored");
+  expect_int(test, seq_modulo[0], 4, "pattern 0 modulo 4 restored");
+  expect_int(test, seq_state[0], 1, "pattern 0 running state restored");
+  expect_int(test, auto_lane_is_attached(0, 5), 1, "voice 0 custom auto lane 5 restored");
+
+  consume(test, &ctx, "reset -1 ; pat/clear -1");
+  remove(zipname);
+  chdir(cwd);
+}
+
 
 static void test_909_load_rejects_too_small_wave_table(void) {
 #ifdef SKRED_TEST_SOURCE_DIR
@@ -5311,6 +5383,7 @@ int main(int argc, char **argv) {
   if (argc > 1 && strcmp(argv[1], "--session-only") == 0) {
     test_session_zip_round_trip();
     test_session_automation_and_load();
+    test_session_full_roundtrip_invariance();
     synth_free();
     if (failures) {
       fprintf(stderr, "%d session archive test failure(s)\n", failures);
@@ -5321,6 +5394,7 @@ int main(int argc, char **argv) {
   }
 
   test_session_automation_and_load();
+  test_session_full_roundtrip_invariance();
   test_voice_core_commands();
   test_frequency_and_amplitude_bend();
   test_thread_status_includes_midi();
