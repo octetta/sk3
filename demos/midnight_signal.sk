@@ -82,7 +82,7 @@ k>w301,44100,1
 
 # --- Electro Drums (voices 0..5, 20..22) -------------------------------
 voice 0  w100 freq 440 amp -0.5 pan 0                                    [Electro Kick] vt
-voice 5  wave SINE amp -3.0 pan 0 env 0 0.002 0.30 0 0.05 filt LP cut 165 res 0.7 [Sub Kick] vt
+voice 5  wave SINE amp -9.0 pan 0 env 0 0.002 0.16 0 0.04 filt LP cut 140 res 0.7 [Sub Kick] vt
 voice 1  w101 freq 440 amp -1.2 r2 pan -0.05 delay/send 0.16 reverb/send 0.14  [Electro Snare] vt
 voice 4  w102 freq 440 amp -1.8 r2 pan  0.06 delay/send 0.20 reverb/send 0.18  [Pop Clap] vt
 voice 2  w103 freq 440 amp -6.0 pan  0.22                                [Closed Hat] vt
