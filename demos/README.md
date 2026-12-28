@@ -12,7 +12,7 @@ Self-contained instrument racks loadable with `[path] rack/load <id>`:
 - **[modular_ctr_demo.sk](modular_ctr_demo.sk)** — Inline multi-rack + Song Conductor example (`rack!`, `rack/track`, `rack/delay`, `rack/rate`, `song/*`).
 
 ## Featured Compositions & Showcases
-- **[midnight_signal.sk](midnight_signal.sk)** — Original v7.3 flagship showcase (128 BPM D Phrygian, 56-bar / 7-scene journey: procedural `gen!` drums, K-synth riser, acid bass, ping-pong arp, PWM pad, supersaw lead, Robot TTS vocals).
+- **[midnight_signal.sk](midnight_signal.sk)** — Original v7.3 flagship showcase (122 BPM E Minor / G Major, 56-bar / 7-scene electro-pop journey: procedural `gen!` drums, rubbery bouncy bass, bubbly ping-pong pluck, PWM pad, singing portamento lead, and stream/automation-driven Betty & Paul TTS vocal duet).
 - **[i_feel_love.sk](i_feel_love.sk)**, **[moroder_groove.sk](moroder_groove.sk)**, **[rad-disco.sk](rad-disco.sk)**, **[holiday_club.sk](holiday_club.sk)** — Full sequencer tracks & disco arrangements.
 - **[kontrol_808.sk](kontrol_808.sk)**, **[electric_sun.sk](electric_sun.sk)**, **[good_life.sk](good_life.sk)**, **[hammer_the_signal.sk](hammer_the_signal.sk)**, **[monster_groove.sk](monster_groove.sk)**, **[run_to_the_sun.sk](run_to_the_sun.sk)** — Full synth & beat showcases.
 - **[algorave-live.sk](algorave-live.sk)** — Livecoding workflow & scene-switching demo ([live-jam-guide.md](live-jam-guide.md)).
