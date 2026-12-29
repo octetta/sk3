@@ -233,6 +233,9 @@ int skred_bundle_export_file_ctx(skred_engine_t *eng, sk_seq_state_t *sq, const 
     }
 
     /* 4. Export compiled patterns */
+    int skipped_ops = 0;
+    int skipped_streams = 0;
+    uint16_t first_skipped_op = 0;
     int poly_keys[SKRED_POLY_POOL_MAX][256];
     int poly_rr[SKRED_POLY_POOL_MAX];
     for (int pi = 0; pi < SKRED_POLY_POOL_MAX; pi++) {
@@ -270,6 +273,7 @@ int skred_bundle_export_file_ctx(skred_engine_t *eng, sk_seq_state_t *sq, const 
                             int s_idx = (int)oc_res.arg[ai];
                             if (s_idx >= 0 && s_idx < ANDS_VAR_MAX) {
                                 oc_res.arg[ai] = skode_double_to_float_note(skode_stream_pull_ctr(-1, s_idx));
+                                skipped_streams++;
                             }
                         } else if ((oc_res.var_mask & (1U << ai)) && vbank) {
                             int v_idx = (int)oc_res.arg[ai];
@@ -426,6 +430,8 @@ int skred_bundle_export_file_ctx(skred_engine_t *eng, sk_seq_state_t *sq, const 
                             }
                             break;
                         default:
+                            if (!skipped_ops) first_skipped_op = oc->code;
+                            skipped_ops++;
                             break;
                     }
                 }
@@ -435,10 +441,10 @@ int skred_bundle_export_file_ctx(skred_engine_t *eng, sk_seq_state_t *sq, const 
         }
 
         int mod = sq->modulo[p] > 0 ? sq->modulo[p] : 1;
-        int ce = skred_global_seq.control_events[p] ? 1 : 0;
+        int ce = sq->control_events[p] ? 1 : 0;
         int rc = skred_bundle_write_pattern(&w, (uint16_t)p, (uint16_t)mod,
                                             (uint16_t)plen, (uint8_t)ce,
-                                            skred_global_seq.text[p], steps);
+                                            sq->text[p], steps);
         free(steps);
         free(op_pool);
         if (rc != 0) {
@@ -448,6 +454,13 @@ int skred_bundle_export_file_ctx(skred_engine_t *eng, sk_seq_state_t *sq, const 
     }
 
     /* 5. Export scenes */
+    if (skipped_ops > 0 || skipped_streams > 0) {
+        fprintf(stderr,
+                "# SKB1 export note: baked %d stream arg(s) statically; skipped %d non-SKB1 op(s) (first: %s/%u)\n",
+                skipped_streams, skipped_ops,
+                skode_opcode_name(first_skipped_op) ? skode_opcode_name(first_skipped_op) : "unknown",
+                first_skipped_op);
+    }
     int first_scene = -1;
     for (int sc = 0; sc < SCENE_MAX; sc++) {
         int has_pat = 0;

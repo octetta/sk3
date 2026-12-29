@@ -124,12 +124,15 @@ void skred_dsp_destroy(skred_dsp_t *dsp) {
 
 void skred_dsp_reset(skred_dsp_t *dsp) {
     if (!dsp || !dsp->initialized) return;
+    skred_dsp_t *prev_dsp = s_active_dsp;
+    skred_engine_t *prev_eng = synth_active_bind(&dsp->engine);
     s_active_dsp = dsp;
-    synth_active_bind(&dsp->engine);
     voice_init_ctx(&dsp->engine);
     delay_clear(&dsp->engine);
     chorus_bus_clear_ctx(&dsp->engine);
     reverb_bus_clear_ctx(&dsp->engine);
+    synth_active_bind(prev_eng);
+    s_active_dsp = prev_dsp;
 }
 
 int skred_dsp_set_sample_rate(skred_dsp_t *dsp, double sample_rate) {
@@ -153,18 +156,25 @@ void skred_dsp_set_event_sink(skred_dsp_t *dsp, const skred_event_sink_t *sink) 
 
 int skred_dsp_exec_op(skred_dsp_t *dsp, int voice, synth_op_id_t op_id, float value) {
     if (!dsp || !dsp->initialized) return -1;
+    skred_dsp_t *prev_dsp = s_active_dsp;
+    skred_engine_t *prev_eng = synth_active_bind(&dsp->engine);
     s_active_dsp = dsp;
-    synth_active_bind(&dsp->engine);
-    return synth_op_execute_ctx(&dsp->engine, voice, op_id, value);
+    int r = synth_op_execute_ctx(&dsp->engine, voice, op_id, value);
+    synth_active_bind(prev_eng);
+    s_active_dsp = prev_dsp;
+    return r;
 }
 
 void skred_dsp_render(skred_dsp_t *dsp, float *output, const float *input,
                       int frames, int out_channels, int in_channels) {
     if (!dsp || !dsp->initialized || !output || frames <= 0) return;
+    skred_dsp_t *prev_dsp = s_active_dsp;
+    skred_engine_t *prev_eng = synth_active_bind(&dsp->engine);
     s_active_dsp = dsp;
-    synth_active_bind(&dsp->engine);
     synth_capture(&dsp->engine, output, (float *)input, frames,
                   out_channels, in_channels, NULL);
+    synth_active_bind(prev_eng);
+    s_active_dsp = prev_dsp;
 }
 
 void skred_dsp_begin_config(skred_dsp_t *dsp) {
