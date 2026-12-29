@@ -25,6 +25,7 @@ static void usage(void) {
   printf("  --link <file.sk>         Encode .sk file to a serverless #code= URL + terminal QR and exit\n");
   printf("  --export-skb <in.sk> <out.skb>  Compile .sk script into a standalone SKB1 binary bundle\n");
   printf("  --inspect-skb <file.skb>        Disassemble and print SKB1/SKBZ bundle contents\n");
+  printf("  --decompile-skb <file.skb> [--wave-dir <dir>]  Decompile SKB1/SKBZ bundle into runnable .sk\n");
   printf("  --inspect-bop <hex|file>        Decode and print BOP binary opcode packet(s)\n");
   printf("  -c <command>             Execute Skode command after loading file\n");
   printf("  -n                       Disable interactive line editor (for subprocess mode)\n");
@@ -1020,6 +1021,22 @@ int main(int argc, char **argv) {
           const char *in_skb = argv[++i];
           if (skred_bundle_dump_file(in_skb, stdout) != 0) {
             fprintf(stderr, "Failed to inspect SKB bundle [%s]\n", in_skb);
+            exit(1);
+          }
+          exit(0);
+        } else {
+          usage();
+        }
+      } else if (strcmp(argv[i], "--decompile-skb") == 0) {
+        if (i + 1 < argc) {
+          const char *in_skb = argv[++i];
+          const char *wave_dir = NULL;
+          if (i + 2 < argc && strcmp(argv[i + 1], "--wave-dir") == 0) {
+            wave_dir = argv[i + 2];
+            i += 2;
+          }
+          if (skred_bundle_decompile_file(in_skb, stdout, wave_dir) != 0) {
+            fprintf(stderr, "Failed to decompile SKB bundle [%s]\n", in_skb);
             exit(1);
           }
           exit(0);

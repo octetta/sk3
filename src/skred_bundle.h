@@ -182,6 +182,8 @@ int skred_bundle_write_voice_name(skred_bundle_writer_t *w, uint16_t voice, cons
 int skred_bundle_write_voice_grain(skred_bundle_writer_t *w, const skb_voice_grain_t *grain);
 int skred_bundle_dump(const uint8_t *data, size_t len, FILE *out);
 int skred_bundle_dump_file(const char *path, FILE *out);
+int skred_bundle_decompile(const uint8_t *data, size_t len, FILE *out, const char *wave_dir);
+int skred_bundle_decompile_file(const char *path, FILE *out, const char *wave_dir);
 int skred_bundle_voice_configured(const skred_bundle_player_t *player, int voice);
 const char *skred_bundle_voice_title(int voice);
 const char *skred_bundle_voice_title_ex(const skred_bundle_player_t *player, int voice);

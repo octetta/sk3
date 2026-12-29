@@ -13,6 +13,7 @@
 #include "automation-runtime.h"
 #include "miniz_tinfl.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -1184,8 +1185,8 @@ int skred_bundle_dump(const uint8_t *data, size_t len, FILE *out) {
     return 0;
 }
 
-int skred_bundle_dump_file(const char *path, FILE *out) {
-    if (!path || !path[0]) return -1;
+static int skb_read_file_bytes(const char *path, uint8_t **out_buf, size_t *out_len) {
+    if (!path || !path[0] || !out_buf || !out_len) return -1;
     FILE *f = fopen(path, "rb");
     if (!f) return -1;
     if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return -1; }
@@ -1201,7 +1202,360 @@ int skred_bundle_dump_file(const char *path, FILE *out) {
         return -1;
     }
     fclose(f);
-    int rc = skred_bundle_dump(buf, (size_t)sz, out);
+    *out_buf = buf;
+    *out_len = (size_t)sz;
+    return 0;
+}
+
+int skred_bundle_dump_file(const char *path, FILE *out) {
+    uint8_t *buf = NULL;
+    size_t sz = 0;
+    if (skb_read_file_bytes(path, &buf, &sz) != 0) return -1;
+    int rc = skred_bundle_dump(buf, sz, out);
+    free(buf);
+    return rc;
+}
+
+static void skb_emit_op(FILE *out, uint16_t voice, uint8_t op_id, float val) {
+    fprintf(out, "v%u ", voice);
+    switch (op_id) {
+        case SYNTH_OP_PITCH:         fprintf(out, "f%.6g", val); break;
+        case SYNTH_OP_AMP:           fprintf(out, "a%.4g", val); break;
+        case SYNTH_OP_FILTER_FREQ:   fprintf(out, "k%.6g", val); break;
+        case SYNTH_OP_FILTER_RES:    fprintf(out, "q%.4g", val); break;
+        case SYNTH_OP_PAN:           fprintf(out, "p%.4g", val); break;
+        case SYNTH_OP_PWM:           fprintf(out, "pw %.4g", val); break;
+        case SYNTH_OP_CZ_DISTORTION: fprintf(out, "cd%.4g", val); break;
+        case SYNTH_OP_TRIGGER:
+            if (fabsf(val - 1.0f) < 1e-4f) fprintf(out, "l1");
+            else fprintf(out, "l%.4g", val);
+            break;
+        case SYNTH_OP_RELEASE:       fprintf(out, "l0"); break;
+        case SYNTH_OP_DELAY_SEND:    fprintf(out, "ds%.4g", val); break;
+        case SYNTH_OP_NOISE_MIX:     fprintf(out, "nm %.4g", val); break;
+        case SYNTH_OP_GRAIN_SIZE:    fprintf(out, "gsz %.4g", val); break;
+        case SYNTH_OP_GRAIN_PITCH:   fprintf(out, "gp %.4g", val); break;
+        case SYNTH_OP_GRAIN_TEMPO:   fprintf(out, "gt %.4g", val); break;
+        case SYNTH_OP_GRAIN_JITTER:  fprintf(out, "gj %.4g", val); break;
+        case SKB_OP_GLISSANDO:       fprintf(out, "g%.4g", val); break;
+        default:                     fprintf(out, "# op%u=%.4g", op_id, val); break;
+    }
+}
+
+static int skb_write_pcm16_wav(const char *path, uint32_t sr, uint32_t nframes,
+                               const int16_t *pcm) {
+    FILE *wf = fopen(path, "wb");
+    if (!wf) return -1;
+    uint32_t data_bytes = nframes * 2U;
+    uint32_t riff_size = 36U + data_bytes;
+    uint32_t byte_rate = sr * 2U;
+    uint8_t hdr[44] = {
+        'R','I','F','F',
+        (uint8_t)(riff_size), (uint8_t)(riff_size >> 8), (uint8_t)(riff_size >> 16), (uint8_t)(riff_size >> 24),
+        'W','A','V','E',
+        'f','m','t',' ', 16,0,0,0, 1,0, 1,0,
+        (uint8_t)(sr), (uint8_t)(sr >> 8), (uint8_t)(sr >> 16), (uint8_t)(sr >> 24),
+        (uint8_t)(byte_rate), (uint8_t)(byte_rate >> 8), (uint8_t)(byte_rate >> 16), (uint8_t)(byte_rate >> 24),
+        2,0, 16,0,
+        'd','a','t','a',
+        (uint8_t)(data_bytes), (uint8_t)(data_bytes >> 8), (uint8_t)(data_bytes >> 16), (uint8_t)(data_bytes >> 24)
+    };
+    fwrite(hdr, 1, sizeof(hdr), wf);
+    fwrite(pcm, 2, nframes, wf);
+    fclose(wf);
+    return 0;
+}
+
+int skred_bundle_decompile(const uint8_t *data, size_t len, FILE *out, const char *wave_dir) {
+    if (!data || len < 8) return -1;
+    if (!out) out = stdout;
+
+    uint8_t *decompressed = NULL;
+    if (data[0] == 'S' && data[1] == 'K' && data[2] == 'B' && data[3] == 'Z') {
+        uint32_t raw_size = (uint32_t)data[4] | ((uint32_t)data[5] << 8) |
+                            ((uint32_t)data[6] << 16) | ((uint32_t)data[7] << 24);
+        if (raw_size < 8 || raw_size > 128U * 1024U * 1024U) return -1;
+        decompressed = (uint8_t *)malloc(raw_size);
+        if (!decompressed) return -1;
+        size_t out_len = tinfl_decompress_mem_to_mem(
+            decompressed, raw_size, data + 8, len - 8, TINFL_FLAG_PARSE_ZLIB_HEADER);
+        if (out_len != raw_size) { free(decompressed); return -1; }
+        data = decompressed;
+        len = out_len;
+    }
+
+    if (len < 8 || data[0] != SKB_MAGIC_0 || data[1] != SKB_MAGIC_1 ||
+        data[2] != SKB_MAGIC_2 || data[3] != SKB_MAGIC_3 || data[4] != SKB_VERSION) {
+        free(decompressed);
+        return -1;
+    }
+
+    fprintf(out, "# Decompiled from SKB1 bundle (%zu bytes)\n", len);
+    fprintf(out, "Z0 O DQ\n");
+
+    int16_t initial_scene = -1;
+    int first_pattern = -1;
+    skb_reader_t r = { data, len, 8 };
+
+    while (r.pos < r.len) {
+        uint8_t rec_type = 0;
+        if (rd_u8(&r, &rec_type) != 0) { free(decompressed); return -1; }
+
+        if (rec_type == SKB_REC_INIT_OP) {
+            skb_op_t op;
+            if (rd_u16(&r, &op.voice) != 0 || rd_u8(&r, &op.op_id) != 0 ||
+                rd_f32(&r, &op.value) != 0) { free(decompressed); return -1; }
+            skb_emit_op(out, op.voice, op.op_id, op.value);
+            fputc('\n', out);
+        } else if (rec_type == SKB_REC_WAVE) {
+            uint16_t slot = 0; uint8_t one_shot = 0; uint32_t sr = 0, nframes = 0;
+            if (rd_u16(&r, &slot) != 0 || rd_u8(&r, &one_shot) != 0 ||
+                rd_u32(&r, &sr) != 0 || rd_u32(&r, &nframes) != 0) {
+                free(decompressed); return -1;
+            }
+            if (r.pos + (size_t)nframes * 4 > r.len) { free(decompressed); return -1; }
+            if (wave_dir && wave_dir[0]) {
+                int16_t *i16 = (int16_t *)malloc((size_t)nframes * sizeof(int16_t));
+                if (!i16) { free(decompressed); return -1; }
+                for (uint32_t i = 0; i < nframes; i++) {
+                    float s = 0.0f;
+                    rd_f32(&r, &s);
+                    if (s > 1.0f) s = 1.0f;
+                    if (s < -1.0f) s = -1.0f;
+                    i16[i] = (int16_t)lrintf(s * 32767.0f);
+                }
+                char wpath[512];
+                snprintf(wpath, sizeof(wpath), "%s/skb_w%u.wav", wave_dir, slot);
+                if (skb_write_pcm16_wav(wpath, sr ? sr : 48000, nframes, i16) == 0) {
+                    fprintf(out, "[%s] %u /ws\n", wpath, slot);
+                }
+                free(i16);
+            } else {
+                r.pos += (size_t)nframes * 4;
+                fprintf(out, "# WAVE_F32 w=%u one_shot=%u sr=%u frames=%u (pass --wave-dir <dir> to extract)\n",
+                        slot, one_shot, sr, nframes);
+            }
+        } else if (rec_type == SKB_REC_WAVE_I16) {
+            uint16_t slot = 0; uint8_t one_shot = 0; uint32_t sr = 0, nframes = 0; float peak = 0.0f;
+            if (rd_u16(&r, &slot) != 0 || rd_u8(&r, &one_shot) != 0 ||
+                rd_u32(&r, &sr) != 0 || rd_f32(&r, &peak) != 0 ||
+                rd_u32(&r, &nframes) != 0) {
+                free(decompressed); return -1;
+            }
+            if (r.pos + (size_t)nframes * 2 > r.len) { free(decompressed); return -1; }
+            if (wave_dir && wave_dir[0]) {
+                int16_t *i16 = (int16_t *)malloc((size_t)nframes * sizeof(int16_t));
+                if (!i16) { free(decompressed); return -1; }
+                for (uint32_t i = 0; i < nframes; i++) {
+                    int16_t v = 0;
+                    rd_i16(&r, &v);
+                    i16[i] = v;
+                }
+                char wpath[512];
+                snprintf(wpath, sizeof(wpath), "%s/skb_w%u.wav", wave_dir, slot);
+                if (skb_write_pcm16_wav(wpath, sr ? sr : 48000, nframes, i16) == 0) {
+                    fprintf(out, "[%s] %u /ws\n", wpath, slot);
+                }
+                free(i16);
+            } else {
+                r.pos += (size_t)nframes * 2;
+                fprintf(out, "# WAVE_I16 w=%u one_shot=%u sr=%u peak=%.4f frames=%u (pass --wave-dir <dir> to extract)\n",
+                        slot, one_shot, sr, peak, nframes);
+            }
+        } else if (rec_type == SKB_REC_VOICE_PATCH) {
+            skb_voice_patch_t p;
+            memset(&p, 0, sizeof(p));
+            uint32_t q_u32 = 0;
+            if (rd_u16(&r, &p.voice) != 0 || rd_u16(&r, &p.wave_slot) != 0 ||
+                rd_u8(&r, &p.one_shot) != 0 || rd_u8(&r, &p.filter_mode) != 0 ||
+                rd_u8(&r, &p.fm_mode) != 0 || rd_i16(&r, &p.link_voice) != 0 ||
+                rd_i16(&r, &p.fm_mod_osc) != 0 || rd_i16(&r, &p.am_mod_osc) != 0 ||
+                rd_i16(&r, &p.cz_mod_osc) != 0 ||
+                rd_f32(&r, &p.attack) != 0 || rd_f32(&r, &p.decay) != 0 ||
+                rd_f32(&r, &p.sustain) != 0 || rd_f32(&r, &p.release) != 0 ||
+                rd_f32(&r, &p.filter_freq) != 0 || rd_f32(&r, &p.filter_res) != 0 ||
+                rd_f32(&r, &p.filter_drive) != 0 ||
+                rd_f32(&r, &p.fm_depth) != 0 || rd_f32(&r, &p.am_depth) != 0 ||
+                rd_f32(&r, &p.cz_depth) != 0 || rd_f32(&r, &p.fm_feedback) != 0 ||
+                rd_f32(&r, &p.pan) != 0 || rd_f32(&r, &p.delay_send) != 0 ||
+                rd_f32(&r, &p.chorus_send) != 0 || rd_f32(&r, &p.reverb_send) != 0 ||
+                rd_f32(&r, &p.amp_linear) != 0 || rd_f32(&r, &p.freq_hz) != 0 ||
+                rd_u8(&r, &p.record_track) != 0 || rd_u8(&r, &p.muted) != 0 ||
+                rd_u8(&r, &p.cz_mode) != 0 || rd_u32(&r, &q_u32) != 0 ||
+                rd_f32(&r, &p.pulse_width) != 0 || rd_f32(&r, &p.cz_distortion) != 0 ||
+                rd_f32(&r, &p.fm_adder) != 0 || rd_f32(&r, &p.am_adder) != 0 ||
+                rd_u8(&r, &p.glissando_mode) != 0 || rd_f32(&r, &p.glissando_time) != 0 ||
+                rd_f32(&r, &p.filter_env_depth) != 0 || rd_f32(&r, &p.freq_env_depth) != 0 ||
+                rd_f32(&r, &p.cz_env_depth) != 0 || rd_f32(&r, &p.pwm_env_depth) != 0) {
+                free(decompressed); return -1;
+            }
+            p.quantize = (int32_t)q_u32;
+            for (int i = 0; i < 4; i++) {
+                if (rd_u8(&r, &p.env_lane_valid[i]) != 0 || rd_f32(&r, &p.env_lane_a[i]) != 0 ||
+                    rd_f32(&r, &p.env_lane_d[i]) != 0 || rd_f32(&r, &p.env_lane_s[i]) != 0 ||
+                    rd_f32(&r, &p.env_lane_r[i]) != 0) { free(decompressed); return -1; }
+            }
+            for (int i = 0; i < 8; i++) {
+                if (rd_i16(&r, &p.link_midi[i]) != 0 || rd_i16(&r, &p.link_velo[i]) != 0 ||
+                    rd_i16(&r, &p.link_sync[i]) != 0) { free(decompressed); return -1; }
+            }
+            if (rd_i16(&r, &p.ring_osc) != 0) { free(decompressed); return -1; }
+
+            float amp_db = p.amp_linear > 1e-6f ? 20.0f * log10f(p.amp_linear) : -90.0f;
+            fprintf(out, "v%u w%u o%u f%.6g a%.4g p%.4g t%.4g,%.4g,%.4g,%.4g",
+                    p.voice, p.wave_slot, p.one_shot ? 1 : 0, p.freq_hz, amp_db, p.pan,
+                    p.attack, p.decay, p.sustain, p.release);
+            if (p.filter_mode > 0) {
+                fprintf(out, " j%u k%.6g q%.4g", p.filter_mode, p.filter_freq, p.filter_res);
+                if (fabsf(p.filter_drive) > 1e-4f) fprintf(out, " jd %.4g", p.filter_drive);
+            }
+            if (p.record_track > 0) fprintf(out, " r%u", p.record_track);
+            if (p.delay_send > 0.0f) fprintf(out, " ds%.4g", p.delay_send);
+            if (p.chorus_send > 0.0f) fprintf(out, " csend %.4g", p.chorus_send);
+            if (p.reverb_send > 0.0f) fprintf(out, " rsend %.4g", p.reverb_send);
+            if (p.quantize != 0) fprintf(out, " bc%d", p.quantize);
+            if (p.pulse_width > 0.0f && fabsf(p.pulse_width - 0.5f) > 1e-4f) fprintf(out, " pw %.4g", p.pulse_width);
+            if (p.fm_mod_osc >= 0) fprintf(out, " F%d fm %.4g", p.fm_mod_osc, p.fm_depth);
+            if (p.fm_feedback > 0.0f) fprintf(out, " fb %.4g", p.fm_feedback);
+            if (p.am_mod_osc >= 0) fprintf(out, " A%d", p.am_mod_osc);
+            if (p.cz_mod_osc >= 0) fprintf(out, " C%d", p.cz_mod_osc);
+            if (p.ring_osc >= 0) fprintf(out, " R%d", p.ring_osc);
+            if (p.link_voice >= 0) fprintf(out, " H%d", p.link_voice);
+            if (p.env_lane_valid[0]) {
+                fprintf(out, " ft%.4g,%.4g,%.4g,%.4g fd%.4g",
+                        p.env_lane_a[0], p.env_lane_d[0], p.env_lane_s[0], p.env_lane_r[0], p.filter_env_depth);
+            }
+            if (p.env_lane_valid[1]) {
+                fprintf(out, " pt%.4g,%.4g,%.4g,%.4g pd%.4g",
+                        p.env_lane_a[1], p.env_lane_d[1], p.env_lane_s[1], p.env_lane_r[1], p.freq_env_depth);
+            }
+            if (p.muted) fprintf(out, " m1");
+            fputc('\n', out);
+        } else if (rec_type == SKB_REC_VOICE_NAME) {
+            uint16_t v16 = 0; char vname[SKB_TITLE_MAX];
+            if (rd_u16(&r, &v16) != 0 || rd_bytes(&r, vname, sizeof(vname)) != 0) {
+                free(decompressed); return -1;
+            }
+            vname[SKB_TITLE_MAX - 1] = '\0';
+            if (vname[0]) fprintf(out, "v%u [%s] vt\n", v16, vname);
+        } else if (rec_type == SKB_REC_VOICE_GRAIN) {
+            skb_voice_grain_t g;
+            if (rd_u16(&r, &g.voice) != 0 || rd_u8(&r, &g.enable) != 0 ||
+                rd_f32(&r, &g.size_ms) != 0 || rd_f32(&r, &g.pitch) != 0 ||
+                rd_f32(&r, &g.tempo) != 0 || rd_f32(&r, &g.jitter_ms) != 0) {
+                free(decompressed); return -1;
+            }
+            if (g.enable) {
+                fprintf(out, "v%u gr 1 gsz %.4g gp %.4g gt %.4g gj %.4g\n",
+                        g.voice, g.size_ms, g.pitch, g.tempo, g.jitter_ms);
+            }
+        } else if (rec_type == SKB_REC_FX) {
+            uint8_t c_on = 0, r_on = 0, l_on = 0, r_type = 0, d_cnt = 0;
+            float cr = 0, cd = 0, cl = 0, cf = 0, rl = 0, rd_ = 0, rr = 0, lceil = 0;
+            if (rd_u8(&r, &c_on) != 0 || rd_u8(&r, &r_on) != 0 || rd_u8(&r, &l_on) != 0 ||
+                rd_f32(&r, &cr) != 0 || rd_f32(&r, &cd) != 0 ||
+                rd_f32(&r, &cl) != 0 || rd_f32(&r, &cf) != 0 ||
+                rd_u8(&r, &r_type) != 0 || rd_f32(&r, &rl) != 0 ||
+                rd_f32(&r, &rd_) != 0 || rd_f32(&r, &rr) != 0 ||
+                rd_f32(&r, &lceil) != 0 || rd_u8(&r, &d_cnt) != 0) {
+                free(decompressed); return -1;
+            }
+            if (c_on) fprintf(out, "chorus %.4g %.4g %.4g %.4g\n", cr, cd, cl, cf);
+            if (r_on) fprintf(out, "reverb %u %.4g %.4g %.4g\n", r_type, rl, rd_, rr);
+            if (l_on) fprintf(out, "limiter 1\n");
+            for (uint8_t i = 0; i < d_cnt; i++) {
+                skb_delay_bus_t d;
+                if (rd_u8(&r, &d.bus) != 0 || rd_u8(&r, &d.coarse) != 0 || rd_u8(&r, &d.fine) != 0 ||
+                    rd_u8(&r, &d.feedback) != 0 || rd_u8(&r, &d.mod_freq) != 0 ||
+                    rd_u8(&r, &d.mod_depth) != 0 || rd_u8(&r, &d.level) != 0 ||
+                    rd_u8(&r, &d.damping) != 0 || rd_u8(&r, &d.hp) != 0 ||
+                    rd_u8(&r, &d.pingpong) != 0 || rd_u8(&r, &d.freeze) != 0 ||
+                    rd_f32(&r, &d.sync_bpm) != 0 || rd_f32(&r, &d.sync_div) != 0) {
+                    free(decompressed); return -1;
+                }
+                if (d.sync_bpm > 0.0f && d.sync_div > 0.0f) {
+                    fprintf(out, "DS %u %.4g %.4g\n", d.bus, d.sync_bpm, d.sync_div);
+                    fprintf(out, "DL %u - - %u %u %u %u\n",
+                            d.bus, d.feedback, d.mod_freq, d.mod_depth, d.level);
+                } else {
+                    fprintf(out, "DL %u %u %u %u %u %u %u\n",
+                            d.bus, d.coarse, d.fine, d.feedback, d.mod_freq, d.mod_depth, d.level);
+                }
+                fprintf(out, "DD %u %u %u\n", d.bus, d.damping, d.hp);
+                fprintf(out, "DP %u %u\n", d.bus, d.pingpong);
+                fprintf(out, "DF %u %u\n", d.bus, d.freeze);
+            }
+        } else if (rec_type == SKB_REC_PATTERN) {
+            uint16_t pid = 0, mod = 0, plen = 0; uint8_t ce = 0;
+            char title[SKB_TITLE_MAX];
+            if (rd_u16(&r, &pid) != 0 || rd_u16(&r, &mod) != 0 ||
+                rd_u16(&r, &plen) != 0 || rd_u8(&r, &ce) != 0 ||
+                rd_bytes(&r, title, sizeof(title)) != 0) {
+                free(decompressed); return -1;
+            }
+            title[SKB_TITLE_MAX - 1] = '\0';
+            if (first_pattern < 0) first_pattern = (int)pid;
+            fprintf(out, "y%u yl %u", pid, plen);
+            if (mod > 1) fprintf(out, " ym %u", mod);
+            if (title[0]) fprintf(out, " [%s] yt", title);
+            fputc('\n', out);
+            for (uint16_t s = 0; s < plen; s++) {
+                uint16_t cnt = 0;
+                if (rd_u16(&r, &cnt) != 0) { free(decompressed); return -1; }
+                if (cnt > 0) {
+                    fprintf(out, "[");
+                    for (uint16_t k = 0; k < cnt; k++) {
+                        uint16_t ov = 0; uint8_t oop = 0; float oval = 0.0f;
+                        if (rd_u16(&r, &ov) != 0 || rd_u8(&r, &oop) != 0 ||
+                            rd_f32(&r, &oval) != 0) { free(decompressed); return -1; }
+                        if (k > 0) fputc(' ', out);
+                        skb_emit_op(out, ov, oop, oval);
+                    }
+                    fprintf(out, "] x%u\n", s);
+                }
+            }
+        } else if (rec_type == SKB_REC_SCENE) {
+            uint16_t sid = 0, loops = 0; int16_t next_s = -1;
+            int16_t lanes[SCENE_LANES]; char stxt[SKB_TITLE_MAX];
+            if (rd_u16(&r, &sid) != 0) { free(decompressed); return -1; }
+            for (int l = 0; l < SCENE_LANES; l++) {
+                if (rd_i16(&r, &lanes[l]) != 0) { free(decompressed); return -1; }
+            }
+            if (rd_u16(&r, &loops) != 0 || rd_i16(&r, &next_s) != 0 ||
+                rd_bytes(&r, stxt, sizeof(stxt)) != 0) { free(decompressed); return -1; }
+            stxt[SKB_TITLE_MAX - 1] = '\0';
+            fprintf(out, "(");
+            for (int l = 0; l < SCENE_LANES; l++) fprintf(out, " %d", lanes[l]);
+            fprintf(out, " ) scene/def %u\n", sid);
+            if (stxt[0]) fprintf(out, "[%s] scene/text %u\n", stxt, sid);
+            fprintf(out, "%u %u %d scene/chain\n", sid, loops, next_s);
+        } else if (rec_type == SKB_REC_TRANSPORT) {
+            float bpm = 0.0f, vol = 0.0f; int16_t init_sc = -1;
+            if (rd_f32(&r, &bpm) != 0 || rd_f32(&r, &vol) != 0 ||
+                rd_i16(&r, &init_sc) != 0) { free(decompressed); return -1; }
+            initial_scene = init_sc;
+            fprintf(out, "V %.4g\nM %.4g 16\n", vol, bpm);
+        } else {
+            free(decompressed);
+            return -1;
+        }
+    }
+
+    if (initial_scene >= 0) {
+        fprintf(out, "Z! scene/now %d\n", initial_scene);
+    } else if (first_pattern >= 0) {
+        fprintf(out, "y%d z1 Z!\n", first_pattern);
+    }
+
+    free(decompressed);
+    return 0;
+}
+
+int skred_bundle_decompile_file(const char *path, FILE *out, const char *wave_dir) {
+    uint8_t *buf = NULL;
+    size_t sz = 0;
+    if (skb_read_file_bytes(path, &buf, &sz) != 0) return -1;
+    int rc = skred_bundle_decompile(buf, sz, out, wave_dir);
     free(buf);
     return rc;
 }
