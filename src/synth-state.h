@@ -395,8 +395,12 @@ typedef struct skred_engine_s {
     sk_limiter_state_t limiter;
     sk_grain_engine_state_t grain;
 
-    /* Per-engine automation runtime instance */
+    /* Per-engine automation runtime & RNG/envelope scratch */
     struct sk_auto_rt_s *auto_rt;
+    void *auto_env;
+    float (*env_block_buf)[5][128];
+    uint64_t synth_random;
+    int synth_random_inited;
 } skred_engine_t;
 
 extern skred_engine_t skred_global_engine;

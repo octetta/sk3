@@ -363,6 +363,16 @@ target_link_libraries(dsp_kernel_tests PRIVATE sk3_dsp)
 target_include_directories(dsp_kernel_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
 add_test(NAME dsp.standalone-kernel COMMAND dsp_kernel_tests)
 
+add_executable(dsp_concurrent_tests tests/dsp_concurrent_tests.c)
+target_link_libraries(dsp_concurrent_tests PRIVATE api)
+target_include_directories(dsp_concurrent_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+add_test(NAME dsp.concurrent-isolation COMMAND dsp_concurrent_tests)
+
+add_executable(context_api_tests tests/context_api_tests.c)
+target_link_libraries(context_api_tests PRIVATE api)
+target_include_directories(context_api_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")
+add_test(NAME api.context-isolation COMMAND context_api_tests)
+
 add_executable(clock_kernel_tests tests/clock_kernel_tests.c)
 target_link_libraries(clock_kernel_tests PRIVATE sk3_clock)
 target_include_directories(clock_kernel_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/src/gen")

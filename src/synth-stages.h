@@ -6,6 +6,8 @@ typedef struct {
     float          *buffer;
     float          *record_frames;
     const float    *track_gain;
+    const float    *capture;
+    int             capture_channels;
     uint64_t       *synth_random;
     int             num_channels;
     int             frame_idx;
@@ -130,10 +132,10 @@ static inline void stage_master_record_bus(sk_frame_ctx_t *fc) {
             rec_l = fc->record_dry_left;
             rec_r = fc->record_dry_right;
         } else if (sampling.source == SAMPLE_SOURCE_INPUT) {
-            if (this_capture && this_capture_channels > 0) {
-                rec_l = this_capture[(size_t)fc->frame_idx * this_capture_channels + 0];
-                rec_r = (this_capture_channels >= 2)
-                            ? this_capture[(size_t)fc->frame_idx * this_capture_channels + 1]
+            if (fc->capture && fc->capture_channels > 0) {
+                rec_l = fc->capture[(size_t)fc->frame_idx * fc->capture_channels + 0];
+                rec_r = (fc->capture_channels >= 2)
+                            ? fc->capture[(size_t)fc->frame_idx * fc->capture_channels + 1]
                             : rec_l;
             }
         }
@@ -186,10 +188,10 @@ static inline void stage_master_record_bus(sk_frame_ctx_t *fc) {
                 tap_r = fc->record_right[t] * fc->track_gain[t];
             }
         } else if (tap_src == 4) {
-            if (this_capture && this_capture_channels > 0) {
-                tap_l = this_capture[(size_t)fc->frame_idx * this_capture_channels + 0];
-                tap_r = (this_capture_channels >= 2)
-                            ? this_capture[(size_t)fc->frame_idx * this_capture_channels + 1]
+            if (fc->capture && fc->capture_channels > 0) {
+                tap_l = fc->capture[(size_t)fc->frame_idx * fc->capture_channels + 0];
+                tap_r = (fc->capture_channels >= 2)
+                            ? fc->capture[(size_t)fc->frame_idx * fc->capture_channels + 1]
                             : tap_l;
             }
         }
@@ -282,18 +284,18 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
         case OSC_SOURCE_CAPTURE: {
             int capture_channel = SK_ENG_SV(fc->engine).wave_table_index[n] - WAVE_TABLE_CAPTURE_FIRST;
             if (capture_channel == 0) {
-                vc->f = (this_capture_channels > 0)
-                    ? this_capture[(size_t)fc->frame_idx * this_capture_channels + 0]
+                vc->f = (fc->capture_channels > 0)
+                    ? fc->capture[(size_t)fc->frame_idx * fc->capture_channels + 0]
                     : 0.0f;
                 if (SK_ENG_SV(fc->engine).sample_r) {
-                    SK_ENG_SV(fc->engine).sample_r[n] = (this_capture_channels >= 2)
-                        ? this_capture[(size_t)fc->frame_idx * this_capture_channels + 1]
+                    SK_ENG_SV(fc->engine).sample_r[n] = (fc->capture_channels >= 2)
+                        ? fc->capture[(size_t)fc->frame_idx * fc->capture_channels + 1]
                         : vc->f;
                 }
             } else if (capture_channel == 1) {
-                vc->f = (this_capture_channels >= 2)
-                    ? this_capture[(size_t)fc->frame_idx * this_capture_channels + 1]
-                    : (this_capture_channels > 0 ? this_capture[(size_t)fc->frame_idx * this_capture_channels + 0] : 0.0f);
+                vc->f = (fc->capture_channels >= 2)
+                    ? fc->capture[(size_t)fc->frame_idx * fc->capture_channels + 1]
+                    : (fc->capture_channels > 0 ? fc->capture[(size_t)fc->frame_idx * fc->capture_channels + 0] : 0.0f);
                 if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = vc->f;
             } else {
                 vc->f = 0.0f;

@@ -64,7 +64,7 @@ static void append_text(char *out, size_t size, size_t *used,
 }
 
 void skred_poly_reset_ctx(skred_engine_t *eng) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   memset(eng->poly_group, 0, sizeof(eng->poly_group));
   memset(eng->poly_pool, 0, sizeof(eng->poly_pool));
   for (int p = 0; p < SKRED_POLY_POOL_MAX; p++)
@@ -107,39 +107,39 @@ static int clone_voice(skred_engine_t *eng, const poly_group_t *group, int sourc
   if (!group || !poly_voice_valid(eng, source) || !poly_voice_valid(eng, dest)) return -1;
   float delay_send = SK_ENG_SV(eng).delay_send[dest];
   int control_events = SK_ENG_SV(eng).control_events[dest];
-  int track = synth_record_track_get(dest);
+  int track = synth_record_track_get_ctx(eng, dest);
   if (source != dest) {
     /* voice_copy_ctx(eng, ) intentionally leaves a destination override in place when
        the source uses its wave defaults. Clear those two sticky settings so a
        pool instance is an exact copy of the prototype. */
     if (0) printf("# clone voice %d -> %d: wave=%d\n", source, dest, SK_ENG_SV(eng).wave_table_index[source]); voice_wave_range_reset_ctx(eng, dest);
-    voice_loop_points_reset(dest);
+    voice_loop_points_reset_ctx(eng, dest);
     if (voice_copy_ctx(eng, source, dest) != 0) return -1;
   }
   SK_ENG_SV(eng).one_shot[dest] = SK_ENG_SV(eng).one_shot[source];
   SK_ENG_SV(eng).interpolate[dest] = SK_ENG_SV(eng).interpolate[source];
   SK_ENG_SV(eng).disconnect[dest] = SK_ENG_SV(eng).disconnect[source];
   SK_ENG_SV(eng).phase_reset[dest] = SK_ENG_SV(eng).phase_reset[source];
-  sk3_env_copy_lane(dest, source, 0);
+  sk3_env_copy_lane_ctx(eng, dest, source, 0);
   SK_ENG_SV(eng).amp_envelope_mode[dest] = SK_ENG_SV(eng).amp_envelope_mode[source];
   memcpy(SK_ENG_SV(eng).text[dest], SK_ENG_SV(eng).text[source], sizeof(SK_ENG_SV(eng).text[dest]));
   SK_ENG_SV(eng).use_filter_envelope[dest] = SK_ENG_SV(eng).use_filter_envelope[source];
   SK_ENG_SV(eng).filter_env_depth[dest] = SK_ENG_SV(eng).filter_env_depth[source];
-  sk3_env_copy_lane(dest, source, 1);
+  sk3_env_copy_lane_ctx(eng, dest, source, 1);
   SK_ENG_SV(eng).use_cz_envelope[dest] = SK_ENG_SV(eng).use_cz_envelope[source];
   SK_ENG_SV(eng).cz_env_depth[dest] = SK_ENG_SV(eng).cz_env_depth[source];
-  sk3_env_copy_lane(dest, source, 3);
+  sk3_env_copy_lane_ctx(eng, dest, source, 3);
   SK_ENG_SV(eng).use_freq_envelope[dest] = SK_ENG_SV(eng).use_freq_envelope[source];
   SK_ENG_SV(eng).freq_env_depth[dest] = SK_ENG_SV(eng).freq_env_depth[source];
-  sk3_env_copy_lane(dest, source, 2);
+  sk3_env_copy_lane_ctx(eng, dest, source, 2);
   SK_ENG_SV(eng).pulse_width[dest] = SK_ENG_SV(eng).pulse_width[source];
   SK_ENG_SV(eng).pwm_mod_osc[dest] = SK_ENG_SV(eng).pwm_mod_osc[source];
   SK_ENG_SV(eng).pwm_mod_depth[dest] = SK_ENG_SV(eng).pwm_mod_depth[source];
   SK_ENG_SV(eng).use_pwm_envelope[dest] = SK_ENG_SV(eng).use_pwm_envelope[source];
   SK_ENG_SV(eng).pwm_env_depth[dest] = SK_ENG_SV(eng).pwm_env_depth[source];
-  sk3_env_copy_lane(dest, source, 4);
+  sk3_env_copy_lane_ctx(eng, dest, source, 4);
   for (int l = 5; l < AUTO_LANES_PER_VOICE; l++) {
-    sk3_env_copy_lane(dest, source, l);
+    sk3_env_copy_lane_ctx(eng, dest, source, l);
   }
   SK_ENG_SV(eng).freq_mod_mode[dest] = SK_ENG_SV(eng).freq_mod_mode[source];
   SK_ENG_SV(eng).smoother_enable[dest] = SK_ENG_SV(eng).smoother_enable[source];
@@ -184,7 +184,7 @@ static int clone_instance(skred_engine_t *eng, const poly_group_t *group, int de
 }
 
 int skred_poly_group_set_ctx(skred_engine_t *eng, int group, int source, int width, int root_offset) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   if (!poly_int_valid(group, SKRED_POLY_GROUP_MAX) ||
       !poly_voice_valid(eng, source) || width < 1 ||
       width > SKRED_POLY_GROUP_VOICE_MAX ||
@@ -221,7 +221,7 @@ static int policy_valid(int policy) {
 }
 
 int skred_poly_pool_set_ctx(skred_engine_t *eng, int pool, int group, int base, int count, int policy) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   if (!poly_int_valid(pool, SKRED_POLY_POOL_MAX) ||
       !poly_int_valid(group, SKRED_POLY_GROUP_MAX) ||
       !policy_valid(policy) || !pool_layout_valid(eng, &eng->poly_group[group], base, count))
@@ -279,7 +279,7 @@ static void pool_reap(const skred_engine_t *eng, poly_pool_t *pool) {
 }
 
 int skred_poly_pool_refresh_ctx(skred_engine_t *eng, int pool) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   if (!poly_int_valid(pool, SKRED_POLY_POOL_MAX) || !eng->poly_pool[pool].valid)
     return -1;
   poly_pool_t *p = &eng->poly_pool[pool];
@@ -293,7 +293,7 @@ int skred_poly_pool_refresh_ctx(skred_engine_t *eng, int pool) {
 }
 
 int skred_poly_group_refresh_ctx(skred_engine_t *eng, int group) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   if (!poly_int_valid(group, SKRED_POLY_GROUP_MAX) || !eng->poly_group[group].valid)
     return -1;
   eng->poly_group[group].generation++;
@@ -453,7 +453,7 @@ static int mono_note(skred_engine_t *eng, poly_pool_t *pool, int key, float note
 
 int skred_poly_note_ctx(skred_engine_t *eng, int pool_index, int key, float note, float velocity,
     float cents) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   if (!poly_int_valid(pool_index, SKRED_POLY_POOL_MAX) ||
       !eng->poly_pool[pool_index].valid || !poly_note_key_valid(key) ||
       !isfinite(note) || note < 0 || note > 127 || !isfinite(velocity) ||
@@ -509,7 +509,7 @@ static int mono_release(skred_engine_t *eng, poly_pool_t *pool, int key, uint64_
 }
 
 int skred_poly_release_ctx(skred_engine_t *eng, int pool_index, int key, float release_velocity) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   (void)release_velocity;
   if (!poly_int_valid(pool_index, SKRED_POLY_POOL_MAX) ||
       !eng->poly_pool[pool_index].valid || !poly_note_key_valid(key)) return -1;
@@ -523,7 +523,7 @@ int skred_poly_release_ctx(skred_engine_t *eng, int pool_index, int key, float r
 }
 
 int skred_poly_bend_ctx(skred_engine_t *eng, int pool_index, int key, float semitones, float cents) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   if (!poly_int_valid(pool_index, SKRED_POLY_POOL_MAX) ||
       !eng->poly_pool[pool_index].valid || !poly_key_in_range(key) ||
       !isfinite(semitones) || !isfinite(cents)) return -1;
@@ -560,7 +560,7 @@ int skred_poly_bend_ctx(skred_engine_t *eng, int pool_index, int key, float semi
 
 int skred_poly_pool_mode_ctx(skred_engine_t *eng, int pool_index, int mode, int priority,
     int articulation) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   if (!poly_int_valid(pool_index, SKRED_POLY_POOL_MAX) ||
       !eng->poly_pool[pool_index].valid || mode < SKRED_POLY_MODE_POLY ||
       mode > SKRED_POLY_MODE_MONO || priority < SKRED_POLY_PRIORITY_LAST ||
@@ -588,7 +588,7 @@ static const char *policy_name(int policy) {
 }
 
 const char *skred_poly_group_status_ctx(const skred_engine_t *eng, int requested) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   size_t used = 0;
   poly_status[0] = '\0';
   for (int g = 0; g < SKRED_POLY_GROUP_MAX; g++) {
@@ -606,7 +606,7 @@ const char *skred_poly_group_status_ctx(const skred_engine_t *eng, int requested
 }
 
 const char *skred_poly_pool_status_ctx(skred_engine_t *eng, int requested) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   size_t used = 0;
   poly_status[0] = '\0';
   for (int p = 0; p < SKRED_POLY_POOL_MAX; p++) {
@@ -716,7 +716,7 @@ static void graph_machine_walk(const skred_engine_t *eng, int voice, int level, 
 }
 
 const char *skred_voice_graph_ctx(const skred_engine_t *eng, int voice, int format, int depth) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   graph_status[0] = '\0';
   if (!poly_voice_valid(eng, voice) || (format != 0 && format != 1)) {
     snprintf(graph_status, sizeof(graph_status), "# invalid voice graph request\n");
@@ -739,7 +739,7 @@ const char *skred_voice_graph_ctx(const skred_engine_t *eng, int voice, int form
 }
 
 int skred_poly_voice_pool_ctx(const skred_engine_t *eng, int voice, int *out_pool, int *out_instance) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   if (!poly_voice_valid(eng, voice)) return -1;
   for (int p = 0; p < SKRED_POLY_POOL_MAX; p++) {
     if (!eng->poly_pool[p].valid) continue;
@@ -758,7 +758,7 @@ int skred_poly_voice_pool_ctx(const skred_engine_t *eng, int voice, int *out_poo
 }
 
 int skred_poly_voice_group_ctx(const skred_engine_t *eng, int voice, int *out_group) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   if (!poly_voice_valid(eng, voice)) return -1;
   for (int g = 0; g < SKRED_POLY_GROUP_MAX; g++) {
     if (!eng->poly_group[g].valid) continue;
@@ -773,7 +773,7 @@ int skred_poly_voice_group_ctx(const skred_engine_t *eng, int voice, int *out_gr
 }
 
 void skred_poly_free_pool_ctx(skred_engine_t *eng, int pool) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   if (!poly_int_valid(pool, SKRED_POLY_POOL_MAX)) return;
   if (eng->poly_pool[pool].valid) {
     uint64_t now = SAMPLE_COUNT_GET();
@@ -788,7 +788,7 @@ void skred_poly_free_pool_ctx(skred_engine_t *eng, int pool) {
 }
 
 void skred_poly_free_group_ctx(skred_engine_t *eng, int group) {
-  if (!eng) eng = eng;
+  if (!eng) eng = synth_active_get();
   if (!poly_int_valid(group, SKRED_POLY_GROUP_MAX)) return;
   memset(&eng->poly_group[group], 0, sizeof(eng->poly_group[group]));
 }

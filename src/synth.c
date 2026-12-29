@@ -109,6 +109,11 @@ void synth_init_ctx(skred_engine_t *eng, int vc) {
 
   synth_alloc_voices_ctx(eng, SK_ENG_CFG_C(eng).voice_max);
   synth_alloc_waves_ctx(eng, SK_ENG_CFG_C(eng).wave_table_max);
+  free(eng->env_block_buf);
+  eng->env_block_buf = (float (*)[5][128])calloc((size_t)SK_ENG_CFG_C(eng).voice_max,
+                                                  sizeof(*eng->env_block_buf));
+  audio_rng_init(&eng->synth_random, 1);
+  eng->synth_random_inited = 1;
   if (eng == &skred_global_engine) {
     eng->auto_rt = sk_auto_rt_default();
   } else {
@@ -117,6 +122,7 @@ void synth_init_ctx(skred_engine_t *eng, int vc) {
   {
     sk_auto_rt_t *prev_auto = sk_auto_rt_bind(eng->auto_rt);
     auto_runtime_init(SK_ENG_CFG_C(eng).voice_max);
+    sk3_auto_env_init_ctx(eng);
     sk_auto_rt_bind(prev_auto);
   }
 
@@ -141,6 +147,7 @@ void synth_free_ctx(skred_engine_t *eng) {
   if (!eng) eng = &skred_global_engine;
   if (eng->auto_rt || eng == &skred_global_engine) {
     sk_auto_rt_t *prev_auto = sk_auto_rt_bind(eng->auto_rt ? eng->auto_rt : sk_auto_rt_default());
+    sk3_auto_env_free_ctx(eng);
     auto_runtime_free();
     sk_auto_rt_bind(prev_auto);
     if (eng != &skred_global_engine) {
@@ -150,6 +157,9 @@ void synth_free_ctx(skred_engine_t *eng) {
   }
   synth_free_voices_ctx(eng);
   synth_free_waves_ctx(eng);
+  free(eng->env_block_buf);
+  eng->env_block_buf = NULL;
+  eng->synth_random_inited = 0;
 }
 
 void synth_free(void) {
@@ -193,10 +203,14 @@ int synth_record_track_set(int voice, int track) {
   return synth_record_track_set_ctx(synth_active_get(), voice, track);
 }
 
-int synth_record_track_get(int voice) {
-  skred_engine_t *eng = synth_active_get();
+int synth_record_track_get_ctx(const skred_engine_t *eng, int voice) {
+  if (!eng) eng = synth_active_get();
   if (voice < 0 || voice >= SK_ENG_CFG_C(eng).voice_max) return -1;
-  return atomic_load_int(&SK_ENG_SV(eng).record_pending[voice]);
+  return atomic_load_int(&SK_ENG_SV_C(eng).record_pending[voice]);
+}
+
+int synth_record_track_get(int voice) {
+  return synth_record_track_get_ctx(synth_active_get(), voice);
 }
 
 int synth_track_volume_set(int track, float db) {
@@ -258,9 +272,6 @@ void synth_voice_bench(int voice) {
 
 
 void mmf_set_params(skred_engine_t *engine, int n, float f, float resonance);
-
-static float *this_capture;
-static int this_capture_channels;
 
 synth_sample_t sampling = {
   .state = SAMPLE_STATE_IDLE,
@@ -355,8 +366,6 @@ static inline float master_soft_clip(float x) {
 #include "gen/synth_pipeline_gen.inc"
 #include "synth-stages.h"
 
-static float s_env_block_buf[VOICE_MAX_HARD_LIMIT][5][128];
-
 void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_frames,
                    int num_channels, int input_channels, void *user) {
   if (num_frames > 128) {
@@ -393,20 +402,18 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   for (int n = 0; n < nvoices; n++) {
     SK_ENG_SV(engine).record[n] = atomic_load_int(&SK_ENG_SV(engine).record_pending[n]);
   }
-  static uint64_t synth_random;
-  static int first = 1;
-  if (first) {
+  if (!engine->synth_random_inited) {
     engine->frames_per_callback = num_frames;
-    audio_rng_init(&synth_random, 1);
-    first = 0;
+    audio_rng_init(&engine->synth_random, 1);
+    engine->synth_random_inited = 1;
   }
 
-  this_capture = input;
-  this_capture_channels = input && input_channels > 0 ? input_channels : 0;
+  const float *cap_ptr = input;
+  int cap_ch = input && input_channels > 0 ? input_channels : 0;
 
-  if (this_capture && this_capture_channels > 0) {
+  if (cap_ptr && cap_ch > 0) {
     extern void synth_grain_live_write_ctx(skred_engine_t *eng, const float *in, int nframes, int inch);
-    synth_grain_live_write_ctx(engine, this_capture, num_frames, this_capture_channels);
+    synth_grain_live_write_ctx(engine, cap_ptr, num_frames, cap_ch);
   }
 
   //BEN_MARK_A(bench, benchp, num_frames, bencho);
@@ -421,7 +428,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
    * @rate             block
    * @phase            prepass
    * @reads            [SK_ENG_SV(engine).finished, SK_ENG_SV(engine).one_shot, SK_ENG_SV(engine).use_amp_envelope, SK_ENG_SV(engine).cz_mod_osc, SK_ENG_SV(engine).freq_mod_osc, SK_ENG_SV(engine).amp_mod_osc, SK_ENG_SV(engine).ring_osc, SK_ENG_SV(engine).pwm_mod_osc, SK_ENG_SV(engine).link_sync, SK_ENG_SV(engine).mark_go]
-   * @writes           [skred_global_engine.active_voices_count]
+   * @writes           [engine->active_voices_count]
    * @configures       [v, gate, trig, c, C, F, P, A, XM, PW, sync]
    * @consumes         [nvoices]
    * @produces         [voice_active, block_active, current_active_voices]
@@ -474,11 +481,12 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   uint8_t rem_lane_mask[VOICE_MAX] = {0};
 
   for (int n = 0; n < nvoices; n++) {
-    if (voice_active[n] && (!SK_ENG_SV(engine).paused || !SK_ENG_SV(engine).paused[n]) &&
+    if (engine->env_block_buf && voice_active[n] &&
+        (!SK_ENG_SV(engine).paused || !SK_ENG_SV(engine).paused[n]) &&
         ((n < 64) ? ((auto_voice_mask & (1ULL << n)) != 0) : auto_runtime_voice_is_active(n))) {
       float *ptrs[5] = {
-        s_env_block_buf[n][0], s_env_block_buf[n][1], s_env_block_buf[n][2],
-        s_env_block_buf[n][3], s_env_block_buf[n][4]
+        engine->env_block_buf[n][0], engine->env_block_buf[n][1], engine->env_block_buf[n][2],
+        engine->env_block_buf[n][3], engine->env_block_buf[n][4]
       };
       auto_runtime_step_env_block(callback_sample, num_frames, n, SYNTH_OP_AMP_ENV,
                                   ptrs, &env_block_mask[n], &rem_lane_mask[n]);
@@ -490,7 +498,9 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
   fc.buffer = buffer;
   fc.record_frames = record_frames;
   fc.track_gain = track_gain;
-  fc.synth_random = &synth_random;
+  fc.capture = cap_ptr;
+  fc.capture_channels = cap_ch;
+  fc.synth_random = &engine->synth_random;
   fc.num_channels = num_channels;
   fc.scope_tap_source = atomic_load_int(&engine->scope_tap_source);
   fc.scope_tap_index = atomic_load_int(&engine->scope_tap_index);
@@ -506,7 +516,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
     SK3_PIPELINE_PHASE_FRAME_SETUP(SK3_RUN_FRAME_STAGE)
 #undef SK3_RUN_FRAME_STAGE
 
-    uint64_t noise_raw = audio_rng_next(&synth_random);
+    uint64_t noise_raw = audio_rng_next(&engine->synth_random);
     float whiteish = 0.0f;
     int whiteish_ready = 0;
 
@@ -521,7 +531,7 @@ void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_
         vc.voice_active = voice_active;
         vc.env_block_mask = env_block_mask[n];
         vc.rem_lane_mask = rem_lane_mask[n];
-        vc.env_buf = s_env_block_buf[n];
+        vc.env_buf = engine->env_block_buf ? engine->env_block_buf[n] : NULL;
         vc.noise_raw = noise_raw;
         vc.whiteish = whiteish;
         vc.whiteish_ready = whiteish_ready;

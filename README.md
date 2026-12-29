@@ -43,7 +43,7 @@ make native && ./build/sk3 demos/midnight_signal.sk
 
 ---
 
-## Feature Overview (`v7.3`)
+## Feature Overview (`v7.4`)
 
 | Area | Status | Notes |
 | :--- | :---: | :--- |
