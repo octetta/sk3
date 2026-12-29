@@ -24,7 +24,7 @@
 static void configure_instance_a(skred_dsp_t *dsp) {
   skred_engine_t *eng = skred_dsp_engine(dsp);
   skred_dsp_begin_config(dsp);
-  /* Voice 0: sine + ADSR envelope + noise mix (exercises synth_random & env_block_buf) */
+  /* Voice 0: sine + ADSR envelope + noise mix (exercises synth_random & env_block_buf) + delay bus 1 */
   wave_set_ctx(eng, 0, WAVE_TABLE_SINE);
   freq_set_ctx(eng, 0, 220.0f);
   amp_set_ctx(eng, 0, 0.4f);
@@ -32,6 +32,9 @@ static void configure_instance_a(skred_dsp_t *dsp) {
   SK_ENG_SV(eng).noise_mix[0] = 0.15f;
   envelope_set_ctx(eng, 0, 0.005f, 0.08f, 0.5f, 0.05f);
   envelope_velocity_ctx(eng, 0, 0.9f);
+  synth_record_track_set_ctx(eng, 0, 1);
+  delay_params_set(eng, 1, 2, 4, 10, 2, 4, 12);
+  delay_send_set(eng, 0, 0.75f);
   skred_dsp_end_config(dsp);
 }
 
@@ -48,11 +51,15 @@ static void configure_instance_b(skred_dsp_t *dsp, float *cap_in) {
   skred_poly_pool_set_ctx(eng, 0, 0, 2, 2, 0);
   skred_poly_note_ctx(eng, 0, 60, 64.0f, 0.8f, 0.0f);
 
-  /* Voice 1: live capture input (exercises fc->capture / fc->capture_channels) */
+  /* Voice 1: live capture input (exercises fc->capture / fc->capture_channels) + pingpong delay bus 1 */
   wave_set_ctx(eng, 1, WAVE_TABLE_CAP_1);
   amp_set_ctx(eng, 1, 0.5f);
   pan_set_ctx(eng, 1, 0.0f);
   envelope_set_ctx(eng, 1, 0.0f, 0.0f, 1.0f, 0.0f);
+  synth_record_track_set_ctx(eng, 1, 1);
+  delay_params_set(eng, 1, 4, 12, 12, 5, 8, 14);
+  delay_pingpong_set(eng, 1, 1);
+  delay_send_set(eng, 1, 0.6f);
   skred_dsp_end_config(dsp);
 
   for (int i = 0; i < TOTAL_FRAMES; i++) {

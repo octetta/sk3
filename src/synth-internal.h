@@ -8,49 +8,7 @@
 #include <math.h>
 #include <limits.h>
 
-#define DELAY_MAX_FRAMES (65536)
-#define DELAY_BUS_COUNT (4)
-#define DELAY_TIME_SMOOTHING (0.0008f)   // one-pole coeff, avoids zipper clicks on time changes
 #define FM_TWO_PI (2.0f * (float)M_PI)
-
-typedef struct {
-  float buffer[DELAY_MAX_FRAMES];
-  float buffer_r[DELAY_MAX_FRAMES];   // only written/read when pingpong == 1
-  int write;
-  int write_r;
-  int active;
-  int idle_frames;
-  float lfo_phase;
-  int coarse;
-  int fine;
-  int feedback;
-  int mod_freq;
-  int mod_depth;
-  int level;
-  int damping;      // 0-15, feedback lowpass amount
-  int hp;            // 0-15, feedback highpass amount
-  int freeze;         // 0/1, infinite repeat toggle
-  int pingpong;         // 0/1, cross-channel feedback
-  int bits;              // 0 = default (12-bit), else 1-16 explicit depth
-  int native;             // 0 = quantize (default), 1 = bypass entirely
-  float base_frames;
-  float base_frames_target;   // delay_process ramps base_frames toward this
-  float feedback_gain;
-  float lfo_phase_inc;
-  float mod_depth_frames;
-  float stereo_offset_frames;
-  float wet;
-  float damping_coeff;
-  float hp_coeff;
-  float lp_state[2];    // [0]=mono/left, [1]=right (pingpong only)
-  float hp_state[2];
-  float hp_prev[2];
-  float quant_levels;    // cached: (2^(effective_bits-1))-1, only used when !native
-  float last_out_l;
-  float last_out_r;
-} delay_bus_t;
-
-extern delay_bus_t delay_bus[DELAY_BUS_COUNT];
 
 void audio_rng_init(uint64_t *rng, uint64_t seed);
 uint64_t audio_rng_next(uint64_t *rng);

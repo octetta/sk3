@@ -88,13 +88,14 @@ static void container_release_resources(int id, sk_container_t *c) {
   }
   for (int b = 0; b < DELAY_BUS_COUNT; b++) {
     if (s_delay_owner[b] == id) {
-      memset(delay_bus[b].buffer, 0, sizeof(delay_bus[b].buffer));
-      memset(delay_bus[b].buffer_r, 0, sizeof(delay_bus[b].buffer_r));
-      delay_bus[b].write = 0;
-      delay_bus[b].write_r = 0;
-      delay_bus[b].active = 0;
-      delay_bus[b].idle_frames = 0;
-      delay_bus[b].level = 0;
+      delay_bus_t *bus = &skred_global_engine.delay_bus[b];
+      memset(bus->buffer, 0, sizeof(bus->buffer));
+      memset(bus->buffer_r, 0, sizeof(bus->buffer_r));
+      bus->write = 0;
+      bus->write_r = 0;
+      bus->active = 0;
+      bus->idle_frames = 0;
+      bus->level = 0;
       s_delay_owner[b] = -1;
     }
   }

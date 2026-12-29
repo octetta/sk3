@@ -83,7 +83,16 @@ Running `tools/mkopcodes`:
 
 ---
 
-## 4. Running Schema Checks
+## 4. Render Pipeline Schema (`schema/pipeline/`)
+
+`schema/pipeline/synth_pipeline.def` describes the DSP stages executed inside `synth_capture()`, and `tools/mkpipeline` compiles it to `src/gen/synth_pipeline_gen.inc` (and Mermaid/Pikchr/DOT diagrams via `make topology*`).
+
+- **Validated at build time:** stage presence, duplicate stage IDs, and `@depends` existence/acyclicity (`@produces` also labels Mermaid edges).
+- **Informational metadata:** `@reads`, `@writes`, `@consumes`, `@source`, and `@early_exit` are parsed as documentation metadata and are **not** cross-checked against C struct fields or control-flow paths by `tools/mkpipeline`.
+
+---
+
+## 5. Running Schema Checks
 
 To verify that generated code matches the current schemas without modifying working files:
 

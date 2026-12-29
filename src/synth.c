@@ -131,10 +131,10 @@ void synth_init_ctx(skred_engine_t *eng, int vc) {
 
   volume_set_ctx(eng, VOLUME_DEFAULT);
   synth_master_limiter_set_ctx(eng, 0, -1.0f);
-  memset(delay_bus, 0, sizeof(delay_bus));
+  memset(eng->delay_bus, 0, sizeof(eng->delay_bus));
   for (int bus = 0; bus < DELAY_BUS_COUNT; bus++) {
-    delay_cache_params(eng, &delay_bus[bus]);
-    delay_bus[bus].base_frames = delay_bus[bus].base_frames_target;
+    delay_cache_params(eng, &eng->delay_bus[bus]);
+    eng->delay_bus[bus].base_frames = eng->delay_bus[bus].base_frames_target;
   }
   synth_track_defaults();
 }

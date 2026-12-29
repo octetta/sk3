@@ -569,7 +569,7 @@ static void test_container_track_and_delay_isolation(void) {
   consume(test, &ctx, "ctr 1; ctr_track 1 1; v0 w1 a0 l1 ds 1;");
   float out[AUDIO_CHANNELS * 32];
   synth(&skred_global_engine, out, NULL, 32, AUDIO_CHANNELS, NULL);
-  expect_int(test, delay_bus[0].active, 0,
+  expect_int(test, skred_global_engine.delay_bus[0].active, 0,
              "ctr 1 send blocked from ctr 0 private delay bus 0");
 
   /* ctr_free 0 releases bus 0 so ctr 1 can claim it */

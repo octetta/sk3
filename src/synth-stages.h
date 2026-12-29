@@ -66,19 +66,19 @@ static inline void stage_master_delay(sk_frame_ctx_t *fc) {
     skred_engine_t *engine = fc->engine;
     for (int bus = 0; bus < DELAY_BUS_COUNT; bus++) {
         if (fc->delay_input_left[bus] != 0.0f || fc->delay_input_right[bus] != 0.0f) {
-            delay_bus[bus].active = 1;
+            engine->delay_bus[bus].active = 1;
         }
-        if (!delay_bus[bus].active) continue;
+        if (!engine->delay_bus[bus].active) continue;
         float delay_left = 0.0f;
         float delay_right = 0.0f;
-        delay_process(engine, &delay_bus[bus],
+        delay_process(engine, &engine->delay_bus[bus],
                       fc->delay_input_left[bus], fc->delay_input_right[bus],
                       &delay_left, &delay_right);
         if (fc->scope_tap_source == 2 && fc->scope_tap_index == bus) {
             fc->scope_tap_left = delay_left;
             fc->scope_tap_right = delay_right;
         }
-        if (delay_bus[bus].level > 0) {
+        if (engine->delay_bus[bus].level > 0) {
             fc->sample_left += delay_left;
             fc->sample_right += delay_right;
             int track = bus + 1;
@@ -335,8 +335,8 @@ static inline void stage_osc_source_select(sk_frame_ctx_t *fc, sk_voice_ctx_t *v
                     break;
                 }
                 case WAVE_TABLE_DELAY_TAP:
-                    vc->f = delay_bus[0].last_out_l;
-                    if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = delay_bus[0].last_out_r;
+                    vc->f = fc->engine->delay_bus[0].last_out_l;
+                    if (SK_ENG_SV(fc->engine).sample_r) SK_ENG_SV(fc->engine).sample_r[n] = fc->engine->delay_bus[0].last_out_r;
                     break;
                 case WAVE_TABLE_CONTROL:
                     vc->f = SK_ENG_SV(fc->engine).freq_bend ? SK_ENG_SV(fc->engine).freq_bend[n] : 0.0f;

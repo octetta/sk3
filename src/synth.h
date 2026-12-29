@@ -154,7 +154,9 @@ int delay_time_ms_set(skred_engine_t *engine, int bus, float target_ms);
 int delay_time_sync_set(skred_engine_t *engine, int bus, float bpm, float division);
 void delay_clear(skred_engine_t *engine);
 const char *delay_bus_format(int bus);
+const char *delay_bus_format_ctx(skred_engine_t *engine, int bus);
 const char *delay_format(void);
+const char *delay_format_ctx(skred_engine_t *engine);
 const char *delay_status(void);
 const char *delay_status_ctx(skred_engine_t *engine);
 

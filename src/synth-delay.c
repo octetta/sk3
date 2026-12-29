@@ -2,7 +2,9 @@
 #include "synth-internal.h"
 #include "sk_dsp.h"
 
-delay_bus_t delay_bus[DELAY_BUS_COUNT];
+static inline skred_engine_t *delay_eng(skred_engine_t *engine) {
+  return engine ? engine : synth_active_get();
+}
 #include "util.h"
 #include <math.h>
 #include <string.h>
@@ -176,21 +178,23 @@ int delay_send_set(skred_engine_t *engine, int voice, float amount) {
 
 int delay_params_set(skred_engine_t *engine, int bus_number, int coarse, int fine, int feedback, int mod_freq,
                      int mod_depth, int level) {
+  skred_engine_t *eng = delay_eng(engine);
   int index = delay_bus_index(bus_number);
   if (index < 0) return SYNTH_INVALID_VOICE;
-  delay_bus_t *bus = &delay_bus[index];
+  delay_bus_t *bus = &eng->delay_bus[index];
   bus->coarse = clampi(coarse, 0, 7);
   bus->fine = clampi(fine, 0, 15);
   bus->feedback = clampi(feedback, 0, 15);
   bus->mod_freq = clampi(mod_freq, 0, 31);
   bus->mod_depth = clampi(mod_depth, 0, 31);
   bus->level = clampi(level, 0, 15);
-  delay_cache_params(engine, bus);
+  delay_cache_params(eng, bus);
   return 0;
 }
 
 void delay_params_get(skred_engine_t *engine, int bus_number, int *coarse, int *fine, int *feedback, int *mod_freq,
                       int *mod_depth, int *level) {
+  skred_engine_t *eng = delay_eng(engine);
   int index = delay_bus_index(bus_number);
   if (index < 0) {
     if (coarse) *coarse = 0;
@@ -201,7 +205,7 @@ void delay_params_get(skred_engine_t *engine, int bus_number, int *coarse, int *
     if (level) *level = 0;
     return;
   }
-  delay_bus_t *bus = &delay_bus[index];
+  delay_bus_t *bus = &eng->delay_bus[index];
   if (coarse) *coarse = bus->coarse;
   if (fine) *fine = bus->fine;
   if (feedback) *feedback = bus->feedback;
@@ -211,77 +215,86 @@ void delay_params_get(skred_engine_t *engine, int bus_number, int *coarse, int *
 }
 
 int delay_damping_set(skred_engine_t *engine, int bus_number, int damping, int hp) {
+  skred_engine_t *eng = delay_eng(engine);
   int index = delay_bus_index(bus_number);
   if (index < 0) return SYNTH_INVALID_VOICE;
-  delay_bus_t *bus = &delay_bus[index];
+  delay_bus_t *bus = &eng->delay_bus[index];
   bus->damping = clampi(damping, 0, 15);
   bus->hp = clampi(hp, 0, 15);
-  delay_cache_params(engine, bus);
+  delay_cache_params(eng, bus);
   return 0;
 }
 
 int delay_freeze_set(skred_engine_t *engine, int bus_number, int on) {
+  skred_engine_t *eng = delay_eng(engine);
   int index = delay_bus_index(bus_number);
   if (index < 0) return SYNTH_INVALID_VOICE;
-  delay_bus[index].freeze = on ? 1 : 0;
+  eng->delay_bus[index].freeze = on ? 1 : 0;
   return 0;
 }
 
 int delay_pingpong_set(skred_engine_t *engine, int bus_number, int on) {
+  skred_engine_t *eng = delay_eng(engine);
   int index = delay_bus_index(bus_number);
   if (index < 0) return SYNTH_INVALID_VOICE;
-  delay_bus[index].pingpong = on ? 1 : 0;
+  eng->delay_bus[index].pingpong = on ? 1 : 0;
   return 0;
 }
 
 void delay_damping_get(skred_engine_t *engine, int bus_number, int *damping, int *hp) {
+  skred_engine_t *eng = delay_eng(engine);
   int index = delay_bus_index(bus_number);
   if (index < 0) {
     if (damping) *damping = 0;
     if (hp) *hp = 0;
     return;
   }
-  delay_bus_t *bus = &delay_bus[index];
+  delay_bus_t *bus = &eng->delay_bus[index];
   if (damping) *damping = bus->damping;
   if (hp) *hp = bus->hp;
 }
 
 int delay_freeze_get(skred_engine_t *engine, int bus_number) {
+  skred_engine_t *eng = delay_eng(engine);
   int index = delay_bus_index(bus_number);
-  return index < 0 ? 0 : delay_bus[index].freeze;
+  return index < 0 ? 0 : eng->delay_bus[index].freeze;
 }
 
 int delay_pingpong_get(skred_engine_t *engine, int bus_number) {
+  skred_engine_t *eng = delay_eng(engine);
   int index = delay_bus_index(bus_number);
-  return index < 0 ? 0 : delay_bus[index].pingpong;
+  return index < 0 ? 0 : eng->delay_bus[index].pingpong;
 }
 
 int delay_grit_set(skred_engine_t *engine, int bus_number, int bits, int native) {
+  skred_engine_t *eng = delay_eng(engine);
   int index = delay_bus_index(bus_number);
   if (index < 0) return SYNTH_INVALID_VOICE;
-  delay_bus_t *bus = &delay_bus[index];
+  delay_bus_t *bus = &eng->delay_bus[index];
   bus->bits = clampi(bits, 0, 16);
   bus->native = native ? 1 : 0;
-  delay_cache_params(engine, bus);
+  delay_cache_params(eng, bus);
   return 0;
 }
 
 void delay_grit_get(skred_engine_t *engine, int bus_number, int *bits, int *native) {
+  skred_engine_t *eng = delay_eng(engine);
   int index = delay_bus_index(bus_number);
   if (index < 0) {
     if (bits) *bits = 0;
     if (native) *native = 0;
     return;
   }
-  delay_bus_t *bus = &delay_bus[index];
+  delay_bus_t *bus = &eng->delay_bus[index];
   if (bits) *bits = bus->bits;
   if (native) *native = bus->native;
 }
 
 int delay_time_ms_set(skred_engine_t *engine, int bus_number, float target_ms) {
+  skred_engine_t *eng = delay_eng(engine);
   int index = delay_bus_index(bus_number);
   if (index < 0) return SYNTH_INVALID_VOICE;
-  delay_bus_t *bus = &delay_bus[index];
+  delay_bus_t *bus = &eng->delay_bus[index];
 
   float max_ms = 8.0f * (float)(1 << 7);   // 1024ms
   if (target_ms < 4.0f) target_ms = 4.0f;
@@ -295,7 +308,7 @@ int delay_time_ms_set(skred_engine_t *engine, int bus_number, float target_ms) {
 
   bus->coarse = coarse;
   bus->fine = clampi(fine, 0, 15);
-  delay_cache_params(engine, bus);
+  delay_cache_params(eng, bus);
   return 0;
 }
 
@@ -307,24 +320,26 @@ int delay_time_sync_set(skred_engine_t *engine, int bus_number, float bpm, float
 }
 
 void delay_clear(skred_engine_t *engine) {
+  skred_engine_t *eng = delay_eng(engine);
   for (int i = 0; i < DELAY_BUS_COUNT; i++) {
-    memset(delay_bus[i].buffer, 0, sizeof(delay_bus[i].buffer));
-    memset(delay_bus[i].buffer_r, 0, sizeof(delay_bus[i].buffer_r));
-    delay_bus[i].write = 0;
-    delay_bus[i].write_r = 0;
-    delay_bus[i].active = 0;
-    delay_bus[i].idle_frames = 0;
-    delay_bus[i].lfo_phase = 0.0f;
-    delay_bus[i].lp_state[0] = delay_bus[i].lp_state[1] = 0.0f;
-    delay_bus[i].hp_state[0] = delay_bus[i].hp_state[1] = 0.0f;
-    delay_bus[i].hp_prev[0]  = delay_bus[i].hp_prev[1]  = 0.0f;
+    delay_bus_t *bus = &eng->delay_bus[i];
+    memset(bus->buffer, 0, sizeof(bus->buffer));
+    memset(bus->buffer_r, 0, sizeof(bus->buffer_r));
+    bus->write = 0;
+    bus->write_r = 0;
+    bus->active = 0;
+    bus->idle_frames = 0;
+    bus->lfo_phase = 0.0f;
+    bus->lp_state[0] = bus->lp_state[1] = 0.0f;
+    bus->hp_state[0] = bus->hp_state[1] = 0.0f;
+    bus->hp_prev[0]  = bus->hp_prev[1]  = 0.0f;
   }
-  chorus_bus_clear_ctx(engine);
-  reverb_bus_clear_ctx(engine);
+  chorus_bus_clear_ctx(eng);
+  reverb_bus_clear_ctx(eng);
 }
 
-static void delay_format_bus(char *out, size_t out_size, int index) {
-  delay_bus_t *bus = &delay_bus[index];
+static void delay_format_bus(skred_engine_t *eng, char *out, size_t out_size, int index) {
+  delay_bus_t *bus = &eng->delay_bus[index];
   snprintf(out, out_size,
     "DL%d,%d,%d,%d,%d,%d,%d DD%d,%d DF%d DP%d DG%d,%d\n",
     index + 1, bus->coarse, bus->fine, bus->feedback, bus->mod_freq,
@@ -332,25 +347,31 @@ static void delay_format_bus(char *out, size_t out_size, int index) {
     bus->pingpong, bus->bits, bus->native);
 }
 
-const char *delay_bus_format(int bus_number) {
-  static char out[160];
+const char *delay_bus_format_ctx(skred_engine_t *engine, int bus_number) {
+  skred_engine_t *eng = delay_eng(engine);
+  static _Thread_local char out[160];
   int index = delay_bus_index(bus_number);
   if (index < 0) {
     snprintf(out, sizeof(out), "# DL invalid bus=%d range=1..%d\n",
              bus_number, DELAY_BUS_COUNT);
   } else {
-    delay_format_bus(out, sizeof(out), index);
+    delay_format_bus(eng, out, sizeof(out), index);
   }
   return out;
 }
 
-const char *delay_format(void) {
-  static char out[640];
+const char *delay_bus_format(int bus_number) {
+  return delay_bus_format_ctx(NULL, bus_number);
+}
+
+const char *delay_format_ctx(skred_engine_t *engine) {
+  skred_engine_t *eng = delay_eng(engine);
+  static _Thread_local char out[640];
   size_t used = 0;
   out[0] = '\0';
   for (int i = 0; i < DELAY_BUS_COUNT; i++) {
     char line[160];
-    delay_format_bus(line, sizeof(line), i);
+    delay_format_bus(eng, line, sizeof(line), i);
     int wrote = snprintf(out + used, sizeof(out) - used, "%s", line);
     if (wrote < 0) break;
     if ((size_t)wrote >= sizeof(out) - used) {
@@ -362,15 +383,19 @@ const char *delay_format(void) {
   return out;
 }
 
+const char *delay_format(void) {
+  return delay_format_ctx(NULL);
+}
+
 const char *delay_status_ctx(skred_engine_t *engine) {
-  skred_engine_t *eng = engine ? engine : &skred_global_engine;
-  static char out[96];
+  skred_engine_t *eng = delay_eng(engine);
+  static _Thread_local char out[96];
   int active = 0;
   int sends = 0;
   int eligible = 0;
 
   for (int i = 0; i < DELAY_BUS_COUNT; i++) {
-    if (delay_bus[i].active) active++;
+    if (eng->delay_bus[i].active) active++;
   }
 
   for (int voice = 0; voice < eng->config.voice_max; voice++) {
