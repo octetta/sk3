@@ -1402,11 +1402,19 @@ int skred_bundle_decompile(const uint8_t *data, size_t len, FILE *out, const cha
             if (rd_i16(&r, &p.ring_osc) != 0) { free(decompressed); return -1; }
 
             float amp_db = p.amp_linear > 1e-6f ? 20.0f * log10f(p.amp_linear) : -90.0f;
-            fprintf(out, "v%u w%u o%u f%.6g a%.4g p%.4g t%.4g,%.4g,%.4g,%.4g",
-                    p.voice, p.wave_slot, p.one_shot ? 1 : 0, p.freq_hz, amp_db, p.pan,
-                    p.attack, p.decay, p.sustain, p.release);
+            fprintf(out, "v%u w%u,1,%u f%.6g a%.4g p%.4g",
+                    p.voice, p.wave_slot, p.one_shot ? 1 : 0, p.freq_hz, amp_db, p.pan);
+            if (!(p.one_shot && p.attack == 0.0f && p.decay == 0.0f &&
+                  fabsf(p.sustain - 1.0f) < 1e-4f && p.release == 0.0f)) {
+                fprintf(out, " t%.4g,%.4g,%.4g,%.4g",
+                        p.attack, p.decay, p.sustain, p.release);
+            }
             if (p.filter_mode > 0) {
-                fprintf(out, " j%u k%.6g q%.4g", p.filter_mode, p.filter_freq, p.filter_res);
+                int f_mode = p.filter_mode % 10;
+                int f_char = p.filter_mode / 10;
+                if (f_char > 0) fprintf(out, " j%d,%d", f_mode, f_char);
+                else fprintf(out, " j%d", f_mode);
+                fprintf(out, " k%.6g q%.4g", p.filter_freq, p.filter_res);
                 if (fabsf(p.filter_drive) > 1e-4f) fprintf(out, " jd %.4g", p.filter_drive);
             }
             if (p.record_track > 0) fprintf(out, " r%u", p.record_track);
