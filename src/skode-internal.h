@@ -6,7 +6,7 @@
 #include "skred.h"
 #include "api.h"
 #include "skode.h"
-#include "skode_module.h"
+#include "skode-module.h"
 #include "container.h"
 #include "seq.h"
 #include "synth-state.h"

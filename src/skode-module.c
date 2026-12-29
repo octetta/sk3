@@ -1,4 +1,4 @@
-#include "skode_module.h"
+#include "skode-module.h"
 
 #include <string.h>
 

@@ -570,7 +570,7 @@ static void skode_help_lookup_string(skode_t *ctx, const char *query) {
     return;
   }
 
-  /* Case B: One or more exact matches; also list direct namespace siblings (e.g. rack/*) */
+  /* Case B: One or more exact matches; also list direct namespace siblings (e.g. rack/...) */
   if (exact_count > 0) {
     for (int i = 0; i < exact_count; i++) {
       skode_help_show_doc(ctx, exact_matches[i]);

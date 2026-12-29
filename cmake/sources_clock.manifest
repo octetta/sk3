@@ -1,0 +1,6 @@
+# Layer 2 standalone clock & bundle player sources (consumed by CMakeLists.txt and wasm/mkwasm)
+src/skred_clock.c
+src/skred_bundle.c
+src/seq.c
+src/skqueue.c
+src/exp-vfs/miniz_tinfl.c

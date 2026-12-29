@@ -28,6 +28,9 @@ int skred_tcp_status(char *out, int max_len) {
 
 #define WSSK_MAX_CLIENTS SK_HTTP_MAX_CLIENTS
 #define WSSK_IMPLEMENTATION
+#ifdef _WIN32
+#include <winsock2.h>
+#endif
 #include "sk_thread.h"
 #include "vendor/wssk/wssk.h"
 
@@ -154,7 +157,7 @@ static void on_http_cb(wssk_conn_t *c, const char *method, const char *path,
                        const char *headers, const char *body, int body_len, void *ud) {
     (void)headers; (void)ud;
     if (strcmp(method, "GET") == 0) {
-        char get_body[512];
+        char get_body[1024];
         const char *ctype = "text/plain; charset=utf-8";
         if (path_match(path, "version")) {
             snprintf(get_body, sizeof(get_body), "%s\n", skred_version());

@@ -59,21 +59,7 @@ if(SKRED_KSYNTH)
 endif()
 
 # Layer 1 standalone DSP kernel library (no Skode, sequencer, MIDI, net, or audio drivers)
-set(SK3_DSP_SOURCES
-    src/skred_dsp.c
-    src/synth.c
-    src/synth-ops.c
-    src/synth-voice.c
-    src/synth-osc.c
-    src/synth-filter.c
-    src/synth-delay.c
-    src/synth-wave.c
-    src/synth-alloc.c
-    src/automation-runtime.c
-    src/automation-def.c
-    src/util.c
-    src/vendor/sk_dsp/sk_dsp_grain.c
-)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/sources_dsp.manifest" SK3_DSP_SOURCES REGEX "^[^#].+")
 if(SKRED_KSYNTH)
     list(APPEND SK3_DSP_SOURCES src/vendor/ksynth/ksynth.c)
 endif()
@@ -90,13 +76,7 @@ if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
 endif()
 
 # Layer 2 standalone clock & event kernel library (links sk3_dsp only)
-set(SK3_CLOCK_SOURCES
-    src/skred_clock.c
-    src/skred_bundle.c
-    src/seq.c
-    src/skqueue.c
-    src/exp-vfs/miniz_tinfl.c
-)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/sources_clock.manifest" SK3_CLOCK_SOURCES REGEX "^[^#].+")
 add_library(sk3_clock STATIC ${SK3_CLOCK_SOURCES})
 set_target_properties(sk3_clock PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(sk3_clock PUBLIC
@@ -115,7 +95,7 @@ set(SK3_MACHINE_SOURCES
     src/skode-event.c
     src/skode-opcode-exec.c
     src/gen/skred_rt_opcodes_gen.c
-    src/skode_module.c
+    src/skode-module.c
 )
 add_library(sk3_machine STATIC ${SK3_MACHINE_SOURCES})
 set_target_properties(sk3_machine PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -255,6 +235,12 @@ endif()
 # Installation headers
 install(FILES
     src/api.h
+    src/skred.h
+    src/skred_dsp.h
+    src/skred_clock.h
+    src/skred_bundle.h
+    src/control-events.h
+    src/skode-module.h
     src/polyphony.h
     src/synth-config.h
     src/synth-types.h
@@ -265,12 +251,6 @@ install(FILES
     src/exp-vfs/skred_vfs.h
     "${SKRED_VERSION_H}"
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/skred"
-)
-
-install(TARGETS api api_shared sk3
-    LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
-    ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
-    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
 )
 
 # Test Suite
@@ -471,4 +451,10 @@ set_source_files_properties(
     src/skode-words-seq.c
     src/skode-words-system.c
     PROPERTIES COMPILE_FLAGS "-Wno-multichar"
+)
+
+install(TARGETS api api_shared sk3_dsp sk3_clock sk3_machine sk3 sk3_machine_player
+    LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
 )

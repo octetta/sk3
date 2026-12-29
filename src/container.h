@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "synth-config.h"
+#include "synth-types.h"
 #include "seq.h"
 #include "ands.h"
 #include "polyphony.h"
@@ -103,21 +104,6 @@ int sk_container_xlat_poly_pool(int ctr_id, int virt_p, int allocate);
 int sk_container_owner_poly_group(int phys_g);
 int sk_container_owner_poly_pool(int phys_p);
 double *sk_container_var_bank(int ctr_id);
-#ifndef SKODE_STREAM_T_DEFINED
-#define SKODE_STREAM_T_DEFINED
-typedef struct skode_stream_s {
-  double *data;
-  int cap;
-  int len;       /* >0 for array table, -1 for virtual generator */
-  int pos;
-  int dir;
-  int mode;
-  double min;    /* for virtual generator */
-  double max;    /* for virtual generator */
-  double step;   /* for virtual generator */
-  double val;    /* current generator value */
-} skode_stream_t;
-#endif
 void *sk_container_stream_get(int ctr_id, int virt_s, int allocate);
 struct event_program_s;
 int sk_container_evt_set(int ctr_id, int virt_idx, const char *text);

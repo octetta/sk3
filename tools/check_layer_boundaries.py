@@ -22,7 +22,7 @@ LAYER_2_CLOCK = {
 }
 
 LAYER_3_RUNTIME = {
-    "skode-opcode-exec.c", "skode-event.c", "skode_module.c", "skode_module.h",
+    "skode-opcode-exec.c", "skode-event.c", "skode-module.c", "skode-module.h",
 }
 
 LAYER_3_FRONTEND = {

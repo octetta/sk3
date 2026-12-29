@@ -217,6 +217,19 @@ typedef struct {
   int channels;
 } synth_record_bus_t;
 
+typedef struct skode_stream_s {
+  double *data;
+  int cap;
+  int len;       /* >0 for array table, -1 for virtual generator */
+  int pos;
+  int dir;
+  int mode;
+  double min;    /* for virtual generator */
+  double max;    /* for virtual generator */
+  double step;   /* for virtual generator */
+  double val;    /* current generator value */
+} skode_stream_t;
+
 /* Canonical type aliases for public API and client clarity */
 typedef static_wave_meta_t skred_wave_meta_t;
 typedef synth_sample_t skred_sample_t;

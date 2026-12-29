@@ -6,6 +6,7 @@ dist/
 
 # Generated outputs
 src/gen/
+docs/handbook.html
 tools/mksynth
 tools/mkopcodes
 tools/mkpipeline

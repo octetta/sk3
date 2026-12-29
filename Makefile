@@ -156,6 +156,7 @@ wasm: gen
 
 wasm-test:
 	$(NODE) wasm/test-control-dispatch.js build_wasm/skred_api.js
+	$(NODE) wasm/test-player.js build_wasm/skred_player.js
 
 dist-api-wasm: wasm wasm-test
 	mkdir -p $(DIST_WASM_PREFIX)

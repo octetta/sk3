@@ -1,0 +1,14 @@
+# Layer 1 standalone DSP kernel sources (consumed by CMakeLists.txt and wasm/mkwasm)
+src/skred_dsp.c
+src/synth.c
+src/synth-ops.c
+src/synth-voice.c
+src/synth-osc.c
+src/synth-filter.c
+src/synth-delay.c
+src/synth-wave.c
+src/synth-alloc.c
+src/automation-runtime.c
+src/automation-def.c
+src/util.c
+src/vendor/sk_dsp/sk_dsp_grain.c
