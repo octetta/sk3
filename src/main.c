@@ -1,5 +1,6 @@
 #include "api.h"
 #include "skred.h"
+#include "skred_bundle.h"
 #include "synth.h"
 #include "synth-state.h"
 #include "host_commands.h"
@@ -23,6 +24,8 @@ static void usage(void) {
   printf("  [file | #code= URL]      Load .sk script, .skb bundle, .zip archive, or #code= URL\n");
   printf("  --link <file.sk>         Encode .sk file to a serverless #code= URL + terminal QR and exit\n");
   printf("  --export-skb <in.sk> <out.skb>  Compile .sk script into a standalone SKB1 binary bundle\n");
+  printf("  --inspect-skb <file.skb>        Disassemble and print SKB1/SKBZ bundle contents\n");
+  printf("  --inspect-bop <hex|file>        Decode and print BOP binary opcode packet(s)\n");
   printf("  -c <command>             Execute Skode command after loading file\n");
   printf("  -n                       Disable interactive line editor (for subprocess mode)\n");
   printf("  -p<udp-port>             UDP control port (default 0 = disabled, e.g. -p60440)\n");
@@ -1008,6 +1011,55 @@ int main(int argc, char **argv) {
             exit(1);
           }
           printf("# Exported SKB1 bundle [%s] (%d bytes)\n", out_skb, bytes);
+          exit(0);
+        } else {
+          usage();
+        }
+      } else if (strcmp(argv[i], "--inspect-skb") == 0) {
+        if (i + 1 < argc) {
+          const char *in_skb = argv[++i];
+          if (skred_bundle_dump_file(in_skb, stdout) != 0) {
+            fprintf(stderr, "Failed to inspect SKB bundle [%s]\n", in_skb);
+            exit(1);
+          }
+          exit(0);
+        } else {
+          usage();
+        }
+      } else if (strcmp(argv[i], "--inspect-bop") == 0) {
+        if (i + 1 < argc) {
+          const char *arg = argv[++i];
+          FILE *bf = fopen(arg, "rb");
+          if (bf) {
+            fseek(bf, 0, SEEK_END);
+            long bsz = ftell(bf);
+            fseek(bf, 0, SEEK_SET);
+            if (bsz > 0 && bsz <= 1048576L) {
+              uint8_t *bbuf = (uint8_t *)malloc((size_t)bsz);
+              if (bbuf && fread(bbuf, 1, (size_t)bsz, bf) == (size_t)bsz) {
+                skred_bop_dump(bbuf, (size_t)bsz, stdout);
+              }
+              free(bbuf);
+            }
+            fclose(bf);
+            exit(0);
+          }
+          size_t slen = strlen(arg);
+          uint8_t *hbuf = (uint8_t *)malloc(slen / 2 + 1);
+          size_t hlen = 0;
+          int hi = -1;
+          for (size_t k = 0; k < slen; k++) {
+            char ch = arg[k];
+            int v = -1;
+            if (ch >= '0' && ch <= '9') v = ch - '0';
+            else if (ch >= 'a' && ch <= 'f') v = 10 + (ch - 'a');
+            else if (ch >= 'A' && ch <= 'F') v = 10 + (ch - 'A');
+            else continue;
+            if (hi < 0) hi = v;
+            else { hbuf[hlen++] = (uint8_t)((hi << 4) | v); hi = -1; }
+          }
+          skred_bop_dump(hbuf, hlen, stdout);
+          free(hbuf);
           exit(0);
         } else {
           usage();

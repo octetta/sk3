@@ -63,6 +63,7 @@ int skred_dispatch_opcode(int voice, uint16_t opcode, const float *args, int arg
 int skred_dispatch_word(int voice, const char *word, const float *args, int argc);
 int skred_dispatch_msg(const skred_opcode_msg_t *msg);
 int skred_dispatch_batch(const void *buf, size_t bytes, int *processed);
+void skred_bop_dump(const void *buf, size_t bytes, FILE *out);
 
 // Send an ASCII control protocol message to the engine. Audio-device commands
 // (/als, /aout, /ain, /a? and /m* MIDI management) are handled here before

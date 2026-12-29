@@ -1004,6 +1004,46 @@ int skred_dispatch_batch(const void *buf, size_t bytes, int *processed) {
   return (err < 0) ? err : 0;
 }
 
+void skred_bop_dump(const void *buf, size_t bytes, FILE *out) {
+  if (!out) out = stdout;
+  if (!buf || bytes < 8) {
+    fprintf(out, "BOP: invalid packet (%zu bytes, need >= 8)\n", bytes);
+    return;
+  }
+  const uint8_t *ptr = (const uint8_t *)buf;
+  size_t rem = bytes;
+  int idx = 0;
+  fprintf(out, "BOP batch (%zu bytes)\n", bytes);
+  while (rem >= 8) {
+    skred_opcode_msg_t m;
+    memset(&m, 0, sizeof(m));
+    memcpy(&m, ptr, 8);
+    if (m.argc > SKRED_OPCODE_MSG_MAX_ARGS) {
+      fprintf(out, "  [%d] ERROR: invalid argc=%u (> %d)\n", idx, m.argc, SKRED_OPCODE_MSG_MAX_ARGS);
+      break;
+    }
+    size_t record_len = (m.flags & SKRED_BOP_FLAG_FIXED)
+      ? sizeof(skred_opcode_msg_t)
+      : (8 + (size_t)m.argc * sizeof(float));
+    if (rem < record_len) {
+      fprintf(out, "  [%d] ERROR: truncated record (need %zu, have %zu)\n", idx, record_len, rem);
+      break;
+    }
+    if (m.argc > 0) memcpy(m.args, ptr + 8, (size_t)m.argc * sizeof(float));
+    const char *opname = skode_opcode_name(m.opcode);
+    fprintf(out, "  [%d] op=%s(%u) voice=%d argc=%u flags=0x%02x args=[",
+            idx, opname ? opname : "UNKNOWN", m.opcode, m.voice, m.argc, m.flags);
+    for (uint8_t a = 0; a < m.argc; a++) {
+      fprintf(out, "%s%.6g", a ? ", " : "", m.args[a]);
+    }
+    fprintf(out, "]\n");
+    idx++;
+    ptr += record_len;
+    rem -= record_len;
+  }
+  if (rem > 0) fprintf(out, "  trailing %zu bytes\n", rem);
+}
+
 static size_t base64_decode(const char *src, unsigned char *out);
 
 int skred_command_ctx(char* line, skode_t* ctx) {

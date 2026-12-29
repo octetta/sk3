@@ -11,17 +11,20 @@
 #include <string.h>
 
 static void print_usage(const char *prog) {
-  fprintf(stderr, "Usage: %s <bundle.skb> [--seconds N]\n", prog);
+  fprintf(stderr, "Usage: %s <bundle.skb> [--seconds N] [--dump]\n", prog);
 }
 
 int main(int argc, char **argv) {
   const char *path = NULL;
   double seconds = 2.0;
+  int dump_only = 0;
 
   for (int i = 1; i < argc; i++) {
     if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
       print_usage(argv[0]);
       return 0;
+    } else if (strcmp(argv[i], "--dump") == 0) {
+      dump_only = 1;
     } else if (strcmp(argv[i], "--seconds") == 0 && i + 1 < argc) {
       seconds = atof(argv[++i]);
       if (seconds <= 0.0 || seconds > 600.0) seconds = 2.0;
@@ -36,6 +39,10 @@ int main(int argc, char **argv) {
   if (!path) {
     print_usage(argv[0]);
     return 1;
+  }
+
+  if (dump_only) {
+    return skred_bundle_dump_file(path, stdout) == 0 ? 0 : 1;
   }
 
   FILE *f = fopen(path, "rb");

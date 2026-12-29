@@ -166,6 +166,20 @@ int skred_bundle_export_file_ctx(skred_engine_t *eng, sk_seq_state_t *sq, const 
                 return -1;
             }
         }
+        if (SK_ENG_SV_C(eng).grain_enable && SK_ENG_SV_C(eng).grain_enable[v]) {
+            skb_voice_grain_t vg = {
+                .voice = (uint16_t)v,
+                .enable = 1,
+                .size_ms = SK_ENG_SV_C(eng).grain_size_ms ? SK_ENG_SV_C(eng).grain_size_ms[v] : 25.0f,
+                .pitch = SK_ENG_SV_C(eng).grain_pitch ? SK_ENG_SV_C(eng).grain_pitch[v] : 1.0f,
+                .tempo = SK_ENG_SV_C(eng).grain_tempo ? SK_ENG_SV_C(eng).grain_tempo[v] : 1.0f,
+                .jitter_ms = SK_ENG_SV_C(eng).grain_jitter_ms ? SK_ENG_SV_C(eng).grain_jitter_ms[v] : 0.0f,
+            };
+            if (skred_bundle_write_voice_grain(&w, &vg) != 0) {
+                free(buf);
+                return -1;
+            }
+        }
     }
 
     /* 3. Export global FX & active delay buses */

@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include "skred_dsp.h"
 #include "skred_clock.h"
 
@@ -38,7 +39,17 @@ typedef enum {
     SKB_REC_FX          = 7,
     SKB_REC_WAVE_I16    = 8,
     SKB_REC_VOICE_NAME  = 9,
+    SKB_REC_VOICE_GRAIN = 10,
 } skb_rec_type_t;
+
+typedef struct {
+    uint16_t voice;
+    uint8_t enable;
+    float size_ms;
+    float pitch;
+    float tempo;
+    float jitter_ms;
+} skb_voice_grain_t;
 
 typedef struct {
     uint16_t voice;
@@ -168,6 +179,9 @@ int skred_bundle_write_voice_patch(skred_bundle_writer_t *w,
                                      const skb_voice_patch_t *patch);
 int skred_bundle_write_fx(skred_bundle_writer_t *w, const skb_fx_t *fx);
 int skred_bundle_write_voice_name(skred_bundle_writer_t *w, uint16_t voice, const char *name);
+int skred_bundle_write_voice_grain(skred_bundle_writer_t *w, const skb_voice_grain_t *grain);
+int skred_bundle_dump(const uint8_t *data, size_t len, FILE *out);
+int skred_bundle_dump_file(const char *path, FILE *out);
 int skred_bundle_voice_configured(const skred_bundle_player_t *player, int voice);
 const char *skred_bundle_voice_title(int voice);
 const char *skred_bundle_voice_title_ex(const skred_bundle_player_t *player, int voice);
