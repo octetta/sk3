@@ -96,6 +96,7 @@ skred_dsp_t *skred_dsp_create(const skred_dsp_config_t *cfg) {
     }
 
     s_active_dsp = dsp;
+    synth_active_bind(&dsp->engine);
     synth_config_defaults_ctx(&dsp->engine);
     if (cfg && cfg->max_waves > 0) {
         dsp->engine.config.wave_table_max = cfg->max_waves;
@@ -115,6 +116,7 @@ void skred_dsp_destroy(skred_dsp_t *dsp) {
         synth_free_ctx(&dsp->engine);
         if (s_active_dsp == dsp) {
             s_active_dsp = NULL;
+            synth_active_bind(NULL);
         }
     }
     free(dsp);
@@ -123,6 +125,7 @@ void skred_dsp_destroy(skred_dsp_t *dsp) {
 void skred_dsp_reset(skred_dsp_t *dsp) {
     if (!dsp || !dsp->initialized) return;
     s_active_dsp = dsp;
+    synth_active_bind(&dsp->engine);
     voice_init_ctx(&dsp->engine);
     delay_clear(&dsp->engine);
     chorus_bus_clear_ctx(&dsp->engine);
@@ -151,6 +154,7 @@ void skred_dsp_set_event_sink(skred_dsp_t *dsp, const skred_event_sink_t *sink) 
 int skred_dsp_exec_op(skred_dsp_t *dsp, int voice, synth_op_id_t op_id, float value) {
     if (!dsp || !dsp->initialized) return -1;
     s_active_dsp = dsp;
+    synth_active_bind(&dsp->engine);
     return synth_op_execute_ctx(&dsp->engine, voice, op_id, value);
 }
 
@@ -158,6 +162,7 @@ void skred_dsp_render(skred_dsp_t *dsp, float *output, const float *input,
                       int frames, int out_channels, int in_channels) {
     if (!dsp || !dsp->initialized || !output || frames <= 0) return;
     s_active_dsp = dsp;
+    synth_active_bind(&dsp->engine);
     synth_capture(&dsp->engine, output, (float *)input, frames,
                   out_channels, in_channels, NULL);
 }
@@ -165,6 +170,7 @@ void skred_dsp_render(skred_dsp_t *dsp, float *output, const float *input,
 void skred_dsp_begin_config(skred_dsp_t *dsp) {
     if (!dsp || !dsp->initialized) return;
     s_active_dsp = dsp;
+    synth_active_bind(&dsp->engine);
 }
 
 void skred_dsp_end_config(skred_dsp_t *dsp) {

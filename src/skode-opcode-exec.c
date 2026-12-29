@@ -19,11 +19,11 @@
 double global_var[ANDS_VAR_MAX];
 
 int skode_voice_valid(int voice) {
-  return voice >= 0 && voice < skred_global_engine.config.voice_max;
+  return voice >= 0 && voice < SK_ENG_CFG_C(synth_active_get()).voice_max;
 }
 
 int skode_wave_valid(int wave) {
-  return wave >= 0 && wave < skred_global_engine.config.wave_table_max;
+  return wave >= 0 && wave < SK_ENG_CFG_C(synth_active_get()).wave_table_max;
 }
 
 int skode_double_to_int(double value, int *out) {
@@ -168,7 +168,7 @@ double skode_stream_pull_ctr(int ctr_id, int n) {
 }
 
 void skode_envelope_velocity_ctx(skred_engine_t *eng, int voice, float x, uint64_t now) {
-  if (!eng) eng = &skred_global_engine;
+  if (!eng) eng = synth_active_get();
   if (sk_voice_invalid(eng, voice)) return;
   if (x > 0.0f && SK_ENG_CFG_C(eng).trace_latency) {
       struct timespec ts;
@@ -190,7 +190,7 @@ void skode_envelope_velocity_ctx(skred_engine_t *eng, int voice, float x, uint64
 }
 
 void skode_envelope_velocity(int voice, float x, uint64_t now) {
-  skode_envelope_velocity_ctx(&skred_global_engine, voice, x, now);
+  skode_envelope_velocity_ctx(synth_active_get(), voice, x, now);
 }
 
 void skode_queue_repeated(const event_program_t *program, int voice,
@@ -388,7 +388,7 @@ static int skode_execute_voice_opcode_inner(skred_engine_t *eng, const opcode_ev
         : -1;
     case SKODE_OP_PATTERN_STATE:
       if (opcode->argc >= 2) {
-        if (skred_global_seq.current_pattern >= 0) seq_state_set_locked((int)opcode->arg[0], (int)opcode->arg[1]);
+        if (seq_active_get()->current_pattern >= 0) seq_state_set_locked((int)opcode->arg[0], (int)opcode->arg[1]);
         else seq_state_set((int)opcode->arg[0], (int)opcode->arg[1]);
       }
       return 0;
@@ -400,8 +400,9 @@ static int skode_execute_voice_opcode_inner(skred_engine_t *eng, const opcode_ev
         if (var_id >= 0 && var_id < ANDS_VAR_MAX) {
           if (global_var[var_id] < limit - 1) {
             global_var[var_id] += 1;
-            if (skred_global_seq.current_pattern >= 0) seq_step_goto_locked(skred_global_seq.current_pattern, dest_step);
-            else seq_step_goto(skred_global_seq.current_pattern, dest_step); // Not used currently, but fallback
+            int cur_pat = seq_active_get()->current_pattern;
+            if (cur_pat >= 0) seq_step_goto_locked(cur_pat, dest_step);
+            else seq_step_goto(cur_pat, dest_step); // Not used currently, but fallback
           } else {
             global_var[var_id] = 0;
           }
@@ -863,7 +864,7 @@ static int skode_execute_voice_opcode_inner(skred_engine_t *eng, const opcode_ev
 }
 
 int skode_execute_voice_opcode_ctx(skred_engine_t *eng, const opcode_event_t *opcode, int voice) {
-  if (!eng) eng = &skred_global_engine;
+  if (!eng) eng = synth_active_get();
   sk_auto_rt_t *prev_auto = eng->auto_rt ? sk_auto_rt_bind(eng->auto_rt) : NULL;
   int r = skode_execute_voice_opcode_inner(eng, opcode, voice);
   if (eng->auto_rt) sk_auto_rt_bind(prev_auto);
@@ -871,5 +872,5 @@ int skode_execute_voice_opcode_ctx(skred_engine_t *eng, const opcode_event_t *op
 }
 
 int skode_execute_voice_opcode(const opcode_event_t *opcode, int voice) {
-  return skode_execute_voice_opcode_ctx(&skred_global_engine, opcode, voice);
+  return skode_execute_voice_opcode_ctx(synth_active_get(), opcode, voice);
 }

@@ -6,9 +6,12 @@
 #include "portable_atomic.h"
 #include "sk_error.h"
 
-#define SAMPLE_COUNT_PUT(n) atomic_store_uint64(&skred_global_engine.sample_count, n)
-#define SAMPLE_COUNT_GET() atomic_load_uint64(&skred_global_engine.sample_count)
-#define SAMPLE_COUNT_ADD(n) atomic_fetch_add_uint64(&skred_global_engine.sample_count, n)
+skred_engine_t *synth_active_get(void);
+skred_engine_t *synth_active_bind(skred_engine_t *eng);
+
+#define SAMPLE_COUNT_PUT(n) atomic_store_uint64(&synth_active_get()->sample_count, n)
+#define SAMPLE_COUNT_GET() atomic_load_uint64(&synth_active_get()->sample_count)
+#define SAMPLE_COUNT_ADD(n) atomic_fetch_add_uint64(&synth_active_get()->sample_count, n)
 
 void synth(skred_engine_t *engine, float *buffer, float *input, int num_frames, int num_channels, void *user);
 void synth_capture(skred_engine_t *engine, float *buffer, float *input, int num_frames,
@@ -40,6 +43,8 @@ int synth_sample_rate_set(int sample_rate);
 int synth_sample_rate_set_ctx(skred_engine_t *eng, int sample_rate);
 int synth_sample_rate_get(void);
 int synth_sample_rate_get_ctx(const skred_engine_t *eng);
+skred_engine_t *synth_active_get(void);
+skred_engine_t *synth_active_bind(skred_engine_t *eng);
 
 int wave_quant(int voice, int n);
 float quantize_bits_curve(float v, int bits, int curve, uint64_t *rng);

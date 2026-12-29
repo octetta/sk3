@@ -46,13 +46,13 @@ const char *skode_opcode_name(uint16_t opcode) {
 }
 
 static int event_voice_valid(int voice) {
-  return voice >= 0 && voice < skred_global_engine.config.voice_max;
+  return voice >= 0 && voice < SK_ENG_CFG_C(synth_active_get()).voice_max;
 }
 
 static uint8_t voice_is_rest[VOICE_MAX];
 
 int skode_midi_note_ctx(skred_engine_t *eng, int voice, float note, float cents) {
-  if (!eng) eng = &skred_global_engine;
+  if (!eng) eng = synth_active_get();
   if (sk_voice_invalid(eng, voice)) return -1;
   if (skode_float_is_tie(note)) {
     return 0;
@@ -72,11 +72,11 @@ int skode_midi_note_ctx(skred_engine_t *eng, int voice, float note, float cents)
 }
 
 int skode_midi_note(int voice, float note, float cents) {
-  return skode_midi_note_ctx(&skred_global_engine, voice, note, cents);
+  return skode_midi_note_ctx(synth_active_get(), voice, note, cents);
 }
 
 int skode_inst_note_ctx(skred_engine_t *eng, int voice, float note, float velocity, float cents) {
-  if (!eng) eng = &skred_global_engine;
+  if (!eng) eng = synth_active_get();
   if (sk_voice_invalid(eng, voice)) return -1;
   if (skode_float_is_tie(note)) {
     return 0;
@@ -101,11 +101,11 @@ int skode_inst_note_ctx(skred_engine_t *eng, int voice, float note, float veloci
 }
 
 int skode_inst_note(int voice, float note, float velocity, float cents) {
-  return skode_inst_note_ctx(&skred_global_engine, voice, note, velocity, cents);
+  return skode_inst_note_ctx(synth_active_get(), voice, note, velocity, cents);
 }
 
 int skode_linked_freq_ctx(skred_engine_t *eng, int voice, float hz) {
-  if (!eng) eng = &skred_global_engine;
+  if (!eng) eng = synth_active_get();
   if (sk_voice_invalid(eng, voice)) return -1;
   int result = freq_set_ctx(eng, voice, hz);
   for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
@@ -115,11 +115,11 @@ int skode_linked_freq_ctx(skred_engine_t *eng, int voice, float hz) {
 }
 
 int skode_linked_freq(int voice, float hz) {
-  return skode_linked_freq_ctx(&skred_global_engine, voice, hz);
+  return skode_linked_freq_ctx(synth_active_get(), voice, hz);
 }
 
 int skode_linked_velocity_ctx(skred_engine_t *eng, int voice, float velocity, uint64_t sample) {
-  if (!eng) eng = &skred_global_engine;
+  if (!eng) eng = synth_active_get();
   if (sk_voice_invalid(eng, voice)) return -1;
   if (!skode_float_is_tie(velocity) && voice_is_rest[voice]) {
     velocity = 0.0f;
@@ -132,7 +132,7 @@ int skode_linked_velocity_ctx(skred_engine_t *eng, int voice, float velocity, ui
 }
 
 int skode_linked_velocity(int voice, float velocity, uint64_t sample) {
-  return skode_linked_velocity_ctx(&skred_global_engine, voice, velocity, sample);
+  return skode_linked_velocity_ctx(synth_active_get(), voice, velocity, sample);
 }
 
 extern double skode_stream_pull(void *ctx, int n);
@@ -165,13 +165,14 @@ static int execute_opcode(const event_t *event, int voice) {
   resolved.var_mask = 0;
   resolved.stream_mask = 0;
   
-  int p = event->source_valid ? event->pattern : skred_global_seq.current_pattern;
+  sk_seq_state_t *sq = seq_active_get();
+  int p = event->source_valid ? event->pattern : sq->current_pattern;
   
   switch (resolved.code) {
     case SKODE_OP_PATTERN_SET:
       if (resolved.argc >= 1 && resolved.arg[0] >= 0 && resolved.arg[0] < PATTERNS_MAX) {
-        skred_global_seq.current_pattern = (int)resolved.arg[0];
-        skred_control_pattern_event(SKRED_CONTROL_EVENT_PATTERN_CHANGE, SAMPLE_COUNT_GET(), skred_global_seq.current_pattern, 0);
+        sq->current_pattern = (int)resolved.arg[0];
+        skred_control_pattern_event(SKRED_CONTROL_EVENT_PATTERN_CHANGE, SAMPLE_COUNT_GET(), sq->current_pattern, 0);
       }
       return 0;
     case SKODE_OP_PATTERN_STATE:
@@ -181,14 +182,14 @@ static int execute_opcode(const event_t *event, int voice) {
       return 0;
     case SKODE_OP_PATTERN_MUTE:
       if (resolved.argc >= 1 && p >= 0 && p < PATTERNS_MAX) {
-        skred_global_seq.mute[p] = (int)resolved.arg[0];
+        sq->mute[p] = (int)resolved.arg[0];
         skred_control_pattern_event(SKRED_CONTROL_EVENT_MUTE_CHANGE, SAMPLE_COUNT_GET(), p, (int)resolved.arg[0]);
       }
       return 0;
     case SKODE_OP_PATTERN_QUEUE:
       if (resolved.argc >= 1 && p >= 0 && p < PATTERNS_MAX) {
         int state = (int)resolved.arg[0];
-        skred_global_seq.pending_state[p] = state == 1 ? 1 : (state == 0 ? 2 : 0);
+        sq->pending_state[p] = state == 1 ? 1 : (state == 0 ? 2 : 0);
         skred_control_pattern_event(SKRED_CONTROL_EVENT_PATTERN_QUEUE, SAMPLE_COUNT_GET(), p, state);
       }
       return 0;
@@ -315,7 +316,7 @@ int skode_execute_event(const event_t *event, skode_t *ctx) {
       if (!sk_container_valid(event->container_id, event->container_gen)) return -1;
       raw_v = sk_container_xlat_voice(event->container_id, raw_v);
     }
-    if (raw_v < 0 || raw_v >= skred_global_engine.config.voice_max) return -1;
+    if (raw_v < 0 || raw_v >= SK_ENG_CFG_C(synth_active_get()).voice_max) return -1;
     voice = raw_v;
   }
   if (event->source_valid)
@@ -423,7 +424,7 @@ static int run_program(const event_program_t *program, int voice,
           continue;
         }
         if (op->opcode.arg[0] < 0.0 ||
-            op->opcode.arg[0] >= skred_global_engine.config.voice_max ||
+            op->opcode.arg[0] >= SK_ENG_CFG_C(synth_active_get()).voice_max ||
             floor(op->opcode.arg[0]) != op->opcode.arg[0]) {
           return -1;
         }
@@ -478,7 +479,7 @@ static int run_program(const event_program_t *program, int voice,
         if (program->container_id >= 0) {
           raw_v = sk_container_xlat_voice(program->container_id, raw_v);
         }
-        if (raw_v < 0 || raw_v >= skred_global_engine.config.voice_max) return -1;
+        if (raw_v < 0 || raw_v >= SK_ENG_CFG_C(synth_active_get()).voice_max) return -1;
         *final_voice = raw_v;
       } else {
         *final_voice = current_voice;

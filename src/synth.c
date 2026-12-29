@@ -23,9 +23,17 @@
 #include "sk_dsp_grain.h"
 #include "automation-runtime.h"
 
-#define SAMPLE_COUNT_PUT(n) atomic_store_uint64(&skred_global_engine.sample_count, n)
-#define SAMPLE_COUNT_GET() atomic_load_uint64(&skred_global_engine.sample_count)
-#define SAMPLE_COUNT_ADD(n) atomic_fetch_add_uint64(&skred_global_engine.sample_count, n)
+static _Thread_local skred_engine_t *s_active_engine = NULL;
+
+skred_engine_t *synth_active_get(void) {
+  return s_active_engine ? s_active_engine : &skred_global_engine;
+}
+
+skred_engine_t *synth_active_bind(skred_engine_t *eng) {
+  skred_engine_t *prev = s_active_engine;
+  s_active_engine = eng;
+  return prev;
+}
 
 #define VOLUME_DEFAULT (-6.0f)
 #define DB_TO_LINEAR(v) sk_db_to_linear(v)
@@ -62,16 +70,16 @@ int synth_sample_rate_set_ctx(skred_engine_t *eng, int sample_rate) {
 }
 
 int synth_sample_rate_set(int sample_rate) {
-  return synth_sample_rate_set_ctx(&skred_global_engine, sample_rate);
+  return synth_sample_rate_set_ctx(synth_active_get(), sample_rate);
 }
 
 int synth_sample_rate_get_ctx(const skred_engine_t *eng) {
-  if (!eng) eng = &skred_global_engine;
+  if (!eng) eng = synth_active_get();
   return eng->sample_rate;
 }
 
 int synth_sample_rate_get(void) {
-  return synth_sample_rate_get_ctx(&skred_global_engine);
+  return synth_sample_rate_get_ctx(synth_active_get());
 }
 
 
@@ -182,12 +190,13 @@ int synth_record_track_set_ctx(skred_engine_t *eng, int voice, int track) {
 }
 
 int synth_record_track_set(int voice, int track) {
-  return synth_record_track_set_ctx(&skred_global_engine, voice, track);
+  return synth_record_track_set_ctx(synth_active_get(), voice, track);
 }
 
 int synth_record_track_get(int voice) {
-  if (voice < 0 || voice >= skred_global_engine.config.voice_max) return -1;
-  return atomic_load_int(&SK_ENG_SV(&skred_global_engine).record_pending[voice]);
+  skred_engine_t *eng = synth_active_get();
+  if (voice < 0 || voice >= SK_ENG_CFG_C(eng).voice_max) return -1;
+  return atomic_load_int(&SK_ENG_SV(eng).record_pending[voice]);
 }
 
 int synth_track_volume_set(int track, float db) {
@@ -201,14 +210,14 @@ int synth_track_volume_set(int track, float db) {
 float synth_track_volume_db_get(int track) {
   if (synth_track_invalid(track)) return 0.0f;
   synth_track_ensure_defaults();
-  if (track == 0) return skred_global_engine.volume_user;
+  if (track == 0) return synth_active_get()->volume_user;
   return track_volume_db[track];
 }
 
 float synth_track_volume_linear_get(int track) {
   if (synth_track_invalid(track)) return 0.0f;
   synth_track_ensure_defaults();
-  if (track == 0) return skred_global_engine.volume_final;
+  if (track == 0) return synth_active_get()->volume_final;
   return track_volume_linear[track];
 }
 
