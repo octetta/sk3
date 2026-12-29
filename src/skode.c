@@ -1048,6 +1048,7 @@ void skode_clear_error(skode_t *ctx) {
 }
 
 void skode_init(skode_t *ctx) {
+  memset(ctx, 0, sizeof(*ctx));
   skode_global_init();
   skode_dict_init();
   skode_register_module((skode_vm_t *)ctx, skode_module_dsp());
