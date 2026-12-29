@@ -15,6 +15,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef _WIN32
+#include "portable_win.h"
+#endif
 
 double global_var[ANDS_VAR_MAX];
 
