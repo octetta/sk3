@@ -1,17 +1,9 @@
 # ======================================================================
-#  MIDNIGHT SIGNAL — sk3 v7.3 Showcase
-#  124 BPM · E Minor / G Major · Bouncy Electro-Pop (54 Bars)
-#
-#  Written in readable long-form Skode (v7.3) to showcase:
-#    - Dry, punchy procedural electro drums (gen!)
-#    - Rubbery, syncopated PolyBLEP bass with snappy SVF filter pluck
-#    - Bubbly CZ/square pluck into dotted-8th stereo ping-pong delay
-#    - Shimmering PWM chorus stereo pad & singing portamento lead
-#    - Stream-driven ("&0/&1/&2") + automation-swept TTS vocal duet
-#    - 7-Scene arrangement giving every instrument clean space to shine
+#  BOBO (Midnight Signal — Clean Reconciled .sk from ~/Downloads/midnight_signal.skb)
+#  124 BPM · E Minor / G Major · Self-contained (gen! + tts! + k!, no .wav files)
 # ======================================================================
 
-[MIDNIGHT SIGNAL - sk3 v7.3 Showcase] puts
+[MIDNIGHT SIGNAL - Reconciled (bobo.sk)] puts
 Z0 O DQ
 V -2.5
 tempo 124
@@ -21,21 +13,18 @@ limiter 1
 chorus 0.42 1.1 0.32 0.04
 reverb 2 0.24 0.34 0.52
 
-# Bus 1: Dotted-eighth bouncy stereo ping-pong (Pluck & Rim)
 delay/sync 1 124 .375
 delay 1 - - 6 0 0 8
 delay/damp 1 6 4
 delay/ping 1 1
 delay/freeze 1 0
 
-# Bus 2: Eighth-note airy space echo (Vocals, Lead & Snare)
 delay/sync 2 124 .50
 delay 2 - - 7 2 2 10
 delay/damp 2 7 3
 delay/ping 2 1
 delay/freeze 2 0
 
-# Bus 3: Quarter-note shimmer wash (Riser & Crash)
 delay/sync 3 124 1.0
 delay 3 - - 10 4 6 10
 delay/damp 3 8 2
@@ -58,9 +47,6 @@ tts! 107 2 [M:90@150 IH1:135@150>168 D:60 _:35 N:80 AY1:195@168>185 T:90]
 tts! 108 0 [S:135 IH1:135@135>120 G:75 _:30 N:80 AH0:120@115 L:140@110>95]
 [Vox Signal] wt 108
 
-# --- Vocal Pan Stream (&2) ----------------------------------------------
-( -0.35 0.35 -0.20 0.20 ) stream/set 2
-
 # --- Inline K-Synth Airy Noise Swell (k! / k> -> w301) -----------------
 [
 / airy stereo noise swell
@@ -77,167 +63,139 @@ W: w E*((S*.35)+(H*.65))
 ] k!
 k>w301,44100,1
 
-# --- Electro Drums (voices 0..5, 20..22) -------------------------------
-voice 0  w100 freq 440 amp -0.5 pan 0                                    [Electro Kick] vt
+# --- Voices (exact mix & voicing from ~/Downloads/midnight_signal.skb) -
+voice 0  w100 freq 440 amp -0.5 pan 0                                           [Electro Kick] vt
+voice 1  w101 freq 440 amp -1.2 r2 pan -0.05 delay/send 0.16 reverb/send 0.14   [Electro Snare] vt
+voice 2  w103 freq 440 amp -6.0 pan  0.22                                       [Closed Hat] vt
+voice 3  w104 freq 440 amp -7.0 pan -0.22 reverb/send 0.10                      [Open Hat] vt
+voice 4  w102 freq 440 amp -1.8 r2 pan  0.06 delay/send 0.20 reverb/send 0.18   [Pop Clap] vt
 voice 5  wave SINE amp -9.0 pan 0 env 0 0.002 0.16 0 0.04 filt LP cut 140 res 0.7 [Sub Kick] vt
-voice 1  w101 freq 440 amp -1.2 r2 pan -0.05 delay/send 0.16 reverb/send 0.14  [Electro Snare] vt
-voice 4  w102 freq 440 amp -1.8 r2 pan  0.06 delay/send 0.20 reverb/send 0.18  [Pop Clap] vt
-voice 2  w103 freq 440 amp -6.0 pan  0.22                                [Closed Hat] vt
-voice 3  w104 freq 440 amp -7.0 pan -0.22 reverb/send 0.10               [Open Hat] vt
-voice 20 w105 freq 440 amp -3.5 pan  0.28 r1 delay/send 0.22             [Playful Rim] vt
-voice 21 w106 freq 440 amp -7.5 r3 pan  0.20 delay/send 0.26 reverb/send 0.24 [Crash] vt
-voice 22 w301 freq 180 amp 2.5 pan 0 env 0 0.01 1.9 0 0.25 r3 delay/send 0.25 reverb/send 0.22 [Air Riser] vt
-
-# --- Rubbery Bouncy Analog Bass (voice 6, snappy s=0, clean pockets) ---
-voice 6 wave PULSE pw 0.35 amp -0.5 pan 0 env 0 0.002 0.22 0 0.05 filt 1,1 cut 520 res 2.8 drive 1.2 ft .001,.11,0,.03 fd 2200 r1 delay/send 0.10 [Bouncy Bass] vt
-
-# --- Bubbly Square / CZ Bell Pluck (voice 8) ---------------------------
-voice 8 w15 amp -2.0 pan 0.18 env 0 0.002 0.14 0 0.04 filt LP cut 2100 res 2.4 c3,.22 ct .001,.09,0,.03 cd 0.32 r1 delay/send 0.34 reverb/send 0.18 [Minor Pluck] vt
-
-# --- Warm Velvety Stereo Pad (voice 10 + 11, soft TRI, no harshness) ---
+voice 6  wave PULSE pw 0.35 amp -0.5 pan 0 env 0 0.002 0.22 0 0.05 filt 1,1 cut 520 res 2.8 drive 1.2 ft .001,.11,0,.03 fd 2200 r1 delay/send 0.10 [Bouncy Bass] vt
+voice 8  w15 amp -2.0 pan 0.18 env 0 0.002 0.14 0 0.04 filt LP cut 2100 res 2.4 r1 delay/send 0.34 reverb/send 0.18 [Minor Pluck] vt
 voice 10 wave TRI amp -6.5 pan -0.35 detune 0 -5 filt LP cut 950 res 0.9 env 0 0.20 0.95 0 0.35 chorus/send 0.45 reverb/send 0.28 [Warm Pad L] vt
 voice 11 wave TRI amp -6.5 pan  0.35 detune 0  5 filt LP cut 950 res 0.9 env 0 0.20 0.95 0 0.35 chorus/send 0.45 reverb/send 0.28 [Warm Pad R] vt
+voice 13 wave SAW amp -2.5 pan -0.06 env 0 0.008 0.48 0 0.16 filt 1,1 cut 1350 res 1.8 drive 1.4 r2 delay/send 0.28 reverb/send 0.24 [Analog Lead] vt
+voice 16 w107 amp 18.0 pan -0.30 filt 1,1 cut 5800 res 1.6 env 0 0.005 1.4 0 0.15 r2 delay/send 0.18 chorus/send 0.06 reverb/send 0.18 [Vox Midnight] vt
+voice 17 w108 amp 18.0 pan  0.30 filt 1,1 cut 6000 res 1.6 env 0 0.005 1.4 0 0.15 r2 delay/send 0.20 chorus/send 0.06 reverb/send 0.18 [Vox Signal] vt
+voice 20 w105 freq 440 amp -3.5 pan  0.28 r1 delay/send 0.22                    [Playful Rim] vt
+voice 21 w106 freq 440 amp -7.5 r3 pan  0.20 delay/send 0.26 reverb/send 0.24   [Crash] vt
+voice 22 w301 freq 180 amp 2.5 pan 0 env 0 0.01 1.9 0 0.25 r3 delay/send 0.25 reverb/send 0.22 [Air Riser] vt
 
-# --- Moody Analog Saw Lead (voice 13, warm & bittersweet) --------------
-voice 13 wave SAW amp -2.5 pan -0.06 env 0 0.008 0.48 0 0.16 filt 1,1 cut 1350 res 1.8 drive 1.4 glissando 0.045 lfo PITCH 5.0 0.10 SIN 0.18 r2 delay/send 0.28 reverb/send 0.24 [Analog Lead] vt
+# --- Patterns (y0..y12 from ~/Downloads/midnight_signal.skb) ----------
+y0 yl 16
+[v2 l0.75] x0,2,4,6,8,10,12,14
 
-# --- TTS Vocal Duet (v16 Betty, v17 Paul) ------------------------------
-voice 16 w107 amp 18.0 pan -0.30 filt 1,1 cut 5800 res 1.6 env 0 0.005 1.4 0 0.15 grain 1 gms 28 gsemi 0 gt 0.96 gjms 0 r2 delay/send 0.18 chorus/send 0.06 reverb/send 0.18 [Vox Midnight] vt
-
-voice 17 w108 amp 18.0 pan  0.30 filt 1,1 cut 6000 res 1.6 env 0 0.005 1.4 0 0.15 grain 1 gms 28 gsemi 2 gt 0.98 gjms 0 r2 delay/send 0.20 chorus/send 0.06 reverb/send 0.18 [Vox Signal] vt
-
-# --- Patterns (E Minor / G Major, lots of air & bounce) ----------------
-# y0: Funky Electro Pocket (syncopated kick + crisp 2&4 snare + steady 8th hats)
-y0 yl 16 z1
-[v0 l1; v5 n40 l0.9; v2 l0.75] x0,6,10
-[v1 l0.95; v2 l0.75] x4,12
-[v2 l0.75] x2,8,14
-
-# y1: 2-Bar Funky Groove (subtle bar-2 turnaround + open hat lift on x30)
-y1 yl 32 z1
-[v0 l1; v5 n40 l0.9; v2 l0.75] x0,6,10,16,22,26
-[v1 l1.0; v2 l0.75] x4,12,20,28
+y1 yl 32
+[v2 l0.75] x0,2,4,6,8,10,12
+[v20 l0.65] x14
+[v0 l1; v5 n40 l0.9] x16,22,26
+[v1 l1] x20,28
+[v3 l0.7] x30
 [v1 l0.45] x31
-[v2 l0.75] x2,8,14,18,24
-[v3 l0.70] x30
-[v20 l0.65; v2 l0.75] x14
 
-# y2: Air Riser Transition (no crash)
-y2 yl 32 z1
-[v22 l1.0] x16
+y2 yl 32
+[v22 l1] x16
 [v22 l0] x31
 
-# y3: Syncopated Funk Bass Riff locked to Kick (Em, x0/x6/x10 pocket)
-y3 yl 16 z1
-[v6 n40 l1.0] x0,6
+y3 yl 16
+[v6 n40 l1] x0,6
 [v6 n52 l0.9] x3,10
 [v6 n47 l0.85] x14
 
-# y4: Em -> C -> Am -> B Funk Bass Progression (32 steps, locked to kick)
-y4 yl 32 z1
-[v6 n40 l1.0] x0,6
+y4 yl 32
+[v6 n40 l1] x0,6
 [v6 n52 l0.9] x3
-[v6 n36 l1.0] x8,14
+[v6 n36 l1] x8,14
 [v6 n48 l0.9] x10
-[v6 n33 l1.0] x16,22
+[v6 n33 l1] x16,22
 [v6 n45 l0.9] x19
-[v6 n35 l1.0] x24,26
+[v6 n35 l1] x24,26
 [v6 n47 l0.9] x30
 
-# y5: Moody Minor Pluck Motif (E - B - G - F# - D)
-y5 yl 16 z1
+y5 yl 16
 [v8 n64 l0.9] x0
 [v8 n71 l0.85] x3
 [v8 n67 l0.9] x6
 [v8 n66 l0.95] x10
 [v8 n62 l0.8] x14
 
-# y6: Dark Bittersweet Pad Chords (Em9 -> Cmaj7 -> Am9 -> Bsus4)
-y6 yl 32 z1
+y6 yl 32
 [v10 n52 l1; v11 n59 l1] x0
 [v10 n55 l1; v11 n60 l1] x8
 [v10 n52 l1; v11 n57 l1] x16
 [v10 n54 l1; v11 n59 l1] x24
 
-# y7: Bittersweet Minor Lead A (E4 - G4 - F#4 - B3 ... C4 - B3 - A3 - F#3)
-y7 yl 32 z1
+y7 yl 32
 [v13 n64 l0.95] x0
-[v13 n67 l1.00] x3
+[v13 n67 l1] x3
 [v13 n66 l0.95] x6
-[v13 n59 l0.90] x10
+[v13 n59 l0.9] x10,20
 [v13 n60 l0.95] x16
-[v13 n59 l0.90] x20
 [v13 n57 l0.95] x22
-[v13 n54 l1.00] x26
+[v13 n54 l1] x26
 
-# y8: Breakdown Minimal Pulse (Quiet Rim + Hat so Vocals sparkle)
-y8 yl 16 z1
-[v20 l0.65] x4,12
+y8 yl 16
 [v2 l0.55] x2,6,10,14
+[v20 l0.65] x4,12
 
-# y9: Build-Up Snare & Kick Roll
-y9 yl 32 z1
-[v0 l0.95; v5 n40 l0.95] x0,4,8,12,16,20,24
-[v1 l0.85] x4,12,20,24,26,28,29,30,31
-[v2 l0.8] x0,2,4,6,8,10,12,14,16,18,20,22
+y9 yl 32
+[v2 l0.8] x0,2,4,6,8,10,12,14
+[v0 l0.95; v5 n40 l0.95] x16
+[v1 l0.85] x20,24,26,28,29,30
 
-# y10: Finale Lead B (bittersweet E minor peak -> D# leading tone)
-y10 yl 32 z1
-[v13 n67 l1.00] x0
-[v13 n71 l1.00] x3
+y10 yl 32
+[v13 n67 l1] x0
+[v13 n71 l1] x3
 [v13 n69 l0.95] x6
-[v13 n67 l0.90] x10
+[v13 n67 l0.9] x10
 [v13 n66 l0.85] x12
 [v13 n60 l0.95] x16
 [v13 n64 l0.95] x19
-[v13 n66 l1.00] x22
-[v13 n63 l1.00] x26
-[v13 n64 l0.90] x29
+[v13 n66 l1] x22
+[v13 n63 l1] x26
+[v13 n64 l0.9] x29
 
-# y11: Vocal Duet (once every 2 bars — balanced spacing)
-y11 yl 32 z1
-[v16 pan &2 on] x0
-[v17 pan &2 on] x12
+y11 yl 32
+[v16 p-0.35 l1] x0
+[v17 p0.35 l1] x12
 
-# y12: Sparse Root Bass Anchor (Em -> C -> Am -> B)
-y12 yl 32 z1
-[v6 n40 l1.0] x0
+y12 yl 32
+[v6 n40 l1] x0
 [v6 n36 l0.9] x8
-[v6 n33 l1.0] x16
+[v6 n33 l1] x16
 [v6 n35 l0.9] x24
 
-# --- 8-Scene Arrangement (Intro + 56-Bar Electro-Pop Journey) ----------
-# Scene 0 (4 bars): Atmospheric Intro (Rim/Hat + Sparse Sub + First Vocal)
-(8 12 11 -1 -1 -1 -1 -1) scene/def 0
+# --- 8-Scene Arrangement (matching ~/Downloads/midnight_signal.skb) ----
+( 8 12 11 -1 -1 -1 -1 -1 ) scene/def 0
 [Intro: Atmospheric] scene/text 0
-# Scene 1 (8 bars): Electro Kick + Rubbery Bouncy Bass
-(0 3 -1 -1 -1 -1 -1 -1) scene/def 1
-[Kick + Bouncy Bass] scene/text 1
-# Scene 2 (8 bars): Bubbly Square Pluck Spotlight (sparse bass anchor)
-(0 12 5 -1 -1 -1 -1 -1) scene/def 2
-[Square Pluck] scene/text 2
-# Scene 3 (6 bars): Warm Velvety Pad Spotlight
-(1 12 6 -1 -1 -1 -1 -1) scene/def 3
-[Velvety Pad] scene/text 3
-# Scene 4 (8 bars): Playful Portamento Lead A Spotlight
-(1 4 7 -1 -1 -1 -1 -1) scene/def 4
-[Portamento Lead] scene/text 4
-# Scene 5 (6 bars): "MIDNIGHT" / "SIGNAL" Vocal Duet Breakdown
-(8 11 -1 -1 -1 -1 -1 -1) scene/def 5
-[Vocal Duet] scene/text 5
-# Scene 6 (4 bars): Airy Build + Riser + Vocals
-(9 2 11 -1 -1 -1 -1 -1) scene/def 6
-[Airy Build + Riser] scene/text 6
-# Scene 7 (12 bars): Full Electro-Pop Finale
-(1 4 5 10 11 -1 -1 -1) scene/def 7
-[Electro-Pop Finale] scene/text 7
+0 2 1 scene/chain
 
-scene/chain 0 2 1
-scene/chain 1 8 2
-scene/chain 2 8 3
-scene/chain 3 6 4
-scene/chain 4 8 5
-scene/chain 5 6 6
-scene/chain 6 4 7
-scene/chain 7 12 0
-scene/now 0
+( 0 3 -1 -1 -1 -1 -1 -1 ) scene/def 1
+[Kick + Bouncy Bass] scene/text 1
+1 8 2 scene/chain
+
+( 0 12 5 -1 -1 -1 -1 -1 ) scene/def 2
+[Square Pluck] scene/text 2
+2 8 3 scene/chain
+
+( 1 12 6 -1 -1 -1 -1 -1 ) scene/def 3
+[Velvety Pad] scene/text 3
+3 6 4 scene/chain
+
+( 1 4 7 -1 -1 -1 -1 -1 ) scene/def 4
+[Portamento Lead] scene/text 4
+4 8 5 scene/chain
+
+( 8 11 -1 -1 -1 -1 -1 -1 ) scene/def 5
+[Vocal Duet] scene/text 5
+5 6 6 scene/chain
+
+( 9 2 11 -1 -1 -1 -1 -1 ) scene/def 6
+[Airy Build + Riser] scene/text 6
+6 4 7 scene/chain
+
+( 1 4 5 10 11 -1 -1 -1 ) scene/def 7
+[Electro-Pop Finale] scene/text 7
+7 12 0 scene/chain
+
+Z! scene/now 0
