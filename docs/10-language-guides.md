@@ -1,6 +1,6 @@
 # Language & Host Integration Guides
 
-This guide shows pragmatic, idiomatic ways to drive or embed `sk3` (`v7.0`) from **C**, **Browser JavaScript**, **BEAM languages (Erlang, Elixir, Gleam, LFE)**, and **Python**.
+This guide shows pragmatic, idiomatic ways to drive or embed `sk3` (`v7.4`) from **C**, **Browser JavaScript**, **BEAM languages (Erlang, Elixir, Gleam, LFE)**, and **Python**.
 
 For full reference details, see [03. Embedding](03-embedding.md), [06. Control & Networking](06-control-and-networking.md), [09. SKB Binary Cartridges](09-skb-bundles.md), and the [Binary Opcode Protocol (BOP) Spec](../reference/bop.md).
 
@@ -8,7 +8,7 @@ For full reference details, see [03. Embedding](03-embedding.md), [06. Control &
 
 ## 1. C / Embedded Audio Programmers
 
-`sk3` `v7.0` splits the engine into composable C99 libraries so you only link what your host needs:
+`sk3` splits the engine into composable C99 libraries so you only link what your host needs:
 
 | Target | What It Includes | Primary Header(s) | Best For |
 | --- | --- | --- | --- |
@@ -84,10 +84,10 @@ If you need full Skode evaluation, containers, or MIDI from C, link `libapi.a` a
 
 `sk3` builds two browser-ready AudioWorklet engines via `bash wasm/mkwasm` (zero `SharedArrayBuffer` requirement — works in standard HTTPS pages and iframes):
 
-- **`skred_audio.wasm`** (via [skred_worklet_processor.js](../wasm/skred_worklet_processor.js)): Full Skode + DSP + sequencer engine for live-coding `.sk` scripts.
+- **`skred_worklet_engine.wasm`** (via [skred_worklet_processor.js](../wasm/skred_worklet_processor.js)): Full Skode + DSP + sequencer engine for live-coding `.sk` scripts.
 - **`skred_player.wasm`** (see [player-card.html](../wasm/player-card.html)): Lightweight `.skb` cartridge player without the Skode parser/compiler front end.
 
-### Driving the `skred_audio` AudioWorklet from the Browser Main Thread
+### Driving the `skred_worklet_engine` AudioWorklet from the Browser Main Thread
 ```js
 const ctx = new AudioContext({ sampleRate: 48000 });
 await ctx.audioWorklet.addModule("wasm/skred_worklet_processor.js");

@@ -13,6 +13,7 @@ A `.skb` file starts with an 8-byte header (`SKB1` + version `1`, or `SKBZ` + ve
 | `SKB_REC_INIT_OP` | Initial voice/DSP parameter ops |
 | `SKB_REC_VOICE_PATCH` | Complete voice configuration (wave slot, ADSR, multimode filter, FM/AM/CZ/ring mod, glissando, envelopes, voice links, pan, FX sends) |
 | `SKB_REC_VOICE_NAME` | Human-readable voice labels (used by live trigger pads and racks) |
+| `SKB_REC_VOICE_GRAIN` | Granular synthesis parameters (`enable`, `size_ms`, `pitch`, `tempo`, `jitter_ms`) |
 | `SKB_REC_WAVE` / `SKB_REC_WAVE_I16` | Audio wave tables (`float32` or peak-normalized `int16` PCM with sample rate and one-shot flag) |
 | `SKB_REC_PATTERN` | Pre-compiled pattern steps (`SKB_MAX_OPS_PER_STEP` voice/op/value tuples per step), modulo, length, and title |
 | `SKB_REC_SCENE` | Scene lane assignments, loop count, next-scene chaining, and title |
@@ -21,12 +22,19 @@ A `.skb` file starts with an 8-byte header (`SKB1` + version `1`, or `SKBZ` + ve
 
 ---
 
-## 2. Exporting and Playing from the CLI
+## 2. Exporting, Inspecting, Decompiling, and Playing from the CLI
 
 Compile any `.sk` file into a `.skb` cartridge:
 
 ```bash
 ./build/sk3 --export-skb demos/i_feel_love.sk i_feel_love.skb
+```
+
+Inspect or decompile a `.skb` cartridge back into runnable `.sk`:
+
+```bash
+./build/sk3 --inspect-skb i_feel_love.skb
+./build/sk3 --decompile-skb i_feel_love.skb --wave-dir waves > i_feel_love_restored.sk
 ```
 
 Play a `.skb` cartridge directly with the `sk3` binary:
@@ -55,7 +63,7 @@ This allows `.skb` files to act as shareable **instrument/patch sets**, **drum k
 
 The WebAssembly build (`bash wasm/mkwasm`) produces two AudioWorklet modules:
 
-- **`skred_audio.wasm`** — Full Skode + DSP + sequencer engine for live-coding `.sk` scripts.
+- **`skred_worklet_engine.wasm`** (and threaded **`skred_api.wasm`**) — Full Skode + DSP + sequencer engine for live-coding `.sk` scripts.
 - **`skred_player.wasm`** — Lightweight cartridge player that links the DSP kernel, clock/event sequencer, and `skred_bundle` loader without the Skode parser/compiler front end.
 
 `wasm/player-card.html` embeds `skred_player.wasm` into a self-contained web player with:

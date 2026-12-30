@@ -1,6 +1,6 @@
 # Musician & Performer Workflows
 
-`sk3` is built to move cleanly between **live-coding**, **stage performance**, and **studio production** without changing sound engines. This guide maps each workflow to the exact features in `sk3` `v7.0`.
+`sk3` is built to move cleanly between **live-coding**, **stage performance**, and **studio production** without changing sound engines. This guide maps each workflow to the exact features in `sk3` `v7.4`.
 
 ---
 

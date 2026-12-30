@@ -16,9 +16,9 @@ The engine adheres to strict systems-programming constraints:
 
 ---
 
-## 1.5 Four-Layer Kernel Architecture (`v7.0`)
+## 1.5 Four-Layer Kernel Architecture (`v7.4`)
 
-`sk3` is decomposed into four cleanly separated layers enforced by `tools/check_layer_boundaries.py --phase 4`:
+`sk3` is decomposed into four cleanly separated layers enforced by `tools/check_layer_boundaries.py --phase 5`:
 
 1. **Layer 1 — Real-Time DSP Kernel (`libsk3_dsp.a`, `src/skred_dsp.h`):** Standalone multi-instance synthesizer (`synth*`, `automation-runtime.c`, `sk_dsp_grain.c`) with zero dependencies on the sequencer, Skode, networking, or audio drivers. Includes the zero-allocation 4-head Hann OLA granular / Eltro rate-changer and fixed live-input ring buffer (`w7`/`w8`).
 2. **Layer 2 — Clock & Event Kernel (`libsk3_clock.a`, `src/skred_clock.h`, `src/skred_bundle.h`):** Sample-accurate block-splitting loop, pattern/scene playback (`seq.c`), lock-free queues (`skqueue.c`), and `SKB1`/`SKBZ` precompiled bundle player (`skred_bundle.c` + `miniz_tinfl.c`).

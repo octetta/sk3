@@ -55,7 +55,7 @@ make native && ./build/sk3 demos/midnight_signal.sk
 | **MIDI, Polyphony & Control Plane** | **Solid** | Voice pools (`/pg`, `/pp`), MIDI routing/bindings (`/mv`, `/mp`, `/mb`), raw MIDI injection (`skred_midi_inject_raw`), and lock-free control events (`ce` / `EVT_*`). |
 | **Scope Tap & Networking** | **Solid** | Lightweight real-time scope tap (`skred_scope_tap_set/read` for Master, Voice, Delay, Track, Audio In), 10-ch SHM scope, polymorphic TCP (port 60440), and 40-byte BOP structs. |
 | **Interactive CLI (`uedit`)** | **Solid** | Ghost-text command/file completion, persistent history, live status line, and control-plane event integration. |
-| **Modular Kernel & Precompiled `.skb`** | **Solid** | Composable Layer 1 (`libsk3_dsp.a`), Layer 2 (`libsk3_clock.a`), and `SKB1`/`SKBZ` compressed binary bundles (`--export-skb`, `sk3 <file.skb>`, `skred_player.wasm`). |
+| **Modular Kernel & Precompiled `.skb`** | **Solid** | Composable Layer 1 (`libsk3_dsp.a`), Layer 2 (`libsk3_clock.a`), and `SKB1`/`SKBZ` compressed binary bundles (`--export-skb`, `--inspect-skb`, `--decompile-skb`, `sk3 <file.skb>`, `skred_player.wasm`). |
 | **Physical Modeling Toolkit** | **Experimental** | Standalone C DSP library (`sk_dsp.h`); available in tests and offline sample rendering DSL (`gen!`, `ksynth`). |
 
 ---
@@ -77,9 +77,11 @@ make test-schema
 # 2. Build native binaries and libraries
 make native
 
-# 3. Launch interactive REPL (or compile/play precompiled .skb bundles)
+# 3. Launch interactive REPL (or compile/inspect/decompile/play .skb bundles)
 ./build/sk3
 ./build/sk3 --export-skb demos/midnight_signal.sk midnight_signal.skb
+./build/sk3 --inspect-skb midnight_signal.skb
+./build/sk3 --decompile-skb midnight_signal.skb --wave-dir waves > restored.sk
 ./build/sk3 midnight_signal.skb
 ```
 
