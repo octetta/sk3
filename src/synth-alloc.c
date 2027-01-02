@@ -268,6 +268,8 @@ void synth_alloc_voices_ctx(skred_engine_t *eng, int voice_max) {
     VALLOC(pitch_mode,       int);
     VALLOC(midi_transpose,   float);
     VALLOC(midi_cents,       float);
+    VALLOC(humanize_vel,     float);
+    VALLOC(humanize_cents,   float);
     VALLOC(offset_hz,        float);
     VALLOC(freq_scale,       float);
     for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
@@ -427,6 +429,7 @@ void synth_free_voices_ctx(skred_engine_t *eng) {
     VFREE(freq);             VFREE(note);            VFREE(midi_note);
     VFREE(last_midi_note);   VFREE(last_midi_cents); VFREE(pitch_mode);
     VFREE(midi_transpose);   VFREE(midi_cents);
+    VFREE(humanize_vel);     VFREE(humanize_cents);
     VFREE(offset_hz);        VFREE(freq_scale);
     for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {
         VFREE(link_midi[i]);

@@ -55,6 +55,23 @@
 @reset      0.0
 @doc        Fine pitch detune in cents
 
+@field      humanize_vel
+@type       float
+@default    0.0
+@range      0.0 .. 1.0
+@copy       true
+@reset      0.0
+@doc        Per-trigger random velocity humanization amount (0..1)
+
+@field      humanize_cents
+@type       float
+@default    0.0
+@range      0.0 .. 100.0
+@unit       cents
+@copy       true
+@reset      0.0
+@doc        Per-trigger random pitch humanization range in cents (0..100)
+
 @field      midi_transpose
 @type       float
 @default    0.0

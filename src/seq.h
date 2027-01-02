@@ -159,6 +159,7 @@ typedef struct sk_seq_state_s {
   int explicit_length[PATTERNS_MAX];
   float pattern_rate[PATTERNS_MAX];
   float pattern_hz[PATTERNS_MAX];
+  float pattern_swing[PATTERNS_MAX];
   text_t text[PATTERNS_MAX];
   seq_scene_t scenes[SCENE_MAX];
   int active_scene;
@@ -212,6 +213,9 @@ void seq_pattern_rate_set(int pattern, float rate);
 
 float seq_pattern_hz_get(int pattern);
 void seq_pattern_hz_set(int pattern, float hz);
+
+float seq_pattern_swing_get(int pattern);
+void seq_pattern_swing_set(int pattern, float swing);
 
 void seq_scene_define(int scene_id, const int *patterns, int count);
 void seq_scene_define_ctx(sk_seq_state_t *sq, int scene_id, const int *patterns, int count);

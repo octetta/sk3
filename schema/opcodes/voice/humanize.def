@@ -1,0 +1,38 @@
+@name     humanize
+@alias    hum
+@group    voice
+@c_name   skode_clause_humanize_1
+@type     realtime
+@arity    1
+@match    (finite)
+@summary  set per-trigger velocity and pitch humanization (0..1)
+@doc
+Sets per-trigger velocity humanization (0..1) and scales pitch jitter up to +-35 cents.
+Usage: humanize amount (or amount hum)
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    float amt = args[0] < 0.0f ? 0.0f : (args[0] > 1.0f ? 1.0f : args[0]);
+    sv.humanize_vel[voice] = amt;
+    sv.humanize_cents[voice] = amt * 35.0f;
+    return 0;
+@end
+
+@name     humanize
+@alias    hum
+@group    voice
+@c_name   skode_clause_humanize_2
+@type     realtime
+@arity    2
+@match    (finite, finite)
+@summary  set per-trigger velocity (0..1) and pitch humanization (cents)
+@doc
+Sets per-trigger velocity humanization (0..1) and pitch humanization range in cents (0..100).
+Usage: humanize vel_amount cents
+@code
+    if (voice < 0 || voice >= synth_config.voice_max) return -1;
+    float vamt = args[0] < 0.0f ? 0.0f : (args[0] > 1.0f ? 1.0f : args[0]);
+    float camt = args[1] < 0.0f ? 0.0f : (args[1] > 100.0f ? 100.0f : args[1]);
+    sv.humanize_vel[voice] = vamt;
+    sv.humanize_cents[voice] = camt;
+    return 0;
+@end

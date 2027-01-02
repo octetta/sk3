@@ -446,7 +446,7 @@ static void seq_scene_apply_locked(sk_seq_state_t *sq, int scene_id, uint64_t no
       }
       if (new_pat >= 0 && new_pat < PATTERNS_MAX) {
         seq_state_set_locked_ctx(sq, new_pat, SEQ_RUNNING);
-        if (sq->pattern_rate[new_pat] > 0.0f || sq->pattern_hz[new_pat] > 0.0f) {
+        if (sq->pattern_rate[new_pat] > 0.0f || sq->pattern_hz[new_pat] > 0.0f || sq->pattern_swing[new_pat] > 50.0f) {
           sq->pattern_start_sample[new_pat] = now;
           sq->pattern_step_count[new_pat] = 0;
         }
@@ -666,7 +666,7 @@ static void do_pattern_ctx(sk_seq_state_t *sq, uint64_t now,
       if (s_arranger_tick_fn) s_arranger_tick_fn(now);
       for (int p = 0; p < sq->pattern_limit; p++) {
         if (sq->state[p] != SEQ_RUNNING) continue;
-        if (sq->pattern_rate[p] > 0.0f || sq->pattern_hz[p] > 0.0f) continue;
+        if (sq->pattern_rate[p] > 0.0f || sq->pattern_hz[p] > 0.0f || sq->pattern_swing[p] > 50.0f) continue;
       int p_ctr_m = seq_owner_pattern(p);
       if (p_ctr_m >= 0 && seq_owner_rate_scale(p_ctr_m) != 1.0f) continue;
         if ((sq->master_tick % (uint64_t)sq->modulo[p]) != 0) continue;
@@ -768,7 +768,7 @@ static void do_pattern_ctx(sk_seq_state_t *sq, uint64_t now,
       if (sq->state[p] != SEQ_RUNNING || sq->pattern_length[p] == 0) continue;
       int p_ctr = seq_owner_pattern(p);
       float rs = (p_ctr >= 0) ? seq_owner_rate_scale(p_ctr) : 1.0f;
-      if (sq->pattern_rate[p] <= 0.0f && sq->pattern_hz[p] <= 0.0f && rs == 1.0f) continue;
+      if (sq->pattern_rate[p] <= 0.0f && sq->pattern_hz[p] <= 0.0f && sq->pattern_swing[p] <= 50.0f && rs == 1.0f) continue;
 
       double sps = 0.0;
       if (sq->pattern_hz[p] > 0.0f) {
@@ -785,15 +785,25 @@ static void do_pattern_ctx(sk_seq_state_t *sq, uint64_t now,
       }
       if (sps <= 0.0 || now < sq->pattern_start_sample[p]) continue;
 
-      uint64_t target_step = (uint64_t)((double)(now - sq->pattern_start_sample[p]) / sps);
-      if (target_step > sq->pattern_step_count[p] &&
-          target_step - sq->pattern_step_count[p] >= SEQ_MAX_CATCHUP_TICKS) {
-        sq->pattern_step_count[p] = target_step - (SEQ_MAX_CATCHUP_TICKS - 1);
+      double sw = (sq->pattern_swing[p] > 50.0f) ? (((double)sq->pattern_swing[p] - 50.0) / 50.0) : 0.0;
+      uint64_t approx_step = (uint64_t)((double)(now - sq->pattern_start_sample[p]) / sps);
+      if (approx_step > sq->pattern_step_count[p] &&
+          approx_step - sq->pattern_step_count[p] >= SEQ_MAX_CATCHUP_TICKS) {
+        sq->pattern_step_count[p] = approx_step - (SEQ_MAX_CATCHUP_TICKS - 1);
       }
-      while (sq->pattern_step_count[p] <= target_step) {
+      for (;;) {
+        uint64_t k = sq->pattern_step_count[p];
+        double step_pos = (double)k + ((k & 1ULL) ? sw : 0.0);
+        uint64_t fire_sample = sq->pattern_start_sample[p] + (uint64_t)(step_pos * sps);
+        if (fire_sample > now) break;
         int len = sq->pattern_length[p];
-        int step = (int)(sq->pattern_step_count[p] % (uint64_t)len);
+        int step = (int)(k % (uint64_t)len);
         sq->pointer[p] = step;
+        if (sq->control_events[p]) {
+          if (step == 0)
+            seq_emit_pattern_event(SKRED_CONTROL_EVENT_PATTERN_START, now, p, step);
+          seq_emit_pattern_event(SKRED_CONTROL_EVENT_PATTERN_STEP, now, p, step);
+        }
         sq->current_pattern = p;
         if (program_fn && sq->mute[p] == 0) {
           program_fn(p, step, seq_step_program_ctx(sq, p, step));
@@ -825,7 +835,7 @@ int seq_next_boundary_ctx(sk_seq_state_t *sq, uint64_t now, uint64_t limit, uint
       if (sq->state[p] != SEQ_RUNNING || sq->pattern_length[p] == 0) continue;
       int p_ctr = seq_owner_pattern(p);
       float rs = (p_ctr >= 0) ? seq_owner_rate_scale(p_ctr) : 1.0f;
-      if (sq->pattern_rate[p] > 0.0f || sq->pattern_hz[p] > 0.0f || rs != 1.0f) {
+      if (sq->pattern_rate[p] > 0.0f || sq->pattern_hz[p] > 0.0f || sq->pattern_swing[p] > 50.0f || rs != 1.0f) {
         double sps = 0.0;
         if (sq->pattern_hz[p] > 0.0f) {
           sps = (seq_sample_rate_ctx(sq) / (double)sq->pattern_hz[p]) / (double)rs;
@@ -839,7 +849,10 @@ int seq_next_boundary_ctx(sk_seq_state_t *sq, uint64_t now, uint64_t limit, uint
           sps = (samples_per_step * mod) / (double)rs;
         }
         if (sps > 0.0) {
-          uint64_t cand = sq->pattern_start_sample[p] + (uint64_t)((double)sq->pattern_step_count[p] * sps);
+          double sw = (sq->pattern_swing[p] > 50.0f) ? (((double)sq->pattern_swing[p] - 50.0) / 50.0) : 0.0;
+          uint64_t k = sq->pattern_step_count[p];
+          double step_pos = (double)k + ((k & 1ULL) ? sw : 0.0);
+          uint64_t cand = sq->pattern_start_sample[p] + (uint64_t)(step_pos * sps);
           if (cand <= now) cand = now;
           if (cand <= limit && cand < next) next = cand;
         }
@@ -931,6 +944,7 @@ static void pattern_reset_locked_ctx(sk_seq_state_t *sq, int p) {
   sq->explicit_length[p] = 0;
   sq->pattern_rate[p] = 0.0f;
   sq->pattern_hz[p] = 0.0f;
+  sq->pattern_swing[p] = 50.0f;
   sq->pattern_start_sample[p] = 0;
   sq->pattern_step_count[p] = 0;
   sq->offset[p] = 0;
@@ -1311,7 +1325,7 @@ void seq_state_set_locked_ctx(sk_seq_state_t *sq, int p, int state) {
       sq->state[p] = SEQ_RUNNING;
       sq->pattern_start_sample[p] = seq_sample_now_ctx(sq);
       sq->pattern_step_count[p] = 0;
-      if (sq->pattern_rate[p] > 0.0f || sq->pattern_hz[p] > 0.0f) {
+      if (sq->pattern_rate[p] > 0.0f || sq->pattern_hz[p] > 0.0f || sq->pattern_swing[p] > 50.0f) {
         sq->pointer[p] = 0;
       } else {
         int modulo = sq->modulo[p] > 0 ? sq->modulo[p] : 1;
@@ -1466,6 +1480,23 @@ void seq_pattern_hz_set(int pattern, float hz) {
 float seq_pattern_hz_get(int pattern) {
   if (pattern < 0 || pattern >= PATTERNS_MAX) return 0.0f;
   return seq_active()->pattern_hz[pattern];
+}
+
+void seq_pattern_swing_set(int pattern, float swing) {
+  if (pattern < 0 || pattern >= PATTERNS_MAX) return;
+  float clamped = swing < 50.0f ? 50.0f : (swing > 75.0f ? 75.0f : swing);
+  seq_edit_lock();
+  seq_touch_pattern_locked(pattern);
+  seq_active()->pattern_swing[pattern] = clamped;
+  seq_active()->pattern_start_sample[pattern] = seq_sample_now();
+  seq_active()->pattern_step_count[pattern] = 0;
+  seq_edit_unlock();
+}
+
+float seq_pattern_swing_get(int pattern) {
+  if (pattern < 0 || pattern >= PATTERNS_MAX) return 50.0f;
+  float v = seq_active()->pattern_swing[pattern];
+  return v >= 50.0f ? v : 50.0f;
 }
 
 void seq_scene_define_ctx(sk_seq_state_t *sq, int scene_id, const int *patterns, int count) {
@@ -1638,6 +1669,7 @@ int seq_pattern_copy(int src, int dst) {
   seq_active()->explicit_length[dst] = seq_active()->explicit_length[src];
   seq_active()->pattern_rate[dst] = seq_active()->pattern_rate[src];
   seq_active()->pattern_hz[dst] = seq_active()->pattern_hz[src];
+  seq_active()->pattern_swing[dst] = seq_active()->pattern_swing[src];
   strncpy(seq_active()->text[dst], seq_active()->text[src], sizeof(seq_active()->text[dst]) - 1);
   seq_active()->text[dst][sizeof(seq_active()->text[dst]) - 1] = '\0';
   seq_publish_pattern_locked(dst);

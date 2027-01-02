@@ -231,6 +231,8 @@ typedef struct {
     int    * restrict pitch_mode;
     float  * restrict midi_transpose;
     float  * restrict midi_cents;
+    float  * restrict humanize_vel;
+    float  * restrict humanize_cents;
     float  * restrict offset_hz;
     float  * restrict freq_scale;
     float  * restrict link_midi[SYNTH_VOICE_LINKS_MAX];

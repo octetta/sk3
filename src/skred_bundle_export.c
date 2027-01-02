@@ -309,9 +309,9 @@ int skred_bundle_export_file_ctx(skred_engine_t *eng, sk_seq_state_t *sq, const 
                             }
                             break;
                         case SKODE_OP_INST_NOTE:
-                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c644:
-                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c645:
-                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c646:
+                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c648:
+                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c649:
+                        case SKODE_OP_DISCRETE_skode_clause_inst_note_c650:
                             if (oc->argc >= 1) {
                                 float note = oc->arg[0];
                                 float vel = (oc->argc >= 2 && oc->arg[1] > 0.0f) ? oc->arg[1] : 1.0f;

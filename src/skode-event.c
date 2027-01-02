@@ -118,11 +118,31 @@ int skode_linked_freq(int voice, float hz) {
   return skode_linked_freq_ctx(synth_active_get(), voice, hz);
 }
 
+static inline float sk_hum_bipolar(void) {
+  static uint32_t s = 0x6d2b79f5u;
+  s ^= s << 13;
+  s ^= s >> 17;
+  s ^= s << 5;
+  return ((float)(s & 0xFFFFu) / 32767.5f) - 1.0f;
+}
+
 int skode_linked_velocity_ctx(skred_engine_t *eng, int voice, float velocity, uint64_t sample) {
   if (!eng) eng = synth_active_get();
   if (sk_voice_invalid(eng, voice)) return -1;
   if (!skode_float_is_tie(velocity) && voice_is_rest[voice]) {
     velocity = 0.0f;
+  }
+  if (!skode_float_is_tie(velocity) && velocity > 0.0f) {
+    float hv = SK_ENG_SV_C(eng).humanize_vel[voice];
+    float hc = SK_ENG_SV_C(eng).humanize_cents[voice];
+    if (hv > 0.0f) {
+      velocity *= (1.0f + sk_hum_bipolar() * 0.44f * hv);
+      if (velocity < 0.05f) velocity = 0.05f;
+      if (velocity > 1.50f) velocity = 1.50f;
+    }
+    if (hc > 0.0f) {
+      SK_ENG_SV_C(eng).midi_cents[voice] = sk_hum_bipolar() * hc;
+    }
   }
   skode_envelope_velocity_ctx(eng, voice, velocity, sample);
   for (int i = 0; i < SYNTH_VOICE_LINKS_MAX; i++) {

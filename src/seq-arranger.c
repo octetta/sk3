@@ -36,7 +36,9 @@ static void seq_scene_apply_ctr_locked(int ctr_id, int virt_scene, uint64_t now)
       }
       if (new_pat >= 0 && new_pat < PATTERNS_MAX) {
         seq_state_set_locked_ctx(seq_active_get(), new_pat, SEQ_RUNNING);
-        if (seq_active_get()->pattern_rate[new_pat] > 0.0f || seq_active_get()->pattern_hz[new_pat] > 0.0f) {
+        if (seq_active_get()->pattern_rate[new_pat] > 0.0f ||
+            seq_active_get()->pattern_hz[new_pat] > 0.0f ||
+            seq_active_get()->pattern_swing[new_pat] > 50.0f) {
           seq_pattern_clock_reset_locked(new_pat, now);
         }
       }
